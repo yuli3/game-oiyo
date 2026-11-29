@@ -107,6 +107,9 @@ import * as beadGame from "../../src/lib/games/bead-parade";
 import * as lawnGame from "../../src/lib/games/lawn-glide";
 import * as fizzGame from "../../src/lib/games/fizz-fill";
 import * as cogGame from "../../src/lib/games/cog-clock";
+import * as mobileGame from "../../src/lib/games/candy-mobile";
+import * as sliceGame from "../../src/lib/games/fair-slice";
+import * as stretchGame from "../../src/lib/games/stretch-bridge";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const n = (v: number) => {
@@ -896,4 +899,27 @@ function write(slug: string, game: string, body: string): void {
 {
   const rows = cogGame.COG_STAGES.map((st) => `        new Level { w = ${st.w}, h = ${st.h}, pegs = ${iarr(st.pegs)}, want = ${iarr(st.want)}, tray = ${st.tray}, plan = ${iarr(st.plan)} },`);
   write("cog-clock", "CogClock", `    public struct Level { public int w, h; public int[] pegs, want; public int tray; public int[] plan; }\n    public static readonly Level[] All =\n    {\n${rows.join("\n")}\n    };\n`);
+}
+
+// Candy Mobile: each stick's hooks (how many, then their distances), the stick it hangs from (−1: the ceiling) and
+// at which distance; the candies already hung as (hook, weight); the tray; and the plan as (tray slot, hook)
+{
+  const rows = mobileGame.MOBILE_STAGES.map((st) => `        new Level { stickLen = ${iarr(st.sticks.map((k) => k.hooks.length))}, hooks = ${iarr(st.sticks.flatMap((k) => k.hooks))}, parent = ${iarr(st.sticks.map((k) => k.parent))}, at = ${iarr(st.sticks.map((k) => k.at))}, fixedHooks = ${iarr(st.fixed.flat())}, tray = ${iarr(st.tray)}, plan = ${iarr(st.plan.flat())} },`);
+  write("candy-mobile", "CandyMobile", `    public struct Level { public int[] stickLen, hooks, parent, at, fixedHooks, tray, plan; }\n    public static readonly Level[] All =\n    {\n${rows.join("\n")}\n    };\n`);
+}
+
+// Fair Slice: the band; then per food its outline (how many numbers, then x, y pairs), which food, the share, the
+// cherries (how many numbers, then x, y, r) and the planned cut (x0, y0, x1, y1), all doubles as the web has them
+{
+  const dbl = (xs: number[]) => `new double[] { ${xs.map((v) => String(v)).join(", ")} }`;
+  const rows = sliceGame.SLICE_STAGES.map((st) => `        new Level { tol = ${st.tol}, shapeLen = ${iarr(st.rounds.map((r) => r.shape.length))}, shapes = ${dbl(st.rounds.flatMap((r) => r.shape))}, food = ${iarr(st.rounds.map((r) => r.food))}, share = ${dbl(st.rounds.map((r) => r.share))}, topLen = ${iarr(st.rounds.map((r) => r.toppings.length))}, toppings = ${dbl(st.rounds.flatMap((r) => r.toppings))}, plan = ${dbl(st.rounds.flatMap((r) => r.plan))} },`);
+  write("fair-slice", "FairSlice", `    public struct Level { public double tol; public int[] shapeLen; public double[] shapes; public int[] food; public double[] share; public int[] topLen; public double[] toppings, plan; }\n    public static readonly Level[] All =\n    {\n${rows.join("\n")}\n    };\n`);
+}
+
+// Stretch Bridge: how fast the stick grows (px a tick), each gap as (distance, width, sway, sway speed), doubles as the
+// web has them, and the plan as (press tick, let-go tick) per gap
+{
+  const dbl = (xs: number[]) => `new double[] { ${xs.map((v) => String(v)).join(", ")} }`;
+  const rows = stretchGame.STRETCH_STAGES.map((st) => `        new Level { grow = ${st.grow}, gaps = ${dbl(st.gaps.flatMap((g) => [g.dist, g.width, g.sway, g.speed]))}, plan = ${iarr(st.plan.flat())} },`);
+  write("stretch-bridge", "StretchBridge", `    public struct Level { public double grow; public double[] gaps; public int[] plan; }\n    public static readonly Level[] All =\n    {\n${rows.join("\n")}\n    };\n`);
 }
