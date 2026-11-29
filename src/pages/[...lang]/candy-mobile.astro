@@ -1,0 +1,55 @@
+---
+import UnityMainShell from "../../components/games/UnityMainShell.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CandyMobile from "../../components/games/CandyMobile";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "사탕 모빌 — 사탕을 매달아 모빌의 모든 막대를 수평으로 맞추는 무료 균형 퍼즐 30단계",
+    description: "아기 침대 위 모빌에 사탕을 매달아요. 막대마다 '무게 × 거리'가 양쪽에서 같아야 수평! 막대가 기우는 쪽을 보고 맞춰요. 막대 1개부터 3개까지 늘어나는 Unity 3D 본편과 빠른 플레이 30단계.",
+  },
+  en: {
+    title: "Candy Mobile — Free balance puzzle: hang candies so every stick of the mobile hangs level (30 stages)",
+    description: "Hang candies on the mobile over the cot. A stick hangs level when weight × distance matches on both sides, and it tips toward the heavier side as a hint. From one stick up to three, in a Unity 3D main game plus quick play, 30 stages.",
+  },
+  ja: {
+    title: "キャンディモビール — キャンディをつるしてモビールの棒を全部水平にする無料つり合いパズル30面",
+    description: "ベビーベッドの上のモビールにキャンディをつるそう。棒ごとに「重さ×距離」が左右で同じなら水平！かたむく向きがヒントです。棒1本から3本まで増えるUnity 3D本編とクイックプレイの30ステージ。",
+  },
+  zh: {
+    title: "糖果吊饰 — 挂上糖果、让吊饰每根横杆都水平的免费平衡谜题30关",
+    description: "在婴儿床上方的吊饰上挂糖果。每根横杆两边“重量×距离”相等就水平，横杆会向重的一边倾斜作为提示。横杆从1根增加到3根。Unity 3D 正式版和快速玩共30关。",
+  },
+  fr: {
+    title: "Mobile de bonbons — Puzzle d'équilibre gratuit : accrochez les bonbons pour que chaque tige soit horizontale (30 niveaux)",
+    description: "Accrochez des bonbons au mobile au-dessus du berceau. Une tige est horizontale quand poids × distance s'équilibrent des deux côtés, et elle penche vers le côté le plus lourd en guise d'indice. D'une tige à trois, dans un jeu Unity 3D et une version rapide, 30 niveaux.",
+  },
+  es: {
+    title: "Móvil de caramelos — Puzle de equilibrio gratis: cuelga caramelos para que cada varilla quede horizontal (30 niveles)",
+    description: "Cuelga caramelos en el móvil sobre la cuna. Una varilla queda horizontal cuando peso × distancia coincide a ambos lados, y se inclina hacia el lado más pesado como pista. De una varilla a tres, en un juego Unity 3D y una versión rápida, 30 niveles.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["candy-mobile"]}>
+  <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4 sm:py-6">
+    <UnityMainShell slug="candy-mobile" build="candy-mobile-unity" locale={locale} name={m.title.split(" — ")[0].split(" | ")[0]} poster="/games/unity-posters/candy-mobile.webp">
+      <CandyMobile client:visible locale={locale} />
+    </UnityMainShell>
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="candy-mobile" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>

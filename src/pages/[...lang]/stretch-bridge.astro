@@ -1,0 +1,55 @@
+---
+import UnityMainShell from "../../components/games/UnityMainShell.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import StretchBridge from "../../components/games/StretchBridge";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "쭉쭉 다리 — 꾹 눌러 막대를 늘이고 떼서 다음 탑에 걸치는 무료 타이밍 게임 30단계",
+    description: "햄스터가 과자 탑에서 빼빼로 막대를 늘여 다리를 놓아요. 꾹 누르면 쭉쭉 자라고 떼면 쓰러져요. 너무 짧아도, 길어도 퐁당! 다리 4개부터 12개까지 늘어나는 Unity 3D 본편과 빠른 플레이 30단계.",
+  },
+  en: {
+    title: "Stretch Bridge — Free timing game: hold to grow the stick, let go to land it on the next tower (30 stages)",
+    description: "A hamster builds bridges between biscuit towers with a breadstick. Hold and it grows, let go and it tips over: too short or too long and down it goes. From 4 bridges a stage up to 12, in a Unity 3D main game plus quick play, 30 stages.",
+  },
+  ja: {
+    title: "のびのび橋 — 長押しで棒をのばし、離して次の塔にかける無料タイミングゲーム30面",
+    description: "ハムスターがビスケットの塔のあいだにプレッツェルの棒で橋をかけます。長押しでぐんぐんのびて、離すと倒れます。短くても長くても落ちちゃう！橋4本から12本まで増えるUnity 3D本編とクイックプレイの30ステージ。",
+  },
+  zh: {
+    title: "伸缩桥 — 按住让棒子变长、松手搭到下一座塔的免费时机游戏30关",
+    description: "仓鼠用饼干棒在饼干塔之间搭桥。按住就变长，松手就倒下：太短太长都会掉下去！每关的桥从4座增加到12座。Unity 3D 正式版和快速玩共30关。",
+  },
+  fr: {
+    title: "Pont extensible — Jeu de timing gratuit : faites pousser le bâton et posez-le sur la tour suivante (30 niveaux)",
+    description: "Un hamster jette des ponts entre des tours de biscuits avec un gressin. Maintenez et il pousse, lâchez et il bascule : trop court ou trop long, et c'est la chute. De 4 ponts par niveau jusqu'à 12, dans un jeu Unity 3D et une version rapide, 30 niveaux.",
+  },
+  es: {
+    title: "Puente estirable — Juego de precisión gratis: mantén para que crezca el palito y suelta para dejarlo en la siguiente torre (30 niveles)",
+    description: "Un hámster tiende puentes entre torres de galletas con un palito de pan. Mantén y crece, suelta y cae: si es muy corto o muy largo, al agua. De 4 puentes por nivel hasta 12, en un juego Unity 3D y una versión rápida, 30 niveles.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["stretch-bridge"]}>
+  <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4 sm:py-6">
+    <UnityMainShell slug="stretch-bridge" build="stretch-bridge-unity" locale={locale} name={m.title.split(" — ")[0].split(" | ")[0]} poster="/games/unity-posters/stretch-bridge.webp">
+      <StretchBridge client:visible locale={locale} />
+    </UnityMainShell>
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="stretch-bridge" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>

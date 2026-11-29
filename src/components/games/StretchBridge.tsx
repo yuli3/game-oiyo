@@ -328,12 +328,15 @@ export default function StretchBridge({ locale: pageLocale }: { locale?: string 
       data-game="stretch-bridge"
       className={isImmersive ? "arcade-shell fixed inset-0 z-50 flex h-dvh w-screen flex-col gap-2 overflow-y-auto overscroll-none bg-background p-3" : "mx-auto w-full max-w-md space-y-2"}
     >
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="secondary">{fill(c.stage, stage + 1)}</Badge>
-        <Badge variant="outline">{fill(c.gap, Math.min(hud.gap + 1, st.gaps.length), st.gaps.length)}</Badge>
-        <Badge variant="outline" aria-label={`${hud.hearts}/${HEARTS}`}>{"♥".repeat(Math.max(0, hud.hearts))}{"♡".repeat(Math.max(0, HEARTS - hud.hearts))}</Badge>
-        <Badge variant="outline">{fill(c.perfects, hud.perfects)}</Badge>
-        <div className="ml-auto flex gap-1">
+      {/* room for two lines from the start, so a font swap that wraps the badges can't push the board down */}
+      <div className="flex min-h-24 flex-wrap content-start items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant="secondary">{fill(c.stage, stage + 1)}</Badge>
+          <Badge variant="outline">{fill(c.gap, Math.min(hud.gap + 1, st.gaps.length), st.gaps.length)}</Badge>
+          <Badge variant="outline" aria-label={`${hud.hearts}/${HEARTS}`}>{"♥".repeat(Math.max(0, hud.hearts))}{"♡".repeat(Math.max(0, HEARTS - hud.hearts))}</Badge>
+          <Badge variant="outline">{fill(c.perfects, hud.perfects)}</Badge>
+        </div>
+        <div className="ml-auto flex shrink-0 gap-1">
           <Button variant="ghost" size="icon" className="size-11" onClick={() => start(stage)} aria-label={c.again}>
             <RotateCcw className="size-5" />
           </Button>
