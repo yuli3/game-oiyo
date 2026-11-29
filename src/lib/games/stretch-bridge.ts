@@ -192,7 +192,7 @@ export function pilot(st: StretchStage, opts: StretchOpts = {}): Run {
         acts = [[d, true], [Math.max(d + 1, u + slip), false]];
       } else {
         const d0 = Math.floor(rng() * 60);
-        acts = [[d0, true], [d0 + 5 + Math.floor(rng() * 160), false]];
+        acts = [[d0, true], [d0 + 5 + Math.floor(rng() * 300), false]];
       }
     }
     if (r.phase === "ready" || r.phase === "grow") for (const [t, down] of acts) if (t === r.readyTick) press(r, down);
@@ -209,7 +209,7 @@ function shape(stage: number) {
     gaps: Math.min(12, 4 + Math.floor(stage / 3)),
     grow: Math.round((1.4 + 0.03 * stage) * 100) / 100,
     width: [Math.max(22, 64 - stage * 1.4), Math.max(30, 84 - stage * 1.6)],
-    dist: [40, Math.min(230, 120 + stage * 4)],
+    dist: [40, Math.min(170, 110 + stage * 2)], // the next tower always fits on screen
     sway: stage < 14 ? 0 : stage < 22 ? 0.25 : 0.45, // share of gaps whose tower slides
   };
 }

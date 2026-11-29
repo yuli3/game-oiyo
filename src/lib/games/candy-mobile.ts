@@ -263,7 +263,12 @@ export function buildStage(stage: number): MobileStage {
     const sides = [-1, 1].sort(() => rng() - 0.5);
     sh.subs.forEach((r, k) => {
       const side = sides[k % 2];
-      const at = side * (1 + Math.floor(rng() * sh.reach));
+      // far enough out that the small stick swings clear of the middle (as drawn: 24 px a hook step on a small
+      // stick, up to 40 on the main one)
+      const unit = Math.min(40, 150 / sh.reach);
+      const least = Math.ceil((r * 24 + 12) / unit);
+      if (least > sh.reach) return;
+      const at = side * (least + Math.floor(rng() * (sh.reach - least + 1)));
       if (sticks.some((s) => s.parent === 0 && s.at === at)) return;
       sticks.push({ hooks: spread(r), parent: 0, at });
     });
