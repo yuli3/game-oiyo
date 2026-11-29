@@ -747,7 +747,7 @@ export default function HanyangTimeslip({ locale = "ko" }: { locale?: Locale }) 
       </div>
 
       <div className="relative w-full">
-        <Suspense fallback={<div className="mx-auto aspect-square w-full max-w-sm animate-pulse rounded-lg bg-muted" />}>
+        <Suspense fallback={<div className="mx-auto h-72 w-80 max-w-full animate-pulse rounded-lg bg-muted sm:h-108 sm:w-120" />}>
           <Canvas
             viewRef={viewRef}
             inputRef={inputRef}

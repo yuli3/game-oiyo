@@ -132,6 +132,13 @@ export default function HanyangTimeslipCanvas(props: HanyangTimeslipCanvasProps)
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
+    // Reserve the scaled screen before pixi loads, so the page below doesn't jump (CLS).
+    const scaleFor = () => {
+      const width = wrap.clientWidth || VIEW_W;
+      const height = window.innerHeight - propsRef.current.reserveHeight;
+      return Math.max(1, Math.min(Math.floor(width / VIEW_W), Math.floor(height / VIEW_H), 6));
+    };
+    wrap.style.minHeight = `${VIEW_H * scaleFor()}px`;
     let disposed = false;
     let app: Application | null = null;
     let resizeObserver: ResizeObserver | null = null;
@@ -154,10 +161,9 @@ export default function HanyangTimeslipCanvas(props: HanyangTimeslipCanvasProps)
       wrap.appendChild(canvas);
 
       const fit = () => {
-        const width = wrap.clientWidth || VIEW_W;
         // Leave room for the header and the touch controls below the screen.
-        const height = window.innerHeight - propsRef.current.reserveHeight;
-        const scale = Math.max(1, Math.min(Math.floor(width / VIEW_W), Math.floor(height / VIEW_H), 6));
+        const scale = scaleFor();
+        wrap.style.minHeight = `${VIEW_H * scale}px`;
         canvas.style.width = `${VIEW_W * scale}px`;
         canvas.style.height = `${VIEW_H * scale}px`;
         propsRef.current.onScale?.(scale);
