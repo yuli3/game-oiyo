@@ -6,9 +6,10 @@ window.__bot = function (s, p) {
   if (s.s === 'Ready') { if (!window.__started) { window.__started = 1; tap(s, s.sw / 2, s.sh * 0.97); } return; }
   if (s.s !== 'Playing' || !s.next) return;
   const now = performance.now();
-  // wait for the last tap to land, or 300 ms
-  if (s.taps === lastKey && now - lastAct < 300) return;
+  // wait for the game's move counter (window.__key, default taps) to change, or 1.5 s if it doesn't
+  const k = s[window.__key || 'taps'];
+  if (k === lastKey && now - lastAct < 1500) return;
   if (now - lastAct < (window.__pace || 120)) return;
-  lastAct = now; lastKey = s.taps;
+  lastAct = now; lastKey = k;
   tap(s, s.next[0], s.next[1]);
 };
