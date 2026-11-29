@@ -1,0 +1,92 @@
+{
+ "candy1": {
+  "palette": {
+   "k": "#495057",
+   "c": "#ff8787",
+   "w": "#ffffff"
+  },
+  "rows": [
+   "kk........kk",
+   "kckkkkkkkkck",
+   "kccwccccccck",
+   "kcccccccccck",
+   "kckkkkkkkkck",
+   "kk........kk"
+  ]
+ },
+ "candy2": {
+  "palette": {
+   "k": "#495057",
+   "c": "#ffd43b",
+   "w": "#ffffff"
+  },
+  "rows": [
+   "kk........kk",
+   "kckkkkkkkkck",
+   "kccwccccccck",
+   "kcccccccwcck",
+   "kckkkkkkkkck",
+   "kk........kk"
+  ]
+ },
+ "candy3": {
+  "palette": {
+   "k": "#495057",
+   "c": "#69db7c",
+   "w": "#ffffff"
+  },
+  "rows": [
+   "kk........kk",
+   "kckkkkkkkkck",
+   "kccwccwcccck",
+   "kcccccccwcck",
+   "kckkkkkkkkck",
+   "kk........kk"
+  ]
+ },
+ "candy4": {
+  "palette": {
+   "k": "#495057",
+   "c": "#4dabf7",
+   "w": "#ffffff"
+  },
+  "rows": [
+   "kk........kk",
+   "kckkkkkkkkck",
+   "kccwccwcccck",
+   "kccccwccwcck",
+   "kckkkkkkkkck",
+   "kk........kk"
+  ]
+ },
+ "candy5": {
+  "palette": {
+   "k": "#495057",
+   "c": "#b197fc",
+   "w": "#ffffff"
+  },
+  "rows": [
+   "kk........kk",
+   "kckkkkkkkkck",
+   "kccwccwccwck",
+   "kccccwccwcck",
+   "kckkkkkkkkck",
+   "kk........kk"
+  ]
+ },
+ "star": {
+  "palette": {
+   "y": "#ffd43b",
+   "o": "#f08c00"
+  },
+  "rows": [
+   "...y...",
+   "...y...",
+   "yyyoyyy",
+   ".yooy..",
+   "..yoy..",
+   ".yy.yy.",
+   "y.....y"
+  ]
+ }
+}

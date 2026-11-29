@@ -174,6 +174,9 @@ BUILDS = {
     "lawn-glide-unity": ("lawn-glide", "LawnGlide/Runtime/LawnGlidePlayer.cs", T, "state, starsWon"),
     "fizz-fill-unity": ("fizz-fill", "FizzFill/Runtime/FizzFillPlayer.cs", T, "state, starsWon"),
     "cog-clock-unity": ("cog-clock", "CogClock/Runtime/CogClockPlayer.cs", T, "state, starsWon"),
+    "candy-mobile-unity": ("candy-mobile", "CandyMobile/Runtime/CandyMobilePlayer.cs", T, "state, starsWon"),
+    "fair-slice-unity": ("fair-slice", "FairSlice/Runtime/FairSlicePlayer.cs", T, "state, starsWon"),
+    "stretch-bridge-unity": ("stretch-bridge", "StretchBridge/Runtime/StretchBridgePlayer.cs", T, "state, starsWon"),
 }
 
 MARK = "OiyoResult."

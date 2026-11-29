@@ -1,0 +1,20 @@
+{
+ "hamster": {
+  "palette": {
+   "o": "#f08c00",
+   "c": "#ffe8cc",
+   "k": "#212529",
+   "p": "#ffa8a8",
+   "w": "#ffffff"
+  },
+  "rows": [
+   ".oo..oo.",
+   "oooooooo",
+   "okcooock",
+   "occccccc",
+   "ocpccpcc",
+   ".cccccc.",
+   "..o..o.."
+  ]
+ }
+}
