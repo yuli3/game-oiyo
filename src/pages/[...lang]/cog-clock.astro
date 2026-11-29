@@ -1,0 +1,55 @@
+---
+import UnityMainShell from "../../components/games/UnityMainShell.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CogClock from "../../components/games/CogClock";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "톱니 시계 — 톱니를 맞물려 멈춘 시계의 바늘을 제 방향으로 돌리는 무료 퍼즐 30단계",
+    description: "빈 못에 톱니를 끼워 태엽에서 바늘까지 이어요. 맞물린 톱니는 서로 반대로 돌고, 세 톱니가 서로 맞닿으면 꽉 끼어 멈춰요. 모든 바늘을 화살표 방향으로! 바늘 1개부터 3개까지 늘어나는 Unity 3D 본편과 빠른 플레이 30단계.",
+  },
+  en: {
+    title: "Cog Clock — Free gear-train puzzle: mesh gears to turn every clock hand its own way (30 stages)",
+    description: "Fit gears on empty pegs to link the spring to the clock's hands. Meshed gears turn opposite ways, and three that all touch jam. Turn every hand the way its arrow shows, from one hand up to three, in a Unity 3D main game plus quick play, 30 stages.",
+  },
+  ja: {
+    title: "歯車どけい — 歯車をかみ合わせて時計の針を正しい向きに回す無料パズル30面",
+    description: "空いたピンに歯車をはめて、ぜんまいから針までつなごう。かみ合った歯車は逆向きに回り、3つがたがいにふれると固まって止まります。全部の針を矢印の向きに！針1本から3本まで増えるUnity 3D本編とクイックプレイの30ステージ。",
+  },
+  zh: {
+    title: "齿轮时钟 — 让齿轮咬合、把每根指针转向正确方向的免费谜题30关",
+    description: "在空钉子上装齿轮，把发条连到指针。咬合的齿轮转向相反，三个齿轮彼此都碰到就会卡死。让每根指针都按箭头方向转！指针从1根增加到3根。Unity 3D 正式版和快速玩共30关。",
+  },
+  fr: {
+    title: "L'horloge à engrenages — Puzzle gratuit : engrenez pour faire tourner chaque aiguille dans son sens (30 niveaux)",
+    description: "Posez des engrenages sur les chevilles libres pour relier le ressort aux aiguilles. Les engrenages engrenés tournent en sens inverse, et trois qui se touchent tous se bloquent. Faites tourner chaque aiguille dans le sens de sa flèche, d'une à trois aiguilles, dans un jeu Unity 3D et une version rapide, 30 niveaux.",
+  },
+  es: {
+    title: "El reloj de engranajes — Puzle gratis: engrana para que cada aguja gire en su sentido (30 niveles)",
+    description: "Pon engranajes en los clavos libres para unir el resorte con las agujas. Los engranajes que encajan giran en sentidos opuestos, y tres que se tocan entre sí se atascan. Haz que cada aguja gire hacia donde marca su flecha, de una aguja a tres, en un juego Unity 3D y una versión rápida, 30 niveles.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["cog-clock"]}>
+  <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4 sm:py-6">
+    <UnityMainShell slug="cog-clock" build="cog-clock-unity" locale={locale} name={m.title.split(" — ")[0].split(" | ")[0]} poster="/games/unity-posters/cog-clock.webp">
+      <CogClock client:visible locale={locale} />
+    </UnityMainShell>
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="cog-clock" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>

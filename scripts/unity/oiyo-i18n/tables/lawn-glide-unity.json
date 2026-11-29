@@ -1,0 +1,163 @@
+{
+"All 30 stages": [
+"30단계 전체",
+"全30面",
+"Los 30 niveles",
+"全部 30 关",
+"Les 30 niveaux"
+],
+"Back": [
+"뒤로",
+"戻る",
+"Atrás",
+"返回",
+"Retour"
+],
+"Battery {0}": [
+"배터리 {0}",
+"バッテリー {0}",
+"Batería {0}",
+"电量 {0}",
+"Batterie {0}"
+],
+"Choose a stage": [
+"단계를 골라요",
+"ステージを選ぶ",
+"Elige un nivel",
+"选择关卡",
+"Choisissez un niveau"
+],
+"Glides {0} · par {1}": [
+"이동 {0} · 목표 {1}",
+"移動 {0} · 目標 {1}",
+"Deslices {0} · par {1}",
+"滑行 {0} · 目标 {1}",
+"Glissades {0} · par {1}"
+],
+"Lawn Glide": [
+"잔디 미끄럼",
+"芝刈りすべり",
+"Césped deslizante",
+"草坪滑行",
+"Tonte glissée"
+],
+"Mowed it all in {0} glides": [
+"{0}번 만에 다 깎았어요",
+"{0}回で全部刈れた",
+"Todo cortado en {0} deslices",
+"{0} 次滑行全部割完",
+"Tout tondu en {0} glissades"
+],
+"Next stage": [
+"다음 단계",
+"次の面",
+"Siguiente nivel",
+"下一关",
+"Niveau suivant"
+],
+"Paused": [
+"일시 정지",
+"一時停止",
+"En pausa",
+"已暂停",
+"Pause"
+],
+"Play stage {0}": [
+"{0}단계 시작",
+"{0}面をプレイ",
+"Jugar nivel {0}",
+"开始第 {0} 关",
+"Jouer le niveau {0}"
+],
+"Restart": [
+"다시 시작",
+"やり直す",
+"Reiniciar",
+"重新开始",
+"Recommencer"
+],
+"Resume": [
+"계속하기",
+"再開",
+"Continuar",
+"继续",
+"Reprendre"
+],
+"Retry": [
+"다시 하기",
+"もう一度",
+"Reintentar",
+"重试",
+"Réessayer"
+],
+"Stage": [
+"단계",
+"面",
+"Nivel",
+"关卡",
+"Niveau"
+],
+"Stage list": [
+"단계 목록",
+"ステージ一覧",
+"Lista de niveles",
+"关卡列表",
+"Liste des niveaux"
+],
+"Stage {0}": [
+"{0}단계",
+"{0}面",
+"Nivel {0}",
+"第 {0} 关",
+"Niveau {0}"
+],
+"Swipe and the mower glides until a hedge stops it, mowing every square it crosses. Mow the whole lawn before the battery runs out.": [
+"밀면 잔디깎이가 울타리에 닿을 때까지 미끄러지며 지나간 칸을 깎아요. 배터리가 떨어지기 전에 잔디밭을 다 깎아요.",
+"スワイプすると芝刈り機が垣根にぶつかるまですべり、通ったマスを刈ります。バッテリーが切れる前に全部刈ろう。",
+"Desliza y el cortacésped va hasta que un seto lo para, cortando cada casilla. Corta todo el césped antes de que se agote la batería.",
+"滑动后割草机会一直滑到撞上树篱，经过的格子都会割好。在电量用完前割完整片草坪。",
+"Glissez et la tondeuse file jusqu'à une haie, en tondant chaque case. Tondez toute la pelouse avant que la batterie lâche."
+],
+"Swipe to send the mower off!": [
+"밀어서 잔디깎이를 보내요!",
+"スワイプで芝刈り機を発進！",
+"¡Desliza para lanzar el cortacésped!",
+"滑动屏幕，派出割草机！",
+"Glissez pour lancer la tondeuse !"
+],
+"Tap to start": [
+"탭해서 시작",
+"タップでスタート",
+"Toca para empezar",
+"点击开始",
+"Touchez pour commencer"
+],
+"The battery ran out": [
+"배터리가 다 됐어요",
+"バッテリーが切れた",
+"Se acabó la batería",
+"电量用完了",
+"La batterie est à plat"
+],
+"The whole lawn is mowed!": [
+"잔디를 다 깎았어요!",
+"芝生を全部刈った！",
+"¡Césped cortado!",
+"草坪全割完啦！",
+"Pelouse tondue !"
+],
+"You cleared all 30 stages!": [
+"30단계를 모두 클리어했어요!",
+"全30面をクリアしました！",
+"¡Superaste los 30 niveles!",
+"你通关了全部 30 关！",
+"Vous avez terminé les 30 niveaux !"
+],
+"{0} × {1} lawn": [
+"{0} × {1} 잔디밭",
+"{0} × {1} の芝生",
+"Césped de {0} × {1}",
+"{0} × {1} 草坪",
+"Pelouse de {0} × {1}"
+]
+}

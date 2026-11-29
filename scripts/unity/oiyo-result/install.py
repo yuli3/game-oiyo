@@ -171,6 +171,9 @@ BUILDS = {
     "bee-lines-unity": ("bee-lines", "BeeLines/Runtime/BeeLinesPlayer.cs", T, "state, starsWon"),
     "twin-rooms-unity": ("twin-rooms", "TwinRooms/Runtime/TwinRoomsPlayer.cs", T, "state, starsWon"),
     "bead-parade-unity": ("bead-parade", "BeadParade/Runtime/BeadParadePlayer.cs", T, "state, starsWon"),
+    "lawn-glide-unity": ("lawn-glide", "LawnGlide/Runtime/LawnGlidePlayer.cs", T, "state, starsWon"),
+    "fizz-fill-unity": ("fizz-fill", "FizzFill/Runtime/FizzFillPlayer.cs", T, "state, starsWon"),
+    "cog-clock-unity": ("cog-clock", "CogClock/Runtime/CogClockPlayer.cs", T, "state, starsWon"),
 }
 
 MARK = "OiyoResult."

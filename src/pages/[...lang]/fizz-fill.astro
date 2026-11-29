@@ -1,0 +1,55 @@
+---
+import UnityMainShell from "../../components/games/UnityMainShell.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import FizzFill from "../../components/games/FizzFill";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "탄산 가득 — 거품이 넘치기 전에 선에 딱 맞춰 따르는 무료 타이밍 게임 30단계",
+    description: "꾹 누르면 탄산음료가 나오고, 떼면 멈춰요. 거품이 가라앉으며 조금 더 차오르고 탭도 잠깐 더 흘러서, 선보다 살짝 일찍 멈춰야 해요. 잔 2개부터 5개까지 늘어나는 Unity 3D 본편과 빠른 플레이 30단계.",
+  },
+  en: {
+    title: "Fizz Fill — Free pour-to-the-line timing game: stop before the foam spills (30 stages)",
+    description: "Hold to pour soda, let go to stop. Foam settles back and lifts the drink, and the tap drips on a moment, so stop just before the line. From two glasses a stage up to five, in a Unity 3D main game plus quick play, 30 stages.",
+  },
+  ja: {
+    title: "シュワっと満タン — 泡があふれる前に線ぴったりで注ぐ無料タイミングゲーム30面",
+    description: "長押しでソーダが出て、離すと止まります。泡が落ち着くと少し増え、蛇口も少し流れ続けるので、線より少し早めに止めるのがコツ。グラス2つから5つまで増えるUnity 3D本編とクイックプレイの30ステージ。",
+  },
+  zh: {
+    title: "汽水满杯 — 赶在泡沫溢出前正好倒到线的免费时机游戏30关",
+    description: "按住就出汽水，松手就停。泡沫消下去时饮料还会涨一点，龙头也会再滴一会儿，所以要比线早一点停。每关从2杯增加到5杯。Unity 3D 正式版和快速玩共30关。",
+  },
+  fr: {
+    title: "Plein de bulles — Jeu de timing gratuit : versez pile sur la ligne avant que la mousse déborde (30 niveaux)",
+    description: "Maintenez pour verser le soda, lâchez pour arrêter. La mousse retombe et fait monter la boisson, et le robinet goutte encore un instant : arrêtez-vous juste avant la ligne. De deux verres par niveau jusqu'à cinq, dans un jeu Unity 3D et une version rapide, 30 niveaux.",
+  },
+  es: {
+    title: "Lleno de burbujas — Juego de precisión gratis: sirve justo hasta la línea antes de que se derrame la espuma (30 niveles)",
+    description: "Mantén pulsado para servir el refresco y suelta para parar. La espuma baja y hace subir la bebida, y el grifo gotea un momento, así que para justo antes de la línea. De dos vasos por nivel hasta cinco, en un juego Unity 3D y una versión rápida, 30 niveles.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["fizz-fill"]}>
+  <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4 sm:py-6">
+    <UnityMainShell slug="fizz-fill" build="fizz-fill-unity" locale={locale} name={m.title.split(" — ")[0].split(" | ")[0]} poster="/games/unity-posters/fizz-fill.webp">
+      <FizzFill client:visible locale={locale} />
+    </UnityMainShell>
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="fizz-fill" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>
