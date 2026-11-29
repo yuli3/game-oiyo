@@ -199,7 +199,7 @@ export function buildStage(stage: number): PetalStage {
     const period = Array.from({ length: sh.k }, (_, p) => p + 1).find((p) => sh.k % p === 0 && pattern.every((c, a) => c === pattern[(a + p) % sh.k])) ?? sh.k;
     if (period !== sh.k) continue;
     // ties: none at first; then a ring drags its outer neighbour; then some the other way, or the one inside it too
-    const links = Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, j) => (j === r ? 1 : 0)));
+    const links: number[][] = Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, j) => (j === r ? 1 : 0)));
     if (sh.tie >= 1) for (let r = 0; r < n - 1; r++) if (rng() < 0.6) links[r][r + 1] = sh.tie >= 2 && rng() < 0.5 ? -1 : 1;
     if (sh.tie >= 3) for (let r = 1; r < n; r++) if (rng() < 0.3) links[r][r - 1] = rng() < 0.5 ? -1 : 1;
     const start = Array.from({ length: n }, () => 0);
