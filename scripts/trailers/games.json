@@ -1,21 +1,194 @@
 {
-  "_doc": "Which play-check bot drives each game's Unity build (?oiyotest=1). bot = file in bots/, key = the state counter the bot waits on (overrides the bot's default), pace = least ms between moves (default 450). stages = [early, later].",
-  "defaults": { "stages": [2, 20] },
+  "_doc": "Which play-check bot drives each game's Unity build (?oiyotest=1). bot = file in bots/, key = the state counter the bot waits on (overrides the bot's default), pace = least ms between moves (default 450; timing games need it lower). stages = [early, later].",
+  "defaults": {
+    "stages": [
+      2,
+      20
+    ]
+  },
   "games": {
-    "garden-pipes": { "bot": "tap" },
-    "gumball-volley": { "bot": "swipe", "key": "volleys" },
-    "boing-up": { "bot": "steer" },
-    "snack-swing": { "bot": "tap" },
-    "sun-moon": { "bot": "tap" },
-    "carton-flip": { "bot": "swipe", "key": "flicks" },
-    "bakery-shelf": { "bot": "tap2", "key": "moves" },
-    "chalk-roll": { "bot": "line" },
-    "boba-pins": { "bot": "tap" },
-    "sunny-pots": { "bot": "tap" },
-    "lily-loop": { "bot": "tap" },
-    "vine-leap": { "bot": "hold" },
-    "bee-lines": { "bot": "trails" },
-    "twin-rooms": { "bot": "tap" },
-    "bead-parade": { "bot": "tap" }
+    "garden-pipes": {
+      "bot": "tap"
+    },
+    "gumball-volley": {
+      "bot": "swipe",
+      "key": "volleys"
+    },
+    "boing-up": {
+      "bot": "steer"
+    },
+    "snack-swing": {
+      "bot": "tap"
+    },
+    "sun-moon": {
+      "bot": "tap"
+    },
+    "carton-flip": {
+      "bot": "swipe",
+      "key": "flicks"
+    },
+    "bakery-shelf": {
+      "bot": "tap2",
+      "key": "moves"
+    },
+    "chalk-roll": {
+      "bot": "line"
+    },
+    "boba-pins": {
+      "bot": "tap"
+    },
+    "sunny-pots": {
+      "bot": "tap"
+    },
+    "lily-loop": {
+      "bot": "tap"
+    },
+    "vine-leap": {
+      "bot": "hold"
+    },
+    "bee-lines": {
+      "bot": "trails"
+    },
+    "twin-rooms": {
+      "bot": "tap"
+    },
+    "bead-parade": {
+      "bot": "tap"
+    },
+    "beaver-chop": {
+      "bot": "tap",
+      "key": "chopped",
+      "pace": 120
+    },
+    "cable-knot": {
+      "bot": "tap",
+      "key": "moves"
+    },
+    "coin-slide": {
+      "bot": "swipe",
+      "key": "thrown"
+    },
+    "cork-spin": {
+      "bot": "tap"
+    },
+    "dart-drift": {
+      "bot": "tap",
+      "key": "thrown"
+    },
+    "duck-parade": {
+      "bot": "tap",
+      "key": "passed"
+    },
+    "formula-lock": {
+      "bot": "tap",
+      "key": "typed"
+    },
+    "gondola-queue": {
+      "bot": "tap",
+      "key": "taps"
+    },
+    "gulp-hole": {
+      "bot": "steer"
+    },
+    "hoop-flick": {
+      "bot": "swipe",
+      "key": "shot"
+    },
+    "jelly-gates": {
+      "bot": "swipe",
+      "key": "moves"
+    },
+    "juice-swipe": {
+      "bot": "swipe",
+      "key": "sliced"
+    },
+    "night-checkout": {
+      "bot": "tap",
+      "key": "served"
+    },
+    "paint-flood": {
+      "bot": "tap",
+      "key": "moves"
+    },
+    "palm-village": {
+      "bot": "tap"
+    },
+    "parking-out": {
+      "bot": "tap"
+    },
+    "pin-roll": {
+      "bot": "swipe",
+      "key": "rolls"
+    },
+    "pip-merge": {
+      "bot": "tap",
+      "key": "placed"
+    },
+    "pocket-shot": {
+      "bot": "swipe",
+      "key": "shots"
+    },
+    "roller-claim": {
+      "bot": "steer"
+    },
+    "rooftop-cats": {
+      "bot": "tap",
+      "key": "found"
+    },
+    "screw-jam": {
+      "bot": "tap",
+      "key": "moves"
+    },
+    "sleepy-windows": {
+      "bot": "tap",
+      "key": "taps"
+    },
+    "summit-cards": {
+      "bot": "tap",
+      "key": "moves"
+    },
+    "summon-guard": {
+      "bot": "tap"
+    },
+    "toy-box-brawl": {
+      "bot": "tap"
+    },
+    "trio-tray": {
+      "bot": "tap",
+      "key": "picks"
+    },
+    "upside-dash": {
+      "bot": "tap",
+      "key": "flips"
+    },
+    "vacuum-dash": {
+      "bot": "swipe",
+      "key": "moves"
+    },
+    "veggie-lanes": {
+      "bot": "tap"
+    },
+    "lawn-glide": {
+      "bot": "swipe",
+      "key": "moves"
+    },
+    "fizz-fill": {
+      "bot": "hold"
+    },
+    "cog-clock": {
+      "bot": "tap",
+      "key": "taps"
+    },
+    "candy-mobile": {
+      "bot": "tap2",
+      "key": "moves"
+    },
+    "fair-slice": {
+      "bot": "swipe",
+      "key": "cuts"
+    },
+    "stretch-bridge": {
+      "bot": "hold"
+    }
   }
 }
