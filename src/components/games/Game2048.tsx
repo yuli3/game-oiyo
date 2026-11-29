@@ -62,6 +62,7 @@ import {
 } from "../../lib/games/share-card";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import type { FlowPhase } from "../../lib/games/game-flow";
+import { pickLocaleText } from "../../lib/games/game-text";
 
 function Tilt2048Button({
   children,
@@ -596,6 +597,7 @@ const Game2048: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
 
   return (
     <GameShell
+      locale={locale}
       title={t.title}
       subtitle={t.subtitle}
       keyart={GAME_2048_SPRITES.keyart}
@@ -673,7 +675,7 @@ const Game2048: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
             }`}
           >
             <img src={GAME_2048_UI_SPRITES.cube} alt="" className="size-4 object-contain" />
-            <span>클래식</span>
+            <span>{pickLocaleText(locale, { ko: "클래식", en: "Classic", ja: "クラシック", zh: "经典", fr: "Classique", es: "Clásico" })}</span>
           </button>
           <button
             type="button"
@@ -689,7 +691,7 @@ const Game2048: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
             }`}
           >
             <img src={GAME_2048_UI_SPRITES.trophy} alt="" className="size-4 object-contain" />
-            <span>60초 블리츠</span>
+            <span>{pickLocaleText(locale, { ko: "60초 블리츠", en: "60s Blitz", ja: "60秒ブリッツ", zh: "60秒闪电战", fr: "Blitz 60 s", es: "Blitz 60 s" })}</span>
           </button>
         </div>
 

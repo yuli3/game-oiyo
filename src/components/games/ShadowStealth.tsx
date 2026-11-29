@@ -37,8 +37,8 @@ import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { Badge } from '../ui/badge';
 
-export default function ShadowStealth() {
-  const { t, locale } = useEnglishSourceText(SHADOW_STEALTH_TEXT);
+export default function ShadowStealth({ locale: pageLocale }: { locale?: string } = {}) {
+  const { t, locale } = useEnglishSourceText(SHADOW_STEALTH_TEXT, pageLocale);
   const { isImmersive, containerRef, togglePortal } = useArcadePortal({ locale: locale as Locale });
   const [gameState, setGameState] = useState<ShadowStealthGameState>(() =>
     createShadowStealthGame(20261031)

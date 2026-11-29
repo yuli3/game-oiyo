@@ -26,6 +26,8 @@ import {
 } from "../../../lib/games/accessibility";
 import type { FlowPhase } from "../../../lib/games/game-flow";
 import type { SoundPresetName } from "../../../lib/games/game-audio";
+import { translateEnglishText } from "../../../lib/games/game-text";
+import { GAME_SHELL_TEXT } from "../../../lib/games/text/game-shell";
 import { generateChallengeQrSvg } from "../../../lib/games/challenge-qr";
 import { ArcadePassModal } from "./ArcadePassModal";
 import { ArcadeTrophyModal } from "./ArcadeTrophyModal";
@@ -102,12 +104,7 @@ export const GameShell: React.FC<GameShellProps> = ({
   isImmersive,
   onTogglePortal,
   containerRef,
-  portalLabels = {
-    enter: "전체화면",
-    exit: "나가기",
-    mute: "음소거",
-    unmute: "소리 켜기",
-  },
+  portalLabels: portalLabelsProp,
   onStart,
   onResume,
   onPause,
@@ -132,6 +129,13 @@ export const GameShell: React.FC<GameShellProps> = ({
   children,
   className = "",
 }) => {
+  const g = (source: string, ...args: Array<string | number>) => translateEnglishText(GAME_SHELL_TEXT, locale, source, ...args);
+  const portalLabels = portalLabelsProp ?? {
+    enter: g("Full screen"),
+    exit: g("Exit"),
+    mute: g("Mute"),
+    unmute: g("Sound on"),
+  };
   const innerRef = useRef<HTMLDivElement>(null);
   const targetRef = containerRef ?? innerRef;
   const [showSoundMenu, setShowSoundMenu] = useState(false);
@@ -161,15 +165,11 @@ export const GameShell: React.FC<GameShellProps> = ({
     unlockedTitle: { badge: string; name: string } | null;
   } | null>(null);
   const [colorblind, setColorblind] = useState<ColorblindMode>(getColorblindMode);
-  const [playerTitle, setPlayerTitle] = useState(() =>
-    getEquippedTitleData(loadArcadePassProgress(todayKey()), locale)
-  );
-  const [playerLevel, setPlayerLevel] = useState(() =>
-    calculateArcadeLevel(loadArcadePassProgress(todayKey()).xp).level
-  );
-  const [playerStreak, setPlayerStreak] = useState(
-    () => loadArcadePassProgress(todayKey()).streakCount ?? 0
-  );
+  // Server and first client render must match (React #418): start from the
+  // signed-out defaults; the pass HUD effect below loads saved progress after mount.
+  const [playerTitle, setPlayerTitle] = useState(() => getEquippedTitleData(null, locale));
+  const [playerLevel, setPlayerLevel] = useState(() => calculateArcadeLevel(0).level);
+  const [playerStreak, setPlayerStreak] = useState(0);
 
   const [isZenActive, setIsZenActive] = useState(false);
   const idleTimerRef = useRef<number>(0);
@@ -199,12 +199,7 @@ export const GameShell: React.FC<GameShellProps> = ({
     };
   }, [phase, isZenActive]);
 
-  const [isOfflineReady, setIsOfflineReady] = useState(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      return Boolean(navigator.serviceWorker.controller);
-    }
-    return false;
-  });
+  const [isOfflineReady, setIsOfflineReady] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -227,6 +222,7 @@ export const GameShell: React.FC<GameShellProps> = ({
       setPlayerLevel(calculateArcadeLevel(p.xp).level);
       setPlayerStreak(p.streakCount ?? 0);
     };
+    syncPassHud();
     window.addEventListener("oiyo:title-changed", syncPassHud);
     window.addEventListener("oiyo:arcade-pass-updated", syncPassHud);
     return () => {
@@ -305,7 +301,7 @@ export const GameShell: React.FC<GameShellProps> = ({
     if (newlyCompleted) {
       const loc = locale in newlyCompleted.title ? locale : "ko";
       setMissionToast({
-        title: newlyCompleted.title[loc] ?? newlyCompleted.title.ko ?? "데일리 미션",
+        title: newlyCompleted.title[loc] ?? newlyCompleted.title.ko ?? g("Daily mission"),
         xp: newlyCompleted.xpReward,
       });
     }
@@ -401,7 +397,7 @@ export const GameShell: React.FC<GameShellProps> = ({
               type="button"
               onClick={onExit}
               className="flex min-h-11 items-center gap-1 rounded-xl border border-border bg-muted/60 px-3 py-2 text-xs font-bold text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary"
-              aria-label="타이틀로 돌아가기"
+              aria-label={g("Back to title")}
             >
               <ArrowLeft className="size-4" />
               <span className="hidden sm:inline">Title</span>
@@ -417,7 +413,7 @@ export const GameShell: React.FC<GameShellProps> = ({
             )}
             {isOfflineReady && (
               <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary mt-1">
-                🔒 오프라인 지원
+                🔒 {g("Works offline")}
               </span>
             )}
           </div>
@@ -446,8 +442,8 @@ export const GameShell: React.FC<GameShellProps> = ({
               type="button"
               onClick={onPause}
               className="flex min-h-11 items-center gap-1 rounded-xl border border-border bg-muted px-3 py-2 text-xs font-bold text-foreground hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-primary"
-              aria-label="일시정지 (P)"
-              title="일시정지 (P)"
+              aria-label={g("Pause (P)")}
+              title={g("Pause (P)")}
             >
               <Pause className="size-4" />
             </button>
@@ -456,8 +452,8 @@ export const GameShell: React.FC<GameShellProps> = ({
           <button
             type="button"
             onClick={() => setShowShortcuts((v) => !v)}
-            aria-label="단축키 안내 (?)"
-            title="단축키 안내 (?)"
+            aria-label={g("Keyboard shortcuts (?)")}
+            title={g("Keyboard shortcuts (?)")}
             className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border bg-muted p-2 text-xs font-bold text-muted-foreground hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-primary"
           >
             <HelpCircle className="size-4" />
@@ -468,8 +464,8 @@ export const GameShell: React.FC<GameShellProps> = ({
               type="button"
               onClick={() => setShowSoundMenu((v) => !v)}
               aria-expanded={showSoundMenu}
-              aria-label="아케이드 주크박스 & 오디오"
-              title="주크박스 (BGM/볼륨)"
+              aria-label={g("Jukebox and audio")}
+              title={g("Jukebox (BGM/volume)")}
               className="flex min-h-11 items-center gap-1 rounded-xl border border-border bg-muted px-2.5 py-2 text-xs font-bold text-muted-foreground hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Music className="size-4" />
@@ -484,7 +480,7 @@ export const GameShell: React.FC<GameShellProps> = ({
 
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground font-semibold">마스터 볼륨</span>
+                    <span className="text-muted-foreground font-semibold">{g("Master volume")}</span>
                     <span className="font-mono font-bold text-primary">{masterVolume}%</span>
                   </div>
                   <input
@@ -500,12 +496,12 @@ export const GameShell: React.FC<GameShellProps> = ({
                       } catch {}
                     }}
                     className="w-full h-1.5 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
-                    aria-label="마스터 볼륨 조절"
+                    aria-label={g("Adjust master volume")}
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-xs text-muted-foreground block font-semibold">BGM 테마</span>
+                  <span className="text-xs text-muted-foreground block font-semibold">{g("BGM theme")}</span>
                   <div className="grid grid-cols-3 gap-1">
                     {(["zen", "arcade", "cosmic"] as const).map((track) => (
                       <button
@@ -526,7 +522,7 @@ export const GameShell: React.FC<GameShellProps> = ({
 
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground font-semibold">BGM 볼륨</span>
+                    <span className="text-muted-foreground font-semibold">{g("BGM volume")}</span>
                     <span className="font-mono font-bold text-primary">{bgmVolume}%</span>
                   </div>
                   <input
@@ -536,13 +532,13 @@ export const GameShell: React.FC<GameShellProps> = ({
                     value={bgmVolume}
                     onChange={(e) => handleBgmVolumeChange(Number(e.target.value))}
                     className="w-full h-1.5 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
-                    aria-label="BGM 볼륨 조절"
+                    aria-label={g("Adjust BGM volume")}
                   />
                 </div>
 
                 {onSelectSoundTheme && (
                   <div className="space-y-1 pt-1 border-t border-border">
-                    <span className="text-xs text-muted-foreground block font-semibold">SFX 효과음</span>
+                    <span className="text-xs text-muted-foreground block font-semibold">{g("Sound effects")}</span>
                     <div className="grid grid-cols-2 gap-1">
                       {(["core", "retro", "zen", "cyber"] as const).map((theme) => (
                         <button
@@ -566,7 +562,7 @@ export const GameShell: React.FC<GameShellProps> = ({
 
                 <div className="space-y-1 pt-1.5 border-t border-border">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground block font-semibold">접근성 (색약 모드)</span>
+                    <span className="text-xs text-muted-foreground block font-semibold">{g("Accessibility (color vision)")}</span>
                     <Eye className="size-3 text-muted-foreground" />
                   </div>
                   <div className="grid grid-cols-2 gap-1">
@@ -587,7 +583,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                             : "hover:bg-muted text-foreground"
                         }`}
                       >
-                        {mode === "none" ? "일반" : mode === "deuteranopia" ? "적록색약" : mode === "tritanopia" ? "청황색약" : "고대비"}
+                        {g(mode === "none" ? "Standard" : mode === "deuteranopia" ? "Red-green" : mode === "tritanopia" ? "Blue-yellow" : "High contrast")}
                       </button>
                     ))}
                   </div>
@@ -600,8 +596,8 @@ export const GameShell: React.FC<GameShellProps> = ({
           <button
             type="button"
             onClick={() => setShowArcadePass(true)}
-            aria-label={`칭호: ${playerTitle.name}`}
-            title={`장착된 칭호: ${playerTitle.name} (아케이드 패스 열기)`}
+            aria-label={g("Title: {0}", playerTitle.name)}
+            title={g("Equipped title: {0} (open Arcade Pass)", playerTitle.name)}
             className="hidden md:inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-card/60 hover:bg-muted/60 px-2.5 py-1.5 text-xs font-bold text-foreground transition-all active:scale-95 shadow-xs"
           >
             <span className="text-sm">{playerTitle.badge}</span>
@@ -612,8 +608,8 @@ export const GameShell: React.FC<GameShellProps> = ({
             <button
               type="button"
               onClick={() => setShowArcadePass(true)}
-              aria-label="아케이드 패스 (Arcade Pass)"
-              title="아케이드 패스 (Arcade Pass)"
+              aria-label={g("Arcade Pass")}
+              title={g("Arcade Pass")}
               className="flex min-h-11 items-center gap-1 rounded-xl border border-primary/40 bg-primary/10 px-2.5 py-2 text-xs font-black text-primary hover:bg-primary/20 focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Award className="size-4" />
@@ -631,8 +627,8 @@ export const GameShell: React.FC<GameShellProps> = ({
           <button
             type="button"
             onClick={() => setShowTrophyModal(true)}
-            aria-label="명예의 전당 (Trophies)"
-            title="명예의 전당 (Trophies)"
+            aria-label={g("Hall of fame")}
+            title={g("Hall of fame")}
             className="flex min-h-11 items-center gap-1 rounded-xl border border-warning/40 bg-warning/10 px-2.5 py-2 text-xs font-black text-warning hover:bg-warning/20 focus-visible:ring-2 focus-visible:ring-warning"
           >
             <Trophy className="size-4" />
@@ -744,7 +740,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                     className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground font-bold text-sm shadow-sm hover:bg-primary/90"
                   >
                     <Play className="size-4" />
-                    계속하기 (Resume)
+                    {g("Resume")}
                   </button>
                 )}
                 {onRetry && (
@@ -754,7 +750,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                     className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-muted/50 text-foreground font-bold text-sm hover:bg-muted"
                   >
                     <RotateCcw className="size-4" />
-                    다시 시작 (Retry)
+                    {g("Restart")}
                   </button>
                 )}
               </div>
@@ -785,7 +781,7 @@ export const GameShell: React.FC<GameShellProps> = ({
 
               {missionToast && (
                 <div className="rounded-xl border border-primary/40 bg-primary/10 p-2.5 text-center text-xs font-bold text-primary animate-in fade-in slide-in-from-top-2 duration-300">
-                  🎯 데일리 미션 달성! <strong>{missionToast.title}</strong> (+{missionToast.xp} XP)
+                  🎯 {g("Daily mission complete! ")}<strong>{missionToast.title}</strong> (+{missionToast.xp} XP)
                 </div>
               )}
 
@@ -793,17 +789,17 @@ export const GameShell: React.FC<GameShellProps> = ({
                 <div className="space-y-1.5">
                   {liveOpsBanner.streakBonusXp > 0 && (
                     <div className="rounded-xl border border-warning/40 bg-warning/10 p-2 text-center text-xs font-black text-warning animate-in fade-in">
-                      🔥 {liveOpsBanner.currentStreak}일차 연속 출석 달성! (+{liveOpsBanner.streakBonusXp} XP)
+                      🔥 {g("Day {0} streak! (+{1} XP)", liveOpsBanner.currentStreak, liveOpsBanner.streakBonusXp)}
                     </div>
                   )}
                   {liveOpsBanner.levelUp && (
                     <div className="rounded-xl border border-chart-2/40 bg-chart-2/10 p-2 text-center text-xs font-black text-chart-2 animate-in fade-in">
-                      🆙 스튜디오 레벨 업! Lv.{liveOpsBanner.newLevel} ({liveOpsBanner.newTier}) 달성!
+                      🆙 {g("Studio level up! Lv.{0} ({1})", liveOpsBanner.newLevel, liveOpsBanner.newTier)}
                     </div>
                   )}
                   {liveOpsBanner.unlockedTitle && (
                     <div className="rounded-xl border border-chart-4/40 bg-chart-4/10 p-2 text-center text-xs font-black text-chart-4 animate-in fade-in">
-                      🏅 신규 칭호 해금: {liveOpsBanner.unlockedTitle.badge} {liveOpsBanner.unlockedTitle.name}
+                      🏅 {g("New title unlocked: ")}{liveOpsBanner.unlockedTitle.badge} {liveOpsBanner.unlockedTitle.name}
                     </div>
                   )}
                 </div>
@@ -859,7 +855,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                     className="flex flex-1 min-h-11 items-center justify-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 text-xs font-black text-primary hover:bg-primary/20"
                   >
                     <Camera className="size-4" />
-                    {shareCardCopied ? "카드 복사됨!" : "스냅샷 카드"}
+                    {g(shareCardCopied ? "Card copied!" : "Snapshot card")}
                   </button>
                 )}
                 {onShare && (
@@ -869,7 +865,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                     className="flex flex-1 min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/60 text-xs font-bold text-foreground hover:bg-muted"
                   >
                     <Share2 className="size-4" />
-                    {shareCopied ? "복사됨!" : "도전장 링크"}
+                    {g(shareCopied ? "Copied!" : "Challenge link")}
                   </button>
                 )}
                 {challengeUrl && (
@@ -877,8 +873,8 @@ export const GameShell: React.FC<GameShellProps> = ({
                     type="button"
                     onClick={() => setShowQrModal(true)}
                     className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/60 px-3 text-xs font-bold text-foreground hover:bg-muted"
-                    aria-label="QR 코드 모바일 대결"
-                    title="QR 코드 모바일 대결"
+                    aria-label={g("QR code mobile duel")}
+                    title={g("QR code mobile duel")}
                   >
                     <QrCode className="size-4" />
                     <span className="hidden sm:inline">QR</span>
@@ -891,7 +887,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                     className="flex flex-1 min-h-11 items-center justify-center gap-1.5 rounded-xl bg-primary text-xs font-black text-primary-foreground shadow-md hover:bg-primary/90"
                   >
                     <RotateCcw className="size-4" />
-                    한 판 더 (Retry)
+                    {g("One more round")}
                   </button>
                 )}
               </div>
@@ -937,14 +933,14 @@ export const GameShell: React.FC<GameShellProps> = ({
               type="button"
               onClick={() => setShowQrModal(false)}
               className="absolute right-4 top-4 rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label="닫기"
+              aria-label={g("Close")}
             >
               <X className="size-5" />
             </button>
 
-            <h4 className="text-base font-black text-foreground">모바일 즉시 대결</h4>
+            <h4 className="text-base font-black text-foreground">{g("Instant mobile duel")}</h4>
             <p className="mt-1 text-xs font-medium text-muted-foreground">
-              스마트폰 카메라로 QR을 스캔해 동일한 시드로 대결하세요
+              {g("Scan the QR with a phone camera to play the same seed.")}
             </p>
 
             <div
@@ -964,7 +960,7 @@ export const GameShell: React.FC<GameShellProps> = ({
               }}
               className="w-full rounded-xl bg-primary px-4 py-2.5 text-xs font-black text-primary-foreground hover:opacity-90 transition-opacity"
             >
-              도전장 링크 복사
+              {g("Copy challenge link")}
             </button>
           </div>
         </div>
@@ -975,7 +971,7 @@ export const GameShell: React.FC<GameShellProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="키보드 단축키 안내"
+          aria-label={g("Keyboard shortcuts")}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in"
           onClick={() => setShowShortcuts(false)}
         >
@@ -985,13 +981,13 @@ export const GameShell: React.FC<GameShellProps> = ({
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-black">⌨️ 키보드 단축키 안내</span>
+                <span className="text-sm font-black">⌨️ {g("Keyboard shortcuts")}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowShortcuts(false)}
                 className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                aria-label="닫기"
+                aria-label={g("Close")}
               >
                 <X className="size-4" />
               </button>
@@ -999,11 +995,11 @@ export const GameShell: React.FC<GameShellProps> = ({
 
             <div className="mt-4 space-y-2 text-xs">
               {[
-                { key: "F", desc: "전체화면 / 몰입 모드 전환" },
-                { key: "M", desc: "오디오 음소거 / 해제" },
-                { key: "P / Esc", desc: "게임 일시정지 / 계속하기" },
-                { key: "Space / Enter", desc: "시작 / 결과 화면 재도전" },
-                { key: "?", desc: "단축키 HUD 창 토글" },
+                { key: "F", desc: g("Toggle full screen / immersive mode") },
+                { key: "M", desc: g("Mute / unmute audio") },
+                { key: "P / Esc", desc: g("Pause / resume") },
+                { key: "Space / Enter", desc: g("Start / retry from results") },
+                { key: "?", desc: g("Toggle this shortcut panel") },
               ].map(({ key, desc }) => (
                 <div key={key} className="flex items-center justify-between gap-2 py-1.5 border-b border-border/40">
                   <span className="text-muted-foreground font-medium">{desc}</span>
@@ -1020,7 +1016,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                 onClick={() => setShowShortcuts(false)}
                 className="rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-foreground shadow-xs hover:bg-primary/90"
               >
-                확인
+                {g("OK")}
               </button>
             </div>
           </div>
@@ -1034,7 +1030,7 @@ export const GameShell: React.FC<GameShellProps> = ({
         >
           <div className="text-4xl animate-pulse">✨</div>
           <h4 className="mt-4 text-xl font-black text-foreground">ZEN MODE</h4>
-          <p className="mt-1 text-xs text-muted-foreground">마우스를 움직이거나 아무 키나 누르면 게임으로 돌아옵니다</p>
+          <p className="mt-1 text-xs text-muted-foreground">{g("Move the mouse or press any key to return to the game")}</p>
         </div>
       )}
     </div>

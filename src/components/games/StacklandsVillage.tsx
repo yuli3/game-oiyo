@@ -274,7 +274,7 @@ export default function StacklandsVillage({ locale = "en" }: Props) {
           </TiltVillageButton>
           <TiltVillageButton
             onClick={togglePortal}
-            title={isImmersive ? "창모드로 복귀" : "100dvh 전체화면 몰입"}
+            title={isImmersive ? (isKo ? "창모드로 복귀" : "Exit full screen") : (isKo ? "전체화면 몰입" : "Full screen")}
             className="rounded-xl border border-border bg-background p-1.5 text-foreground hover:bg-muted"
           >
             {isImmersive ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -302,7 +302,7 @@ export default function StacklandsVillage({ locale = "en" }: Props) {
         />
         <GameStatTile
           label={isKo ? "마을 인구 (주민/군)" : "Population"}
-          value={`👥 ${state.cards.filter((c) => c.type === "villager" || c.type === "militia").length}명`}
+          value={`👥 ${state.cards.filter((c) => c.type === "villager" || c.type === "militia").length}${isKo ? "명" : ""}`}
           icon="🌾"
         />
         <GameStatTile
@@ -408,8 +408,8 @@ export default function StacklandsVillage({ locale = "en" }: Props) {
                   {isKo ? recipe.nameKo : recipe.nameEn}
                 </div>
                 <div className="mt-0.5 text-xs text-muted-foreground">
-                  {recipe.requires.map((r) => CARD_META[r].nameKo).join(" + ")} ➔{" "}
-                  {recipe.produces.map((p) => CARD_META[p].nameKo).join(", ")}
+                  {recipe.requires.map((r) => (isKo ? CARD_META[r].nameKo : CARD_META[r].nameEn)).join(" + ")} ➔{" "}
+                  {recipe.produces.map((p) => (isKo ? CARD_META[p].nameKo : CARD_META[p].nameEn)).join(", ")}
                 </div>
               </div>
             ))}

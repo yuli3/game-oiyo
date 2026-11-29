@@ -33,6 +33,7 @@ import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
 import InkEcologyScene, { type PondGlide } from "./InkEcologyScene";
+import { pickLocaleText } from "../../lib/games/game-text";
 
 function TiltInkButton({
   children,
@@ -791,7 +792,7 @@ export default function InkEcology({ locale = "en" }: { locale?: Locale }) {
       {/* Progress Bar */}
       <div className="space-y-1 rounded-2xl border border-border/60 bg-muted/20 p-3">
         <div className="flex justify-between text-xs text-muted-foreground font-semibold">
-          <span>획 진행도 (최대 {STEP_CAP}획)</span>
+          <span>{pickLocaleText(locale, { ko: "획 진행도 (최대 {0}획)", en: "Strokes used (max {0})", ja: "ストローク進行 (最大{0}画)", zh: "笔画进度（最多 {0} 笔）", fr: "Traits utilisés (max {0})", es: "Trazos usados (máx. {0})" }).replace("{0}", String(STEP_CAP))}</span>
           <span className="font-mono text-primary font-bold">{state.steps} / {STEP_CAP} ({Math.min(100, Math.round((state.steps / STEP_CAP) * 100))}%)</span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-muted">

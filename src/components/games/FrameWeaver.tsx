@@ -21,6 +21,7 @@ import {
   type PanelState,
   type SlotIndex,
 } from "../../lib/games/frame-weaver";
+import { pickLocaleText } from "../../lib/games/game-text";
 
 type Locale = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -677,7 +678,7 @@ export default function FrameWeaver({ locale = "ko" }: Props) {
       {/* Chapter & Moves Progress Bar */}
       <div className="space-y-1">
         <div className="flex justify-between text-xs text-muted-foreground">
-          <span>{spec.title[lang]} 진행률</span>
+          <span>{spec.title[lang]} {pickLocaleText(locale, { ko: "진행률", en: "progress", ja: "進行度", zh: "进度", fr: "progression", es: "progreso" })}</span>
           <span className="font-semibold text-foreground">
             Ch.{spec.chapterNum} / {CHAPTERS.length} · {t.movesLabel}: {uiMoves}
           </span>

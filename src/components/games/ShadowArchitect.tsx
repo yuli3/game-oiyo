@@ -28,6 +28,7 @@ import {
 } from "../../lib/games/shadow-architect";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { getSpriteUrl } from "../../lib/games/sprites";
+import { pickLocaleText } from "../../lib/games/game-text";
 const Scene=lazy(()=>import("./ShadowArchitectScene"));const BLOCKS=["I","L","—","T","S"];
 
 function playShadowAudio(type: 'select' | 'move' | 'rotate' | 'complete') {
@@ -330,7 +331,7 @@ export default function ShadowArchitect({ locale = "ko" }: { locale?: string }) 
             className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary px-4 py-3 text-xs font-bold text-secondary-foreground shadow-sm transition hover:bg-muted"
           >
             {shareCardCopied ? <Check className="h-4 w-4 text-primary" /> : <Share2 className="h-4 w-4" />}
-            <span>{shareCardCopied ? "복사 완료!" : "설계도 공유"}</span>
+            <span>{shareCardCopied ? pickLocaleText(locale, { ko: "복사 완료!", en: "Copied!", ja: "コピーしました!", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" }) : pickLocaleText(locale, { ko: "설계도 공유", en: "Share blueprint", ja: "設計図をシェア", zh: "分享设计图", fr: "Partager le plan", es: "Compartir plano" })}</span>
           </button>
         </div>
         <p className="text-sm text-muted-foreground">{t.hint}</p>

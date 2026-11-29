@@ -54,6 +54,7 @@ import {
   downloadShareCard,
 } from "../../lib/games/share-card";
 import type { Locale } from "../../lib/i18n";
+import { pickLocaleText } from "../../lib/games/game-text";
 
 const fmt = (s: number) =>
   `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -689,6 +690,7 @@ const Sudoku: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
 
   return (
     <GameShell
+      locale={locale}
       title={t.title}
       subtitle={t.subtitle}
       keyart={SUDOKU_SPRITES.keyart}
@@ -766,7 +768,7 @@ const Sudoku: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
             className="min-h-11 px-3 py-2 rounded-xl text-xs font-bold border border-border text-muted-foreground bg-muted/40 hover:bg-muted flex items-center gap-1.5 transition-colors"
           >
             <Calendar className="size-3.5" />
-            <span>달력</span>
+            <span>{pickLocaleText(locale, { ko: "달력", en: "Calendar", ja: "カレンダー", zh: "日历", fr: "Calendrier", es: "Calendario" })}</span>
           </button>
           {(["easy", "medium", "hard"] as SudokuDifficultyId[]).map((id) => (
             <button

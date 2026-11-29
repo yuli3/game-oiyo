@@ -20,6 +20,7 @@ import { Maximize2, Minimize2, Volume2, VolumeX, Share2 } from 'lucide-react';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { createShareCardCanvas, copyShareCardToClipboard } from '../../lib/games/share-card';
 import { identifyChessOpening } from '../../lib/games/chess-opening';
+import { pickLocaleText } from "../../lib/games/game-text";
 
 function ChessPiece({ piece, className }: { piece: string; className?: string }) {
   const src = CHESS_SPRITES[piece];
@@ -514,10 +515,10 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
             onClick={() => { setIsBlitz((b) => !b); setWhiteTime(180); setBlackTime(180); }}
             aria-pressed={isBlitz}
             className={`inline-flex items-center gap-1.5 min-h-11 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors ${isBlitz ? 'border-primary bg-primary/20 text-primary' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'}`}
-            title="3분 블리츠 시계"
+            title={pickLocaleText(locale, { ko: "3분 블리츠 시계", en: "3-minute blitz clock", ja: "3分ブリッツ時計", zh: "3分钟快棋计时", fr: "Pendule blitz 3 min", es: "Reloj blitz de 3 min" })}
           >
             <img src={CHESS_PLAY_UI_SPRITES.clock} alt="" className="size-4 object-contain" />
-            3분 블리츠
+            {pickLocaleText(locale, { ko: "3분 블리츠", en: "3-min blitz", ja: "3分ブリッツ", zh: "3分钟快棋", fr: "Blitz 3 min", es: "Blitz 3 min" })}
           </button>
           {isBlitz && (
             <div className="flex items-center gap-2 text-xs font-mono font-bold">

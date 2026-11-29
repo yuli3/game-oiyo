@@ -17,6 +17,7 @@ import {
 import CyberTrack3DScene from "./CyberTrack3DScene";
 import { Button } from "../ui/button";
 import { CYBER_TRACK_3D_UI_SPRITES } from "../../lib/games/sprites";
+import { pickLocaleText } from "../../lib/games/game-text";
 
 function TiltTrackSelectButton({
   active,
@@ -401,7 +402,7 @@ export default function CyberTrack3D({ locale = "ko" }: CyberTrack3DProps) {
                 {formatLapTime(car.lapTimeMs)}
               </span>
               <span className="mt-1 text-xs font-semibold text-foreground">
-                드리프트 점수: {car.driftScore}점
+                {pickLocaleText(locale, { ko: "드리프트 점수: {0}점", en: "Drift score: {0}", ja: "ドリフトスコア: {0}", zh: "漂移得分：{0}", fr: "Score de drift : {0}", es: "Puntos de derrape: {0}" }).replace("{0}", String(car.driftScore))}
               </span>
             </div>
 
@@ -481,16 +482,16 @@ export default function CyberTrack3D({ locale = "ko" }: CyberTrack3DProps) {
                 keysRef.current["KeyW"] = false;
               }}
             >
-              가속
+              {pickLocaleText(locale, { ko: "가속", en: "GAS", ja: "アクセル", zh: "油门", fr: "GAZ", es: "GAS" })}
             </Button>
           </div>
         </div>
 
         {/* Desktop Controls Legend */}
         <div className="hidden sm:flex items-center gap-4 text-xs font-medium text-muted-foreground">
-          <span>가속/브레이크: <kbd className="rounded-md border bg-muted px-1.5 py-0.5 font-bold">W / S</kbd></span>
-          <span>조향: <kbd className="rounded-md border bg-muted px-1.5 py-0.5 font-bold">A / D</kbd></span>
-          <span>드리프트: <kbd className="rounded-md border bg-muted px-1.5 py-0.5 font-bold">Space</kbd></span>
+          <span>{pickLocaleText(locale, { ko: "가속/브레이크", en: "Gas / brake", ja: "アクセル/ブレーキ", zh: "油门/刹车", fr: "Gaz / frein", es: "Gas / freno" })}: <kbd className="rounded-md border bg-muted px-1.5 py-0.5 font-bold">W / S</kbd></span>
+          <span>{pickLocaleText(locale, { ko: "조향", en: "Steer", ja: "ハンドル", zh: "转向", fr: "Direction", es: "Dirección" })}: <kbd className="rounded-md border bg-muted px-1.5 py-0.5 font-bold">A / D</kbd></span>
+          <span>{pickLocaleText(locale, { ko: "드리프트", en: "Drift", ja: "ドリフト", zh: "漂移", fr: "Drift", es: "Derrape" })}: <kbd className="rounded-md border bg-muted px-1.5 py-0.5 font-bold">Space</kbd></span>
         </div>
 
         {/* Actions */}

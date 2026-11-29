@@ -107,3 +107,9 @@ export function useEnglishSourceText(table: EnglishSourceTable, initial?: string
   const t = (source: string, ...args: Array<string | number>) => translateEnglishText(table, locale, source, ...args);
   return { t, locale };
 }
+
+/** Inline six-locale label: falls back to English. */
+export type SixLocaleText = { ko: string; en: string; ja: string; zh: string; fr: string; es: string };
+export function pickLocaleText(locale: string, text: SixLocaleText): string {
+  return text[locale as keyof SixLocaleText] ?? text.en;
+}

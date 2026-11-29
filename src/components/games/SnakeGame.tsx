@@ -807,6 +807,7 @@ const SnakeGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
 
     return (
         <GameShell
+            locale={loc}
             title={t.title}
             subtitle={t.subtitle}
             keyart={SNAKE_GAME_SPRITES.keyart}
