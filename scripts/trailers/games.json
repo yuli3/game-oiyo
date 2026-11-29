@@ -1,0 +1,21 @@
+{
+  "_doc": "Which play-check bot drives each game's Unity build (?oiyotest=1). bot = file in bots/, key = the state counter the bot waits on (overrides the bot's default), pace = least ms between moves (default 450). stages = [early, later].",
+  "defaults": { "stages": [2, 20] },
+  "games": {
+    "garden-pipes": { "bot": "tap" },
+    "gumball-volley": { "bot": "swipe", "key": "volleys" },
+    "boing-up": { "bot": "steer" },
+    "snack-swing": { "bot": "tap" },
+    "sun-moon": { "bot": "tap" },
+    "carton-flip": { "bot": "swipe", "key": "flicks" },
+    "bakery-shelf": { "bot": "tap2", "key": "moves" },
+    "chalk-roll": { "bot": "line" },
+    "boba-pins": { "bot": "tap" },
+    "sunny-pots": { "bot": "tap" },
+    "lily-loop": { "bot": "tap" },
+    "vine-leap": { "bot": "hold" },
+    "bee-lines": { "bot": "trails" },
+    "twin-rooms": { "bot": "tap" },
+    "bead-parade": { "bot": "tap" }
+  }
+}
