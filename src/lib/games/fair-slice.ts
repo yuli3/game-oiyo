@@ -83,6 +83,12 @@ function clipLeft(poly: Pt[], a: Pt, b: Pt): Pt[] {
   return out;
 }
 
+/** The two pieces a cut through a and b leaves (left of a→b first), for drawing. */
+export function pieces(shape: number[], a: Pt, b: Pt): [Pt[], Pt[]] {
+  const poly = points(shape);
+  return [clipLeft(poly, a, b), clipLeft(poly, b, a)];
+}
+
 /** The share of the shape's area on the smaller side of the line through a and b (0 if it misses). */
 export function splitShare(shape: number[], a: Pt, b: Pt): number {
   const poly = points(shape);
