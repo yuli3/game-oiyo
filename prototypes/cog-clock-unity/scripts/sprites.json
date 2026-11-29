@@ -1,0 +1,103 @@
+{
+ "key": {
+  "palette": {
+   "y": "#ffd43b",
+   "o": "#f08c00",
+   "k": "#5c3d00"
+  },
+  "rows": [
+   ".yyy.yyy.",
+   "yoooyoooy",
+   "yo.oyo.oy",
+   "yoooyoooy",
+   ".yyyyyyy.",
+   "....y....",
+   "....y....",
+   "...yyy...",
+   "....y....",
+   "...yyy..."
+  ]
+ },
+ "hand": {
+  "palette": {
+   "k": "#212529",
+   "w": "#f8f9fa"
+  },
+  "rows": [
+   "...k...",
+   "..kkk..",
+   "..kwk..",
+   "..kwk..",
+   "..kwk..",
+   "..kwk..",
+   "...k...",
+   "..kkk..",
+   ".kk.kk.",
+   "..kkk.."
+  ]
+ },
+ "bolt": {
+  "palette": {
+   "s": "#ced4da",
+   "d": "#495057"
+  },
+  "rows": [
+   ".ssss.",
+   "sddsss",
+   "ssddss",
+   "sssdds",
+   ".ssss."
+  ]
+ },
+ "cw": {
+  "palette": {
+   "w": "#ffffff",
+   "k": "#1b1b1b"
+  },
+  "rows": [
+   "..kkkkk..",
+   ".kwwwwwk.",
+   "kwkkkkwwk",
+   "kwk...kwk",
+   "kwk..kkwkk",
+   "kwk..kwwwk",
+   ".kwk..kwk.",
+   "..kwwk.k..",
+   "...kk....."
+  ]
+ },
+ "ccw": {
+  "palette": {
+   "w": "#ffffff",
+   "k": "#1b1b1b"
+  },
+  "rows": [
+   "...kkkkk..",
+   "..kwwwwwk.",
+   ".kwwkkkkwk",
+   ".kwk...kwk",
+   "kkwkk..kwk",
+   "kwwwk..kwk",
+   ".kwk..kwk.",
+   "..k.kwwk..",
+   ".....kk..."
+  ]
+ },
+ "ring": {
+  "palette": {
+   "y": "#ffd43b"
+  },
+  "rows": [
+   "...yyyy...",
+   ".yy....yy.",
+   ".y......y.",
+   "y........y",
+   "y........y",
+   "y........y",
+   "y........y",
+   ".y......y.",
+   ".yy....yy.",
+   "...yyyy..."
+  ]
+ }
+}

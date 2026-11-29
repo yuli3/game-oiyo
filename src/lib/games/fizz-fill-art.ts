@@ -12,6 +12,6 @@ export const BUBBLE_ART: PixelArt = {
 };
 
 export const STRAW_ART: PixelArt = {
-  palette: { r: "#ff6b6b", w: "#fff" },
+  palette: { r: "#ff6b6b", w: "#ffffff" },
   rows: ["rw", "wr", "rw", "wr", "rw", "wr", "rw", "wr", "rw", "wr"],
 };

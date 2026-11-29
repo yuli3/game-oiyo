@@ -104,6 +104,9 @@ import * as vineGame from "../../src/lib/games/vine-leap";
 import * as beeGame from "../../src/lib/games/bee-lines";
 import * as twinGame from "../../src/lib/games/twin-rooms";
 import * as beadGame from "../../src/lib/games/bead-parade";
+import * as lawnGame from "../../src/lib/games/lawn-glide";
+import * as fizzGame from "../../src/lib/games/fizz-fill";
+import * as cogGame from "../../src/lib/games/cog-clock";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const n = (v: number) => {
@@ -871,4 +874,26 @@ function write(slug: string, game: string, body: string): void {
   const dbl = (xs: number[]) => `new double[] { ${xs.map((v) => String(v)).join(", ")} }`;
   const rows = beadGame.BEAD_STAGES.map((st) => `        new Level { track = ${dbl(st.track.flat())}, colors = ${st.colors}, beads = ${iarr(st.beads)}, speed = ${st.speed}, seed = ${st.seed}u, plan = ${dbl(st.plan.flat())} },`);
   write("bead-parade", "BeadParade", `    public struct Level { public double[] track; public int colors; public int[] beads; public double speed; public uint seed; public double[] plan; }\n    public static readonly Level[] All =\n    {\n${rows.join("\n")}\n    };\n`);
+}
+
+// Lawn Glide: the lawn's size, its hedges (1) and grass (0), where the mower starts, par and the planned glides
+// (0 up, 1 right, 2 down, 3 left)
+{
+  const rows = lawnGame.LAWN_STAGES.map((st) => `        new Level { w = ${st.w}, h = ${st.h}, walls = ${iarr(st.walls)}, start = ${st.start}, par = ${st.par}, plan = ${iarr(st.plan)} },`);
+  write("lawn-glide", "LawnGlide", `    public struct Level { public int w, h; public int[] walls; public int start, par; public int[] plan; }\n    public static readonly Level[] All =\n    {\n${rows.join("\n")}\n    };\n`);
+}
+
+// Fizz Fill: each glass as (drink, line, band, pour rate, foaminess, settling, drip ticks), doubles as the web has
+// them; then how many planned pours each glass has, and the pours as (press tick, let-go tick)
+{
+  const dbl = (xs: number[]) => `new double[] { ${xs.map((v) => String(v)).join(", ")} }`;
+  const rows = fizzGame.FIZZ_STAGES.map((st) => `        new Level { cups = ${dbl(st.cups.flatMap((c) => [c.drink, c.line, c.tol, c.rate, c.foamy, c.settle, c.lag]))}, planLen = ${iarr(st.plan.map((p) => p.length))}, plan = ${iarr(st.plan.flat(2))} },`);
+  write("fizz-fill", "FizzFill", `    public struct Level { public double[] cups; public int[] planLen, plan; }\n    public static readonly Level[] All =\n    {\n${rows.join("\n")}\n    };\n`);
+}
+
+// Cog Clock: the board's size, each peg (0 empty, 1 none, 2 spring, 3 hand, 4 bolted gear), the way each hand must
+// turn (0 clockwise), the gears in the tray, and the planned pegs
+{
+  const rows = cogGame.COG_STAGES.map((st) => `        new Level { w = ${st.w}, h = ${st.h}, pegs = ${iarr(st.pegs)}, want = ${iarr(st.want)}, tray = ${st.tray}, plan = ${iarr(st.plan)} },`);
+  write("cog-clock", "CogClock", `    public struct Level { public int w, h; public int[] pegs, want; public int tray; public int[] plan; }\n    public static readonly Level[] All =\n    {\n${rows.join("\n")}\n    };\n`);
 }

@@ -14,6 +14,6 @@ export const HEDGE_ART: PixelArt = {
 };
 
 export const BED_ART: PixelArt = {
-  palette: { b: "#8d5a3b", s: "#a0703f", p: "#f783ac", y: "#ffd43b", w: "#fff", g: "#37b24d" },
+  palette: { b: "#8d5a3b", s: "#a0703f", p: "#f783ac", y: "#ffd43b", w: "#ffffff", g: "#37b24d" },
   rows: ["bbbbbbbb", "bpgbbygb", "bwpbywyb", "bbgbbgbb", "bygbbpgb", "bwybbwpb", "bgbbbbgb", "ssssssss"],
 };
