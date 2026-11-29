@@ -15,22 +15,22 @@ export async function getStaticPaths() {
 const { locale } = Astro.props as { locale: Locale };
 
 const meta: Record<Locale, { title: string; description: string }> = {
-  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 303종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 303종." },
-  en: { title: "OIYO Arcade — 303 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 303 free games you can play instantly in your browser." },
-  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム303種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム303種。" },
-  zh: { title: "OIYO 街机 — 无需安装的303款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，303款游戏无需安装即可畅玩。" },
-  fr: { title: "OIYO Arcade — 303 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 303 jeux gratuits dans le navigateur." },
-  es: { title: "OIYO Arcade — 303 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 303 juegos gratuitos en el navegador." },
+  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 306종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 306종." },
+  en: { title: "OIYO Arcade — 306 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 306 free games you can play instantly in your browser." },
+  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム306種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム306種。" },
+  zh: { title: "OIYO 街机 — 无需安装的306款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，306款游戏无需安装即可畅玩。" },
+  fr: { title: "OIYO Arcade — 306 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 306 jeux gratuits dans le navigateur." },
+  es: { title: "OIYO Arcade — 306 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 306 juegos gratuitos en el navegador." },
 };
 const m = meta[locale] ?? meta.en;
 
 const hero: Record<Locale, { eyebrow: string; title: string; sub: string }> = {
-  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 303종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
-  en: { eyebrow: "🎮 OIYO Arcade", title: "303 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
-  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム303種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
-  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的303款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
-  fr: { eyebrow: "🎮 OIYO Arcade", title: "303 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
-  es: { eyebrow: "🎮 OIYO Arcade", title: "303 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
+  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 306종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
+  en: { eyebrow: "🎮 OIYO Arcade", title: "306 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
+  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム306種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
+  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的306款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
+  fr: { eyebrow: "🎮 OIYO Arcade", title: "306 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
+  es: { eyebrow: "🎮 OIYO Arcade", title: "306 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
 };
 const h = hero[locale] ?? hero.en;
 
@@ -344,6 +344,9 @@ const GAMES: Game[] = [
   { slug: "garden-pipes", emoji: "🌷", cat: "puzzle", name: { ko: "정원 물길", en: "Garden Pipes", ja: "お庭の水路", zh: "花园水管", fr: "Tuyaux du jardin", es: "Tuberías del jardín" } },
   { slug: "gumball-volley", emoji: "🍬", cat: "arcade", name: { ko: "껌볼 발리", en: "Gumball Volley", ja: "ガムボールボレー", zh: "口香糖连射", fr: "Rafale de chewing-gums", es: "Ráfaga de chicles" } },
   { slug: "boing-up", emoji: "🌱", cat: "arcade", name: { ko: "뽀잉 점프", en: "Boing Up", ja: "ぽよんジャンプ", zh: "弹弹豆向上跳", fr: "Haricot rebondissant", es: "Judía saltarina" } },
+  { slug: "lawn-glide", emoji: "🌿", cat: "puzzle", name: { ko: "잔디 미끄럼", en: "Lawn Glide", ja: "芝刈りすべり", zh: "草坪滑行", fr: "Tonte glissée", es: "Césped deslizante" } },
+  { slug: "fizz-fill", emoji: "🥤", cat: "arcade", name: { ko: "탄산 가득", en: "Fizz Fill", ja: "シュワっと満タン", zh: "汽水满杯", fr: "Plein de bulles", es: "Lleno de burbujas" } },
+  { slug: "cog-clock", emoji: "⚙️", cat: "puzzle", name: { ko: "톱니 시계", en: "Cog Clock", ja: "歯車どけい", zh: "齿轮时钟", fr: "L'horloge à engrenages", es: "El reloj de engranajes" } },
   { slug: "bee-lines", emoji: "🐝", cat: "puzzle", name: { ko: "꿀벌 길잇기", en: "Bee Lines", ja: "ミツバチの道つなぎ", zh: "蜜蜂连线", fr: "Chemins d'abeille", es: "Caminos de abeja" } },
   { slug: "twin-rooms", emoji: "🪞", cat: "puzzle", name: { ko: "쌍둥이 방", en: "Twin Rooms", ja: "ふたごの部屋", zh: "双胞胎房间", fr: "Chambres jumelles", es: "Habitaciones gemelas" } },
   { slug: "bead-parade", emoji: "🌼", cat: "arcade", name: { ko: "구슬 행렬", en: "Bead Parade", ja: "ビーズの行列", zh: "珠子游行", fr: "Le défilé des perles", es: "El desfile de cuentas" } },
@@ -420,6 +423,42 @@ const newReleasesLabel: Record<Locale, { sectionTitle: string; badge: string; su
 const newReleaseLabels = newReleasesLabel[locale] ?? newReleasesLabel.en;
 
 const NEW_RELEASES_CONFIG: Array<{ slug: string; tag: Record<Locale, string>; desc: Record<Locale, string> }> = [
+  {
+    slug: "lawn-glide",
+    tag: { ko: "밀어서 깎는 퍼즐", en: "A slide-and-mow puzzle", ja: "すべって刈るパズル", zh: "滑行割草谜题", fr: "Un puzzle de tonte glissée", es: "Un puzle de deslizar y cortar" },
+    desc: {
+      ko: "한 번 밀면 끝까지! 잔디를 줄무늬로 다 깎아요",
+      en: "One push and it's off: mow the whole lawn in stripes",
+      ja: "ひと押しで端までスーッ、芝生をしましまに",
+      zh: "一推滑到底，把草坪割成条纹",
+      fr: "Une poussée et c'est parti : tondez toute la pelouse en rayures",
+      es: "Un empujón y hasta el final: corta todo el césped a rayas",
+    },
+  },
+  {
+    slug: "fizz-fill",
+    tag: { ko: "선에 딱 따르기", en: "A pour-to-the-line game", ja: "線ぴったり注ぎ", zh: "倒到刚好的线", fr: "Un jeu de service au trait", es: "Un juego de servir hasta la línea" },
+    desc: {
+      ko: "거품이 넘치기 직전, 선에 딱 맞춰 멈춰요",
+      en: "Stop just before the foam spills, right on the line",
+      ja: "泡があふれる手前、線ぴったりで止めよう",
+      zh: "赶在泡沫溢出前，正好停在线上",
+      fr: "Arrêtez juste avant que la mousse déborde, pile sur la ligne",
+      es: "Para justo antes de que se derrame la espuma, en la línea",
+    },
+  },
+  {
+    slug: "cog-clock",
+    tag: { ko: "톱니 잇기 퍼즐", en: "A gear-train puzzle", ja: "歯車つなぎパズル", zh: "齿轮连动谜题", fr: "Un puzzle d'engrenages", es: "Un puzle de engranajes" },
+    desc: {
+      ko: "톱니 몇 개로 멈춘 시계를 다시 째깍째깍",
+      en: "A few gears and the stopped clock ticks again",
+      ja: "歯車をいくつか足して、止まった時計をまたチクタク",
+      zh: "装上几个齿轮，让停摆的钟重新走动",
+      fr: "Quelques engrenages et l'horloge repart",
+      es: "Unos engranajes y el reloj parado vuelve a andar",
+    },
+  },
   {
     slug: "bee-lines",
     tag: { ko: "같은 색 잇기 퍼즐", en: "A connect-the-pairs puzzle", ja: "同じ色をつなぐパズル", zh: "同色连线谜题", fr: "Un puzzle de paires à relier", es: "Un puzle de unir parejas" },
