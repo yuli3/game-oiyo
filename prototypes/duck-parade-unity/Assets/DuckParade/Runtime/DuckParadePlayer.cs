@@ -7,6 +7,10 @@ using UnityEngine;
 // (+, −, ×, ÷) work on the whole parade, a fox in a lane snaps up a share of it, and at the end the stream needs so
 // many ducklings to cross. Tap the left or right half to switch lanes. The 30 paths are the web's own
 // (DuckParadeStages.cs).
+// 2026-11-30 stage rework: the 30 paths only differ in numbers. The Unity course keeps them and adds a
+// rule per chapter of six: plain gates and foxes (1-6), fog that hides each gate until it is close
+// (7-12), gates that swap sides just before you reach them (13-18), tired ducklings - every lane
+// switch costs one (19-24), and all three together (25-30).
 public class DuckParadePlayer : MonoBehaviour
 {
     const string Slug = "duck-parade";
@@ -31,8 +35,32 @@ public class DuckParadePlayer : MonoBehaviour
     bool IsFox(int i) => st.rows[i * 5] == 1;
     int FoxLane(int i) => st.rows[i * 5 + 1];
     int Bite(int i) => st.rows[i * 5 + 2];
-    int Op(int i, int l) => st.rows[i * 5 + 1 + l * 2];
-    int N(int i, int l) => st.rows[i * 5 + 2 + l * 2];
+    int Op(int i, int l) => st.rows[i * 5 + 1 + Side(i, l) * 2];
+    int N(int i, int l) => st.rows[i * 5 + 2 + Side(i, l) * 2];
+    int Side(int i, int l) => swapped != null && i < swapped.Length && swapped[i] ? 1 - l : l;
+
+    // ---------------- 2026-11-30 chapters ----------------
+    int Ch => Mathf.Min(4, stageIdx / 6);
+    bool Fog => Ch == 1 || Ch == 4;
+    bool Swaps => Ch == 2 || Ch == 4;
+    bool SwitchCost => Ch == 3 || Ch == 4;
+    bool[] swapped;
+    bool SwapRow(int i) => (i + stageIdx) % 2 == 0;
+    const float FogDist = 200f, SwapDist = 230f;
+    static readonly string[] Names =
+    {
+        "First Walk", "Pick the Bigger Gate", "Fox on the Path", "Multiply Early", "Long Park", "Gates Exam",
+        "Morning Fog", "Thick Fog", "Fog and Foxes", "Read It Late", "Foggy Park", "Fog Exam",
+        "Switching Gates", "Watch Them Swap", "Swap and Fox", "Quick Eyes", "Swapping Park", "Swap Exam",
+        "Tired Ducklings", "Fewer Switches", "Plan the Lane", "Tired and Foxed", "Long Tired Walk", "Tired Exam",
+        "Fog and Swaps", "Everything at Once", "Hard Choices", "Last Park", "Grand Parade", "Final Crossing",
+    };
+    static string ChName(int c) => c == 0 ? "Gates" : c == 1 ? "Fog" : c == 2 ? "Swapping gates" : c == 3 ? "Tired ducklings" : "Everything";
+    static string ChRule(int c) => c == 0 ? "Steer through the better gate and dodge the fox."
+        : c == 1 ? "Fog hides each gate until it is close. Read fast."
+        : c == 2 ? "Some gates swap sides just before you reach them. Watch them."
+        : c == 3 ? "Every lane switch tires one duckling out. Switch only when it pays."
+        : "Fog, swapping gates and tired ducklings together.";
     static float RowAt(int i) => RowGap * (i + 1);
     float FinishAt => RowAt(Rows) + RowGap / 2f;
 
@@ -43,6 +71,9 @@ public class DuckParadePlayer : MonoBehaviour
         var done = new List<int>();
         if (over) return done;
         dist += Speed * dt;
+        if (Swaps)
+            for (int i = passed; i < Rows; i++)
+                if (!swapped[i] && SwapRow(i) && !IsFox(i) && RowAt(i) - dist < SwapDist) { swapped[i] = true; swapFlash = 0.6f; }
         while (passed < Rows && dist >= RowAt(passed))
         {
             if (!IsFox(passed)) count = Apply(Op(passed, lane), N(passed, lane), count);
@@ -71,6 +102,7 @@ public class DuckParadePlayer : MonoBehaviour
     Camera cam;
     Transform root, mom, stream;
     readonly List<Transform> gateObj = new List<Transform>(), foxObj = new List<Transform>(), ducklings = new List<Transform>(), dashes = new List<Transform>();
+    Material fogMat;
     Material goodMat, badMat, pathMat, grassMat, dashMat, waterMat, foxMat, duckMat, momMat;
     Bursts sparkle;
     Synth synth;
@@ -89,6 +121,7 @@ public class DuckParadePlayer : MonoBehaviour
         synth = new Synth(gameObject);
         goodMat = OiyoArcade.Lit(new Color(0.3f, 0.67f, 0.97f), 0.4f);
         badMat = OiyoArcade.Lit(new Color(0.98f, 0.32f, 0.32f), 0.4f);
+        fogMat = OiyoArcade.Lit(new Color(0.75f, 0.78f, 0.8f), 0.2f);
         pathMat = OiyoArcade.Lit(new Color(0.91f, 0.85f, 0.65f), 0.1f);
         grassMat = OiyoArcade.Lit(new Color(0.55f, 0.91f, 0.6f), 0.1f, OiyoArcade.Art("DP/grass", true));
         dashMat = OiyoArcade.Lit(new Color(0.85f, 0.76f, 0.55f), 0.1f);
@@ -109,6 +142,7 @@ public class DuckParadePlayer : MonoBehaviour
         if (root != null) Destroy(root.gameObject);
         root = new GameObject("Park").transform;
         lane = 0; passed = 0; count = Start; dist = 0f; over = false; won = false; starsWon = 0;
+        swapped = new bool[Rows];
         xNow = LaneX(0);
         pops.Clear();
         showStages = false;
@@ -166,6 +200,7 @@ public class DuckParadePlayer : MonoBehaviour
             }
             if (over) End();
         }
+        swapFlash = Mathf.Max(0f, swapFlash - dt);
         for (int k = pops.Count - 1; k >= 0; k--) { var p = pops[k]; p.t -= dt; if (p.t <= 0f) pops.RemoveAt(k); else pops[k] = p; }
         Animate(dt);
     }
@@ -208,9 +243,11 @@ public class DuckParadePlayer : MonoBehaviour
     {
         if (over || l == lane) return;
         lane = l;
+        if (SwitchCost && count > 1) { count--; pops.Add(("-1", LaneX(lane), 0.8f, false)); }
         synth.Tone(523f, 0.04f, Wave.Triangle, 0.08f, 0f, 16f);
     }
 
+    float swapFlash;
     float endTime;
     bool ResultLive => Time.unscaledTime - endTime > 0.45f;
 
@@ -262,7 +299,8 @@ public class DuckParadePlayer : MonoBehaviour
                 {
                     var g = l == 0 ? g0 : g1;
                     g.position = field.W(LaneX(l), y, -0.2f);
-                    g.GetComponent<Renderer>().sharedMaterial = Op(i, l) == 0 || Op(i, l) == 2 ? goodMat : badMat;
+                    bool hid = Fog && ParadeY - y > FogDist;
+                    g.GetComponent<Renderer>().sharedMaterial = hid ? fogMat : Op(i, l) == 0 || Op(i, l) == 2 ? goodMat : badMat;
                 }
         }
         stream.position = field.W(180f, YOf(FinishAt) - 10f, 0.05f);
@@ -288,7 +326,11 @@ public class DuckParadePlayer : MonoBehaviour
         string next = "null";
         if (passed < Rows)
         {
-            int want = IsFox(passed) ? 1 - FoxLane(passed) : Apply(Op(passed, 0), N(passed, 0), count) >= Apply(Op(passed, 1), N(passed, 1), count) ? 0 : 1;
+            bool visible = !Fog || ParadeY - YOf(RowAt(passed)) <= FogDist;
+            int a0 = IsFox(passed) ? 0 : Apply(Op(passed, 0), N(passed, 0), count), a1 = IsFox(passed) ? 0 : Apply(Op(passed, 1), N(passed, 1), count);
+            int want = IsFox(passed) ? 1 - FoxLane(passed) : a0 >= a1 ? 0 : 1;
+            if (!IsFox(passed) && SwitchCost && want != lane && Mathf.Abs(a0 - a1) <= 1) want = lane;
+            if (!visible) want = lane;
             if (want != lane) { var p = Scr(want == 0 ? 90f : 270f, 300f); next = $"[{p.x:F1},{p.y:F1}]"; }
         }
         Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"passed\":{passed},\"rows\":{Rows},\"count\":{count},\"need\":{st.need},\"best\":{st.best},\"next\":{next},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
@@ -306,7 +348,7 @@ public class DuckParadePlayer : MonoBehaviour
         OiyoArcade.Text(new Rect(p.x, p.y, q.x - p.x, q.y - p.y), s, Mathf.Max(9, Mathf.RoundToInt(size * GuiPerField)), c, TextAnchor.MiddleCenter, true);
     }
 
-    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + F("Stepping stones: {0} needed", DuckParadeStages.All[i].need);
+    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + U(Names[i]);
 
     void OnGUI()
     {
@@ -321,7 +363,7 @@ public class DuckParadePlayer : MonoBehaviour
                 return;
             }
             int m = OiyoScreens.Menu(w, h, Dark, Accent, new Color(1f, 0.95f, 0.75f), U("Duck Parade"),
-                U("Steer the ducklings through the better gates, dodge the fox, and bring enough to cross the stream."),
+                U(ChName(Mathf.Min(4, stageIdx / 6))) + " — " + U(ChRule(Mathf.Min(4, stageIdx / 6))),
                 StageTitle(stageIdx), F("Play stage {0}", stageIdx + 1), U("All 30 stages") + $"  ★ {OiyoArcade.TotalStars(Slug, StageCount)}");
             if (m == 1) LoadStage(stageIdx); else if (m == 2) showStages = true;
             return;
@@ -330,7 +372,8 @@ public class DuckParadePlayer : MonoBehaviour
         {
             float y = YOf(RowAt(i));
             if (y < -40f || y > 600f || IsFox(i)) continue;
-            for (int l = 0; l < 2; l++) Label(new Rect(LaneX(l) - 60f, y - 17f, 120f, 34f), OpGlyph[Op(i, l)] + N(i, l), 20f, Color.white);
+            bool hidden = Fog && ParadeY - y > FogDist;
+            for (int l = 0; l < 2; l++) Label(new Rect(LaneX(l) - 60f, y - 17f, 120f, 34f), hidden ? "?" : OpGlyph[Op(i, l)] + N(i, l), 20f, Color.white);
         }
         float sy = YOf(FinishAt);
         if (sy > -40f) Label(new Rect(0f, sy - 60f, 360f, 20f), F("Stepping stones: {0} needed", st.need), 13f, new Color(0.11f, 0.26f, 0.2f), 0f);
@@ -339,7 +382,7 @@ public class DuckParadePlayer : MonoBehaviour
 
         var bar = new Rect(8f, 8f, w - 16f, 64f);
         OiyoArcade.Panel(bar, Dark);
-        OiyoArcade.Text(new Rect(20f, 12f, w - 90f, 22f), "<b>" + F("Stage {0}", stageIdx + 1) + "</b>  " + F("{0} ducklings", count), 15, new Color(1f, 0.95f, 0.75f));
+        OiyoArcade.Text(new Rect(20f, 12f, w - 90f, 22f), "<b>" + StageTitle(stageIdx) + "</b>  " + F("{0} ducklings", count), 15, new Color(1f, 0.95f, 0.75f));
         OiyoArcade.Bar(new Rect(20f, 40f, w - 100f, 12f), Mathf.Clamp01(dist / FinishAt), new Color(0.2f, 0.23f, 0.25f), new Color(0.99f, 0.49f, 0.08f));
         if (OiyoArcade.Button(new Rect(w - 60f, 14f, 44f, 44f), "<b>II</b>", OiyoScreens.Slate, 18))
         {
@@ -347,7 +390,8 @@ public class DuckParadePlayer : MonoBehaviour
             else if (state == GameState.Ready) state = GameState.Menu;
         }
         if (state == GameState.Ready)
-            OiyoScreens.Hint(w, h, Dark, U("Tap to start"), U("Tap left or right to switch lanes!"), 140f, 100f);
+            OiyoScreens.Hint(w, h, Dark, U(ChName(Ch)) + " · " + U("Tap to start"), U(ChRule(Ch)) + "\n" + U("Tap left or right to switch lanes!"), 140f, 110f);
+        if (swapFlash > 0f && state == GameState.Playing) OiyoArcade.Shadowed(new Rect(0f, 80f, w, 26f), U("The gates swapped!"), 16, new Color(1f, 0.9f, 0.5f), TextAnchor.MiddleCenter);
         if (state == GameState.Paused)
         {
             int p = OiyoScreens.Pause(w, h, Dark, Accent, U("Paused"), U("Resume"), U("Restart"), U("Stage list"));
