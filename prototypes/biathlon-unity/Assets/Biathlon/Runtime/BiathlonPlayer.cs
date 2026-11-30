@@ -9,6 +9,11 @@ using UnityEngine;
 // 0.35 (hr − 70) + 0.6 max(0, hr − 120) px/√s; after 0.6 s of raising the rifle a tap fires, a hit is
 // within the stage's radius, and each miss adds a 10 s penalty loop. The 30 stages are the web's own
 // (BiathlonStages.cs). Keyboard: Space.
+// 2026-11-30 stage rework: the web stages only grew the course and shrank the target. The Unity course
+// keeps their distances and rival times but groups the 30 stages into five range chapters, each adding
+// a shooting condition: prone basics (1-6), steady crosswind that pushes the sight sideways (7-12),
+// gusts that change with every shot (13-18), standing position with a smaller target and a deeper
+// breath (19-24), and a target plate that slides from side to side (25-30).
 public class BiathlonPlayer : MonoBehaviour
 {
     const string Slug = "biathlon";
@@ -24,6 +29,35 @@ public class BiathlonPlayer : MonoBehaviour
 
     // ---------------- Rules (a straight port of biathlon.ts) ----------------
     BiathlonStages.Level stage;
+    enum Chapter { Prone, Wind, Gusts, Standing, Moving }
+    static readonly string[] Names =
+    {
+        "First Range", "Easy Breathing", "Calm Heart", "Longer Loop", "Steady Hands", "Prone Exam",
+        "Light Breeze", "Crosswind", "Hold Off", "Strong Wind", "Wind and Distance", "Wind Exam",
+        "First Gusts", "Shifting Air", "Two Ranges in Gusts", "Gusty Valley", "Gale Warning", "Gust Exam",
+        "Standing Up", "Deep Breaths", "Shaky Legs", "Standing Twice", "Tired Arms", "Standing Exam",
+        "Sliding Plate", "Faster Plate", "Moving Twice", "Plate and Wind", "Last Lap", "Grand Final",
+    };
+    Chapter Ch => (Chapter)Mathf.Min(4, stageIdx / 6);
+    static string ChapterName(Chapter c) => c == Chapter.Prone ? "Prone" : c == Chapter.Wind ? "Crosswind" : c == Chapter.Gusts ? "Gusts" : c == Chapter.Standing ? "Standing" : "Moving plate";
+    static string ChapterRule(Chapter c) => c == Chapter.Prone ? "Lie down and shoot. Let your heart settle before you fire."
+        : c == Chapter.Wind ? "The wind pushes your sight to one side. Fire when the drift brings it onto the target."
+        : c == Chapter.Gusts ? "The wind changes after every shot. Read the arrow before you fire."
+        : c == Chapter.Standing ? "Standing: a smaller target and deeper breaths. Shoot at the still point of a breath."
+        : "The target slides from side to side. Meet it with the sight.";
+    float windX;        // px the wind adds to the sight
+    // standing and moving-plate stages give the rival a little more time than the web's prone par
+    float Goal => stage.goal * (Ch == Chapter.Moving ? 1.08f : Ch == Chapter.Standing ? 1.04f : 1f);
+    float RadiusNow => stage.radius * (Ch == Chapter.Standing || stageIdx >= 27 ? 0.78f : 1f);
+    float BreathAmp => Ch == Chapter.Standing ? 6.5f : 4f;
+    float PlateX => Ch == Chapter.Moving ? (6f + (stageIdx - 24) * 1.2f) * Mathf.Sin((0.9f + (stageIdx - 24) * 0.12f) * rangeT) : 0f;
+    void NewWind()
+    {
+        int k = stageIdx % 6;
+        if (Ch == Chapter.Wind || stageIdx == 27) windX = (k % 2 == 0 ? 1f : -1f) * (3f + k * 0.9f);
+        else if (Ch == Chapter.Gusts) windX = ((float)NextRand() * 2f - 1f) * (4f + k * 1.1f);
+        else windX = 0f;
+    }
     int stageIdx;
     float t, d, v, hr, penalty, rangeT, tx, ty;
     bool atRange, pushing, over, won;
@@ -54,15 +88,17 @@ public class BiathlonPlayer : MonoBehaviour
 
     static float SwayFor(float h) => 2f + 0.2f * (h - Rest);
     static float TremorFor(float h) => 0.35f * Mathf.Max(0f, h - Rest) + 0.6f * Mathf.Max(0f, h - 120f);
-    Vector2 Sight() => new Vector2(SwayFor(hr) * Mathf.Sin(SwayW * rangeT) + tx, 4f * Mathf.Sin(BreathW * rangeT + 0.7f) + ty);
+    Vector2 Sight() => new Vector2(SwayFor(hr) * Mathf.Sin(SwayW * rangeT) + tx + windX, BreathAmp * Mathf.Sin(BreathW * rangeT + 0.7f) + ty);
+    Vector2 Aim() => Sight() - new Vector2(PlateX, 0f);
 
     // returns "hit", "miss" or null
     string Fire()
     {
         if (over || !atRange || rangeT < AimTime) return null;
-        var s = Sight();
-        bool hit = s.magnitude <= stage.radius;
+        var s = Aim();
+        bool hit = s.magnitude <= RadiusNow;
         marks.Add(new Vector3(s.x, s.y, hit ? 1f : 0f));
+        NewWind();
         shot++;
         if (hit) hits++; else { misses++; penalty += Penalty; }
         if (shot >= Shots) { atRange = false; leg++; d = 0f; shot = 0; }
@@ -94,8 +130,8 @@ public class BiathlonPlayer : MonoBehaviour
             d += v * h;
             if (d >= stage.leg)
             {
-                if (leg >= stage.legs - 1) { over = true; won = t <= stage.goal; return "finish"; }
-                atRange = true; pushing = false; v = 0f; rangeT = 0f; tx = 0f; ty = 0f; marks.Clear();
+                if (leg >= stage.legs - 1) { over = true; won = t <= Goal; return "finish"; }
+                atRange = true; pushing = false; v = 0f; rangeT = 0f; tx = 0f; ty = 0f; marks.Clear(); NewWind();
                 ev = "range";
             }
         }
@@ -105,8 +141,8 @@ public class BiathlonPlayer : MonoBehaviour
     int StarsFor()
     {
         if (!won) return 0;
-        if (t <= stage.goal * 0.95f) return 3;
-        if (t <= stage.goal * 0.975f) return 2;
+        if (t <= Goal * 0.95f) return 3;
+        if (t <= Goal * 0.975f) return 2;
         return 1;
     }
 
@@ -343,15 +379,15 @@ public class BiathlonPlayer : MonoBehaviour
     {
         if (!testLog || (testT -= dt) > 0f) return;
         testT = 0.02f;
-        var s = atRange ? Sight() : Vector2.zero;
-        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"t\":{t:F3},\"range\":{(atRange ? 1 : 0)},\"leg\":{leg},\"d\":{d:F1},\"v\":{v:F2},\"hr\":{hr:F1},\"push\":{(pushing ? 1 : 0)},\"rangeT\":{rangeT:F3},\"sx\":{s.x:F2},\"sy\":{s.y:F2},\"r\":{stage.radius:F2},\"shot\":{shot},\"hits\":{hits},\"misses\":{misses},\"penalty\":{penalty:F1},\"goal\":{stage.goal:F1},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+        var s = atRange ? Aim() : Vector2.zero;
+        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"t\":{t:F3},\"range\":{(atRange ? 1 : 0)},\"leg\":{leg},\"d\":{d:F1},\"v\":{v:F2},\"hr\":{hr:F1},\"push\":{(pushing ? 1 : 0)},\"rangeT\":{rangeT:F3},\"sx\":{s.x:F2},\"sy\":{s.y:F2},\"r\":{RadiusNow:F2},\"shot\":{shot},\"hits\":{hits},\"misses\":{misses},\"penalty\":{penalty:F1},\"goal\":{Goal:F1},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
     }
 
     // ---------------- GUI ----------------
     static readonly Color Accent = new Color(0.1f, 0.44f, 0.76f, 0.97f);
     static readonly Color Dark = new Color(0.04f, 0.14f, 0.28f, 0.86f);
 
-    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + F("{0} ranges", BiathlonStages.All[i].legs - 1);
+    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + U(Names[i]);
 
     void Disc(float cx, float cy, float r, Color c)
     {
@@ -374,7 +410,7 @@ public class BiathlonPlayer : MonoBehaviour
                 return;
             }
             int m = OiyoScreens.Menu(w, h, Dark, Accent, new Color(0.8f, 0.92f, 1f), U("Biathlon"),
-                U("Hold to ski hard (your heart races), let go to glide. At the range, tap when the sight is on the target."),
+                U(ChapterName((Chapter)Mathf.Min(4, stageIdx / 6))) + " — " + U(ChapterRule((Chapter)Mathf.Min(4, stageIdx / 6))),
                 StageTitle(stageIdx), F("Play stage {0}", stageIdx + 1), U("All 30 stages") + $"  ★ {OiyoArcade.TotalStars(Slug, StageCount)}");
             if (m == 1) LoadStage(stageIdx); else if (m == 2) showStages = true;
             return;
@@ -383,7 +419,7 @@ public class BiathlonPlayer : MonoBehaviour
         OiyoArcade.Panel(bar, Dark);
         float hrShare = (hr - Rest) / (MaxHr - Rest);
         var hrCol = hrShare > 0.6f ? new Color(1f, 0.4f, 0.4f) : hrShare > 0.3f ? new Color(1f, 0.7f, 0.3f) : new Color(0.5f, 1f, 0.55f);
-        OiyoArcade.Text(new Rect(20f, 12f, w - 90f, 22f), "<b>" + F("Stage {0}", stageIdx + 1) + "</b>   " + F("Rival {0}s", stage.goal.ToString("F1")) + "   " + F("Leg {0}/{1}", Mathf.Min(leg + 1, stage.legs), stage.legs), 15, new Color(1f, 0.92f, 0.75f));
+        OiyoArcade.Text(new Rect(20f, 12f, w - 90f, 22f), "<b>" + StageTitle(stageIdx) + "</b>   " + F("Rival {0}s", Goal.ToString("F1")) + "   " + F("Leg {0}/{1}", Mathf.Min(leg + 1, stage.legs), stage.legs), 15, new Color(1f, 0.92f, 0.75f));
         OiyoArcade.Text(new Rect(20f, 36f, w - 90f, 24f), $"<b>{t:F1}s</b>   <color=#{ColorUtility.ToHtmlStringRGB(hrCol)}>♥ {hr:F0} bpm</color>", 16, Color.white);
         if (OiyoArcade.Button(new Rect(w - 60f, 14f, 44f, 44f), "<b>II</b>", OiyoScreens.Slate, 18))
         {
@@ -403,14 +439,21 @@ public class BiathlonPlayer : MonoBehaviour
                 Disc(cx - 120f + k * 60f, cy - 120f, 15f, Color.white);
                 Disc(cx - 120f + k * 60f, cy - 120f, 13f, done && marks[k].z > 0.5f ? Color.white : new Color(0.1f, 0.1f, 0.1f));
             }
-            Disc(cx, cy, stage.radius * scope + 2f, Color.white);
-            Disc(cx, cy, stage.radius * scope, new Color(0.1f, 0.1f, 0.1f));
-            foreach (var mk in marks) Disc(cx + mk.x * scope, cy + mk.y * scope, 4f, mk.z > 0.5f ? new Color(1f, 0.8f, 0.1f) : new Color(1f, 0.42f, 0.42f));
+            float px = cx + PlateX * scope;
+            Disc(px, cy, RadiusNow * scope + 2f, Color.white);
+            Disc(px, cy, RadiusNow * scope, new Color(0.1f, 0.1f, 0.1f));
+            foreach (var mk in marks) Disc(px + mk.x * scope, cy + mk.y * scope, 4f, mk.z > 0.5f ? new Color(1f, 0.8f, 0.1f) : new Color(1f, 0.42f, 0.42f));
+            if (Mathf.Abs(windX) > 0.1f)
+            {
+                string arrow = "";
+                for (int k = Mathf.Clamp(Mathf.RoundToInt(Mathf.Abs(windX) / 2.5f), 1, 4); k > 0; k--) arrow += windX > 0f ? "→" : "←";
+                OiyoArcade.Shadowed(new Rect(cx - 150f, cy + 116f, 300f, 30f), U("Wind") + "  <b>" + arrow + "</b>", 18, new Color(0.7f, 0.9f, 1f), TextAnchor.MiddleCenter);
+            }
             if (rangeT >= AimTime)
             {
                 var s = Sight();
                 float sx = cx + s.x * scope, sy = cy + s.y * scope;
-                var col = s.magnitude <= stage.radius ? new Color(0.25f, 0.75f, 0.34f) : new Color(1f, 0.53f, 0.53f);
+                var col = Aim().magnitude <= RadiusNow ? new Color(0.25f, 0.75f, 0.34f) : new Color(1f, 0.53f, 0.53f);
                 OiyoArcade.Fill(new Rect(sx - 26f, sy - 1.5f, 52f, 3f), col);
                 OiyoArcade.Fill(new Rect(sx - 1.5f, sy - 26f, 3f, 52f), col);
             }
@@ -422,7 +465,7 @@ public class BiathlonPlayer : MonoBehaviour
             OiyoArcade.Bar(new Rect(20f, 80f, w - 40f, 8f), Mathf.Clamp01(d / stage.leg), new Color(0f, 0f, 0f, 0.3f), new Color(0.1f, 0.44f, 0.76f));
         if (msgT > 0f) OiyoArcade.Shadowed(new Rect(8f, h - 120f, w - 16f, 36f), msg, 22, msgC, TextAnchor.MiddleCenter);
         if (state == GameState.Ready)
-            OiyoScreens.Hint(w, h, Dark, U("Hold to push, let go to glide"), U("Calm your heart before you shoot. Each miss is a 10-second penalty loop."), 200f, 100f);
+            OiyoScreens.Hint(w, h, Dark, U(ChapterName(Ch)) + " · " + U("Hold to push, let go to glide"), U(ChapterRule(Ch)) + " " + U("Each miss is a 10-second penalty loop."), 200f, 120f);
         if (state == GameState.Paused)
         {
             int p = OiyoScreens.Pause(w, h, Dark, Accent, U("Paused"), U("Resume"), U("Restart"), U("Stage list"));
@@ -431,7 +474,7 @@ public class BiathlonPlayer : MonoBehaviour
         if (state == GameState.Victory || state == GameState.GameOver)
         {
             bool w0 = state == GameState.Victory;
-            string detail = w0 ? $"<size=30>{OiyoArcade.StarString(starsWon)}</size>" : F("Rival {0}s", stage.goal.ToString("F1"));
+            string detail = w0 ? $"<size=30>{OiyoArcade.StarString(starsWon)}</size>" : F("Rival {0}s", Goal.ToString("F1"));
             string body = $"<b>{t:F1}s</b>\n<size=14>{F("{0}/{1} hits", hits, hits + misses)}</size>";
             int r = OiyoScreens.Result(w, h, Dark, Accent, w0, ResultLive, w0 ? U("You beat the rival!") : U("The rival was faster"), detail, body,
                 w0 && stageIdx < StageCount - 1 ? U("Next stage") : null, w0 && stageIdx == StageCount - 1 ? U("You cleared all 30 stages!") : null, U("Retry"), U("Stage list"));

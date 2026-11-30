@@ -194,5 +194,292 @@
 "{0}/{1} aciertos",
 "命中 {0}/{1}",
 "{0}/{1} touchés"
+],
+"Each miss is a 10-second penalty loop.": [
+"빗나갈 때마다 10초 벌칙 코스를 돌아요.",
+"外すたびに10秒のペナルティループです。",
+"Cada fallo suma un circuito de castigo de 10 s.",
+"每脱靶一次要绕 10 秒惩罚圈。",
+"Chaque tir manqué coûte une boucle de pénalité de 10 s."
+],
+"Wind": [
+"바람",
+"風",
+"Viento",
+"风",
+"Vent"
+],
+"Prone": [
+"엎드려 쏘기",
+"伏射",
+"Tendido",
+"卧射",
+"Couché"
+],
+"Crosswind": [
+"옆바람",
+"横風",
+"Viento cruzado",
+"侧风",
+"Vent de travers"
+],
+"Gusts": [
+"돌풍",
+"突風",
+"Ráfagas",
+"阵风",
+"Rafales"
+],
+"Standing": [
+"서서 쏘기",
+"立射",
+"De pie",
+"立射",
+"Debout"
+],
+"Moving plate": [
+"움직이는 표적",
+"動く標的",
+"Blanco móvil",
+"移动靶",
+"Cible mobile"
+],
+"Lie down and shoot. Let your heart settle before you fire.": [
+"엎드려서 쏴요. 심박이 가라앉은 뒤에 쏘세요.",
+"伏せて撃ちます。心拍が落ち着いてから撃ちましょう。",
+"Túmbate y dispara. Deja que el corazón se calme antes de disparar.",
+"趴下射击。等心跳平稳后再开枪。",
+"Allongez-vous et tirez. Laissez votre cœur se calmer avant de tirer."
+],
+"The wind pushes your sight to one side. Fire when the drift brings it onto the target.": [
+"바람이 조준점을 한쪽으로 밀어요. 흔들림이 조준점을 표적 위로 데려올 때 쏘세요.",
+"風が照準を片側へ押します。揺れで照準が標的に乗った瞬間に撃ちましょう。",
+"El viento empuja la mira hacia un lado. Dispara cuando la deriva la lleve al blanco.",
+"风会把准星推向一侧。等漂移把准星带到靶上时开枪。",
+"Le vent pousse le viseur d'un côté. Tirez quand la dérive l'amène sur la cible."
+],
+"The wind changes after every shot. Read the arrow before you fire.": [
+"바람이 한 발마다 바뀌어요. 쏘기 전에 화살표를 보세요.",
+"風は1発ごとに変わります。撃つ前に矢印を見ましょう。",
+"El viento cambia tras cada disparo. Mira la flecha antes de disparar.",
+"每开一枪风向都会变。开枪前先看箭头。",
+"Le vent change après chaque tir. Lisez la flèche avant de tirer."
+],
+"Standing: a smaller target and deeper breaths. Shoot at the still point of a breath.": [
+"서서 쏘기는 표적이 작고 숨이 깊어요. 숨이 멈추는 순간에 쏘세요.",
+"立射は標的が小さく呼吸が深くなります。息の止まる瞬間に撃ちましょう。",
+"De pie: blanco más pequeño y respiración más profunda. Dispara en la pausa de la respiración.",
+"立射：靶更小，呼吸更深。在呼吸停顿的瞬间开枪。",
+"Debout : cible plus petite et respiration plus ample. Tirez au point mort de la respiration."
+],
+"The target slides from side to side. Meet it with the sight.": [
+"표적이 좌우로 움직여요. 조준점과 만나는 순간을 노리세요.",
+"標的が左右に動きます。照準と重なる瞬間を狙いましょう。",
+"El blanco se desliza de lado a lado. Hazlo coincidir con la mira.",
+"靶子左右滑动。让准星与它重合。",
+"La cible glisse d'un côté à l'autre. Faites-la rencontrer le viseur."
+],
+"First Range": [
+"첫 사격장",
+"最初の射撃場",
+"Primer campo de tiro",
+"第一靶场",
+"Premier pas de tir"
+],
+"Easy Breathing": [
+"편한 호흡",
+"楽な呼吸",
+"Respiración tranquila",
+"轻松呼吸",
+"Respiration facile"
+],
+"Calm Heart": [
+"차분한 심장",
+"落ち着いた心臓",
+"Corazón en calma",
+"平静的心",
+"Cœur calme"
+],
+"Longer Loop": [
+"더 긴 코스",
+"長いループ",
+"Circuito más largo",
+"更长的赛道",
+"Boucle plus longue"
+],
+"Steady Hands": [
+"흔들림 없는 손",
+"ぶれない手",
+"Manos firmes",
+"稳定的手",
+"Mains stables"
+],
+"Prone Exam": [
+"엎드려 쏘기 시험",
+"伏射の試験",
+"Examen tendido",
+"卧射考核",
+"Examen couché"
+],
+"Light Breeze": [
+"산들바람",
+"そよ風",
+"Brisa ligera",
+"微风",
+"Brise légère"
+],
+"Hold Off": [
+"바람 계산",
+"風を読む",
+"Compensa el viento",
+"修正风偏",
+"Corriger le vent"
+],
+"Strong Wind": [
+"센 바람",
+"強風",
+"Viento fuerte",
+"强风",
+"Vent fort"
+],
+"Wind and Distance": [
+"바람과 거리",
+"風と距離",
+"Viento y distancia",
+"风与距离",
+"Vent et distance"
+],
+"Wind Exam": [
+"바람 시험",
+"風の試験",
+"Examen de viento",
+"风考核",
+"Examen de vent"
+],
+"First Gusts": [
+"첫 돌풍",
+"最初の突風",
+"Primeras ráfagas",
+"第一阵风",
+"Premières rafales"
+],
+"Shifting Air": [
+"변하는 바람",
+"移り変わる風",
+"Aire cambiante",
+"变幻的风",
+"Air changeant"
+],
+"Two Ranges in Gusts": [
+"돌풍 속 두 번 사격",
+"突風の中で2回",
+"Dos tiradas con ráfagas",
+"阵风中两次射击",
+"Deux tirs sous rafales"
+],
+"Gusty Valley": [
+"돌풍 계곡",
+"突風の谷",
+"Valle de ráfagas",
+"阵风山谷",
+"Vallée venteuse"
+],
+"Gale Warning": [
+"강풍 주의보",
+"強風注意報",
+"Aviso de vendaval",
+"大风预警",
+"Alerte tempête"
+],
+"Gust Exam": [
+"돌풍 시험",
+"突風の試験",
+"Examen de ráfagas",
+"阵风考核",
+"Examen des rafales"
+],
+"Standing Up": [
+"일어서서",
+"立ち上がって",
+"De pie",
+"站起来",
+"Debout"
+],
+"Deep Breaths": [
+"깊은 호흡",
+"深呼吸",
+"Respiraciones profundas",
+"深呼吸",
+"Grandes respirations"
+],
+"Shaky Legs": [
+"후들거리는 다리",
+"震える脚",
+"Piernas temblorosas",
+"发抖的腿",
+"Jambes tremblantes"
+],
+"Standing Twice": [
+"두 번 서서 쏘기",
+"2回の立射",
+"Dos veces de pie",
+"两次立射",
+"Debout deux fois"
+],
+"Tired Arms": [
+"지친 팔",
+"疲れた腕",
+"Brazos cansados",
+"疲惫的手臂",
+"Bras fatigués"
+],
+"Standing Exam": [
+"서서 쏘기 시험",
+"立射の試験",
+"Examen de pie",
+"立射考核",
+"Examen debout"
+],
+"Sliding Plate": [
+"움직이는 표적",
+"動く標的",
+"Blanco deslizante",
+"滑动靶",
+"Cible glissante"
+],
+"Faster Plate": [
+"더 빠른 표적",
+"速い標的",
+"Blanco más rápido",
+"更快的靶",
+"Cible plus rapide"
+],
+"Moving Twice": [
+"두 번 움직이는 표적",
+"2回の動く標的",
+"Dos veces en movimiento",
+"两次移动靶",
+"Mobile deux fois"
+],
+"Plate and Wind": [
+"표적과 바람",
+"標的と風",
+"Blanco y viento",
+"靶与风",
+"Cible et vent"
+],
+"Last Lap": [
+"마지막 바퀴",
+"最終周回",
+"Última vuelta",
+"最后一圈",
+"Dernier tour"
+],
+"Grand Final": [
+"그랜드 파이널",
+"グランドファイナル",
+"Gran final",
+"总决赛",
+"Grande finale"
 ]
 }
