@@ -44,6 +44,8 @@ const { title, description, image: imageProp, type, pubDate, updatedDate, tags, 
 // 넘긴 값이 없을 때 경로의 마지막 조각을 게임 id 로 보고 대장에서 찾는다.
 const pageSlug = Astro.url.pathname.split("/").filter(Boolean).at(-1) ?? "";
 const image = imageProp ?? (gameArtDocument.games as Record<string, string>)[pageSlug];
+// 2026-11-30 게임으로 들어가는 링크에서는 AdSense 전면(vignette) 광고를 띄우지 않는다 (CHOSEUN 결정: 게임 플레이 페이지만 제외).
+const gameSlugs = Object.keys(gameArtDocument.games as Record<string, string>);
 const locale = getLocaleFromPath(Astro.url.pathname);
 const t = await getTranslations(locale);
 
@@ -157,7 +159,7 @@ const currentLangItem = langItems.find((li) => li.code === locale) ?? langItems[
     </a>
 
     <!-- ── Header ──────────────────────────────────────────────────────────── -->
-    <header
+    <header data-site-header
       role="banner"
       class="sticky top-0 z-50 w-full border-b bg-background"
     >
@@ -251,6 +253,14 @@ const currentLangItem = langItems.find((li) => li.code === locale) ?? langItems[
         aria-hidden="true"
       ></div>
     </header>
+<!-- 2026-11-30 모바일 스마트 헤더: 아래로 스크롤하면 숨고, 위로 올리면 다시 보인다. 375px 화면에서 65px(8%)를 돌려준다. -->
+<script is:inline>
+(function(){var H=document.documentElement,mq=matchMedia('(max-width: 767px)'),y=scrollY,raf=0;function show(){H.removeAttribute('data-hdr-hidden')}
+function locked(){var b=document.body;return getComputedStyle(b).overflow==='hidden'||H.style.overflow==='hidden'}
+addEventListener('scroll',function(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;var n=scrollY,d=n-y;if(!mq.matches||n<96){show();y=n;return}if(Math.abs(d)<8)return;if(d>0&&!locked()&&!document.querySelector('[data-site-header]:focus-within'))H.setAttribute('data-hdr-hidden','');else if(d<0)show();y=n})},{passive:true});
+document.addEventListener('focusin',function(e){if(e.target&&e.target.closest&&e.target.closest('[data-site-header]'))show()});mq.addEventListener&&mq.addEventListener('change',show)})();
+</script>
+
 
     <!-- ── Mobile menu overlay ───────────────────────────────────────────── -->
     <div
@@ -432,5 +442,9 @@ const currentLangItem = langItems.find((li) => li.code === locale) ?? langItems[
 
     <!-- PWA: service worker, offline warm-up, install offer (home page only) -->
     <PwaInstall locale={locale} auto={Astro.url.pathname === `/${locale}/`} />
-  </body>
+  <script is:inline define:vars={{ gameSlugs }}>
+(function(){var set=new Set(gameSlugs);function mark(root){(root.querySelectorAll?root:document).querySelectorAll('a[href]').forEach(function(a){if(a.hasAttribute('data-google-vignette'))return;try{var u=new URL(a.href,location.href);if(u.origin!==location.origin)return;var seg=u.pathname.split('/').filter(Boolean);if(seg.length&&set.has(seg[seg.length-1]))a.setAttribute('data-google-vignette','false')}catch(e){}})}
+mark(document);new MutationObserver(function(m){m.forEach(function(r){r.addedNodes.forEach(function(n){if(n.nodeType===1)mark(n)})})}).observe(document.body,{childList:true,subtree:true})})();
+</script>
+</body>
 </html>

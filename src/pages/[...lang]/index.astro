@@ -3154,7 +3154,7 @@ const cardJsonLd = {
 
     <section id="all-games" class="mt-12 scroll-mt-20" aria-labelledby="all-games-title">
       <h2 id="all-games-title" class="text-xl font-black text-foreground">{u.allGames}</h2>
-      <div class="sticky top-16 z-20 -mx-4 mt-2 border-b-2 border-foreground bg-background px-4 py-2">
+      <div data-under-header class="sticky top-16 z-20 -mx-4 mt-2 border-b-2 border-foreground bg-background px-4 py-2">
         <div class="overflow-x-auto no-scrollbar">
           <div class="flex w-max gap-2 py-0.5" role="group" aria-label={genreNavLabel[locale] ?? genreNavLabel.en}>
             <button type="button" data-filter="all" aria-pressed="true" class="game-chip inline-flex min-h-11 items-center whitespace-nowrap px-4 text-sm font-bold">{u.all}</button>
