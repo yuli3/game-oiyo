@@ -880,7 +880,7 @@ export default function EmberTide({ locale = "ko" }: { locale?: Locale }) {
               <div className="flex justify-center gap-2">
                 <button
                   type="button"
-                  className={`${CHIP} bg-ember text-night`}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ember px-4 text-sm font-semibold whitespace-nowrap text-night transition active:scale-95"
                   onClick={() => {
                     setPomo((p) => ({ ...p, running: !p.running }));
                     void ensureSound();
@@ -985,7 +985,7 @@ export default function EmberTide({ locale = "ko" }: { locale?: Locale }) {
             </button>
             <button
               type="button"
-              className={`${CHIP} touch-none select-none ${holding ? "bg-ember text-night" : ""}`}
+              className={holding ? "inline-flex min-h-11 touch-none items-center gap-1.5 rounded-full bg-ember px-3 text-sm font-medium whitespace-nowrap text-night select-none" : `${CHIP} touch-none select-none`}
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture(e.pointerId);
                 startMallow();
