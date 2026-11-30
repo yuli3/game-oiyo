@@ -8,7 +8,9 @@ using UnityEngine;
 // air (frost × its exposure); a covered one feels −2 + (air + 2) × 0.4. Fish follow at 0.35 per hour. Below −4
 // they freeze; a frozen fish above 0.5 counts a cycle. Above +4 they spoil (0.05 per °C-hour), below −14 they
 // freeze white (0.03 per °C-hour); either reaching 1 ends the run. The 30 winters are the web's own
-// (HwangtaeDryStages.cs).
+// (HwangtaeDryStages.cs) and run in five chapters of six, each adding a rule: snowy nights (snow soaks open racks
+// and starts to spoil the fish), north-wind days (open racks feel the frost 1.7 times harder), too few straw mats to
+// cover quickly (heavy wet mats take an hour and a half to roll down or up), and all three together.
 public class HwangtaeDryPlayer : MonoBehaviour
 {
     const string Slug = "hwangtae-dry";
@@ -45,9 +47,41 @@ public class HwangtaeDryPlayer : MonoBehaviour
     {
         float a = Air(hour);
         if (cov) return CoverMid + (a - CoverMid) * CoverKeep;
-        return a < 0f ? a * st.exposure[r] : a;
+        return a < 0f ? a * st.exposure[r] * (WindDay(hour) ? Gust : 1f) : a;
     }
     float Season => st.days * 24f;
+
+    // ---------------- Chapters ----------------
+    static readonly string[] Names =
+    {
+        "First winter", "Mild valley", "Cold snap", "Long frost", "Changeable weeks", "Yard final",
+        "First snow", "Snowy nights", "Wet flakes", "Heavy snowfall", "Blizzard week", "Snow final",
+        "North wind", "Gusty pass", "Biting wind", "Wind and frost", "Mountain gale", "Wind final",
+        "Wet mats", "Heavy straw", "Slow hands", "Soaked mats", "Frozen mats", "Mat final",
+        "Snow and wind", "Snow and heavy mats", "Wind and heavy mats", "Hard season", "Deep winter", "Grand drying",
+    };
+    static string ChName(int c) => c == 0 ? "The drying yard" : c == 1 ? "Snowy nights" : c == 2 ? "North wind" : c == 3 ? "Heavy mats" : "Everything";
+    static string ChRule(int c) => c == 0 ? "Cover racks for warm spells and hard frosts, open them for the rest."
+        : c == 1 ? "On snowy nights the snow soaks open racks and starts to spoil the fish. Cover them before it falls."
+        : c == 2 ? "On north-wind days open racks feel the frost 1.7 times harder. Watch the forecast."
+        : c == 3 ? "The mats are wet and heavy: a rack takes an hour and a half to cover or uncover. Act before the weather turns."
+        : "Snow, north wind and heavy mats together.";
+    int Ch => Mathf.Min(4, stageIdx / 6);
+    bool Snowy => Ch == 1 || Ch == 4;
+    bool Windy => Ch == 2 || Ch == 4;
+    float MatHours => Ch == 3 || Ch == 4 ? 1.5f : 0f;
+    float[] matPos;
+    bool Shut(int r) => MatHours <= 0f ? covered[r] : matPos[r] >= 0.5f;
+    const float SnowSoak = 0.04f, Gust = 1.7f;
+    bool SnowingAt(float hour)
+    {
+        if (!Snowy) return false;
+        int d = Mathf.FloorToInt((hour - 20f) / 24f);
+        float into = hour - 20f - d * 24f;
+        return d >= 0 && d % 3 == 1 && into < 8f;
+    }
+    bool WindDay(float hour) => Windy && Mathf.FloorToInt(hour / 24f) % 4 == 2;
+
 
     void NewYard()
     {
@@ -57,9 +91,40 @@ public class HwangtaeDryPlayer : MonoBehaviour
         fish = new float[racks]; spoil = new float[racks]; white = new float[racks]; cycles = new int[racks]; frozen = new bool[racks]; covered = new bool[racks];
         for (int r = 0; r < racks; r++) { fish[r] = start; frozen[r] = start < Freeze; }
         over = false; won = false; fail = "";
+        int open = CarefulCycles();
+        need = Mathf.Max(1, Mathf.Min(st.need, Mathf.FloorToInt(open * (Ch == 4 ? 0.45f : 0.8f))));
+        matPos = new float[racks];
     }
 
-    void Toggle(int r) { if (!over && r >= 0 && r < racks) covered[r] = !covered[r]; }
+    // some winters cannot freeze and thaw the fish as often as the stage asks, even for a keeper who only covers the
+    // racks through hard frosts, warm spells and snow; the count asked for is capped at what that keeper would manage
+    int need;
+    int CarefulCycles()
+    {
+        int least = int.MaxValue;
+        for (int r = 0; r < racks; r++)
+        {
+            float f = Air(0f); bool fr = f < Freeze; int c = 0;
+            for (float hh = 0.1f; hh <= Season; hh += 0.1f)
+            {
+                // a careful keeper covers the rack through hard frosts, warm spells and snow
+                float open = Felt(r, hh, false);
+                bool cov = open < Hard + 1f || open > Warm || SnowingAt(hh);
+                f += (Felt(r, hh, cov) - f) * Mathf.Min(1f, Settle * 0.1f);
+                if (f < Freeze) fr = true;
+                else if (fr && f > Thaw) { fr = false; c++; }
+            }
+            least = Mathf.Min(least, c);
+        }
+        return least;
+    }
+
+    bool Toggle(int r)
+    {
+        if (over || r < 0 || r >= racks) return false;
+        covered[r] = !covered[r];
+        return true;
+    }
 
     readonly List<int> cycledNow = new List<int>();
     bool Step(float dt)
@@ -74,18 +139,20 @@ public class HwangtaeDryPlayer : MonoBehaviour
             h += dh;
             for (int r = 0; r < racks; r++)
             {
-                float target = Felt(r, h, covered[r]);
+                if (MatHours > 0f) matPos[r] = Mathf.MoveTowards(matPos[r], covered[r] ? 1f : 0f, dh / MatHours);
+                float target = Felt(r, h, Shut(r));
                 fish[r] += (target - fish[r]) * Mathf.Min(1f, Settle * dh);
                 float f = fish[r];
                 if (f < Freeze) frozen[r] = true;
                 else if (frozen[r] && f > Thaw) { frozen[r] = false; cycles[r]++; cycledNow.Add(r); }
                 if (f > Warm) spoil[r] += (f - Warm) * 0.05f * dh;
+                if (!Shut(r) && SnowingAt(h)) spoil[r] += SnowSoak * dh;
                 if (f < Hard) white[r] += (Hard - f) * 0.03f * dh;
                 if (spoil[r] >= 1f) return Finish(false, "spoil");
                 if (white[r] >= 1f) return Finish(false, "white");
             }
             bool all = true;
-            for (int r = 0; r < racks; r++) if (cycles[r] < st.need) all = false;
+            for (int r = 0; r < racks; r++) if (cycles[r] < need) all = false;
             if (all) return Finish(true, "");
             if (h >= Season) return Finish(false, "short");
         }
@@ -213,6 +280,8 @@ public class HwangtaeDryPlayer : MonoBehaviour
         if (state == GameState.Playing)
         {
             bool end = Step(dt);
+            if (SnowingAt(h) && Random.value < 0.6f)
+                bursts.Emit(field.W(Random.Range(0f, 360f), 60f, -0.7f), Color.white, 1, 0.4f, 0.06f, 2.2f, Vector3.down);
             foreach (int r in cycledNow)
             {
                 Toast(U("Froze and thawed +1"), new Color(1f, 0.8f, 0.3f));
@@ -230,7 +299,7 @@ public class HwangtaeDryPlayer : MonoBehaviour
 
     void Tap(int r)
     {
-        Toggle(r);
+        if (!Toggle(r)) return;
         synth.Tone(covered[r] ? 300f : 420f, 0.08f, Wave.Noise, 0.08f, 200f, 10f);
     }
 
@@ -307,16 +376,43 @@ public class HwangtaeDryPlayer : MonoBehaviour
         cam.backgroundColor = Color.Lerp(new Color(0.07f, 0.09f, 0.2f), new Color(0.65f, 0.82f, 0.94f), day);
         for (int r = 0; r < racks; r++)
         {
-            bool gold = cycles[r] * 2 >= st.need;
+            bool gold = cycles[r] * 2 >= need;
             foreach (var fr in fishR[r]) fr.sharedMaterial = gold ? goldMat : fishMat;
-            mats[r].gameObject.SetActive(covered[r]);
-            rolls[r].gameObject.SetActive(!covered[r]);
+            float mp = MatHours > 0f ? matPos[r] : covered[r] ? 1f : 0f;
+            mats[r].gameObject.SetActive(mp > 0.02f);
+            rolls[r].gameObject.SetActive(mp < 0.98f);
+            if (mp > 0.02f)
+            {
+                float full = RackBottom - RackTop + 20f;
+                mats[r].localScale = new Vector3(mats[r].localScale.x, OiyoField.U(full * mp), mats[r].localScale.z);
+                mats[r].position = field.W((r + 0.5f) * RackW, RackTop - 16f + full * mp * 0.5f, -0.35f);
+            }
         }
     }
 
     // ?oiyotest=1 prints the state to the browser console for the automated play check: the hour, every
     // rack (fish °C, frozen, cycles, covered, spoil, white, the open air's highest and lowest over the next
     // 10 hours, and the screen point to tap), and the count.
+    // the careful keeper: cover a rack when the next hours bring a warm spell, a hard frost or snow, open it
+    // otherwise
+    string BotNext()
+    {
+        if (state != GameState.Playing) return "null";
+        var want = new bool[racks];
+        for (int r = 0; r < racks; r++)
+        {
+            float hot = -99f, cold = 99f; bool snow = false;
+            for (float k = 0f; k <= (MatHours > 0f ? 4f : 2f); k += 0.5f) { float tt = Felt(r, h + k, false); hot = Mathf.Max(hot, tt); cold = Mathf.Min(cold, tt); snow |= SnowingAt(h + k); }
+            want[r] = hot > Warm - 0.5f || cold < Hard + 1.5f || snow;
+        }
+        int pick = -1;
+        for (int r = 0; r < racks; r++) if (covered[r] && !want[r]) { pick = r; break; }
+        if (pick < 0) for (int r = 0; r < racks; r++) if (!covered[r] && want[r]) { pick = r; break; }
+        if (pick < 0) return "null";
+        var sp = cam.WorldToScreenPoint(field.W((pick + 0.5f) * RackW, (RackTop + RackBottom) * 0.5f, -0.4f));
+        return $"[{sp.x:F1},{Screen.height - sp.y:F1}]";
+    }
+
     bool testLog; float testT;
     void TestTick(float dt)
     {
@@ -333,7 +429,7 @@ public class HwangtaeDryPlayer : MonoBehaviour
               .Append(spoil[r].ToString("F3")).Append(',').Append(white[r].ToString("F3")).Append(',').Append(hot.ToString("F2")).Append(',').Append(cold.ToString("F2")).Append(',')
               .Append(sp.x.ToString("F1")).Append(',').Append((Screen.height - sp.y).ToString("F1")).Append(']');
         }
-        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"h\":{h:F2},\"racks\":[{sb}],\"need\":{st.need},\"season\":{Season:F0},\"fail\":\"{fail}\",\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"h\":{h:F2},\"racks\":[{sb}],\"need\":{need},\"season\":{Season:F0},\"next\":{BotNext()},\"fail\":\"{fail}\",\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
     }
 
     // ---------------- GUI ----------------
@@ -342,7 +438,7 @@ public class HwangtaeDryPlayer : MonoBehaviour
 
     static Color TempColor(float t) => t > Warm ? new Color(0.98f, 0.32f, 0.32f) : t < Hard ? new Color(0.45f, 0.75f, 0.99f) : t < Freeze ? new Color(0.3f, 0.67f, 0.97f) : t > Thaw ? new Color(1f, 0.83f, 0.23f) : new Color(0.91f, 0.93f, 0.94f);
 
-    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + F("{0} times on every rack", HwangtaeDryStages.All[i].need);
+    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + U(Names[i]);
 
     void OnGUI()
     {
@@ -357,7 +453,7 @@ public class HwangtaeDryPlayer : MonoBehaviour
                 return;
             }
             int m = OiyoScreens.Menu(w, hh, Dark, Accent, new Color(1f, 0.9f, 0.6f), U("Hwangtae Dry"),
-                U("Freeze by night, thaw by day. Tap a rack to roll its straw mat down for warm spells and hard frosts, and up again for the good days."),
+                U("Freeze by night, thaw by day. Tap a rack to roll its straw mat down for warm spells and hard frosts, and up again for the good days.") + "\n" + U(ChName(stageIdx / 6)) + " — " + U(ChRule(stageIdx / 6)),
                 StageTitle(stageIdx), F("Play stage {0}", stageIdx + 1), U("All 30 stages") + $"  ★ {OiyoArcade.TotalStars(Slug, StageCount)}");
             if (m == 1) LoadStage(stageIdx); else if (m == 2) showStages = true;
             return;
@@ -366,7 +462,8 @@ public class HwangtaeDryPlayer : MonoBehaviour
         OiyoArcade.Panel(bar, Dark);
         int dayNo = Mathf.FloorToInt(h / 24f) + 1;
         OiyoArcade.Text(new Rect(20f, 12f, w - 90f, 22f), "<b>" + F("Stage {0}", stageIdx + 1) + "</b>  " + F("Day {0} · {1} days left", dayNo, Mathf.Max(0, st.days - dayNo)), 15, new Color(1f, 0.9f, 0.6f));
-        OiyoArcade.Text(new Rect(20f, 36f, w - 90f, 24f), $"{Mathf.FloorToInt(h % 24f):00}:00 · {Air(h):F1}°C   " + F("{0} times on every rack", st.need), 14, Color.white);
+        OiyoArcade.Text(new Rect(20f, 36f, w - 90f, 24f), $"{Mathf.FloorToInt(h % 24f):00}:00 · {Air(h):F1}°C   " + F("{0} times on every rack", need)
+            + (SnowingAt(h) ? "  <color=#9fd3ff>" + U("Snowing") + "</color>" : "") + (WindDay(h) ? "  <color=#9fd3ff>" + U("North wind") + "</color>" : ""), 14, Color.white);
         if (OiyoArcade.Button(new Rect(w - 60f, 14f, 44f, 44f), "<b>II</b>", OiyoScreens.Slate, 18))
         {
             if (state == GameState.Playing) state = GameState.Paused;
@@ -383,7 +480,7 @@ public class HwangtaeDryPlayer : MonoBehaviour
                 var box = new Rect(a.x, a.y, rw, 62f);
                 OiyoArcade.Panel(box, Dark);
                 OiyoArcade.Text(new Rect(box.x, box.y + 4f, rw, 20f), $"<b>{fish[r]:F1}°C {(frozen[r] ? "*" : "")}</b>", 14, TempColor(fish[r]), TextAnchor.UpperCenter);
-                OiyoArcade.Text(new Rect(box.x, box.y + 22f, rw, 20f), $"<b>{cycles[r]}/{st.need}</b>", 15, Color.white, TextAnchor.UpperCenter);
+                OiyoArcade.Text(new Rect(box.x, box.y + 22f, rw, 20f), $"<b>{cycles[r]}/{need}</b>", 15, Color.white, TextAnchor.UpperCenter);
                 OiyoArcade.Bar(new Rect(box.x + 6f, box.y + 46f, rw * 0.5f - 9f, 7f), Mathf.Min(1f, spoil[r]), new Color(0f, 0f, 0f, 0.4f), new Color(0.98f, 0.32f, 0.32f));
                 OiyoArcade.Bar(new Rect(box.x + rw * 0.5f + 3f, box.y + 46f, rw * 0.5f - 9f, 7f), Mathf.Min(1f, white[r]), new Color(0f, 0f, 0f, 0.4f), new Color(0.45f, 0.75f, 0.99f));
             }
@@ -398,13 +495,14 @@ public class HwangtaeDryPlayer : MonoBehaviour
             OiyoArcade.Fill(new Rect(gx, ty(0f), gw, 1f), new Color(1f, 1f, 1f, 0.4f));
             for (int k = 0; k < 48; k++)
             {
+                if (SnowingAt(h + k * 0.5f)) OiyoArcade.Fill(new Rect(gx + k / 48f * gw, gy, gw / 48f + 0.5f, gh), new Color(0.85f, 0.92f, 1f, 0.25f));
                 float tt = Felt(racks - 1, h + k * 0.5f, false);
                 OiyoArcade.Fill(new Rect(gx + k / 48f * gw, ty(tt) - 1.5f, gw / 48f + 0.5f, 3f), new Color(1f, 0.83f, 0.23f));
             }
         }
         if (msgT > 0f) OiyoArcade.Shadowed(new Rect(8f, 80f, w - 16f, 36f), msg, 18, msgC, TextAnchor.MiddleCenter);
         if (state == GameState.Ready)
-            OiyoScreens.Hint(w, hh, Dark, U("Tap to start"), U("Mats down for warm spells and hard frosts, up for the rest."), 240f, 100f);
+            OiyoScreens.Hint(w, hh, Dark, U(ChName(Ch)) + " · " + U("Tap to start"), U(ChRule(Ch)), 240f, 110f);
         if (state == GameState.Paused)
         {
             int p = OiyoScreens.Pause(w, hh, Dark, Accent, U("Paused"), U("Resume"), U("Restart"), U("Stage list"));
