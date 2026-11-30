@@ -1,92 +1,1066 @@
 {
-  "_order": ["ko", "ja", "es", "zh", "fr"],
-  "Neon Prelude": [null, null, null, "霓虹序曲", "Prélude néon"],
-  "Cyber Rush": [null, null, null, "赛博冲刺", "Ruée cyber"],
-  "Glitch Hop City": [null, null, null, "故障嘻哈城", "Glitch Hop City"],
-  "Synthwave Sunset": [null, null, null, "合成波日落", "Coucher synthwave"],
-  "Drum & Bass Blitz": [null, null, null, "鼓打贝斯闪击", "Blitz drum & bass"],
-  "Electro Vortex": [null, null, null, "电音漩涡", "Vortex électro"],
-  "Hardstyle Overdrive": [null, null, null, "硬派超载", "Hardstyle à fond"],
-  "Dubstep Destroyer": [null, null, null, "回响贝斯毁灭者", "Destructeur dubstep"],
-  "Speedcore Nightmare": [null, null, null, "极速核噩梦", "Cauchemar speedcore"],
-  "Boss: Neon Titan": [null, null, null, "Boss：霓虹泰坦", "Boss : Titan néon"],
-  "Hyperdimension Rave": [null, null, null, "超维狂欢", "Rave hyperdimensionnelle"],
-  "Cosmic Symphony Finale": [null, null, null, "宇宙交响终章", "Finale de la symphonie cosmique"],
-  "Master basic dual-saber slicing to a steady house groove.": [null, null, null, "跟着稳定的浩室律动，掌握双光剑基础切法。", "Maîtrisez la coupe à deux sabres sur un groove house régulier."],
-  "Continuous 8th-note alternating slices to classic 128 BPM electro.": [null, null, null, "在经典 128 BPM 电音中连续交替切八分音符。", "Coupes alternées en croches sur de l'électro classique à 128 BPM."],
-  "Strike syncopated off-beat rhythms and unexpected trick blocks.": [null, null, null, "切中切分反拍节奏和意外的花样方块。", "Frappez les contretemps syncopés et les blocs pièges."],
-  "Lush retro-synth melodies paired with rapid 4-lane arpeggios.": [null, null, null, "华丽的复古合成器旋律配上快速 4 轨琶音。", "Mélodies rétro-synthé et arpèges rapides sur 4 voies."],
-  "Experience intense tactile frenzy amid 160 BPM breakbeat torrents!": [null, null, null, "在 160 BPM 碎拍洪流中体验激烈手感！", "Vivez une frénésie tactile sous un torrent de breakbeat à 160 BPM !"],
-  "Master dynamic crossover patterns demanding relentless hand coordination.": [null, null, null, "掌握需要双手不断配合的交叉切法。", "Maîtrisez des croisements dynamiques qui exigent une coordination sans relâche."],
-  "Heavy distorted kick drums paired with lethal spiked bomb obstacles!": [null, null, null, "沉重失真的底鼓配上致命的尖刺炸弹！", "Grosses caisses saturées et bombes à pointes mortelles !"],
-  "Drop the heavy sub-bass and slice through erratic wobble rhythms!": [null, null, null, "重低音落下，切穿忽快忽慢的摇摆节奏！", "Lâchez la sub-basse et tranchez les rythmes wobble !"],
-  "Extreme 175 BPM supersonic assault with zero room for error.": [null, null, null, "极限 175 BPM 超音速攻势，容不得一点失误。", "Assaut supersonique à 175 BPM, sans droit à l'erreur."],
-  "Face the colossal Neon Titan unleashing relentless rhythmic barrages!": [null, null, null, "迎战不断释放节奏弹幕的巨型霓虹泰坦！", "Affrontez le colossal Titan néon et ses barrages rythmiques !"],
-  "Hyper-speed polyrhythmic madness testing the limits of human reflexes!": [null, null, null, "超高速复节奏狂潮，挑战人类反应极限！", "Folie polyrythmique ultra rapide aux limites des réflexes !"],
-  "The ultimate 200 BPM climax! Unleash every skill to achieve perfection.": [null, null, null, "终极 200 BPM 高潮！用尽全部技巧追求完美。", "L'apothéose à 200 BPM ! Donnez tout pour la perfection."],
-  "Tracks": ["트랙 선택", "トラック選択", "Pistas", "曲目", "Pistes"],
-  "Endless": ["무한 스트림", "エンドレス", "Infinito", "无尽", "Infini"],
-  "Endless Neon Runway": ["무한 네온 런웨이", "エンドレス・ネオンランウェイ", "Pista Neón Infinita", "无尽霓虹跑道", "Piste néon infinie"],
-  "Notes": ["노트 완주", "ノーツ", "Notas", "音符", "Notes"],
-  "Health": ["체력", "ライフ", "Vida", "体力", "Santé"],
-  "Controls: [Mouse Left/Right Drag] or [A/S/K/L keys] to slice": ["조작: [마우스 좌/우 드래그] 또는 [A/S/K/L 키]로 세이버 슬라이스", "操作：[マウス左右ドラッグ] または [A/S/K/Lキー] でセーバースライス", "Controles: [Arrastrar Ratón] o [Teclas A/S/K/L] para cortar", "操作：[鼠标左右拖动] 或 [A/S/K/L 键] 切", "Commandes : [glisser la souris G/D] ou [touches A/S/K/L] pour trancher"],
-  "Start Beat": ["비트 스타트 (Start Beat)", "ビート開始", "Iniciar Ritmo", "开始节拍", "Lancer le rythme"],
-  "Next Track ▶": ["다음 트랙 도전 ▶", "次のトラック ▶", "Siguiente Pista ▶", "下一首 ▶", "Piste suivante ▶"],
-  "Retry Track": ["다시 도전 (Retry)", "リトライ", "Reintentar", "重玩这首", "Rejouer la piste"],
-  "Endless Stream Mode ▶": ["무한 스트림 모드 ▶", "無限ストリームモード ▶", "Modo Stream Infinito ▶", "无尽流模式 ▶", "Mode flux infini ▶"],
-  "Score": ["점수", "スコア", "Puntos", "得分", "Score"],
-  "Best": ["최고", "最高", "Récord", "最高", "Record"],
-  "Max Combo": ["최대 콤보", "最大コンボ", "Combo máximo", "最高连击", "Combo max"],
-  "Final Score": ["최종 점수", "最終スコア", "Puntuación final", "最终得分", "Score final"],
-  "LEFT": ["왼쪽", "左", "IZQ.", "左", "GAUCHE"],
-  "RIGHT": ["오른쪽", "右", "DER.", "右", "DROITE"],
-  "Track": ["트랙", "トラック", "Pista", "曲目", "Piste"],
-  "TRACK": ["트랙", "トラック", "PISTA", "曲目", "PISTE"],
-  "MISS": ["미스", "ミス", "FALLO", "失误", "RATÉ"],
-  "PERFECT": ["퍼펙트", "パーフェクト", "PERFECTO", "完美", "PARFAIT"],
-  "GREAT": ["그레이트", "グレート", "GENIAL", "很好", "SUPER"],
-  "GOOD": ["굿", "グッド", "BIEN", "不错", "BIEN"],
-  "BOMB HIT!": ["폭탄을 베었다!", "ボムを斬った！", "¡CORTASTE UNA BOMBA!", "砍到炸弹！", "BOMBE TRANCHÉE !"],
-  "FEVER COMBO": ["피버 콤보", "フィーバーコンボ", "COMBO FEBRIL", "狂热连击", "COMBO FIÈVRE"],
-  "COMBO": ["콤보", "コンボ", "COMBO", "连击", "COMBO"],
-  "Miss": ["미스", "ミス", "Fallos", "失误", "Ratés"],
-  "Aurora Pulse": [null, null, null, "极光脉冲", "Pulsation aurore"],
-  "The first stage past 200 BPM. Hold out through a longer stream of notes.": [null, null, null, "突破 200 BPM 的第一首。撑过更长的音符流。", "Premier morceau au-delà de 200 BPM. Tenez bon sur une suite de notes plus longue."],
-  "Chrome Tide": [null, null, null, "铬色潮汐", "Marée chromée"],
-  "Blocks surge from side to side like a metal tide. Alternate your cuts.": [null, null, null, "方块像金属潮水般左右涌来，交替挥砍。", "Les blocs déferlent d'un côté à l'autre comme une marée de métal. Alternez les coupes."],
-  "Midnight Breakbeat": [null, null, null, "午夜碎拍", "Breakbeat de minuit"],
-  "Bombs hide between chopped-up drums. Check every colour before you cut.": [null, null, null, "炸弹藏在切碎的鼓点之间，挥砍前看清颜色。", "Des bombes se cachent entre les batteries hachées. Vérifiez la couleur avant de couper."],
-  "Laser Lagoon": [null, null, null, "激光泻湖", "Lagon laser"],
-  "Tune your eyes to a faster scroll inside a watery tunnel.": [null, null, null, "在水色隧道里适应更快的滚动速度。", "Habituez vos yeux à un défilement plus rapide dans un tunnel aquatique."],
-  "Prism Cascade": [null, null, null, "棱镜瀑布", "Cascade prismatique"],
-  "Notes pour evenly across all four lanes like split light. Catch them all.": [null, null, null, "音符像分光一样均匀洒向四条轨道，全部接住。", "Les notes tombent sur les quatre voies comme une lumière diffractée. Attrapez-les toutes."],
-  "Static Storm": [null, null, null, "静电风暴", "Tempête statique"],
-  "Keep the beat even through crackling static.": [null, null, null, "在噼啪作响的静电中也别丢了节拍。", "Gardez le rythme même dans les grésillements."],
-  "Bassline Canyon": [null, null, null, "低音峡谷", "Canyon de la basse"],
-  "A deep bassline shakes the canyon. Pace your health over a long run.": [null, null, null, "低沉的贝斯震动峡谷，长段落里要管好体力。", "Une basse profonde fait trembler le canyon. Gérez votre santé sur la durée."],
-  "Boss: Thunder Conductor": [null, null, null, "首领：雷霆指挥家", "Boss : chef d'orchestre du tonnerre"],
-  "The second boss conducts with lightning. Over 300 slices to clear.": [null, null, null, "以闪电为指挥棒的第二位首领，需要 300 多次挥砍。", "Le deuxième boss dirige avec la foudre. Plus de 300 coupes à réussir."],
-  "Quartz Circuit": [null, null, null, "石英回路", "Circuit de quartz"],
-  "A precise circuit after the boss. Cut a fast but steady pulse cleanly.": [null, null, null, "首领之后的精密回路，干净利落地切开快速而规整的节拍。", "Un circuit précis après le boss. Tranchez proprement un tempo rapide mais régulier."],
-  "Solar Flare Drop": [null, null, null, "太阳耀斑降落", "Drop d'éruption solaire"],
-  "A blazing drop pours in. Keep fever alive to push your score.": [null, null, null, "炽热的高潮倾泻而下，保持狂热状态冲高分。", "Un drop brûlant déferle. Gardez la fièvre pour faire grimper le score."],
-  "Velvet Voltage": [null, null, null, "天鹅绒电压", "Voltage velours"],
-  "High voltage hides behind a soft tone. Relax and the combo breaks.": [null, null, null, "柔和音色背后藏着高压，一放松连击就断。", "Une haute tension se cache sous un son doux. Relâchez-vous et le combo casse."],
-  "Comet Tail Rush": [null, null, null, "彗尾疾驰", "Ruée en queue de comète"],
-  "Notes trail on like a comet's tail. Endure a long barrage.": [null, null, null, "音符如彗尾般绵延不断，撑住长时间连击。", "Les notes s'étirent comme une queue de comète. Tenez le barrage."],
-  "Boss: Mirror Hydra": [null, null, null, "首领：镜之九头蛇", "Boss : hydre miroir"],
-  "The many-headed third boss keeps both hands busy at once.": [null, null, null, "多头的第三位首领，双手要同时忙个不停。", "Le troisième boss à plusieurs têtes occupe vos deux mains à la fois."],
-  "Overclock Engine": [null, null, null, "超频引擎", "Moteur surcadencé"],
-  "An engine running past its limit. The scroll gets noticeably faster.": [null, null, null, "超越极限运转的引擎，滚动明显加快。", "Un moteur poussé au-delà de sa limite. Le défilement accélère nettement."],
-  "Hyperlight Tunnel": [null, null, null, "超光隧道", "Tunnel hyperlumière"],
-  "A tunnel faster than light. Keep your eyes on the strike zone.": [null, null, null, "比光更快的隧道，紧盯判定区。", "Un tunnel plus rapide que la lumière. Fixez la zone de frappe."],
-  "Starfall Requiem": [null, null, null, "流星安魂曲", "Requiem des étoiles filantes"],
-  "Bombs fall among the shooting stars. The last three tracks begin here.": [null, null, null, "炸弹混在流星雨中落下，最后三首由此开始。", "Des bombes tombent parmi les étoiles filantes. Les trois dernières pistes commencent."],
-  "Event Horizon Beat": [null, null, null, "事件视界节拍", "Rythme de l'horizon des événements"],
-  "A border with no way back. The final test before the finale.": [null, null, null, "一旦错过就无法回头的边界，终章前的最后考验。", "Une frontière sans retour. L'épreuve ultime avant le final."],
-  "Boss: Supernova Overture": [null, null, null, "首领：超新星序曲", "Boss : ouverture supernova"],
-  "The final boss at 218 BPM and 440 slices. Give everything to finish all 30 tracks.": [null, null, null, "218 BPM、440 次挥砍的最终首领。倾尽全力完成全部 30 首。", "Boss final à 218 BPM et 440 coupes. Donnez tout pour finir les 30 pistes."],
-  "Select Track (30 Tracks)": [null, null, null, "选择曲目（30 首）", "Choisir une piste (30 pistes)"],
-  "ALL 30 TRACKS CONQUERED!": [null, null, null, "全部 30 首完全制霸！", "LES 30 PISTES CONQUISES !"],
-  "Incredible rhythm mastery! You conquered the 218 BPM Supernova Overture.": [null, null, null, "节奏大师！你征服了 218 BPM 的超新星序曲。", "Maîtrise incroyable ! Vous avez vaincu l'ouverture supernova à 218 BPM."]
+"Neon Prelude": [
+null,
+null,
+null,
+"霓虹序曲",
+"Prélude néon"
+],
+"Cyber Rush": [
+null,
+null,
+null,
+"赛博冲刺",
+"Ruée cyber"
+],
+"Glitch Hop City": [
+null,
+null,
+null,
+"故障嘻哈城",
+"Glitch Hop City"
+],
+"Synthwave Sunset": [
+null,
+null,
+null,
+"合成波日落",
+"Coucher synthwave"
+],
+"Drum & Bass Blitz": [
+null,
+null,
+null,
+"鼓打贝斯闪击",
+"Blitz drum & bass"
+],
+"Electro Vortex": [
+null,
+null,
+null,
+"电音漩涡",
+"Vortex électro"
+],
+"Hardstyle Overdrive": [
+null,
+null,
+null,
+"硬派超载",
+"Hardstyle à fond"
+],
+"Dubstep Destroyer": [
+null,
+null,
+null,
+"回响贝斯毁灭者",
+"Destructeur dubstep"
+],
+"Speedcore Nightmare": [
+null,
+null,
+null,
+"极速核噩梦",
+"Cauchemar speedcore"
+],
+"Boss: Neon Titan": [
+null,
+null,
+null,
+"Boss：霓虹泰坦",
+"Boss : Titan néon"
+],
+"Hyperdimension Rave": [
+null,
+null,
+null,
+"超维狂欢",
+"Rave hyperdimensionnelle"
+],
+"Cosmic Symphony Finale": [
+null,
+null,
+null,
+"宇宙交响终章",
+"Finale de la symphonie cosmique"
+],
+"Master basic dual-saber slicing to a steady house groove.": [
+null,
+null,
+null,
+"跟着稳定的浩室律动，掌握双光剑基础切法。",
+"Maîtrisez la coupe à deux sabres sur un groove house régulier."
+],
+"Continuous 8th-note alternating slices to classic 128 BPM electro.": [
+null,
+null,
+null,
+"在经典 128 BPM 电音中连续交替切八分音符。",
+"Coupes alternées en croches sur de l'électro classique à 128 BPM."
+],
+"Strike syncopated off-beat rhythms and unexpected trick blocks.": [
+null,
+null,
+null,
+"切中切分反拍节奏和意外的花样方块。",
+"Frappez les contretemps syncopés et les blocs pièges."
+],
+"Lush retro-synth melodies paired with rapid 4-lane arpeggios.": [
+null,
+null,
+null,
+"华丽的复古合成器旋律配上快速 4 轨琶音。",
+"Mélodies rétro-synthé et arpèges rapides sur 4 voies."
+],
+"Experience intense tactile frenzy amid 160 BPM breakbeat torrents!": [
+null,
+null,
+null,
+"在 160 BPM 碎拍洪流中体验激烈手感！",
+"Vivez une frénésie tactile sous un torrent de breakbeat à 160 BPM !"
+],
+"Master dynamic crossover patterns demanding relentless hand coordination.": [
+null,
+null,
+null,
+"掌握需要双手不断配合的交叉切法。",
+"Maîtrisez des croisements dynamiques qui exigent une coordination sans relâche."
+],
+"Heavy distorted kick drums paired with lethal spiked bomb obstacles!": [
+null,
+null,
+null,
+"沉重失真的底鼓配上致命的尖刺炸弹！",
+"Grosses caisses saturées et bombes à pointes mortelles !"
+],
+"Drop the heavy sub-bass and slice through erratic wobble rhythms!": [
+null,
+null,
+null,
+"重低音落下，切穿忽快忽慢的摇摆节奏！",
+"Lâchez la sub-basse et tranchez les rythmes wobble !"
+],
+"Extreme 175 BPM supersonic assault with zero room for error.": [
+null,
+null,
+null,
+"极限 175 BPM 超音速攻势，容不得一点失误。",
+"Assaut supersonique à 175 BPM, sans droit à l'erreur."
+],
+"Face the colossal Neon Titan unleashing relentless rhythmic barrages!": [
+null,
+null,
+null,
+"迎战不断释放节奏弹幕的巨型霓虹泰坦！",
+"Affrontez le colossal Titan néon et ses barrages rythmiques !"
+],
+"Hyper-speed polyrhythmic madness testing the limits of human reflexes!": [
+null,
+null,
+null,
+"超高速复节奏狂潮，挑战人类反应极限！",
+"Folie polyrythmique ultra rapide aux limites des réflexes !"
+],
+"The ultimate 200 BPM climax! Unleash every skill to achieve perfection.": [
+null,
+null,
+null,
+"终极 200 BPM 高潮！用尽全部技巧追求完美。",
+"L'apothéose à 200 BPM ! Donnez tout pour la perfection."
+],
+"Tracks": [
+"트랙 선택",
+"トラック選択",
+"Pistas",
+"曲目",
+"Pistes"
+],
+"Endless": [
+"무한 스트림",
+"エンドレス",
+"Infinito",
+"无尽",
+"Infini"
+],
+"Endless Neon Runway": [
+"무한 네온 런웨이",
+"エンドレス・ネオンランウェイ",
+"Pista Neón Infinita",
+"无尽霓虹跑道",
+"Piste néon infinie"
+],
+"Notes": [
+"노트 완주",
+"ノーツ",
+"Notas",
+"音符",
+"Notes"
+],
+"Health": [
+"체력",
+"ライフ",
+"Vida",
+"体力",
+"Santé"
+],
+"Controls: [Mouse Left/Right Drag] or [A/S/K/L keys] to slice": [
+"조작: [마우스 좌/우 드래그] 또는 [A/S/K/L 키]로 세이버 슬라이스",
+"操作：[マウス左右ドラッグ] または [A/S/K/Lキー] でセーバースライス",
+"Controles: [Arrastrar Ratón] o [Teclas A/S/K/L] para cortar",
+"操作：[鼠标左右拖动] 或 [A/S/K/L 键] 切",
+"Commandes : [glisser la souris G/D] ou [touches A/S/K/L] pour trancher"
+],
+"Start Beat": [
+"비트 스타트 (Start Beat)",
+"ビート開始",
+"Iniciar Ritmo",
+"开始节拍",
+"Lancer le rythme"
+],
+"Next Track ▶": [
+"다음 트랙 도전 ▶",
+"次のトラック ▶",
+"Siguiente Pista ▶",
+"下一首 ▶",
+"Piste suivante ▶"
+],
+"Retry Track": [
+"다시 도전 (Retry)",
+"リトライ",
+"Reintentar",
+"重玩这首",
+"Rejouer la piste"
+],
+"Endless Stream Mode ▶": [
+"무한 스트림 모드 ▶",
+"無限ストリームモード ▶",
+"Modo Stream Infinito ▶",
+"无尽流模式 ▶",
+"Mode flux infini ▶"
+],
+"Score": [
+"점수",
+"スコア",
+"Puntos",
+"得分",
+"Score"
+],
+"Best": [
+"최고",
+"最高",
+"Récord",
+"最高",
+"Record"
+],
+"Max Combo": [
+"최대 콤보",
+"最大コンボ",
+"Combo máximo",
+"最高连击",
+"Combo max"
+],
+"Final Score": [
+"최종 점수",
+"最終スコア",
+"Puntuación final",
+"最终得分",
+"Score final"
+],
+"LEFT": [
+"왼쪽",
+"左",
+"IZQ.",
+"左",
+"GAUCHE"
+],
+"RIGHT": [
+"오른쪽",
+"右",
+"DER.",
+"右",
+"DROITE"
+],
+"Track": [
+"트랙",
+"トラック",
+"Pista",
+"曲目",
+"Piste"
+],
+"TRACK": [
+"트랙",
+"トラック",
+"PISTA",
+"曲目",
+"PISTE"
+],
+"MISS": [
+"미스",
+"ミス",
+"FALLO",
+"失误",
+"RATÉ"
+],
+"PERFECT": [
+"퍼펙트",
+"パーフェクト",
+"PERFECTO",
+"完美",
+"PARFAIT"
+],
+"GREAT": [
+"그레이트",
+"グレート",
+"GENIAL",
+"很好",
+"SUPER"
+],
+"GOOD": [
+"굿",
+"グッド",
+"BIEN",
+"不错",
+"BIEN"
+],
+"BOMB HIT!": [
+"폭탄을 베었다!",
+"ボムを斬った！",
+"¡CORTASTE UNA BOMBA!",
+"砍到炸弹！",
+"BOMBE TRANCHÉE !"
+],
+"FEVER COMBO": [
+"피버 콤보",
+"フィーバーコンボ",
+"COMBO FEBRIL",
+"狂热连击",
+"COMBO FIÈVRE"
+],
+"COMBO": [
+"콤보",
+"コンボ",
+"COMBO",
+"连击",
+"COMBO"
+],
+"Miss": [
+"미스",
+"ミス",
+"Fallos",
+"失误",
+"Ratés"
+],
+"Aurora Pulse": [
+null,
+null,
+null,
+"极光脉冲",
+"Pulsation aurore"
+],
+"The first stage past 200 BPM. Hold out through a longer stream of notes.": [
+null,
+null,
+null,
+"突破 200 BPM 的第一首。撑过更长的音符流。",
+"Premier morceau au-delà de 200 BPM. Tenez bon sur une suite de notes plus longue."
+],
+"Chrome Tide": [
+null,
+null,
+null,
+"铬色潮汐",
+"Marée chromée"
+],
+"Blocks surge from side to side like a metal tide. Alternate your cuts.": [
+null,
+null,
+null,
+"方块像金属潮水般左右涌来，交替挥砍。",
+"Les blocs déferlent d'un côté à l'autre comme une marée de métal. Alternez les coupes."
+],
+"Midnight Breakbeat": [
+null,
+null,
+null,
+"午夜碎拍",
+"Breakbeat de minuit"
+],
+"Bombs hide between chopped-up drums. Check every colour before you cut.": [
+null,
+null,
+null,
+"炸弹藏在切碎的鼓点之间，挥砍前看清颜色。",
+"Des bombes se cachent entre les batteries hachées. Vérifiez la couleur avant de couper."
+],
+"Laser Lagoon": [
+null,
+null,
+null,
+"激光泻湖",
+"Lagon laser"
+],
+"Tune your eyes to a faster scroll inside a watery tunnel.": [
+null,
+null,
+null,
+"在水色隧道里适应更快的滚动速度。",
+"Habituez vos yeux à un défilement plus rapide dans un tunnel aquatique."
+],
+"Prism Cascade": [
+null,
+null,
+null,
+"棱镜瀑布",
+"Cascade prismatique"
+],
+"Notes pour evenly across all four lanes like split light. Catch them all.": [
+null,
+null,
+null,
+"音符像分光一样均匀洒向四条轨道，全部接住。",
+"Les notes tombent sur les quatre voies comme une lumière diffractée. Attrapez-les toutes."
+],
+"Static Storm": [
+null,
+null,
+null,
+"静电风暴",
+"Tempête statique"
+],
+"Keep the beat even through crackling static.": [
+null,
+null,
+null,
+"在噼啪作响的静电中也别丢了节拍。",
+"Gardez le rythme même dans les grésillements."
+],
+"Bassline Canyon": [
+null,
+null,
+null,
+"低音峡谷",
+"Canyon de la basse"
+],
+"A deep bassline shakes the canyon. Pace your health over a long run.": [
+null,
+null,
+null,
+"低沉的贝斯震动峡谷，长段落里要管好体力。",
+"Une basse profonde fait trembler le canyon. Gérez votre santé sur la durée."
+],
+"Boss: Thunder Conductor": [
+null,
+null,
+null,
+"首领：雷霆指挥家",
+"Boss : chef d'orchestre du tonnerre"
+],
+"The second boss conducts with lightning. Over 300 slices to clear.": [
+null,
+null,
+null,
+"以闪电为指挥棒的第二位首领，需要 300 多次挥砍。",
+"Le deuxième boss dirige avec la foudre. Plus de 300 coupes à réussir."
+],
+"Quartz Circuit": [
+null,
+null,
+null,
+"石英回路",
+"Circuit de quartz"
+],
+"A precise circuit after the boss. Cut a fast but steady pulse cleanly.": [
+null,
+null,
+null,
+"首领之后的精密回路，干净利落地切开快速而规整的节拍。",
+"Un circuit précis après le boss. Tranchez proprement un tempo rapide mais régulier."
+],
+"Solar Flare Drop": [
+null,
+null,
+null,
+"太阳耀斑降落",
+"Drop d'éruption solaire"
+],
+"A blazing drop pours in. Keep fever alive to push your score.": [
+null,
+null,
+null,
+"炽热的高潮倾泻而下，保持狂热状态冲高分。",
+"Un drop brûlant déferle. Gardez la fièvre pour faire grimper le score."
+],
+"Velvet Voltage": [
+null,
+null,
+null,
+"天鹅绒电压",
+"Voltage velours"
+],
+"High voltage hides behind a soft tone. Relax and the combo breaks.": [
+null,
+null,
+null,
+"柔和音色背后藏着高压，一放松连击就断。",
+"Une haute tension se cache sous un son doux. Relâchez-vous et le combo casse."
+],
+"Comet Tail Rush": [
+null,
+null,
+null,
+"彗尾疾驰",
+"Ruée en queue de comète"
+],
+"Notes trail on like a comet's tail. Endure a long barrage.": [
+null,
+null,
+null,
+"音符如彗尾般绵延不断，撑住长时间连击。",
+"Les notes s'étirent comme une queue de comète. Tenez le barrage."
+],
+"Boss: Mirror Hydra": [
+null,
+null,
+null,
+"首领：镜之九头蛇",
+"Boss : hydre miroir"
+],
+"The many-headed third boss keeps both hands busy at once.": [
+null,
+null,
+null,
+"多头的第三位首领，双手要同时忙个不停。",
+"Le troisième boss à plusieurs têtes occupe vos deux mains à la fois."
+],
+"Overclock Engine": [
+null,
+null,
+null,
+"超频引擎",
+"Moteur surcadencé"
+],
+"An engine running past its limit. The scroll gets noticeably faster.": [
+null,
+null,
+null,
+"超越极限运转的引擎，滚动明显加快。",
+"Un moteur poussé au-delà de sa limite. Le défilement accélère nettement."
+],
+"Hyperlight Tunnel": [
+null,
+null,
+null,
+"超光隧道",
+"Tunnel hyperlumière"
+],
+"A tunnel faster than light. Keep your eyes on the strike zone.": [
+null,
+null,
+null,
+"比光更快的隧道，紧盯判定区。",
+"Un tunnel plus rapide que la lumière. Fixez la zone de frappe."
+],
+"Starfall Requiem": [
+null,
+null,
+null,
+"流星安魂曲",
+"Requiem des étoiles filantes"
+],
+"Bombs fall among the shooting stars. The last three tracks begin here.": [
+null,
+null,
+null,
+"炸弹混在流星雨中落下，最后三首由此开始。",
+"Des bombes tombent parmi les étoiles filantes. Les trois dernières pistes commencent."
+],
+"Event Horizon Beat": [
+null,
+null,
+null,
+"事件视界节拍",
+"Rythme de l'horizon des événements"
+],
+"A border with no way back. The final test before the finale.": [
+null,
+null,
+null,
+"一旦错过就无法回头的边界，终章前的最后考验。",
+"Une frontière sans retour. L'épreuve ultime avant le final."
+],
+"Boss: Supernova Overture": [
+null,
+null,
+null,
+"首领：超新星序曲",
+"Boss : ouverture supernova"
+],
+"The final boss at 218 BPM and 440 slices. Give everything to finish all 30 tracks.": [
+null,
+null,
+null,
+"218 BPM、440 次挥砍的最终首领。倾尽全力完成全部 30 首。",
+"Boss final à 218 BPM et 440 coupes. Donnez tout pour finir les 30 pistes."
+],
+"Select Track (30 Tracks)": [
+null,
+null,
+null,
+"选择曲目（30 首）",
+"Choisir une piste (30 pistes)"
+],
+"ALL 30 TRACKS CONQUERED!": [
+null,
+null,
+null,
+"全部 30 首完全制霸！",
+"LES 30 PISTES CONQUISES !"
+],
+"Incredible rhythm mastery! You conquered the 218 BPM Supernova Overture.": [
+null,
+null,
+null,
+"节奏大师！你征服了 218 BPM 的超新星序曲。",
+"Maîtrise incroyable ! Vous avez vaincu l'ouverture supernova à 218 BPM."
+],
+"All 30 tracks": [
+"30곡 전체",
+"全30曲",
+"Las 30 pistas",
+"全部 30 首",
+"Les 30 pistes"
+],
+"Back": [
+"뒤로",
+"戻る",
+"Atrás",
+"返回",
+"Retour"
+],
+"Beat Slice 3D": [
+"비트 슬라이스 3D",
+"ビートスライス 3D",
+"Beat Slice 3D",
+"节拍斩 3D",
+"Beat Slice 3D"
+],
+"Choose a track": [
+"곡을 골라요",
+"曲を選ぶ",
+"Elige una pista",
+"选择曲目",
+"Choisissez une piste"
+],
+"Combo {0}": [
+"콤보 {0}",
+"コンボ {0}",
+"Combo {0}",
+"连击 {0}",
+"Combo {0}"
+],
+"Fever x{0}": [
+"피버 x{0}",
+"フィーバー x{0}",
+"Fiebre x{0}",
+"狂热 x{0}",
+"Fièvre x{0}"
+],
+"Hit rate {0}%": [
+"적중률 {0}%",
+"命中率 {0}%",
+"Acierto {0} %",
+"命中率 {0}%",
+"Réussite {0} %"
+],
+"Max combo {0}": [
+"최대 콤보 {0}",
+"最大コンボ {0}",
+"Combo máximo {0}",
+"最高连击 {0}",
+"Combo max {0}"
+],
+"Next track": [
+"다음 곡",
+"次の曲",
+"Siguiente pista",
+"下一首",
+"Piste suivante"
+],
+"Next: {0}": [
+"다음: {0}",
+"次: {0}",
+"Siguiente: {0}",
+"下一项：{0}",
+"Suivant : {0}"
+],
+"Notes {0}/{1}": [
+"노트 {0}/{1}",
+"ノーツ {0}/{1}",
+"Notas {0}/{1}",
+"音符 {0}/{1}",
+"Notes {0}/{1}"
+],
+"Out of health": [
+"체력이 다 떨어졌어요",
+"ライフがなくなりました",
+"Sin vida",
+"生命值耗尽",
+"Plus de vie"
+],
+"Play track {0}": [
+"{0}번 곡 시작",
+"{0}曲目をプレイ",
+"Jugar pista {0}",
+"开始第 {0} 首",
+"Jouer la piste {0}"
+],
+"Retry": [
+"다시 하기",
+"もう一度",
+"Reintentar",
+"重试",
+"Réessayer"
+],
+"Track clear!": [
+"곡 클리어!",
+"クリア！",
+"¡Pista superada!",
+"过关！",
+"Piste réussie !"
+],
+"Track list": [
+"곡 목록",
+"曲一覧",
+"Lista de pistas",
+"曲目列表",
+"Liste des pistes"
+],
+"Track {0}": [
+"{0}번 곡",
+"{0}曲目",
+"Pista {0}",
+"第 {0} 首",
+"Piste {0}"
+],
+"Try again": [
+"다시 도전해요",
+"もう一度挑戦",
+"Inténtalo de nuevo",
+"再试一次",
+"Réessayez"
+],
+"WALL!": [
+"벽!",
+"壁！",
+"¡MURO!",
+"墙！",
+"MUR !"
+],
+"You cleared all 30 tracks!": [
+"30곡을 모두 클리어했어요!",
+"全30曲をクリアしました！",
+"¡Superaste las 30 pistas!",
+"你通关了全部 30 首！",
+"Vous avez terminé les 30 pistes !"
+],
+"Basics": [
+"기본",
+"基本",
+"Lo básico",
+"基础",
+"Les bases"
+],
+"Bombs": [
+"폭탄",
+"爆弾",
+"Bombas",
+"炸弹",
+"Bombes"
+],
+"Arrow notes": [
+"화살표 노트",
+"矢印ノーツ",
+"Notas con flecha",
+"箭头音符",
+"Notes fléchées"
+],
+"Doubles": [
+"두 개씩",
+"ダブル",
+"Dobles",
+"双音符",
+"Doubles"
+],
+"Walls": [
+"벽",
+"壁",
+"Muros",
+"墙",
+"Murs"
+],
+"Finale": [
+"피날레",
+"フィナーレ",
+"Final",
+"终章",
+"Finale"
+],
+"Cyan notes with the left saber, pink with the right.": [
+"하늘색 노트는 왼쪽 세이버, 분홍 노트는 오른쪽 세이버로 베요.",
+"水色は左のセーバー、ピンクは右のセーバーで斬ります。",
+"Notas cian con el sable izquierdo, rosas con el derecho.",
+"青色音符用左剑，粉色用右剑。",
+"Notes cyan au sabre gauche, roses au droit."
+],
+"Black bombs come with the notes. Keep your sabers off them.": [
+"검은 폭탄이 노트와 함께 와요. 세이버가 닿지 않게 하세요.",
+"黒い爆弾がノーツと一緒に来ます。セーバーを当てないように。",
+"Llegan bombas negras con las notas. No las toques con los sables.",
+"黑色炸弹会混在音符里，别让光剑碰到。",
+"Des bombes noires arrivent avec les notes. Ne les touchez pas."
+],
+"Arrow notes must be cut in the arrow's direction.": [
+"화살표 노트는 화살표 방향으로 베어야 해요.",
+"矢印ノーツは矢印の向きに斬ります。",
+"Las notas con flecha se cortan en la dirección de la flecha.",
+"箭头音符必须顺着箭头方向切。",
+"Les notes fléchées se coupent dans le sens de la flèche."
+],
+"Two notes arrive at once, one on each side.": [
+"노트 두 개가 양쪽에서 동시에 와요.",
+"左右から同時に2つのノーツが来ます。",
+"Llegan dos notas a la vez, una a cada lado.",
+"两个音符同时从两侧飞来。",
+"Deux notes arrivent en même temps, une de chaque côté."
+],
+"Red walls fill lanes. Move your saber out of the way.": [
+"빨간 벽이 레인을 막아요. 세이버를 비켜 두세요.",
+"赤い壁がレーンをふさぎます。セーバーをよけましょう。",
+"Muros rojos llenan carriles. Aparta el sable.",
+"红墙会占满车道，把光剑挪开。",
+"Des murs rouges bloquent les voies. Écartez votre sabre."
+],
+"Bombs, arrows, doubles and walls together.": [
+"폭탄, 화살표, 두 개씩, 벽이 함께 나와요.",
+"爆弾・矢印・ダブル・壁が一緒に来ます。",
+"Bombas, flechas, dobles y muros juntos.",
+"炸弹、箭头、双音符和墙一起出现。",
+"Bombes, flèches, doubles et murs ensemble."
+],
+"First Beats": [
+"첫 비트",
+"最初のビート",
+"Primeros ritmos",
+"第一拍",
+"Premiers temps"
+],
+"Steady Groove": [
+"꾸준한 그루브",
+"安定したグルーヴ",
+"Ritmo constante",
+"稳定律动",
+"Groove régulier"
+],
+"Both Hands": [
+"양손으로",
+"両手で",
+"Con las dos manos",
+"双手并用",
+"Deux mains"
+],
+"Faster Lanes": [
+"빨라진 레인",
+"速いレーン",
+"Carriles rápidos",
+"更快的车道",
+"Voies rapides"
+],
+"Basics Exam": [
+"기본 시험",
+"基本の試験",
+"Examen básico",
+"基础考核",
+"Examen de base"
+],
+"First Bombs": [
+"첫 폭탄",
+"最初の爆弾",
+"Primeras bombas",
+"第一批炸弹",
+"Premières bombes"
+],
+"Bomb Alley": [
+"폭탄 골목",
+"爆弾通り",
+"Callejón de bombas",
+"炸弹巷",
+"Allée des bombes"
+],
+"Mixed Signals": [
+"헷갈리는 신호",
+"紛らわしい合図",
+"Señales mezcladas",
+"混乱信号",
+"Signaux mêlés"
+],
+"Bomb Rain": [
+"폭탄 비",
+"爆弾の雨",
+"Lluvia de bombas",
+"炸弹雨",
+"Pluie de bombes"
+],
+"Bomb Exam": [
+"폭탄 시험",
+"爆弾の試験",
+"Examen de bombas",
+"炸弹考核",
+"Examen des bombes"
+],
+"Down Strokes": [
+"내려 베기",
+"振り下ろし",
+"Cortes hacia abajo",
+"向下斩",
+"Coups vers le bas"
+],
+"Up and Down": [
+"위아래",
+"上下",
+"Arriba y abajo",
+"上上下下",
+"Haut et bas"
+],
+"Four Directions": [
+"네 방향",
+"4方向",
+"Cuatro direcciones",
+"四个方向",
+"Quatre directions"
+],
+"Arrow Storm": [
+"화살표 폭풍",
+"矢印の嵐",
+"Tormenta de flechas",
+"箭头风暴",
+"Tempête de flèches"
+],
+"Arrow Exam": [
+"화살표 시험",
+"矢印の試験",
+"Examen de flechas",
+"箭头考核",
+"Examen des flèches"
+],
+"Twin Notes": [
+"쌍둥이 노트",
+"双子のノーツ",
+"Notas gemelas",
+"双子音符",
+"Notes jumelles"
+],
+"Mirror Cuts": [
+"거울 베기",
+"ミラーカット",
+"Cortes espejo",
+"镜像斩",
+"Coupes miroir"
+],
+"Double Time": [
+"두 배 속도",
+"倍速",
+"Doble tiempo",
+"双倍速度",
+"Double tempo"
+],
+"Doubles and Bombs": [
+"두 개씩과 폭탄",
+"ダブルと爆弾",
+"Dobles y bombas",
+"双音符与炸弹",
+"Doubles et bombes"
+],
+"Doubles Exam": [
+"두 개씩 시험",
+"ダブルの試験",
+"Examen de dobles",
+"双音符考核",
+"Examen des doubles"
+],
+"First Walls": [
+"첫 벽",
+"最初の壁",
+"Primeros muros",
+"第一道墙",
+"Premiers murs"
+],
+"Wall Dodge": [
+"벽 피하기",
+"壁よけ",
+"Esquiva muros",
+"躲墙",
+"Esquive des murs"
+],
+"Narrow Gaps": [
+"좁은 틈",
+"狭い隙間",
+"Huecos estrechos",
+"狭窄缝隙",
+"Passages étroits"
+],
+"Walls and Bombs": [
+"벽과 폭탄",
+"壁と爆弾",
+"Muros y bombas",
+"墙与炸弹",
+"Murs et bombes"
+],
+"Wall Exam": [
+"벽 시험",
+"壁の試験",
+"Examen de muros",
+"墙考核",
+"Examen des murs"
+],
+"Arrows and Walls": [
+"화살표와 벽",
+"矢印と壁",
+"Flechas y muros",
+"箭头与墙",
+"Flèches et murs"
+],
+"Everything at Once": [
+"한꺼번에",
+"すべて同時に",
+"Todo a la vez",
+"全部一起",
+"Tout à la fois"
+],
+"Overdrive": [
+"오버드라이브",
+"オーバードライブ",
+"Sobremarcha",
+"超速",
+"Surmultiplié"
+],
+"Last Stand": [
+"최후의 버티기",
+"最後の踏ん張り",
+"Última resistencia",
+"最后坚守",
+"Dernier carré"
+],
+"Grand Finale": [
+"그랜드 피날레",
+"グランドフィナーレ",
+"Gran final",
+"终极大结局",
+"Grande finale"
+],
+"Hit 80% of the notes to clear": [
+"노트의 80%를 베어야 클리어예요",
+"ノーツの80%を斬るとクリア",
+"Corta el 80 % de las notas para superar",
+"切中 80% 的音符才能过关",
+"Coupez 80 % des notes pour réussir"
+]
 }

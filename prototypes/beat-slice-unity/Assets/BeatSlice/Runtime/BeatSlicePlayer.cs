@@ -41,12 +41,39 @@ public class BeatSlicePlayer : MonoBehaviour
         public Color accentColor;
     }
 
+    // 2026-11-30 stage rework: the 30 tracks used to differ only in tempo and note count. They now run
+    // in six chapters of five, each adding a rule: basics, bombs, arrow notes that must be cut in their
+    // direction, doubles (one note on each side at once), red walls to keep your sabers out of, and a mixed
+    // finale. Tempo and note counts still rise inside each chapter.
+    enum Mech { Basics, Bombs, Arrows, Doubles, Walls, Finale }
+    Mech Chapter(int i) => (Mech)Mathf.Min(5, i / 5);
+    static readonly string[] TrackNames =
+    {
+        "First Beats", "Steady Groove", "Both Hands", "Faster Lanes", "Basics Exam",
+        "First Bombs", "Bomb Alley", "Mixed Signals", "Bomb Rain", "Bomb Exam",
+        "Down Strokes", "Up and Down", "Four Directions", "Arrow Storm", "Arrow Exam",
+        "Twin Notes", "Mirror Cuts", "Double Time", "Doubles and Bombs", "Doubles Exam",
+        "First Walls", "Wall Dodge", "Narrow Gaps", "Walls and Bombs", "Wall Exam",
+        "Arrows and Walls", "Everything at Once", "Overdrive", "Last Stand", "Grand Finale",
+    };
+    static string MechName(Mech m) => m == Mech.Basics ? "Basics" : m == Mech.Bombs ? "Bombs" : m == Mech.Arrows ? "Arrow notes" : m == Mech.Doubles ? "Doubles" : m == Mech.Walls ? "Walls" : "Finale";
+    static string MechRule(Mech m) => m == Mech.Basics ? "Cyan notes with the left saber, pink with the right."
+        : m == Mech.Bombs ? "Black bombs come with the notes. Keep your sabers off them."
+        : m == Mech.Arrows ? "Arrow notes must be cut in the arrow's direction."
+        : m == Mech.Doubles ? "Two notes arrive at once, one on each side."
+        : m == Mech.Walls ? "Red walls fill lanes. Move your saber out of the way."
+        : "Bombs, arrows, doubles and walls together.";
+    bool UseBombs(Mech m, int i) => m == Mech.Bombs || m == Mech.Finale || i == 18 || i == 23;
+    bool UseArrows(Mech m) => m == Mech.Arrows || m == Mech.Finale;
+    bool UseDoubles(Mech m) => m == Mech.Doubles || m == Mech.Finale;
+    bool UseWalls(Mech m) => m == Mech.Walls || m == Mech.Finale;
+
     public struct BeatNote
     {
         public int id;
         public float laneX;
         public float z;
-        public int type; // 0: Cyan, 1: Magenta, 2: Gold, 3: Bomb
+        public int type; // 0: Cyan, 1: Magenta, 2: Gold, 3: Bomb, 4: Wall (laneX = centre of the two lanes it fills)
         public int cutDir; // 0: Any, 1: Down, 2: Up, 3: Left, 4: Right
         public bool sliced;
         public GameObject go;
@@ -73,10 +100,11 @@ public class BeatSlicePlayer : MonoBehaviour
 
     // Game state
     private GameState state = GameState.Ready;
-    private BeatLanguage lang = BeatLanguage.KO;
+    // 2026-11-30: the language follows OiyoArcade.Lang (page language, cycled on the ready card).
+    private BeatLanguage lang => OiyoArcade.Lang == "ko" ? BeatLanguage.KO : OiyoArcade.Lang == "ja" ? BeatLanguage.JA : OiyoArcade.Lang == "es" ? BeatLanguage.ES : BeatLanguage.EN;
 
     // Page language beyond the game's own four (scripts/unity/oiyo-i18n).
-    string LangCode() => lang == BeatLanguage.EN ? OiyoI18n.ForEnglish : lang.ToString().ToLowerInvariant();
+    string LangCode() => OiyoArcade.Lang;
     string U(string en) => OiyoI18n.Ui(en, LangCode());
     string F(string en, params object[] args) => string.Format(U(en), args);
     private int currentStageIndex = 0;
@@ -447,7 +475,6 @@ public class BeatSlicePlayer : MonoBehaviour
 
     void Awake()
     {
-        switch (OiyoLang.Pick("ko", "en", "ja", "es")) { case "en": lang = BeatLanguage.EN; break; case "ja": lang = BeatLanguage.JA; break; case "es": lang = BeatLanguage.ES; break; default: lang = BeatLanguage.KO; break; }
         Application.targetFrameRate = 60;
         mainCam = Camera.main;
         if (mainCam == null)
@@ -475,7 +502,12 @@ public class BeatSlicePlayer : MonoBehaviour
         CreateParticleSystems();
 
         bestScore = PlayerPrefs.GetInt("BeatSlice_BestScore", 0);
-        ResetToStage(0);
+        string url = Application.absoluteURL ?? "";
+        testLog = url.Contains("oiyotest=1");
+        testAuto = !testLog ? 0 : url.Contains("oiyoauto=2") ? 2 : url.Contains("oiyoauto=1") ? 1 : 0;
+        int ts = OiyoField.TestStage(stages.Length);
+        ResetToStage(ts >= 0 ? ts : Mathf.Clamp(OiyoArcade.Unlocked(Slug) - 1, 0, stages.Length - 1));
+        if (testAuto > 0) state = GameState.Playing;
     }
 
     // ---- Painted art (scripts/make_art.py -> Resources/BS/Art) ----
@@ -687,6 +719,7 @@ public class BeatSlicePlayer : MonoBehaviour
     {
         // Run result for the embedding OIYO page (scripts/unity/oiyo-result).
         OiyoResult.Track("beat-slice-3d", state, score);
+        if (testLog) Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{currentStageIndex + 1},\"hit\":{notesHit},\"need\":{stages[currentStageIndex].targetNotes},\"miss\":{missCount},\"hp\":{health:F0},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
         float dt = Time.deltaTime;
 
         if (Input.GetKeyDown(KeyCode.Escape))
@@ -773,7 +806,7 @@ public class BeatSlicePlayer : MonoBehaviour
         Plane plane = new Plane(Vector3.forward, new Vector3(0, 0, -1.0f));
         float dist;
 
-        if (plane.Raycast(ray, out dist))
+        if (testAuto == 0 && plane.Raycast(ray, out dist))
         {
             Vector3 hitPoint = ray.GetPoint(dist);
             // If mouse left button held or cursor in left half
@@ -793,11 +826,57 @@ public class BeatSlicePlayer : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.K)) { saberRightPos = new Vector3(0.75f, 1.2f, -1.0f); TriggerManualCut(saberRightPos, 1); }
         if (Input.GetKeyDown(KeyCode.L)) { saberRightPos = new Vector3(2.25f, 1.2f, -1.0f); TriggerManualCut(saberRightPos, 1); }
 
+        if (testAuto > 0) AutoSabers(dt);
         saberLeftGo.transform.position = saberLeftPos;
         saberRightGo.transform.position = saberRightPos;
 
         saberLeftVel = (saberLeftPos - saberLeftPrevPos) / Mathf.Max(0.001f, dt);
         saberRightVel = (saberRightPos - saberRightPrevPos) / Mathf.Max(0.001f, dt);
+    }
+
+    // ?oiyotest=1&oiyoauto=1 plays the track the careful way (each saber meets its own notes, cuts
+    // arrows in their direction and stands clear of walls and bombs); oiyoauto=2 waves the sabers at
+    // random. Used by the automated play check only.
+    int testAuto; float autoT;
+    void AutoSabers(float dt)
+    {
+        autoT += dt;
+        if (testAuto == 2)
+        {
+            saberLeftPos = new Vector3(-1.55f + Mathf.Sin(autoT * 3.1f) * 1.2f, 1.5f + Mathf.Sin(autoT * 4.3f) * 1f, -1f);
+            saberRightPos = new Vector3(1.55f + Mathf.Sin(autoT * 2.7f + 1f) * 1.2f, 1.5f + Mathf.Sin(autoT * 3.7f) * 1f, -1f);
+            return;
+        }
+        saberLeftPos = AutoSide(0, saberLeftPos, dt);
+        saberRightPos = AutoSide(1, saberRightPos, dt);
+    }
+    Vector3 AutoSide(int side, Vector3 cur, float dt)
+    {
+        float lo = side == 0 ? -2.8f : 0.3f, hi = side == 0 ? -0.3f : 2.8f;
+        BeatNote best = default; bool found = false; float bz = 99f;
+        foreach (var n in notes)
+        {
+            if (n.sliced || n.z < -1.6f || n.z > 7f) continue;
+            bool mine = n.type == (side == 0 ? 0 : 1) || (n.type == 2 && (n.laneX < 0) == (side == 0));
+            if (mine && n.z < bz) { bz = n.z; best = n; found = true; }
+        }
+        Vector3 want = new Vector3(side == 0 ? -1.55f : 1.55f, 0.55f, -1f);
+        if (found)
+        {
+            var d = Dirs[best.cutDir];
+            float lead = Mathf.Clamp((best.z + 1f) / 6f, 0f, 1f); // 1 far away, 0 at the strike line
+            Vector2 p = new Vector2(best.laneX, 1.15f) - d * 0.9f * lead + d * 0.5f * (1f - lead);
+            want = new Vector3(p.x, p.y, -1f);
+        }
+        // keep out of walls and bombs that are about to pass
+        foreach (var n in notes)
+        {
+            if (n.sliced || n.z < -2f || n.z > 3.5f) continue;
+            if (n.type == 4 && Mathf.Abs(want.x - n.laneX) < 1.05f) want.x = n.laneX + (want.x < n.laneX ? -1.1f : 1.1f);
+            if (n.type == 3 && Mathf.Abs(want.x - n.laneX) < 1.05f && Mathf.Abs(want.y - 1.15f) < 1.05f) want.y = want.y > 1.15f ? 2.6f : 0.4f;
+        }
+        want.x = Mathf.Clamp(want.x, lo, hi); want.y = Mathf.Clamp(want.y, 0.4f, 2.6f);
+        return Vector3.MoveTowards(cur, want, dt * 14f);
     }
 
     private void TriggerManualCut(Vector3 cutPos, int saberSide)
@@ -806,7 +885,7 @@ public class BeatSlicePlayer : MonoBehaviour
         for (int i = 0; i < notes.Count; i++)
         {
             var n = notes[i];
-            if (!n.sliced && Mathf.Abs(n.z - cutPos.z) < 1.4f && Mathf.Abs(n.laneX - cutPos.x) < 0.9f)
+            if (!n.sliced && n.type < 3 && Mathf.Abs(n.z - cutPos.z) < 1.4f && Mathf.Abs(n.laneX - cutPos.x) < 0.9f)
             {
                 SliceNote(i, cutPos);
                 break;
@@ -841,9 +920,26 @@ public class BeatSlicePlayer : MonoBehaviour
         float laneX = lanes[laneIdx];
 
         int type = laneX < 0 ? 0 : 1; // 0: Cyan, 1: Magenta
-        if (trk.hasBombs && UnityEngine.Random.value < 0.16f) type = 3; // Bomb
+        var mech = Chapter(currentStageIndex);
+        // only notes you can cut count toward the track's goal (bombs used to, which left bomb tracks unwinnable)
+        if (UseWalls(mech) && UnityEngine.Random.value < 0.14f) { notesTotal--; SpawnWall(laneIdx < 2 ? -1.5f : 1.5f); return; }
+        if (UseBombs(mech, currentStageIndex) && UnityEngine.Random.value < 0.16f) { type = 3; notesTotal--; } // Bomb
         else if (UnityEngine.Random.value < 0.08f) type = 2; // Gold Star
+        int dir = 0;
+        if (UseArrows(mech) && type < 2 && UnityEngine.Random.value < (mech == Mech.Arrows ? 0.25f + (currentStageIndex % 5) * 0.12f : 0.35f))
+            dir = currentStageIndex == 10 ? 1 : currentStageIndex == 11 ? 1 + UnityEngine.Random.Range(0, 2) : 1 + UnityEngine.Random.Range(0, 4);
+        if (UseDoubles(mech) && type < 2 && dir == 0 && UnityEngine.Random.value < (mech == Mech.Doubles ? 0.3f + (currentStageIndex % 5) * 0.08f : 0.3f))
+        {
+            float other = laneX < 0 ? lanes[UnityEngine.Random.Range(2, 4)] : lanes[UnityEngine.Random.Range(0, 2)];
+            AddNote(other, other < 0 ? 0 : 1, 0);
+            notesTotal++;
+        }
 
+        AddNote(laneX, type, dir);
+    }
+
+    private void AddNote(float laneX, int type, int dir)
+    {
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
         go.transform.position = new Vector3(laneX, 1.15f, 38f);
         go.transform.localScale = new Vector3(0.85f, 0.85f, 0.85f);
@@ -863,12 +959,27 @@ public class BeatSlicePlayer : MonoBehaviour
             laneX = laneX,
             z = 38f,
             type = type,
-            cutDir = 0,
+            cutDir = dir,
             sliced = false,
             go = go,
             arrowGo = arrow
         });
     }
+
+    private Material wallMat;
+    private void SpawnWall(float centreX)
+    {
+        wallMat ??= FlatMat(new Color(1f, 0.15f, 0.2f, 0.55f));
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.transform.position = new Vector3(centreX, 1.2f, 38f);
+        go.transform.localScale = new Vector3(1.9f, 2.2f, 0.4f);
+        go.GetComponent<Renderer>().material = wallMat;
+        notes.Add(new BeatNote { id = nextNoteId++, laneX = centreX, z = 38f, type = 4, cutDir = 0, sliced = false, go = go });
+    }
+
+    // an arrow note counts only when the saber that cuts it moves in the arrow's direction
+    static readonly Vector2[] Dirs = { Vector2.zero, Vector2.down, Vector2.up, Vector2.left, Vector2.right };
+    bool RightWay(BeatNote n, Vector3 vel) => n.cutDir == 0 || (vel.magnitude > 2.5f && Vector2.Dot(new Vector2(vel.x, vel.y).normalized, Dirs[n.cutDir]) > 0.5f);
 
     private void UpdateNotes(float dt)
     {
@@ -885,17 +996,36 @@ public class BeatSlicePlayer : MonoBehaviour
                 n.go.transform.position = new Vector3(n.laneX, 1.15f, n.z);
             }
 
+            // walls: a saber inside the wall as it passes costs health
+            if (n.type == 4)
+            {
+                if (!n.sliced && n.z < 0.2f && n.z > -2.0f)
+                {
+                    bool inL = Mathf.Abs(saberLeftPos.x - n.laneX) < 0.95f, inR = Mathf.Abs(saberRightPos.x - n.laneX) < 0.95f;
+                    if (inL || inR)
+                    {
+                        n.sliced = true; combo = 0; multiplier = 1; camShake = 0.5f;
+                        health = Mathf.Max(0f, health - 15f);
+                        ShowJudgment(U("WALL!"), Color.red);
+                        PlaySound(bombClip, 0.6f);
+                        if (health <= 0f) state = GameState.GameOver;
+                    }
+                }
+                if (n.z < -3.0f) { if (n.go != null) Destroy(n.go); notes.RemoveAt(i); }
+                else notes[i] = n;
+                continue;
+            }
             // Saber Slice Check in Strike Zone (Z between -1.8 and -0.2)
             if (!n.sliced && n.z < 0.2f && n.z > -2.0f)
             {
                 // Check Left Saber
-                if ((n.type == 0 || n.type == 2) && Vector3.Distance(new Vector3(n.laneX, 1.15f, n.z), saberLeftPos) < 1.15f)
+                if ((n.type == 0 || n.type == 2) && Vector3.Distance(new Vector3(n.laneX, 1.15f, n.z), saberLeftPos) < 1.15f && RightWay(n, saberLeftVel))
                 {
                     SliceNote(i, saberLeftPos);
                     continue;
                 }
                 // Check Right Saber
-                else if ((n.type == 1 || n.type == 2) && Vector3.Distance(new Vector3(n.laneX, 1.15f, n.z), saberRightPos) < 1.15f)
+                else if ((n.type == 1 || n.type == 2) && Vector3.Distance(new Vector3(n.laneX, 1.15f, n.z), saberRightPos) < 1.15f && RightWay(n, saberRightVel))
                 {
                     SliceNote(i, saberRightPos);
                     continue;
@@ -911,7 +1041,7 @@ public class BeatSlicePlayer : MonoBehaviour
             // Note missed past the player
             if (!n.sliced && n.z < -3.0f)
             {
-                if (n.type != 3) // Missed normal note
+                if (n.type < 3) // Missed normal note
                 {
                     missCount++;
                     combo = 0;
@@ -1080,9 +1210,18 @@ public class BeatSlicePlayer : MonoBehaviour
         if (isEndless) return;
 
         var trk = stages[currentStageIndex];
-        if (notesHit >= trk.targetNotes)
+        // the track ends once every note has been dealt and has passed; 80 % of the notes clears it
+        // (a single miss used to leave the track running forever, short of its note count)
+        bool pending = false;
+        foreach (var n in notes) if (!n.sliced && n.type < 3) pending = true;
+        bool done = notesTotal >= trk.targetNotes && !pending;
+        if (done && notesHit < Mathf.CeilToInt(trk.targetNotes * 0.8f)) { state = GameState.GameOver; return; }
+        if (notesHit >= trk.targetNotes || done)
         {
             PlaySound(fanfareClip, 0.9f);
+            int hitPct = Mathf.RoundToInt(100f * notesHit / Mathf.Max(1, notesHit + missCount));
+            starsWon = health >= 70f && hitPct >= 90 ? 3 : health >= 40f ? 2 : 1;
+            OiyoArcade.Record(Slug, currentStageIndex, starsWon, score, stages.Length);
             if (currentStageIndex >= stages.Length - 1)
             {
                 state = GameState.AllCleared;
@@ -1134,316 +1273,66 @@ public class BeatSlicePlayer : MonoBehaviour
         return clip;
     }
 
+    const string Slug = "beat-slice";
+    int starsWon;
+    bool testLog;
+    static readonly Color Accent = new Color(0.12f, 0.62f, 0.9f, 0.97f);
+    static readonly Color Dark = new Color(0.04f, 0.03f, 0.12f, 0.9f);
+
+    string TrackTitle(int i) => F("Track {0}", i + 1) + " · " + U(TrackNames[i]);
+
     void OnGUI()
     {
-        OiyoUiFont.Apply();
-        int w = Screen.width;
-        int h = Screen.height;
-
-        GUI.skin.label.fontSize = 14;
-        GUI.skin.button.fontSize = 14;
-
-        // Top Navigation Bar
-        GUILayout.BeginArea(new Rect(15, 12, w - 30, 42));
-        GUILayout.BeginHorizontal();
-
-        GUI.color = Color.white;
-        GUILayout.Label($"<b>BEAT SLICE 3D</b>", GUILayout.Width(150));
-
-        // Language Buttons
-        GUI.color = lang == BeatLanguage.KO ? Color.cyan : Color.white;
-        if (GUILayout.Button("KO", GUILayout.Width(45), GUILayout.Height(28))) lang = BeatLanguage.KO;
-        GUI.color = lang == BeatLanguage.EN ? Color.cyan : Color.white;
-        if (GUILayout.Button(OiyoI18n.ForEnglish.ToUpperInvariant(), GUILayout.Width(45), GUILayout.Height(28))) lang = BeatLanguage.EN;
-        GUI.color = lang == BeatLanguage.JA ? Color.cyan : Color.white;
-        if (GUILayout.Button("JA", GUILayout.Width(45), GUILayout.Height(28))) lang = BeatLanguage.JA;
-        GUI.color = lang == BeatLanguage.ES ? Color.cyan : Color.white;
-        if (GUILayout.Button("ES", GUILayout.Width(45), GUILayout.Height(28))) lang = BeatLanguage.ES;
-
-        GUILayout.FlexibleSpace();
-
-        // Stage Select
-        GUI.color = showStageSelect ? Color.yellow : Color.white;
-        string stagesLabel = GetText("트랙 선택", "Tracks", "トラック選択", "Pistas");
-        if (GUILayout.Button(stagesLabel, GUILayout.Width(110), GUILayout.Height(28)))
+        OiyoArcade.Begin();
+        float w = OiyoArcade.W, h = OiyoArcade.H;
+        var trk = stages[currentStageIndex];
+        var mech = Chapter(currentStageIndex);
+        if (showStageSelect)
         {
-            showStageSelect = !showStageSelect;
+            int pick = OiyoScreens.Stages(w, h, Dark, Accent, Slug, stages.Length, U("Choose a track"), U("Back"), U("Track"));
+            if (pick == -2) showStageSelect = false; else if (pick >= 0) { showStageSelect = false; ResetToStage(pick); }
+            return;
         }
-
-        // Endless Toggle
-        GUI.color = isEndless ? Color.green : Color.white;
-        string endlessLabel = GetText("무한 스트림", "Endless", "エンドレス", "Infinito");
-        if (GUILayout.Button(endlessLabel, GUILayout.Width(95), GUILayout.Height(28)))
+        if (state == GameState.Ready)
         {
-            isEndless = !isEndless;
-            ResetToStage(currentStageIndex);
+            int m = OiyoScreens.Menu(w, h, Dark, Accent, new Color(0.7f, 0.95f, 1f), U("Beat Slice 3D"),
+                U(MechName(mech)) + " — " + U(MechRule(mech)), TrackTitle(currentStageIndex) + $" · {trk.bpm:0} BPM",
+                F("Play track {0}", currentStageIndex + 1), U("All 30 tracks") + $"  ★ {OiyoArcade.TotalStars(Slug, stages.Length)}");
+            if (m == 1) state = GameState.Playing; else if (m == 2) showStageSelect = true;
+            return;
         }
-
-        GUILayout.EndHorizontal();
-        GUILayout.EndArea();
-
-        // Floating Judgment Banner
+        var bar = new Rect(8f, 8f, w - 16f, 64f);
+        OiyoArcade.Panel(bar, Dark);
+        OiyoArcade.Text(new Rect(20f, 13f, w - 90f, 22f), "<b>" + TrackTitle(currentStageIndex) + "</b>", 15, new Color(0.7f, 0.95f, 1f));
+        string combo = isFever ? $"<color=#ffd54a>{F("Fever x{0}", multiplier)}</color>" : F("Combo {0}", this.combo);
+        OiyoArcade.Text(new Rect(20f, 37f, w - 90f, 22f), $"{F("Notes {0}/{1}", notesHit, trk.targetNotes)}   {combo}", 15, Color.white);
+        OiyoArcade.Bar(new Rect(14f, 74f, w - 28f, 5f), health / 100f, new Color(1f, 1f, 1f, 0.12f), health > 30f ? new Color(0.3f, 0.95f, 1f) : new Color(1f, 0.35f, 0.35f));
+        if (OiyoArcade.Button(new Rect(w - 60f, 14f, 44f, 52f), "<b>≡</b>", OiyoScreens.Slate, 18)) showStageSelect = true;
+        // arrows over arrow notes
+        foreach (var n in notes)
+        {
+            if (n.cutDir == 0 || n.sliced || n.z < -1.5f || n.z > 30f || n.go == null) continue;
+            var sp = mainCam.WorldToScreenPoint(n.go.transform.position);
+            if (sp.z <= 0f) continue;
+            var g = OiyoArcade.ToGui(new Vector2(sp.x, sp.y));
+            string a = n.cutDir == 1 ? "↓" : n.cutDir == 2 ? "↑" : n.cutDir == 3 ? "←" : "→";
+            int size = Mathf.RoundToInt(Mathf.Clamp(260f / Mathf.Max(2f, n.z + 4f), 14f, 40f));
+            OiyoArcade.Shadowed(new Rect(g.x - 30f, g.y - 30f, 60f, 60f), $"<b>{a}</b>", size, Color.white, TextAnchor.MiddleCenter);
+        }
         if (judgmentAlpha > 0f)
+            OiyoArcade.Shadowed(new Rect(0f, h * 0.36f, w, 40f), lastJudgment, 26, new Color(lastJudgmentColor.r, lastJudgmentColor.g, lastJudgmentColor.b, judgmentAlpha), TextAnchor.MiddleCenter);
+        if (state == GameState.StageClear || state == GameState.AllCleared || state == GameState.GameOver)
         {
-            GUI.color = new Color(lastJudgmentColor.r, lastJudgmentColor.g, lastJudgmentColor.b, judgmentAlpha);
-            GUI.skin.label.alignment = TextAnchor.MiddleCenter;
-            GUI.Label(new Rect(w * 0.5f - 150, h * 0.38f, 300, 50), $"<size=28><b>{lastJudgment}</b></size>");
-            GUI.skin.label.alignment = TextAnchor.UpperLeft;
-            GUI.color = Color.white;
+            bool won = state != GameState.GameOver;
+            int hitPct = Mathf.RoundToInt(100f * notesHit / Mathf.Max(1, notesHit + missCount));
+            string detail = won ? $"<size=30>{OiyoArcade.StarString(starsWon)}</size>" : health <= 0f ? U("Out of health") : U("Hit 80% of the notes to clear");
+            string body = $"{U("Score")} <b>{score:N0}</b>\n<size=14>{F("Hit rate {0}%", hitPct)} · {F("Max combo {0}", maxCombo)}</size>";
+            if (won && currentStageIndex + 1 < stages.Length && Chapter(currentStageIndex + 1) != mech)
+                body += $"\n<size=14><color=#ffd54a>{F("Next: {0}", U(MechName(Chapter(currentStageIndex + 1))))}</color></size>";
+            int r = OiyoScreens.Result(w, h, Dark, Accent, won, true, won ? U("Track clear!") : U("Try again"), detail, body,
+                state == GameState.StageClear ? U("Next track") : null, state == GameState.AllCleared ? U("You cleared all 30 tracks!") : null, U("Retry"), U("Track list"));
+            if (r == 1) ResetToStage(currentStageIndex + 1); else if (r == 2) ResetToStage(currentStageIndex); else if (r == 3) { ResetToStage(currentStageIndex); showStageSelect = true; }
         }
-
-        // HUD Overlay
-        if (state == GameState.Playing || state == GameState.Ready)
-        {
-            var trk = stages[currentStageIndex];
-            GUILayout.BeginArea(new Rect(20, 60, 320, 240));
-
-            GUI.color = Color.white;
-            string trackTitle = isEndless ? GetText("무한 네온 런웨이", "Endless Neon Runway", "エンドレス・ネオンランウェイ", "Pista Neón Infinita")
-                                          : $"{U("Track")} {trk.id}: {GetTrackName(trk)}";
-            GUILayout.Label($"<size=17><b>{trackTitle}</b></size>");
-
-            GUILayout.Space(4);
-            string notesLabel = GetText("노트 완주", "Notes", "ノーツ", "Notas");
-            string targetLabel = isEndless ? "∞" : $"{trk.targetNotes}";
-            GUILayout.Label($"{notesLabel}: <b>{notesHit} / {targetLabel}</b> (BPM: {trk.bpm:0})");
-
-            GUILayout.Label($"{U("Score")}: <b>{score:N0}</b> ({U("Best")}: {bestScore:N0})");
-
-            string comboText = isFever ? $"🔥 {U("FEVER COMBO")}: <b>{combo}x (x{multiplier})</b>" : $"{U("COMBO")}: <b>{combo}x (x{multiplier})</b>";
-            GUI.color = isFever ? Color.yellow : (combo > 10 ? Color.green : Color.white);
-            GUILayout.Label($"<size=16><b>{comboText}</b></size>");
-            GUI.color = Color.white;
-
-            // Health Bar
-            string hpLabel = GetText("체력", "Health", "ライフ", "Vida");
-            GUILayout.Label($"{hpLabel}: {health:0}%");
-            Rect hpRect = GUILayoutUtility.GetRect(220, 10);
-            GUI.Box(hpRect, "");
-            GUI.color = health > 30f ? Color.cyan : Color.red;
-            GUI.Box(new Rect(hpRect.x, hpRect.y, hpRect.width * (health / 100f), hpRect.height), "");
-            GUI.color = Color.white;
-
-            GUILayout.EndArea();
-
-            // Mobile Slicing Buttons (Optional touch aids on bottom corners)
-            Rect leftCutBtn = new Rect(20, h - 85, 110, 65);
-            GUI.color = new Color(0f, 0.9f, 1f, 0.8f);
-            if (GUI.Button(leftCutBtn, $"<b>⚔️ {U("LEFT")}\n[A / S]</b>"))
-            {
-                TriggerManualCut(saberLeftPos, 0);
-            }
-
-            Rect rightCutBtn = new Rect(w - 130, h - 85, 110, 65);
-            GUI.color = new Color(1f, 0.1f, 0.65f, 0.8f);
-            if (GUI.Button(rightCutBtn, $"<b>⚔️ {U("RIGHT")}\n[K / L]</b>"))
-            {
-                TriggerManualCut(saberRightPos, 1);
-            }
-            GUI.color = Color.white;
-        }
-
-        // Modals
-        if (showStageSelect) RenderStageSelectModal(w, h);
-        else if (state == GameState.Ready) RenderReadyModal(w, h);
-        else if (state == GameState.StageClear) RenderStageClearModal(w, h);
-        else if (state == GameState.GameOver) RenderGameOverModal(w, h);
-        else if (state == GameState.AllCleared) RenderAllClearedModal(w, h);
-    }
-
-    private void RenderReadyModal(int w, int h)
-    {
-        var trk = stages[currentStageIndex];
-        float mw = 440;
-        float mh = 270;
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
-        GUI.Box(r, "");
-
-        GUILayout.BeginArea(new Rect(r.x + 20, r.y + 15, r.width - 40, r.height - 30));
-        GUI.color = Color.cyan;
-        GUILayout.Label($"<size=22><b>{U("TRACK")} {trk.id}: {GetTrackName(trk)}</b></size>", GUILayout.Height(32));
-        GUI.color = Color.white;
-
-        GUILayout.Space(8);
-        GUILayout.Label(GetTrackDesc(trk));
-
-        GUILayout.Space(8);
-        GUILayout.Label($"BPM: <b>{trk.bpm:0}</b> | {GetText("목표 슬라이스", "Target Slices", "目標スライス", "Meta")}: <b>{trk.targetNotes}</b>");
-
-        string controlInfo = GetText("조작: [마우스 좌/우 드래그] 또는 [A/S/K/L 키]로 세이버 슬라이스",
-                                     "Controls: [Mouse Left/Right Drag] or [A/S/K/L keys] to slice",
-                                     "操作：[マウス左右ドラッグ] または [A/S/K/Lキー] でセーバースライス",
-                                     "Controles: [Arrastrar Ratón] o [Teclas A/S/K/L] para cortar");
-        GUILayout.Label($"<color=#aaa>{controlInfo}</color>");
-
-        GUILayout.FlexibleSpace();
-        GUI.color = Color.green;
-        string startBtn = GetText("비트 스타트 (Start Beat)", "Start Beat", "ビート開始", "Iniciar Ritmo");
-        if (GUILayout.Button($"<b>{startBtn}</b>", GUILayout.Height(44)))
-        {
-            state = GameState.Playing;
-        }
-        GUI.color = Color.white;
-
-        GUILayout.EndArea();
-    }
-
-    private void RenderStageClearModal(int w, int h)
-    {
-        var trk = stages[currentStageIndex];
-        float mw = 430;
-        float mh = 280;
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
-        GUI.Box(r, "");
-
-        GUILayout.BeginArea(new Rect(r.x + 20, r.y + 15, r.width - 40, r.height - 30));
-        GUI.color = Color.yellow;
-        GUILayout.Label($"<size=22><b>🎉 TRACK {trk.id} {GetText("완주 성공!", "STAGE CLEARED!", "ステージ完走！", "¡PISTA SUPERADA!")}</b></size>", GUILayout.Height(32));
-        GUI.color = Color.white;
-
-        GUILayout.Space(8);
-        GUILayout.Label($"{U("Score")}: <b>{score:N0}</b> ({U("Best")}: {bestScore:N0})");
-        GUILayout.Label($"{U("Max Combo")}: <b>{maxCombo}x</b>");
-        GUILayout.Label($"{U("PERFECT")}: <color=#00f0ff><b>{perfectCount}</b></color> | {U("GREAT")}: <color=#00ff88><b>{greatCount}</b></color> | {U("GOOD")}: <b>{goodCount}</b>");
-
-        GUILayout.FlexibleSpace();
-        GUI.color = Color.green;
-        string nextBtn = GetText("다음 트랙 도전 ▶", "Next Track ▶", "次のトラック ▶", "Siguiente Pista ▶");
-        if (GUILayout.Button($"<b>{nextBtn}</b>", GUILayout.Height(44)))
-        {
-            ResetToStage(currentStageIndex + 1);
-            state = GameState.Playing;
-        }
-        GUI.color = Color.white;
-
-        GUILayout.EndArea();
-    }
-
-    private void RenderGameOverModal(int w, int h)
-    {
-        float mw = 420;
-        float mh = 260;
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
-        GUI.Box(r, "");
-
-        GUILayout.BeginArea(new Rect(r.x + 20, r.y + 15, r.width - 40, r.height - 30));
-        GUI.color = Color.red;
-        GUILayout.Label($"<size=22><b>💀 {GetText("트랙 실패 (TRACK FAILED)", "TRACK FAILED", "トラック失敗", "PISTA FALLIDA")}</b></size>", GUILayout.Height(32));
-        GUI.color = Color.white;
-
-        GUILayout.Space(8);
-        GUILayout.Label($"{U("Score")}: <b>{score:N0}</b> | {U("Max Combo")}: <b>{maxCombo}x</b>");
-        GUILayout.Label($"{U("Miss")}: <color=red><b>{missCount}</b></color>");
-
-        GUILayout.FlexibleSpace();
-        GUILayout.BeginHorizontal();
-
-        GUI.color = Color.yellow;
-        string retryBtn = GetText("다시 도전 (Retry)", "Retry Track", "リトライ", "Reintentar");
-        if (GUILayout.Button($"<b>{retryBtn}</b>", GUILayout.Height(44)))
-        {
-            ResetToStage(currentStageIndex);
-            state = GameState.Playing;
-        }
-
-        GUI.color = Color.white;
-        string menuBtn = GetText("트랙 목록", "Tracks", "トラック一覧", "Pistas");
-        if (GUILayout.Button($"<b>{menuBtn}</b>", GUILayout.Height(44)))
-        {
-            showStageSelect = true;
-        }
-
-        GUILayout.EndHorizontal();
-        GUILayout.EndArea();
-    }
-
-    private void RenderAllClearedModal(int w, int h)
-    {
-        float mw = 460;
-        float mh = 290;
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
-        GUI.Box(r, "");
-
-        GUILayout.BeginArea(new Rect(r.x + 20, r.y + 15, r.width - 40, r.height - 30));
-        GUI.color = Color.yellow;
-        GUILayout.Label($"<size=23><b>🏆 {GetText("30트랙 전곡 완전 제패!", "ALL 30 TRACKS CONQUERED!", "全30トラック完全制覇！", "¡LAS 30 PISTAS SUPERADAS!")}</b></size>", GUILayout.Height(34));
-        GUI.color = Color.white;
-
-        GUILayout.Space(8);
-        GUILayout.Label(GetText("축하합니다! 218 BPM 초신성 서곡까지 정복하고 비트 슬라이스 마스터로 등극했습니다.",
-                                "Incredible rhythm mastery! You conquered the 218 BPM Supernova Overture.",
-                                "おめでとうございます！218 BPMの超新星序曲まで制覇し、ビートスライスマスターとなりました。",
-                                "¡Maestría rítmica absoluta! Has conquistado la Obertura Supernova de 218 BPM."));
-
-        GUILayout.Space(8);
-        GUILayout.Label($"{U("Final Score")}: <b>{score:N0}</b> | {U("Max Combo")}: <b>{maxCombo}x</b>");
-
-        GUILayout.FlexibleSpace();
-        GUI.color = Color.green;
-        string endlessBtn = GetText("무한 스트림 모드 ▶", "Endless Stream Mode ▶", "無限ストリームモード ▶", "Modo Stream Infinito ▶");
-        if (GUILayout.Button($"<b>{endlessBtn}</b>", GUILayout.Height(44)))
-        {
-            isEndless = true;
-            ResetToStage(0);
-            state = GameState.Playing;
-        }
-        GUI.color = Color.white;
-
-        GUILayout.EndArea();
-    }
-
-    private void RenderStageSelectModal(int w, int h)
-    {
-        float mw = Mathf.Min(680, w - 30);
-        float mh = Mathf.Min(480, h - 30);
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
-        GUI.Box(r, "");
-
-        GUILayout.BeginArea(new Rect(r.x + 15, r.y + 15, r.width - 30, r.height - 30));
-        GUILayout.BeginHorizontal();
-        GUI.color = Color.cyan;
-        GUILayout.Label($"<size=20><b>{GetText("트랙 선택 (30 Tracks)", "Select Track (30 Tracks)", "トラック選択 (全30曲)", "Seleccionar Pista (30 Pistas)")}</b></size>");
-        GUI.color = Color.white;
-        GUILayout.FlexibleSpace();
-        if (GUILayout.Button("×", GUILayout.Width(35), GUILayout.Height(28)))
-        {
-            showStageSelect = false;
-        }
-        GUILayout.EndHorizontal();
-
-        GUILayout.Space(10);
-
-        // 4 columns, scrolling for all 30 tracks
-        trackSelectScroll = GUILayout.BeginScrollView(trackSelectScroll);
-        int rows = (stages.Length + 3) / 4;
-        for (int row = 0; row < rows; row++)
-        {
-            GUILayout.BeginHorizontal();
-            for (int col = 0; col < 4; col++)
-            {
-                int idx = row * 4 + col;
-                if (idx < stages.Length)
-                {
-                    var trk = stages[idx];
-                    GUI.color = idx == currentStageIndex ? Color.cyan : Color.white;
-
-                    string btnText = $"<b>{U("Track")} {trk.id}</b>\n<size=11>{GetTrackName(trk)}</size>\n<size=10>{trk.bpm:0} BPM</size>";
-                    if (GUILayout.Button(btnText, GUILayout.Height(85), GUILayout.Width((r.width - 74) / 4f)))
-                    {
-                        showStageSelect = false;
-                        isEndless = false;
-                        ResetToStage(idx);
-                        state = GameState.Ready;
-                    }
-                }
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.Space(6);
-        }
-        GUILayout.EndScrollView();
-
-        GUI.color = Color.white;
-        GUILayout.EndArea();
     }
 
     private string GetText(string ko, string en, string ja, string es)
