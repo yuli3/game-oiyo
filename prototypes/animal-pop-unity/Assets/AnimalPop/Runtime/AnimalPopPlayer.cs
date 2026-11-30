@@ -8,14 +8,69 @@ using UnityEngine;
 // 20 waves where new animals drop in from the seed, a reshuffle when no move is left, points =
 // cleared x 10 x waves (doubled during fever), ten seconds of fever after a five-wave cascade, and
 // +1 s for a match, +1 s for four or more cleared and +1 s for a cascade, on a 60 s clock that never
-// goes above 60. The web's ten score milestones (1,000 to 100,000) are the ten stages: reach the
-// target before the clock runs out. Stars: the target; 20 s or more left on the clock; 40 s or more.
+// goes above 60.
+// 2026-11-30 stage rework: the old ten stages only raised the score goal. Now 25 stages in five
+// chapters, each adding a goal you have not met yet: score rush (1-5), rescue a kind of animal
+// (6-10), clear the frosted squares (11-15), reach a score in a fixed number of swaps with no clock
+// (16-20), and mixed exams that combine them or ask for long chains (21-25).
 public class AnimalPopPlayer : MonoBehaviour
 {
     const string Slug = "animal-pop";
-    const int StageCount = 10, N = 7, Kinds = 7;
+    const int StageCount = 25, N = 7, Kinds = 7;
     const float TimeLimit = 60f;
-    static readonly int[] Targets = { 1000, 2000, 3500, 5000, 8000, 12000, 20000, 35000, 60000, 100000 };
+
+    enum Chapter { Score, Rescue, Frost, Moves, Mixed }
+    class Stage
+    {
+        public string name; public Chapter chapter;
+        public int score;            // points goal (0 = none)
+        public int kind = -1, count; // rescue: clear this many of this animal
+        public int kind2 = -1, count2;
+        public string frost = "";    // 7 rows of '.' and '#'
+        public int moves;            // swap limit (0 = 60 s clock instead)
+        public int chains;           // cascades of 3+ waves needed
+    }
+    static string F7(params string[] rows) => string.Join("", rows);
+    static readonly string FCenter = F7(".......", ".......", "..###..", "..###..", "..###..", ".......", ".......");
+    static readonly string FRows = F7(".......", "#######", ".......", ".......", ".......", "#######", ".......");
+    static readonly string FRing = F7("#######", "#.....#", "#.....#", "#.....#", "#.....#", "#.....#", "#######");
+    static readonly string FCheck = F7(".......", ".#.#.#.", "..#.#..", ".#.#.#.", "..#.#..", ".#.#.#.", ".......");
+    static readonly string FX = F7("#.....#", ".#...#.", "..#.#..", "...#...", "..#.#..", ".#...#.", "#.....#");
+    // kinds: 0 monkey, 1 cat, 2 pig, 3 mouse, 4 rabbit, 5 dog, 6 chick
+    static readonly Stage[] Course =
+    {
+        new Stage { name = "Warm-Up Pen", chapter = Chapter.Score, score = 1000 },
+        new Stage { name = "Quick Paws", chapter = Chapter.Score, score = 1800 },
+        new Stage { name = "Chain Practice", chapter = Chapter.Score, score = 2800 },
+        new Stage { name = "Busy Barn", chapter = Chapter.Score, score = 4000 },
+        new Stage { name = "Score Exam", chapter = Chapter.Score, score = 5500 },
+        new Stage { name = "Monkey Round-Up", chapter = Chapter.Rescue, kind = 0, count = 15 },
+        new Stage { name = "Cat Call", chapter = Chapter.Rescue, kind = 1, count = 21 },
+        new Stage { name = "Bunny Hop", chapter = Chapter.Rescue, kind = 4, count = 26 },
+        new Stage { name = "Pig and Chick", chapter = Chapter.Rescue, kind = 2, count = 15, kind2 = 6, count2 = 15 },
+        new Stage { name = "Rescue Exam", chapter = Chapter.Rescue, kind = 5, count = 30 },
+        new Stage { name = "Frosty Middle", chapter = Chapter.Frost, frost = FCenter },
+        new Stage { name = "Frozen Rows", chapter = Chapter.Frost, frost = FRows },
+        new Stage { name = "Checkered Frost", chapter = Chapter.Frost, frost = FCheck },
+        new Stage { name = "Frost Cross", chapter = Chapter.Frost, frost = FX },
+        new Stage { name = "Icy Fence", chapter = Chapter.Frost, frost = FRing },
+        new Stage { name = "Careful Twelve", chapter = Chapter.Moves, score = 400, moves = 12 },
+        new Stage { name = "Fifteen Swaps", chapter = Chapter.Moves, score = 550, moves = 15 },
+        new Stage { name = "Every Swap Counts", chapter = Chapter.Moves, score = 650, moves = 16 },
+        new Stage { name = "Long Plan", chapter = Chapter.Moves, score = 1000, moves = 20 },
+        new Stage { name = "Moves Exam", chapter = Chapter.Moves, score = 1300, moves = 22 },
+        new Stage { name = "Frost in Moves", chapter = Chapter.Mixed, frost = FCenter, moves = 40 },
+        new Stage { name = "Rescue in Moves", chapter = Chapter.Mixed, kind = 4, count = 12, moves = 32 },
+        new Stage { name = "Long Chains", chapter = Chapter.Mixed, chains = 4 },
+        new Stage { name = "Frozen Rescue", chapter = Chapter.Mixed, frost = FCheck, kind = 1, count = 15 },
+        new Stage { name = "Grand Exam", chapter = Chapter.Mixed, frost = FRows, kind = 0, count = 12, chains = 2 },
+    };
+    static string ChapterName(Chapter c) => c == Chapter.Score ? "Score rush" : c == Chapter.Rescue ? "Rescue" : c == Chapter.Frost ? "Frost" : c == Chapter.Moves ? "Few moves" : "Mixed exams";
+    static string ChapterRule(Chapter c) => c == Chapter.Score ? "Reach the score before the 60-second clock runs out."
+        : c == Chapter.Rescue ? "Clear the animal shown in the goal. Only that animal counts."
+        : c == Chapter.Frost ? "Make a match on every frosted square to melt it."
+        : c == Chapter.Moves ? "No clock, but only a few swaps. Plan for long chains."
+        : "Two goals at once, or long chains of three waves or more.";
 
     string U(string en) => OiyoI18n.Ui(en, OiyoArcade.Lang);
     string F(string en, params object[] a) => string.Format(U(en), a);
@@ -28,7 +83,11 @@ public class AnimalPopPlayer : MonoBehaviour
     int stageIdx;
     int[,] board = new int[N, N];
     uint seed;
-    int score, starsWon, bestWave, swaps;
+    int score, starsWon, bestWave, swaps, got1, got2, chainsGot, frostLeft;
+    readonly bool[,] frost = new bool[N, N];
+    readonly Transform[,] frostGo = new Transform[N, N];
+    Material frostMat;
+    Stage st;
     float timeLeft, fever, secondT;
     bool busy;
 
@@ -45,7 +104,8 @@ public class AnimalPopPlayer : MonoBehaviour
     int selR = -1, selC = -1;
     float popupT; string popup = "";
 
-    int Target => Targets[stageIdx];
+    bool Timed => st.moves == 0;
+    int MovesLeft => st.moves - swaps;
 
     void Awake()
     {
@@ -69,8 +129,41 @@ public class AnimalPopPlayer : MonoBehaviour
             faceMats[k] = OiyoArcade.Transparent(OiyoArcade.Art(art[k]), Color.white);
             bodyMats[k] = OiyoArcade.Lit(KindColor[k], 0.55f);
         }
+        frostMat = OiyoArcade.Transparent(FrostTexture(), new Color(0.75f, 0.92f, 1f, 0.8f));
         stageIdx = Mathf.Clamp(OiyoArcade.Unlocked(Slug) - 1, 0, StageCount - 1);
+        if (TestStage() >= 0) stageIdx = TestStage();
         LoadStage(stageIdx, false);
+    }
+
+    static int TestStage()
+    {
+        string url = Application.absoluteURL ?? "";
+        int i = url.IndexOf("oiyostage=", System.StringComparison.Ordinal);
+        if (!url.Contains("oiyotest=1") || i < 0) return -1;
+        int n = 0, k = i + 10;
+        while (k < url.Length && char.IsDigit(url[k])) n = n * 10 + (url[k++] - '0');
+        return n >= 1 && n <= StageCount ? n - 1 : -1;
+    }
+
+    // a pale frost tile with a six-armed flake, drawn once at start
+    static Texture2D FrostTexture()
+    {
+        const int n = 64;
+        var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = (x + 0.5f) / n - 0.5f, v = (y + 0.5f) / n - 0.5f;
+                float edge = Mathf.Max(Mathf.Abs(u), Mathf.Abs(v));
+                float a = 0.35f + 0.5f * Mathf.Clamp01((edge - 0.38f) * 12f);
+                float ang = Mathf.Atan2(v, u), d = Mathf.Sqrt(u * u + v * v);
+                float arm = Mathf.Abs(Mathf.Sin(ang * 3f));
+                if (d < 0.3f && arm < 0.12f) a = 0.95f;
+                if (d < 0.05f) a = 0.95f;
+                t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        t.Apply();
+        return t;
     }
 
     // ---------------- Board (the web's rules) ----------------
@@ -187,10 +280,12 @@ public class AnimalPopPlayer : MonoBehaviour
         if (root != null) Destroy(root.gameObject);
         root = new GameObject("Board").transform;
         pool.Clear();
+        st = Course[stageIdx];
         seed = (uint)(20261123 + stageIdx * 7919);
         board = Create(ref seed);
         board = Reshuffle(board, ref seed, out _);
-        score = 0; starsWon = 0; bestWave = 0; swaps = 0;
+        score = 0; starsWon = 0; bestWave = 0; swaps = 0; got1 = got2 = chainsGot = 0; frostLeft = 0;
+        for (int r = 0; r < N; r++) for (int c = 0; c < N; c++) { frost[r, c] = st.frost.Length == N * N && st.frost[r * N + c] == '#'; if (frost[r, c]) frostLeft++; frostGo[r, c] = null; }
         timeLeft = TimeLimit; fever = 0f; secondT = 0f; busy = false;
         selR = selC = -1; showStages = false; popupT = 0f;
         BuildScene();
@@ -215,6 +310,13 @@ public class AnimalPopPlayer : MonoBehaviour
                 slot.transform.position = Cell(r, c) + new Vector3(0f, 0f, 0.29f);
                 slot.transform.localScale = Vector3.one * 0.98f;
                 slot.transform.rotation = Quaternion.identity;
+                if (frost[r, c])
+                {
+                    var f = OiyoArcade.Prim(PrimitiveType.Quad, "Frost", frostMat, root);
+                    f.transform.position = Cell(r, c) + new Vector3(0f, 0f, -0.36f);
+                    f.transform.localScale = Vector3.one * 0.98f;
+                    frostGo[r, c] = f.transform;
+                }
                 tiles[r, c] = MakeTile(board[r, c]);
                 tiles[r, c].position = Cell(r, c);
                 tileKind[r, c] = board[r, c];
@@ -267,7 +369,7 @@ public class AnimalPopPlayer : MonoBehaviour
         ReadInput();
         if (state == GameState.Playing)
         {
-            timeLeft = Mathf.Max(0f, timeLeft - dt);
+            if (Timed) timeLeft = Mathf.Max(0f, timeLeft - dt);
             secondT += dt;
             while (secondT >= 1f) { secondT -= 1f; fever = Mathf.Max(0f, fever - 1f); }
             if (timeLeft <= 0f && !busy) End();
@@ -359,7 +461,7 @@ public class AnimalPopPlayer : MonoBehaviour
 
     void TrySwap(int r1, int c1, int r2, int c2)
     {
-        if (busy || state != GameState.Playing || timeLeft <= 0f) return;
+        if (busy || state != GameState.Playing || timeLeft <= 0f || (!Timed && MovesLeft <= 0)) return;
         var cur = (int[,])board.Clone();
         int a = cur[r1, c1]; cur[r1, c1] = cur[r2, c2]; cur[r2, c2] = a;
         if (!Any(Matches(cur)))
@@ -400,6 +502,13 @@ public class AnimalPopPlayer : MonoBehaviour
                     if (m[r, c])
                     {
                         n++;
+                        if (cur[r, c] == st.kind) got1++;
+                        if (cur[r, c] == st.kind2) got2++;
+                        if (frost[r, c])
+                        {
+                            frost[r, c] = false; frostLeft--;
+                            if (frostGo[r, c] != null) { bursts.Emit(Cell(r, c) + new Vector3(0f, 0f, -0.5f), new Color(0.8f, 0.95f, 1f), 10, 3f, 0.18f, 0.5f); Destroy(frostGo[r, c].gameObject); frostGo[r, c] = null; }
+                        }
                         bursts.Emit(Cell(r, c) + new Vector3(0f, 0f, -0.4f), KindColor[cur[r, c]], 6, 3.5f, 0.22f, 0.45f);
                         Recycle(tiles[r, c]); tiles[r, c] = null;
                     }
@@ -426,6 +535,7 @@ public class AnimalPopPlayer : MonoBehaviour
         int pts = cleared * 10 * waves * (fever > 0f ? 2 : 1);
         score += pts;
         bestWave = Mathf.Max(bestWave, waves);
+        if (waves >= 3) chainsGot++;
         int bonus = cleared >= 3 && waves >= 1 ? 1 + (cleared >= 4 ? 1 : 0) + (waves >= 2 ? 1 : 0) : 0;
         timeLeft = Mathf.Min(TimeLimit, timeLeft + bonus);
         if (waves >= 2 && waves < 5) Popup(F("{0} chain!", waves) + $"  +{pts}");
@@ -444,7 +554,17 @@ public class AnimalPopPlayer : MonoBehaviour
         }
         board = cur;
         busy = false;
-        if (score >= Target || timeLeft <= 0f) End();
+        if (Done() || timeLeft <= 0f || (!Timed && MovesLeft <= 0)) End();
+    }
+
+    bool Done()
+    {
+        if (st.score > 0 && score < st.score) return false;
+        if (st.kind >= 0 && got1 < st.count) return false;
+        if (st.kind2 >= 0 && got2 < st.count2) return false;
+        if (st.frost.Length > 0 && frostLeft > 0) return false;
+        if (st.chains > 0 && chainsGot < st.chains) return false;
+        return true;
     }
 
     void Popup(string s) { popup = s; popupT = 1.4f; }
@@ -452,10 +572,11 @@ public class AnimalPopPlayer : MonoBehaviour
     void End()
     {
         if (state != GameState.Playing) return;
-        if (score >= Target)
+        if (Done())
         {
-            // the stage clears the moment the goal is reached; the time still on the clock earns the stars
-            starsWon = 1 + (timeLeft >= 20f ? 1 : 0) + (timeLeft >= 40f ? 1 : 0);
+            // the stage clears the moment the goal is reached; the time or swaps left earn the stars
+            starsWon = Timed ? 1 + (timeLeft >= 20f ? 1 : 0) + (timeLeft >= 40f ? 1 : 0)
+                             : 1 + (MovesLeft >= 3 ? 1 : 0) + (MovesLeft >= 6 ? 1 : 0);
             state = GameState.Victory;
             OiyoArcade.Record(Slug, stageIdx, starsWon, score, StageCount);
             StartCoroutine(Arp(new[] { 523f, 659f, 784f, 1047f, 1319f }, 0.09f));
@@ -493,7 +614,36 @@ public class AnimalPopPlayer : MonoBehaviour
         testT = 0.2f;
         Debug.Log("OIYOTEST " + TestState());
     }
-    string TestState() { var sb = new System.Text.StringBuilder(); for (int r = 0; r < N; r++) for (int c = 0; c < N; c++) sb.Append(board[r, c]); var a = cam.WorldToScreenPoint(Cell(0, 0)); var z = cam.WorldToScreenPoint(Cell(N - 1, N - 1)); return $"{{\"s\":\"{state}\",\"score\":{score},\"t\":{timeLeft:F1},\"busy\":{(busy ? 1 : 0)},\"b\":\"{sb}\",\"c0\":[{a.x:F0},{a.y:F0}],\"c6\":[{z.x:F0},{z.y:F0}],\"sw\":{Screen.width},\"sh\":{Screen.height}}}"; }
+    // the swap a careful player would make: the one that does most for the stage goal right now
+    string PlanSwap()
+    {
+        if (state != GameState.Playing || busy) return "null";
+        int best = -1, bi = 0, bj = 0;
+        var t = (int[,])board.Clone();
+        for (int i = 0; i < N * N; i++)
+            foreach (int j in new[] { i + 1, i + N })
+            {
+                if (j >= N * N || (j == i + 1 && i % N == N - 1)) continue;
+                int ar = i / N, ac = i % N, br = j / N, bc = j % N;
+                int a = t[ar, ac]; t[ar, ac] = t[br, bc]; t[br, bc] = a;
+                var m = Matches(t);
+                int v = 0;
+                for (int r = 0; r < N; r++) for (int c = 0; c < N; c++) if (m[r, c])
+                {
+                    v += 1;
+                    if (t[r, c] == st.kind && got1 < st.count) v += 6;
+                    if (t[r, c] == st.kind2 && got2 < st.count2) v += 6;
+                    if (frost[r, c]) v += 8;
+                }
+                if (v > 0) v += (6 - Mathf.Max(ar, br)) ; // lower matches stir up cascades
+                a = t[ar, ac]; t[ar, ac] = t[br, bc]; t[br, bc] = a;
+                if (v > best) { best = v; bi = i; bj = j; }
+            }
+        if (best <= 0) return "null";
+        var p = cam.WorldToScreenPoint(Cell(bi / N, bi % N)); var q = cam.WorldToScreenPoint(Cell(bj / N, bj % N));
+        return $"[{p.x:F0},{Screen.height - p.y:F0},{q.x:F0},{Screen.height - q.y:F0}]";
+    }
+    string TestState() { var sb = new System.Text.StringBuilder(); for (int r = 0; r < N; r++) for (int c = 0; c < N; c++) sb.Append(board[r, c]); var a = cam.WorldToScreenPoint(Cell(0, 0)); var z = cam.WorldToScreenPoint(Cell(N - 1, N - 1)); return $"{{\"s\":\"{state}\",\"score\":{score},\"t\":{timeLeft:F1},\"busy\":{(busy ? 1 : 0)},\"swaps\":{swaps},\"next\":{PlanSwap()},\"b\":\"{sb}\",\"c0\":[{a.x:F0},{a.y:F0}],\"c6\":[{z.x:F0},{z.y:F0}],\"sw\":{Screen.width},\"sh\":{Screen.height}}}"; }
 
     // ---------------- GUI ----------------
     static readonly Color Accent = new Color(1f, 0.45f, 0.4f, 0.97f);
@@ -501,20 +651,40 @@ public class AnimalPopPlayer : MonoBehaviour
     static readonly Color Gold = new Color(1f, 0.82f, 0.25f, 0.97f);
     static readonly Color Slate = new Color(0.3f, 0.22f, 0.18f, 0.95f);
 
-    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + F("Goal {0}", Targets[i].ToString("N0"));
+    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + U(Course[i].name);
+
+    // the stage goals as "icon a/b" items; icons are the animal faces, a frost tile or plain text
+    void DrawGoals(float x, float y, int size)
+    {
+        void Item(Texture tex, string label, string text, bool done)
+        {
+            if (tex != null) { GUI.DrawTexture(new Rect(x, y, size + 4, size + 4), tex); x += size + 8; }
+            else if (label != null) { OiyoArcade.Text(new Rect(x, y, 200f, size + 6), label, size, Color.white); x += label.Length * size * 0.55f + 4f; }
+            string t = done ? $"<color=#8cff8c><b>{text}</b></color>" : $"<b>{text}</b>";
+            OiyoArcade.Text(new Rect(x, y, 140f, size + 6), t, size, Color.white);
+            x += text.Length * size * 0.62f + 16f;
+        }
+        if (st.score > 0) Item(null, U("Score"), $"{score:N0}/{st.score:N0}", score >= st.score);
+        if (st.kind >= 0) Item(faceMats[st.kind].mainTexture, null, $"{Mathf.Min(got1, st.count)}/{st.count}", got1 >= st.count);
+        if (st.kind2 >= 0) Item(faceMats[st.kind2].mainTexture, null, $"{Mathf.Min(got2, st.count2)}/{st.count2}", got2 >= st.count2);
+        if (st.frost.Length > 0) Item(frostMat.mainTexture, null, F("{0} left", frostLeft), frostLeft == 0);
+        if (st.chains > 0) Item(null, U("Chains"), $"{Mathf.Min(chainsGot, st.chains)}/{st.chains}", chainsGot >= st.chains);
+    }
 
     void OnGUI()
     {
         OiyoArcade.Begin();
         float w = OiyoArcade.W, h = OiyoArcade.H;
         if (state == GameState.Menu) { DrawMenu(w, h); return; }
-        var bar = new Rect(8f, 8f, w - 16f, 78f);
+        var bar = new Rect(8f, 8f, w - 16f, 82f);
         OiyoArcade.Panel(bar, Dark);
         OiyoArcade.Text(new Rect(20f, 12f, w - 140f, 22f), "<b>" + StageTitle(stageIdx) + "</b>", 15, new Color(1f, 0.92f, 0.8f));
         string fv = fever > 0f ? $"   <color=#ffb347><b>{U("FEVER")} {Mathf.CeilToInt(fever)}</b></color>" : "";
-        OiyoArcade.Text(new Rect(20f, 34f, w - 90f, 24f), $"{U("Score")} <b>{score:N0}</b>   ⏱ <b>{Mathf.CeilToInt(timeLeft)}</b>{fv}", 16, Color.white);
-        OiyoArcade.Bar(new Rect(20f, 62f, w - 96f, 9f), score / (float)Target, new Color(0f, 0f, 0f, 0.45f), score >= Target ? new Color(0.5f, 1f, 0.5f) : Gold);
-        OiyoArcade.Bar(new Rect(20f, 73f, w - 96f, 4f), timeLeft / TimeLimit, new Color(0f, 0f, 0f, 0.35f), timeLeft < 10f ? new Color(1f, 0.4f, 0.35f) : new Color(0.55f, 0.85f, 1f));
+        string clock = Timed ? F("{0} s", Mathf.CeilToInt(timeLeft)) : F("{0} swaps left", MovesLeft);
+        OiyoArcade.Text(new Rect(20f, 34f, w - 90f, 22f), $"<b>{clock}</b>{fv}", 15, Timed && timeLeft < 10f || !Timed && MovesLeft <= 3 ? new Color(1f, 0.6f, 0.5f) : Color.white);
+        DrawGoals(20f, 54f, 15);
+        if (Timed) OiyoArcade.Bar(new Rect(20f, 78f, w - 96f, 4f), timeLeft / TimeLimit, new Color(0f, 0f, 0f, 0.35f), timeLeft < 10f ? new Color(1f, 0.4f, 0.35f) : new Color(0.55f, 0.85f, 1f));
+        else OiyoArcade.Bar(new Rect(20f, 78f, w - 96f, 4f), MovesLeft / (float)st.moves, new Color(0f, 0f, 0f, 0.35f), new Color(0.55f, 0.85f, 1f));
         if (OiyoArcade.Button(new Rect(w - 64f, 14f, 46f, 46f), "<b>II</b>", Slate, 18))
         {
             if (state == GameState.Playing) state = GameState.Paused;
@@ -526,7 +696,7 @@ public class AnimalPopPlayer : MonoBehaviour
             var r = new Rect(w * 0.5f - 170f, h - 150f, 340f, 100f);
             OiyoArcade.Panel(r, Dark);
             OiyoArcade.Text(new Rect(r.x + 12f, r.y + 8f, r.width - 24f, r.height - 16f),
-                $"<b>{F("Reach {0} points in 60 seconds", Target.ToString("N0"))}</b>\n<size=14>{U("Swipe an animal, or tap two neighbours, to line up three. Five-wave chains start a fever.")}</size>", 16, Color.white, TextAnchor.MiddleCenter);
+                $"<b>{U(ChapterName(st.chapter))}</b>\n<size=14>{U(ChapterRule(st.chapter))}\n{U("Swipe an animal, or tap two neighbours, to line up three.")}</size>", 16, Color.white, TextAnchor.MiddleCenter);
         }
         if (state == GameState.Paused) DrawPause(w, h);
         if (state == GameState.Victory || state == GameState.GameOver) DrawResult(w, h);
@@ -550,10 +720,10 @@ public class AnimalPopPlayer : MonoBehaviour
         var card = new Rect(w * 0.5f - cw * 0.5f, h * 0.5f - 170f, cw, 340f);
         OiyoArcade.Panel(card, Dark);
         OiyoArcade.Shadowed(new Rect(card.x, card.y + 18f, cw, 40f), U("Animal Pop 3D"), 30, new Color(1f, 0.9f, 0.6f), TextAnchor.MiddleCenter);
-        OiyoArcade.Text(new Rect(card.x + 20f, card.y + 62f, cw - 40f, 46f), U("Line up three animals, chain the cascades and race the 60-second clock to each goal."), 15, new Color(1f, 1f, 1f, 0.88f), TextAnchor.MiddleCenter);
+        OiyoArcade.Text(new Rect(card.x + 20f, card.y + 62f, cw - 40f, 46f), $"<b>{U(ChapterName(Course[stageIdx].chapter))}</b> — {U(ChapterRule(Course[stageIdx].chapter))}", 14, new Color(1f, 1f, 1f, 0.88f), TextAnchor.MiddleCenter);
         OiyoArcade.Text(new Rect(card.x, card.y + 110f, cw, 24f), StageTitle(stageIdx), 15, Gold, TextAnchor.MiddleCenter);
         if (OiyoArcade.Button(new Rect(card.x + 24f, card.y + 142f, cw - 48f, 58f), "<b>▶ " + F("Play stage {0}", stageIdx + 1) + "</b>", Accent, 21)) LoadStage(stageIdx);
-        if (OiyoArcade.Button(new Rect(card.x + 24f, card.y + 210f, cw - 48f, 46f), U("All 10 stages") + $"  ★ {OiyoArcade.TotalStars(Slug, StageCount)}", Slate, 17)) showStages = true;
+        if (OiyoArcade.Button(new Rect(card.x + 24f, card.y + 210f, cw - 48f, 46f), U("All 25 stages") + $"  ★ {OiyoArcade.TotalStars(Slug, StageCount)}", Slate, 17)) showStages = true;
         if (OiyoArcade.Button(new Rect(card.x + 24f, card.y + 266f, cw - 48f, 46f), "Aa  " + OiyoArcade.Lang.ToUpperInvariant(), Slate, 17)) OiyoArcade.NextLang();
     }
 
@@ -575,11 +745,12 @@ public class AnimalPopPlayer : MonoBehaviour
         float ch = 158f + (won ? 58f : 0f) + 52f + 40f + 18f;
         var card = new Rect(w * 0.5f - cw * 0.5f, h * 0.5f - ch * 0.5f, cw, ch);
         OiyoArcade.Panel(card, Dark);
-        OiyoArcade.Shadowed(new Rect(card.x, card.y + 14f, cw, 38f), won ? U("Goal reached!") : U("Time's up!"), 28, won ? new Color(0.6f, 1f, 0.65f) : new Color(1f, 0.6f, 0.5f), TextAnchor.MiddleCenter);
-        string detail = won ? $"<size=30>{OiyoArcade.StarString(starsWon)}</size>" : F("{0} more points needed", (Target - score).ToString("N0"));
+        OiyoArcade.Shadowed(new Rect(card.x, card.y + 14f, cw, 38f), won ? U("Goal reached!") : U("Try again"), 28, won ? new Color(0.6f, 1f, 0.65f) : new Color(1f, 0.6f, 0.5f), TextAnchor.MiddleCenter);
+        string detail = won ? $"<size=30>{OiyoArcade.StarString(starsWon)}</size>" : (Timed ? U("Time's up!") : U("Out of swaps"));
         OiyoArcade.Text(new Rect(card.x + 16f, card.y + 56f, cw - 32f, 44f), detail, 16, Color.white, TextAnchor.MiddleCenter);
         OiyoArcade.Text(new Rect(card.x + 16f, card.y + 100f, cw - 32f, 52f),
-            $"{U("Score")} <b>{score:N0}</b> / {Target:N0}\n<size=14>{F("{0} s left", Mathf.CeilToInt(timeLeft))} · {F("Longest chain {0}", bestWave)} · {F("{0} swaps", swaps)}</size>", 16, Color.white, TextAnchor.MiddleCenter);
+            $"{U("Score")} <b>{score:N0}</b>\n<size=14>{(Timed ? F("{0} s left", Mathf.CeilToInt(timeLeft)) : F("{0} swaps left", MovesLeft))} · {F("Longest chain {0}", bestWave)} · {F("{0} swaps", swaps)}</size>", 16, Color.white, TextAnchor.MiddleCenter);
+        if (!won) DrawGoals(card.x + 24f, card.y + 136f, 14);
         float y = card.y + 158f;
         if (won && stageIdx < StageCount - 1)
         {
@@ -588,7 +759,7 @@ public class AnimalPopPlayer : MonoBehaviour
         }
         else if (won)
         {
-            OiyoArcade.Text(new Rect(card.x, y, cw, 50f), "★ " + U("You cleared all 10 stages!") + " ★", 17, Gold, TextAnchor.MiddleCenter);
+            OiyoArcade.Text(new Rect(card.x, y, cw, 50f), "★ " + U("You cleared all 25 stages!") + " ★", 17, Gold, TextAnchor.MiddleCenter);
             y += 58f;
         }
         if (OiyoArcade.Button(new Rect(card.x + 24f, y, cw - 48f, 44f), U("Retry"), won ? Slate : Accent, 17)) LoadStage(stageIdx);
