@@ -1,6 +1,13 @@
-"""Art for Roller Claim (roller-claim-unity).
+"""Pixel art for RollerClaim (roller-claim-unity): a 96 x 160 dotted backdrop (roller rink) drawn behind the scene.
 
-The playground is drawn at run time into a 24 × 30 texture (painted, wet and bare cells), and the roller and balls are
-plain lit shapes, so this game ships no image files. Kept so every Unity game has the same scripts.
+The rest of the build is drawn from primitives and the shared OIYO materials. Writes Assets/RollerClaim/Resources/RL/backdrop.png.
+Deterministic. Run:  python3 make_art.py   (needs pillow + numpy)
 """
-print("art ok (nothing to build)")
+import os
+from pixelscene import backdrop
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "Assets", "RollerClaim", "Resources", "RL")
+os.makedirs(OUT, exist_ok=True)
+backdrop("roller_rink", os.path.join(OUT, "backdrop.png"))
+print("art ok")

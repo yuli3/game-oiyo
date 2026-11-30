@@ -197,6 +197,7 @@ public class PipMergePlayer : MonoBehaviour
         testLog = Application.absoluteURL.Contains("oiyotest=1");
         field = new OiyoField(360f, 560f, new Color(0.17f, 0.54f, 0.24f));
         cam = field.Cam;
+        OiyoBackdrop.Add(cam, "PM/backdrop");
         OiyoField.Lights(new Color(0.62f, 0.64f, 0.62f), 0.75f, 45f, -30f);
         sparkle = new Bursts(transform, 0.5f);
         synth = new Synth(gameObject);

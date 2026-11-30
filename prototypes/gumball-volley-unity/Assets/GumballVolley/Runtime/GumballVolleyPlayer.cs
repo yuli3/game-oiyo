@@ -187,6 +187,7 @@ public class GumballVolleyPlayer : MonoBehaviour
         testLog = Application.absoluteURL.Contains("oiyotest=1");
         field = new OiyoField(360f, 560f, new Color(1f, 0.96f, 0.9f));
         cam = field.Cam;
+        OiyoBackdrop.Add(cam, "GV/backdrop");
         OiyoField.Lights(new Color(0.72f, 0.7f, 0.68f), 0.75f, 50f, -25f);
         sparkle = new Bursts(transform, 0.5f);
         synth = new Synth(gameObject);

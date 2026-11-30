@@ -198,6 +198,7 @@ public class PinRollPlayer : MonoBehaviour
         testLog = Application.absoluteURL.Contains("oiyotest=1");
         field = new OiyoField(360f, 560f, new Color(0.17f, 0.18f, 0.26f));
         cam = field.Cam;
+        OiyoBackdrop.Add(cam, "PR/backdrop");
         OiyoField.Lights(new Color(0.65f, 0.64f, 0.66f), 0.8f, 55f, -20f);
         sparkle = new Bursts(transform, 0.5f);
         synth = new Synth(gameObject);

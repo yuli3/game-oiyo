@@ -118,6 +118,7 @@ public class SunMoonPlayer : MonoBehaviour
         testLog = Application.absoluteURL.Contains("oiyotest=1");
         field = new OiyoField(360f, 560f, new Color(0.16f, 0.18f, 0.36f));
         cam = field.Cam;
+        OiyoBackdrop.Add(cam, "SM/backdrop");
         OiyoField.Lights(new Color(0.7f, 0.7f, 0.78f), 0.75f, 50f, -25f);
         sparkle = new Bursts(transform, 0.5f);
         synth = new Synth(gameObject);

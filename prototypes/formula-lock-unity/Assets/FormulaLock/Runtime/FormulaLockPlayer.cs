@@ -166,6 +166,7 @@ public class FormulaLockPlayer : MonoBehaviour
         testLog = Application.absoluteURL.Contains("oiyotest=1");
         field = new OiyoField(360f, 560f, new Color(0.2f, 0.23f, 0.25f));
         cam = field.Cam;
+        OiyoBackdrop.Add(cam, "FL/backdrop");
         OiyoField.Lights(new Color(0.7f, 0.7f, 0.72f), 0.7f, 45f, -25f);
         sparkle = new Bursts(transform, 0.5f);
         synth = new Synth(gameObject);

@@ -73,6 +73,7 @@ public class SleepyWindowsPlayer : MonoBehaviour
         testLog = Application.absoluteURL.Contains("oiyotest=1");
         field = new OiyoField(360f, 560f, new Color(0.11f, 0.12f, 0.23f));
         cam = field.Cam;
+        OiyoBackdrop.Add(cam, "SW/backdrop");
         OiyoField.Lights(new Color(0.55f, 0.58f, 0.7f), 0.55f, 40f, -30f);
         sparkle = new Bursts(transform, 0.5f);
         synth = new Synth(gameObject);

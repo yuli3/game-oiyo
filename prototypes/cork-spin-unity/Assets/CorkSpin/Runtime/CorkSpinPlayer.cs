@@ -114,6 +114,7 @@ public class CorkSpinPlayer : MonoBehaviour
         testLog = Application.absoluteURL.Contains("oiyotest=1");
         field = new OiyoField(360f, 560f, new Color(0.91f, 0.93f, 0.94f));
         cam = field.Cam;
+        OiyoBackdrop.Add(cam, "CS/backdrop");
         OiyoField.Lights(new Color(0.7f, 0.7f, 0.7f), 0.75f, 45f, -30f);
         sparkle = new Bursts(transform, 0.5f);
         synth = new Synth(gameObject);
