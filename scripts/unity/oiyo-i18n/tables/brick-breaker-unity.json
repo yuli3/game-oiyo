@@ -1,55 +1,744 @@
 {
-  "_order": ["ko", "ja", "es", "zh", "fr"],
-  "GAME OVER!": ["게임 오버!", "ゲームオーバー！", "¡FIN DEL JUEGO!", "游戏结束！", "PARTIE TERMINÉE !"],
-  "MULTI-BALL x3!": ["멀티볼 3구 분신!", "マルチボール×3！", "¡MULTIBOLA x3!", "多球 x3！", "MULTI-BALLE x3 !"],
-  "LASER PADDLE ARMED!": ["레이저 패들 장착! (스페이스/클릭)", "レーザーパドル装備！", "¡PÁDEL LÁSER ARMADO!", "激光挡板就绪！（空格/点击）", "RAQUETTE LASER ARMÉE ! (Espace/Clic)"],
-  "WIDE PADDLE +50%!": ["패들 확장 1.5배!", "パドル拡張＋50%！", "¡PÁDEL EXPANDIDO!", "挡板加宽 +50%！", "RAQUETTE LARGE +50 % !"],
-  "STAGE CLEAR!": ["스테이지 클리어!", "ステージクリア！", "¡ETAPA SUPERADA!", "过关！", "NIVEAU RÉUSSI !"],
-  "SOUND ON": ["소리 켬", "サウンド オン", "SONIDO SÍ", "声音 开", "SON ACTIVÉ"],
-  "SOUND OFF": ["소리 끔", "サウンド オフ", "SONIDO NO", "声音 关", "SON COUPÉ"],
-  "STAGES": ["스테이지", "ステージ", "ETAPAS", "关卡", "NIVEAUX"],
-  "Select from 30 distinct challenge formations.": ["30개 고유 챌린지 스테이지 중 원하는 전장을 선택하세요.", "30のステージから挑戦したい戦場を選択してください。", "Selecciona entre 30 formaciones de desafío distintas.", "从 30 种挑战阵型中选择一个。", "Choisissez parmi 30 formations de défi."],
-  "Close": ["닫기", "閉じる", "Cerrar", "关闭", "Fermer"],
-  "Next Stage ▶": ["다음 스테이지 ▶", "次のステージ ▶", "Siguiente Etapa ▶", "下一关 ▶", "Niveau suivant ▶"],
-  "Grand Finale Completed! (Restart)": ["전설 피날레 완료! (다시하기)", "グランドフィナーレ達成！（再挑戦）", "¡Gran Final Completado!", "终章通关！（重新开始）", "Grande finale réussie ! (Recommencer)"],
-  "Retry": ["다시 도전", "リトライ", "Reintentar", "重试", "Rejouer"],
-  "All balls were lost!": ["모든 공을 놓쳤습니다!", "すべてのボールを落としました！", "¡Se perdieron todas las bolas!", "所有球都掉了！", "Toutes les balles sont perdues !"],
-  "Stage Select": ["스테이지 선택", "ステージ選択", "Elegir Etapa", "关卡列表", "Niveaux"],
-  "Neon Classic": [null, null, null, "霓虹经典", "Néon classique"],
-  "Pyramid Apex": [null, null, null, "金字塔顶", "Sommet de la pyramide"],
-  "TNT Chains": [null, null, null, "TNT 连锁", "Chaînes de TNT"],
-  "Steel Fortress": [null, null, null, "钢铁要塞", "Forteresse d'acier"],
-  "Twin Pillars": [null, null, null, "双子塔", "Piliers jumeaux"],
-  "Space Invader": [null, null, null, "太空入侵者", "Envahisseur spatial"],
-  "Diamond Vault": [null, null, null, "钻石金库", "Coffre de diamants"],
-  "Laser Speedway": [null, null, null, "激光赛道", "Piste laser"],
-  "Checkerboard Hazard": [null, null, null, "棋盘雷区", "Damier piégé"],
-  "Boss: Dreadnought": [null, null, null, "Boss：无畏舰", "Boss : le Cuirassé"],
-  "Hyper Helix": [null, null, null, "超级螺旋", "Hyper-hélice"],
-  "Cosmic Singularity": [null, null, null, "宇宙奇点", "Singularité cosmique"],
-  "START!": ["시작!", "スタート！", "¡EMPIEZA!", "开始！", "C'EST PARTI !"],
-  "BOSS DESTROYED! +2500": ["보스 격파! +2500", "ボス撃破！+2500", "¡JEFE DESTRUIDO! +2500", "Boss 被击破！+2500", "BOSS DÉTRUIT ! +2500"],
-  "Stage": ["스테이지", "ステージ", "Etapa", "关卡", "Niveau"],
-  "STAGE": ["스테이지", "ステージ", "ETAPA", "关卡", "NIVEAU"],
-  "COMBO!": ["콤보!", "コンボ！", "¡COMBO!", "连击！", "COMBO !"],
-  "LASER": ["레이저", "レーザー", "LÁSER", "激光", "LASER"],
-  "WIDE": ["확장", "ワイド", "ANCHA", "加宽", "LARGE"],
-  "Neon Fortress": [null, null, null, "霓虹要塞", "Forteresse néon"],
-  "Inverted Pyramid": [null, null, null, "倒金字塔", "Pyramide inversée"],
-  "Boss: Iron Leviathan": [null, null, null, "首领：钢铁利维坦", "Boss : léviathan de fer"],
-  "Steel Checkmate": [null, null, null, "钢铁将军", "Échec d'acier"],
-  "Triple Corridor": [null, null, null, "三重回廊", "Triple couloir"],
-  "Crystal Vault": [null, null, null, "水晶金库", "Coffre de cristal"],
-  "Overclock Wall": [null, null, null, "超频之墙", "Mur surcadencé"],
-  "Boss: Twin Reactor": [null, null, null, "首领：双子反应堆", "Boss : réacteur jumeau"],
-  "Chain Reaction": [null, null, null, "连锁反应", "Réaction en chaîne"],
-  "Abyss Pyramid": [null, null, null, "深渊金字塔", "Pyramide des abysses"],
-  "Titan Grid": [null, null, null, "泰坦网格", "Grille titan"],
-  "Labyrinth Bricks": [null, null, null, "迷宫砖阵", "Briques labyrinthe"],
-  "Boss: Nova Core": [null, null, null, "首领：新星核心", "Boss : noyau nova"],
-  "Obsidian Vault": [null, null, null, "黑曜石金库", "Coffre d'obsidienne"],
-  "Hyper Barrage": [null, null, null, "超级弹幕", "Hyper barrage"],
-  "Gravity Well": [null, null, null, "重力井", "Puits gravitationnel"],
-  "Last Bastion": [null, null, null, "最后堡垒", "Dernier bastion"],
-  "Boss: Final Singularity": [null, null, null, "首领：终极奇点", "Boss : singularité finale"]
+"_order": [
+"ko",
+"ja",
+"es",
+"zh",
+"fr"
+],
+"GAME OVER!": [
+"게임 오버!",
+"ゲームオーバー！",
+"¡FIN DEL JUEGO!",
+"游戏结束！",
+"PARTIE TERMINÉE !"
+],
+"MULTI-BALL x3!": [
+"멀티볼 3구 분신!",
+"マルチボール×3！",
+"¡MULTIBOLA x3!",
+"多球 x3！",
+"MULTI-BALLE x3 !"
+],
+"LASER PADDLE ARMED!": [
+"레이저 패들 장착! (스페이스/클릭)",
+"レーザーパドル装備！",
+"¡PÁDEL LÁSER ARMADO!",
+"激光挡板就绪！（空格/点击）",
+"RAQUETTE LASER ARMÉE ! (Espace/Clic)"
+],
+"WIDE PADDLE +50%!": [
+"패들 확장 1.5배!",
+"パドル拡張＋50%！",
+"¡PÁDEL EXPANDIDO!",
+"挡板加宽 +50%！",
+"RAQUETTE LARGE +50 % !"
+],
+"STAGE CLEAR!": [
+"스테이지 클리어!",
+"ステージクリア！",
+"¡ETAPA SUPERADA!",
+"过关！",
+"NIVEAU RÉUSSI !"
+],
+"SOUND ON": [
+"소리 켬",
+"サウンド オン",
+"SONIDO SÍ",
+"声音 开",
+"SON ACTIVÉ"
+],
+"SOUND OFF": [
+"소리 끔",
+"サウンド オフ",
+"SONIDO NO",
+"声音 关",
+"SON COUPÉ"
+],
+"STAGES": [
+"스테이지",
+"ステージ",
+"ETAPAS",
+"关卡",
+"NIVEAUX"
+],
+"Select from 30 distinct challenge formations.": [
+"30개 고유 챌린지 스테이지 중 원하는 전장을 선택하세요.",
+"30のステージから挑戦したい戦場を選択してください。",
+"Selecciona entre 30 formaciones de desafío distintas.",
+"从 30 种挑战阵型中选择一个。",
+"Choisissez parmi 30 formations de défi."
+],
+"Close": [
+"닫기",
+"閉じる",
+"Cerrar",
+"关闭",
+"Fermer"
+],
+"Next Stage ▶": [
+"다음 스테이지 ▶",
+"次のステージ ▶",
+"Siguiente Etapa ▶",
+"下一关 ▶",
+"Niveau suivant ▶"
+],
+"Grand Finale Completed! (Restart)": [
+"전설 피날레 완료! (다시하기)",
+"グランドフィナーレ達成！（再挑戦）",
+"¡Gran Final Completado!",
+"终章通关！（重新开始）",
+"Grande finale réussie ! (Recommencer)"
+],
+"Retry": [
+"다시 도전",
+"リトライ",
+"Reintentar",
+"重试",
+"Rejouer"
+],
+"All balls were lost!": [
+"모든 공을 놓쳤습니다!",
+"すべてのボールを落としました！",
+"¡Se perdieron todas las bolas!",
+"所有球都掉了！",
+"Toutes les balles sont perdues !"
+],
+"Stage Select": [
+"스테이지 선택",
+"ステージ選択",
+"Elegir Etapa",
+"关卡列表",
+"Niveaux"
+],
+"Neon Classic": [
+null,
+null,
+null,
+"霓虹经典",
+"Néon classique"
+],
+"Pyramid Apex": [
+null,
+null,
+null,
+"金字塔顶",
+"Sommet de la pyramide"
+],
+"TNT Chains": [
+null,
+null,
+null,
+"TNT 连锁",
+"Chaînes de TNT"
+],
+"Steel Fortress": [
+null,
+null,
+null,
+"钢铁要塞",
+"Forteresse d'acier"
+],
+"Twin Pillars": [
+null,
+null,
+null,
+"双子塔",
+"Piliers jumeaux"
+],
+"Space Invader": [
+null,
+null,
+null,
+"太空入侵者",
+"Envahisseur spatial"
+],
+"Diamond Vault": [
+null,
+null,
+null,
+"钻石金库",
+"Coffre de diamants"
+],
+"Laser Speedway": [
+null,
+null,
+null,
+"激光赛道",
+"Piste laser"
+],
+"Checkerboard Hazard": [
+null,
+null,
+null,
+"棋盘雷区",
+"Damier piégé"
+],
+"Boss: Dreadnought": [
+null,
+null,
+null,
+"Boss：无畏舰",
+"Boss : le Cuirassé"
+],
+"Hyper Helix": [
+null,
+null,
+null,
+"超级螺旋",
+"Hyper-hélice"
+],
+"Cosmic Singularity": [
+null,
+null,
+null,
+"宇宙奇点",
+"Singularité cosmique"
+],
+"START!": [
+"시작!",
+"スタート！",
+"¡EMPIEZA!",
+"开始！",
+"C'EST PARTI !"
+],
+"BOSS DESTROYED! +2500": [
+"보스 격파! +2500",
+"ボス撃破！+2500",
+"¡JEFE DESTRUIDO! +2500",
+"Boss 被击破！+2500",
+"BOSS DÉTRUIT ! +2500"
+],
+"Stage": [
+"스테이지",
+"ステージ",
+"Etapa",
+"关卡",
+"Niveau"
+],
+"STAGE": [
+"스테이지",
+"ステージ",
+"ETAPA",
+"关卡",
+"NIVEAU"
+],
+"COMBO!": [
+"콤보!",
+"コンボ！",
+"¡COMBO!",
+"连击！",
+"COMBO !"
+],
+"LASER": [
+"레이저",
+"レーザー",
+"LÁSER",
+"激光",
+"LASER"
+],
+"WIDE": [
+"확장",
+"ワイド",
+"ANCHA",
+"加宽",
+"LARGE"
+],
+"Neon Fortress": [
+null,
+null,
+null,
+"霓虹要塞",
+"Forteresse néon"
+],
+"Inverted Pyramid": [
+null,
+null,
+null,
+"倒金字塔",
+"Pyramide inversée"
+],
+"Boss: Iron Leviathan": [
+null,
+null,
+null,
+"首领：钢铁利维坦",
+"Boss : léviathan de fer"
+],
+"Steel Checkmate": [
+null,
+null,
+null,
+"钢铁将军",
+"Échec d'acier"
+],
+"Triple Corridor": [
+null,
+null,
+null,
+"三重回廊",
+"Triple couloir"
+],
+"Crystal Vault": [
+null,
+null,
+null,
+"水晶金库",
+"Coffre de cristal"
+],
+"Overclock Wall": [
+null,
+null,
+null,
+"超频之墙",
+"Mur surcadencé"
+],
+"Boss: Twin Reactor": [
+null,
+null,
+null,
+"首领：双子反应堆",
+"Boss : réacteur jumeau"
+],
+"Chain Reaction": [
+null,
+null,
+null,
+"连锁反应",
+"Réaction en chaîne"
+],
+"Abyss Pyramid": [
+null,
+null,
+null,
+"深渊金字塔",
+"Pyramide des abysses"
+],
+"Titan Grid": [
+null,
+null,
+null,
+"泰坦网格",
+"Grille titan"
+],
+"Labyrinth Bricks": [
+null,
+null,
+null,
+"迷宫砖阵",
+"Briques labyrinthe"
+],
+"Boss: Nova Core": [
+null,
+null,
+null,
+"首领：新星核心",
+"Boss : noyau nova"
+],
+"Obsidian Vault": [
+null,
+null,
+null,
+"黑曜石金库",
+"Coffre d'obsidienne"
+],
+"Hyper Barrage": [
+null,
+null,
+null,
+"超级弹幕",
+"Hyper barrage"
+],
+"Gravity Well": [
+null,
+null,
+null,
+"重力井",
+"Puits gravitationnel"
+],
+"Last Bastion": [
+null,
+null,
+null,
+"最后堡垒",
+"Dernier bastion"
+],
+"Boss: Final Singularity": [
+null,
+null,
+null,
+"首领：终极奇点",
+"Boss : singularité finale"
+],
+"Back": [
+"뒤로",
+"戻る",
+"Atrás",
+"返回",
+"Retour"
+],
+"Choose a stage": [
+"단계를 골라요",
+"ステージを選ぶ",
+"Elige un nivel",
+"选择关卡",
+"Choisissez un niveau"
+],
+"Combo x{0}": [
+"콤보 x{0}",
+"コンボ x{0}",
+"Combo x{0}",
+"连击 x{0}",
+"Combo x{0}"
+],
+"Max combo {0}": [
+"최대 콤보 {0}",
+"最大コンボ {0}",
+"Combo máximo {0}",
+"最高连击 {0}",
+"Combo max {0}"
+],
+"Next stage": [
+"다음 단계",
+"次の面",
+"Siguiente nivel",
+"下一关",
+"Niveau suivant"
+],
+"Paused": [
+"일시 정지",
+"一時停止",
+"En pausa",
+"已暂停",
+"Pause"
+],
+"Restart": [
+"다시 시작",
+"やり直す",
+"Reiniciar",
+"重新开始",
+"Recommencer"
+],
+"Resume": [
+"계속하기",
+"再開",
+"Continuar",
+"继续",
+"Reprendre"
+],
+"Score": [
+"점수",
+"スコア",
+"Puntos",
+"分数",
+"Score"
+],
+"Stage clear!": [
+"단계 클리어!",
+"クリア！",
+"¡Nivel superado!",
+"过关！",
+"Niveau réussi !"
+],
+"Stage list": [
+"단계 목록",
+"ステージ一覧",
+"Lista de niveles",
+"关卡列表",
+"Liste des niveaux"
+],
+"Stage {0}": [
+"{0}단계",
+"{0}面",
+"Nivel {0}",
+"第 {0} 关",
+"Niveau {0}"
+],
+"Tap to launch": [
+"탭해서 공 발사",
+"タップで発射",
+"Toca para lanzar",
+"点击发球",
+"Touchez pour lancer"
+],
+"Try again": [
+"다시 도전해요",
+"もう一度挑戦",
+"Inténtalo de nuevo",
+"再试一次",
+"Réessayez"
+],
+"You cleared all 30 stages!": [
+"30단계를 모두 클리어했어요!",
+"全30面をクリアしました！",
+"¡Superaste los 30 niveles!",
+"你通关了全部 30 关！",
+"Vous avez terminé les 30 niveaux !"
+],
+"The wall reached the paddle": [
+"벽이 패들까지 내려왔어요",
+"壁がパドルまで来ました",
+"El muro llegó a la pala",
+"墙压到了挡板",
+"Le mur a atteint la raquette"
+],
+"All balls were lost": [
+"공을 모두 놓쳤어요",
+"ボールをすべて落としました",
+"Perdiste todas las bolas",
+"球全部丢了",
+"Toutes les balles sont perdues"
+],
+"Sliding Rows": [
+"미끄러지는 줄",
+"スライドする列",
+"Filas deslizantes",
+"滑动行",
+"Rangées glissantes"
+],
+"Two rows glide side to side. Time your shots.": [
+"두 줄이 좌우로 움직여요. 타이밍을 맞추세요.",
+"2列が左右に動きます。タイミングを合わせましょう。",
+"Dos filas se deslizan. Calcula tus golpes.",
+"两行砖左右滑动，掌握时机。",
+"Deux rangées glissent. Choisissez le bon moment."
+],
+"Conveyor Belt": [
+"컨베이어 벨트",
+"ベルトコンベア",
+"Cinta transportadora",
+"传送带",
+"Tapis roulant"
+],
+"Every other row slides the opposite way.": [
+"한 줄 걸러 반대 방향으로 움직여요.",
+"1列おきに逆方向へ動きます。",
+"Filas alternas se mueven en sentido contrario.",
+"隔行反向滑动。",
+"Une rangée sur deux glisse en sens inverse."
+],
+"Moving Fortress": [
+"움직이는 요새",
+"動く要塞",
+"Fortaleza móvil",
+"移动要塞",
+"Forteresse mobile"
+],
+"A steel fortress that drifts left and right.": [
+"강철 요새가 좌우로 흘러가요.",
+"鋼鉄の要塞が左右に漂います。",
+"Una fortaleza de acero que se desplaza.",
+"钢铁要塞左右漂移。",
+"Une forteresse d'acier qui dérive."
+],
+"Swinging Corridors": [
+"흔들리는 복도",
+"揺れる回廊",
+"Pasillos oscilantes",
+"摆动走廊",
+"Couloirs oscillants"
+],
+"The gaps between steel columns keep moving.": [
+"강철 기둥 사이 틈이 계속 움직여요.",
+"鋼の柱の隙間が動き続けます。",
+"Los huecos entre columnas se mueven.",
+"钢柱之间的缺口不停移动。",
+"Les trous entre les colonnes bougent sans cesse."
+],
+"Fast Lanes": [
+"빠른 차선",
+"高速レーン",
+"Carriles rápidos",
+"快车道",
+"Voies rapides"
+],
+"Faster rows and tougher bricks.": [
+"더 빨리 움직이는 줄과 단단한 벽돌.",
+"速い列と硬いブロック。",
+"Filas más rápidas y bloques más duros.",
+"更快的行，更硬的砖。",
+"Rangées plus rapides, briques plus dures."
+],
+"Sliding Exam": [
+"미끄러지는 줄 시험",
+"スライドの試験",
+"Examen deslizante",
+"滑动考核",
+"Examen glissant"
+],
+"Every row moves. Use TNT to clear clusters.": [
+"모든 줄이 움직여요. TNT로 한꺼번에 부수세요.",
+"全列が動きます。TNTでまとめて壊しましょう。",
+"Todas las filas se mueven. Usa la TNT.",
+"每一行都在动，用TNT一次清掉。",
+"Toutes les rangées bougent. Servez-vous de la TNT."
+],
+"Shield Core": [
+"방패 코어",
+"シールドコア",
+"Núcleo escudo",
+"护盾核心",
+"Noyau bouclier"
+],
+"Break the cyan generator first: until then steel cannot be hurt.": [
+"먼저 하늘색 발전기를 부수세요. 그 전에는 강철이 부서지지 않아요.",
+"先に水色の発生器を壊しましょう。それまで鋼は壊れません。",
+"Rompe primero el generador cian: hasta entonces el acero es invulnerable.",
+"先打掉青色发生器，在此之前钢砖打不坏。",
+"Cassez d'abord le générateur cyan : d'ici là l'acier est intouchable."
+],
+"Twin Generators": [
+"쌍둥이 발전기",
+"双子の発生器",
+"Generadores gemelos",
+"双发生器",
+"Générateurs jumeaux"
+],
+"Two generators hide behind the steel walls.": [
+"발전기 두 개가 강철 벽 뒤에 숨어 있어요.",
+"2つの発生器が鋼の壁の奥にあります。",
+"Dos generadores tras los muros de acero.",
+"两个发生器藏在钢墙后面。",
+"Deux générateurs derrière les murs d'acier."
+],
+"Vault Shield": [
+"금고 방패",
+"金庫のシールド",
+"Escudo de bóveda",
+"金库护盾",
+"Bouclier du coffre"
+],
+"The generator sits inside a steel ring.": [
+"발전기가 강철 고리 안에 있어요.",
+"発生器は鋼のリングの中です。",
+"El generador está dentro de un anillo de acero.",
+"发生器在钢环里面。",
+"Le générateur est dans un anneau d'acier."
+],
+"Checker Shield": [
+"체크무늬 방패",
+"市松のシールド",
+"Escudo a cuadros",
+"棋盘护盾",
+"Bouclier en damier"
+],
+"Steel checkerboard, three generators.": [
+"강철 체크무늬와 발전기 세 개.",
+"鋼の市松模様と発生器3つ。",
+"Tablero de acero y tres generadores.",
+"钢铁棋盘，三个发生器。",
+"Damier d'acier, trois générateurs."
+],
+"Moving Generator": [
+"움직이는 발전기",
+"動く発生器",
+"Generador móvil",
+"移动发生器",
+"Générateur mobile"
+],
+"The generator row slides. Hit it on the move.": [
+"발전기 줄이 움직여요. 움직이는 순간을 맞히세요.",
+"発生器の列が動きます。動く的を狙いましょう。",
+"La fila del generador se mueve.",
+"发生器所在行会滑动，要在移动中击中。",
+"La rangée du générateur glisse. Touchez-le en mouvement."
+],
+"Shield Exam": [
+"방패 시험",
+"シールドの試験",
+"Examen de escudo",
+"护盾考核",
+"Examen du bouclier"
+],
+"Generators, steel and TNT together.": [
+"발전기, 강철, TNT가 함께 나와요.",
+"発生器・鋼・TNTの総合。",
+"Generadores, acero y TNT juntos.",
+"发生器、钢砖和TNT一起出现。",
+"Générateurs, acier et TNT ensemble."
+],
+"Falling Wall": [
+"내려오는 벽",
+"迫る壁",
+"Muro que cae",
+"下压之墙",
+"Mur qui descend"
+],
+"The wall steps down every 10 s. Clear it before it reaches you.": [
+"벽이 10초마다 한 칸 내려와요. 닿기 전에 부수세요.",
+"壁が10秒ごとに1段下がります。届く前に壊しましょう。",
+"El muro baja cada 10 s. Despéjalo antes de que llegue.",
+"墙每10秒下降一格，在它压到你之前清掉。",
+"Le mur descend toutes les 10 s. Détruisez-le avant qu'il n'arrive."
+],
+"Quicker Descent": [
+"더 빠른 하강",
+"速い下降",
+"Descenso rápido",
+"加速下降",
+"Descente rapide"
+],
+"Every 8 s now.": [
+"이제 8초마다 내려와요.",
+"8秒ごとに下がります。",
+"Ahora cada 8 s.",
+"现在每8秒一次。",
+"Maintenant toutes les 8 s."
+],
+"Falling Fortress": [
+"내려오는 요새",
+"迫る要塞",
+"Fortaleza que cae",
+"下压要塞",
+"Forteresse qui descend"
+],
+"A steel fortress closes in.": [
+"강철 요새가 다가와요.",
+"鋼鉄の要塞が迫ります。",
+"Una fortaleza de acero se acerca.",
+"钢铁要塞逼近。",
+"Une forteresse d'acier approche."
+],
+"Sliding and Falling": [
+"미끄러지며 내려오는",
+"揺れながら迫る",
+"Desliza y cae",
+"边滑边降",
+"Glisse et descend"
+],
+"Rows slide while the wall descends.": [
+"줄이 움직이면서 벽이 내려와요.",
+"列が動きながら壁が下がります。",
+"Las filas se deslizan mientras el muro baja.",
+"墙下降的同时各行在滑动。",
+"Les rangées glissent pendant que le mur descend."
+],
+"Shielded Descent": [
+"방패 벽의 하강",
+"シールド壁の下降",
+"Descenso blindado",
+"护盾下降",
+"Descente blindée"
+],
+"A shielded wall descends: find the generator fast.": [
+"방패 벽이 내려와요. 발전기를 빨리 찾으세요.",
+"シールド壁が下がります。発生器を早く見つけましょう。",
+"Un muro blindado baja: encuentra el generador.",
+"带护盾的墙在下降，快找到发生器。",
+"Un mur blindé descend : trouvez vite le générateur."
+],
+"Grand Finale": [
+"그랜드 피날레",
+"グランドフィナーレ",
+"Gran final",
+"终极大战",
+"Grande finale"
+],
+"Sliding rows, shields and a falling wall, then the boss core.": [
+"움직이는 줄, 방패, 내려오는 벽, 그리고 보스 코어.",
+"動く列・シールド・迫る壁、そしてボスコア。",
+"Filas móviles, escudos, muro que cae y el jefe.",
+"滑动行、护盾、下压之墙，还有首领核心。",
+"Rangées mobiles, boucliers, mur qui descend, puis le noyau."
+]
 }
