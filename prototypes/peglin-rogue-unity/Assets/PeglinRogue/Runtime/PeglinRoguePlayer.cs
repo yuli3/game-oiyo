@@ -538,7 +538,7 @@ public class PeglinRoguePlayer : MonoBehaviour
         // Fire on click/tap (unless clicking GUI buttons)
         if (OiyoPointerInput.GetMouseButtonDown(0))
         {
-            if (OiyoPointerInput.mousePosition.y < Screen.height - 130 && !showStageSelect)
+            if (OiyoPointerInput.mousePosition.y < Screen.height - (GuiW < 760f ? 210f : 130f) * GuiScale() && !showStageSelect)
             {
                 FireBall();
             }
@@ -923,59 +923,87 @@ public class PeglinRoguePlayer : MonoBehaviour
         }
     }
 
+    static float GuiScale() => Mathf.Max(1f, Mathf.Min(Screen.width / 420f, Screen.height / 700f));
+    static float GuiW => Screen.width / GuiScale();
+    static float GuiH => Screen.height / GuiScale();
+
     void OnGUI()
     {
+        // phones render at the device pixel ratio: scale the GUI so its text is at least 12 CSS px on a 375 px screen
+        GUI.matrix = Matrix4x4.Scale(new Vector3(GuiScale(), GuiScale(), 1f));
         OiyoUiFont.Apply();
         // Custom Modern High-Contrast RPG HUD
         GUI.skin.label.fontSize = 14;
         GUI.skin.button.fontSize = 13;
 
-        // Top Header Bar
-        GUILayout.BeginArea(new Rect(15, 12, Screen.width - 30, 95));
-        GUILayout.BeginHorizontal();
-
-        // Player Info
-        GUILayout.BeginVertical(GUI.skin.box, GUILayout.Width(190));
-        GUILayout.Label(U("🛡️ <b>HERO</b>: ") + playerHp + " / " + maxPlayerHp + " HP" + (playerShield > 0 ? U(" (Shield: ") + playerShield + ")" : ""));
-        DrawProgressBar(playerHp / (float)maxPlayerHp, new Color(0.2f, 0.8f, 0.4f), 12);
-        GUILayout.Label(U("🏆 Score: <b>") + totalScore + "</b>");
-        GUILayout.EndVertical();
-
-        GUILayout.FlexibleSpace();
-
-        // Center Status / Turn Combo
-        GUILayout.BeginVertical(GUI.skin.box, GUILayout.Width(250));
-        GUILayout.Label(U("<color=#facc15><b>STAGE ") + (currentStageIdx + 1) + "/" + stages.Length + "</b></color>: " + T(stages[currentStageIdx].titleKo, stages[currentStageIdx].name));
-        string critTag = isCritActive ? U(" <color=#fde047>[CRIT x2!]</color>") : "";
-        GUILayout.Label(U("🎯 Turn Dmg: <b>") + turnBaseDamage + "</b> (" + turnHits + U(" hits)") + critTag);
-        GUILayout.EndVertical();
-
-        GUILayout.FlexibleSpace();
-
-        // Enemy Info
+        // Top Header Bar (a phone gets it in two rows)
+        bool narrow = GuiW < 760f;
         var s = stages[currentStageIdx];
-        GUILayout.BeginVertical(GUI.skin.box, GUILayout.Width(200));
-        GUILayout.Label("👾 <b>" + s.name + "</b>: " + enemyHp + "/" + enemyMaxHp + " HP");
-        DrawProgressBar(enemyHp / (float)enemyMaxHp, new Color(0.9f, 0.2f, 0.2f), 12);
-        GUILayout.Label(U("⚔️ Attack in: <b>") + turnsUntilEnemyAttack + U(" turn(s)</b> (") + s.attack + U(" Dmg)"));
-        GUILayout.EndVertical();
-
-        // Stage Select Toggle Button
-        if (GUILayout.Button(U("🗺️ STAGES\n(1~30)"), GUILayout.Width(85), GUILayout.Height(50)))
+        void HeroBox(GUILayoutOption wo)
         {
-            showStageSelect = !showStageSelect;
+            GUILayout.BeginVertical(GUI.skin.box, wo);
+            GUILayout.Label(U("🛡️ <b>HERO</b>: ") + playerHp + " / " + maxPlayerHp + " HP" + (playerShield > 0 ? U(" (Shield: ") + playerShield + ")" : ""));
+            DrawProgressBar(playerHp / (float)maxPlayerHp, new Color(0.2f, 0.8f, 0.4f), 12);
+            GUILayout.Label(U("🏆 Score: <b>") + totalScore + "</b>");
+            GUILayout.EndVertical();
+        }
+        void StatusBox(GUILayoutOption wo)
+        {
+            GUILayout.BeginVertical(GUI.skin.box, wo);
+            GUILayout.Label(U("<color=#facc15><b>STAGE ") + (currentStageIdx + 1) + "/" + stages.Length + "</b></color>: " + T(stages[currentStageIdx].titleKo, stages[currentStageIdx].name));
+            string critTag = isCritActive ? U(" <color=#fde047>[CRIT x2!]</color>") : "";
+            GUILayout.Label(U("🎯 Turn Dmg: <b>") + turnBaseDamage + "</b> (" + turnHits + U(" hits)") + critTag);
+            GUILayout.EndVertical();
+        }
+        void EnemyBox(GUILayoutOption wo)
+        {
+            GUILayout.BeginVertical(GUI.skin.box, wo);
+            GUILayout.Label("👾 <b>" + s.name + "</b>: " + enemyHp + "/" + enemyMaxHp + " HP");
+            DrawProgressBar(enemyHp / (float)enemyMaxHp, new Color(0.9f, 0.2f, 0.2f), 12);
+            GUILayout.Label(U("⚔️ Attack in: <b>") + turnsUntilEnemyAttack + U(" turn(s)</b> (") + s.attack + U(" Dmg)"));
+            GUILayout.EndVertical();
+        }
+        void StagesButton()
+        {
+            if (GUILayout.Button(U("🗺️ STAGES\n(1~30)"), GUILayout.Width(85), GUILayout.Height(50)))
+                showStageSelect = !showStageSelect;
+        }
+        if (narrow)
+        {
+            float half = (GuiW - 30f) * 0.5f - 4f;
+            GUILayout.BeginArea(new Rect(15, 12, GuiW - 30, 190));
+            GUILayout.BeginHorizontal();
+            HeroBox(GUILayout.Width(half));
+            EnemyBox(GUILayout.Width(half));
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            StatusBox(GUILayout.ExpandWidth(true));
+            StagesButton();
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+        else
+        {
+            GUILayout.BeginArea(new Rect(15, 12, GuiW - 30, 95));
+            GUILayout.BeginHorizontal();
+            HeroBox(GUILayout.Width(190));
+            GUILayout.FlexibleSpace();
+            StatusBox(GUILayout.Width(250));
+            GUILayout.FlexibleSpace();
+            EnemyBox(GUILayout.Width(200));
+            StagesButton();
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
         }
 
-        GUILayout.EndHorizontal();
-        GUILayout.EndArea();
-
         // Multiplier Labels at Bottom
-        float bottomY = Screen.height - 40;
+        float bottomY = GuiH - 40;
         GUI.color = Color.white;
         for (int i = 0; i < buckets.Length; i++)
         {
             Vector3 screenPos = mainCam.WorldToScreenPoint(new Vector3(dropXToBucket(buckets[i]), -HalfH + 0.35f, 0f));
-            Rect r = new Rect(screenPos.x - 50, Screen.height - screenPos.y - 12, 100, 24);
+            screenPos /= GuiScale();
+            Rect r = new Rect(screenPos.x - 50, GuiH - screenPos.y - 12, 100, 24);
             GUI.Label(r, "<color=#fde047><b>" + buckets[i].label + "</b></color>", GetCenterStyle(buckets[i].color));
         }
 
@@ -983,11 +1011,12 @@ public class PeglinRoguePlayer : MonoBehaviour
         foreach (var ft in floatTexts)
         {
             Vector3 screenPt = mainCam.WorldToScreenPoint(ft.worldPos);
+            screenPt /= GuiScale();
             if (screenPt.z > 0f)
             {
                 float alpha = Mathf.Clamp01(ft.life / ft.maxLife);
                 GUI.color = new Color(ft.color.r, ft.color.g, ft.color.b, alpha);
-                GUI.Label(new Rect(screenPt.x - 90, Screen.height - screenPt.y - 15, 180, 30), "<b>" + ft.text + "</b>", GetCenterStyle(ft.color));
+                GUI.Label(new Rect(screenPt.x - 90, GuiH - screenPt.y - 15, 180, 30), "<b>" + ft.text + "</b>", GetCenterStyle(ft.color));
             }
         }
         GUI.color = Color.white;
@@ -995,7 +1024,7 @@ public class PeglinRoguePlayer : MonoBehaviour
         // Big Banner Overlay
         if (bannerTimer > 0f)
         {
-            Rect bannerRect = new Rect(Screen.width * 0.5f - 240, 120, 480, 50);
+            Rect bannerRect = new Rect(GuiW * 0.5f - Mathf.Min(240f, GuiW * 0.5f - 8f), narrow ? 210 : 120, Mathf.Min(480f, GuiW - 16f), 50);
             GUI.Box(bannerRect, "");
             GUI.Label(bannerRect, "<size=18><b>" + bannerMessage + "</b></size>", GetCenterStyle(Color.yellow));
         }
@@ -1003,7 +1032,7 @@ public class PeglinRoguePlayer : MonoBehaviour
         // Stage Clear Modal
         if (state == GameState.StageClear)
         {
-            Rect clearRect = new Rect(Screen.width * 0.5f - 180, Screen.height * 0.5f - 90, 360, 180);
+            Rect clearRect = new Rect(GuiW * 0.5f - 180, GuiH * 0.5f - 90, 360, 180);
             GUI.Box(clearRect, "");
             GUILayout.BeginArea(clearRect);
             GUILayout.Space(15);
@@ -1026,7 +1055,7 @@ public class PeglinRoguePlayer : MonoBehaviour
         // Game Over Modal
         if (state == GameState.GameOver)
         {
-            Rect overRect = new Rect(Screen.width * 0.5f - 180, Screen.height * 0.5f - 80, 360, 160);
+            Rect overRect = new Rect(GuiW * 0.5f - 180, GuiH * 0.5f - 80, 360, 160);
             GUI.Box(overRect, "");
             GUILayout.BeginArea(overRect);
             GUILayout.Space(15);
@@ -1048,13 +1077,15 @@ public class PeglinRoguePlayer : MonoBehaviour
         // 30-Stage Select Modal: 4 columns with scrolling
         if (showStageSelect)
         {
-            Rect modalRect = new Rect(Screen.width * 0.5f - 260, 110, 520, 420);
+            float mw = Mathf.Min(520f, GuiW - 16f);
+            Rect modalRect = new Rect((GuiW - mw) * 0.5f, narrow ? 60 : 110, mw, 420);
             GUI.Box(modalRect, U("<b>SELECT STAGE (1~30)</b>"));
             GUILayout.BeginArea(new Rect(modalRect.x + 15, modalRect.y + 35, modalRect.width - 30, modalRect.height - 45));
 
-            var cellStyle = new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = 10 };
+            var cellStyle = new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = 12 };
             stageSelectScroll = GUILayout.BeginScrollView(stageSelectScroll, GUILayout.Height(320));
-            int colsCount = 4;
+            int colsCount = mw < 500f ? 3 : 4;
+            float cellW = (mw - 30f - 24f) / colsCount;
             for (int i = 0; i < stages.Length; i += colsCount)
             {
                 GUILayout.BeginHorizontal();
@@ -1066,7 +1097,7 @@ public class PeglinRoguePlayer : MonoBehaviour
                         var st = stages[idx];
                         string bossTag = st.isBoss ? " ★" : "";
                         string btnText = "<b>#" + st.stageNum + "</b> " + T(st.titleKo, st.name) + bossTag + "\nHP " + st.maxHp;
-                        if (GUILayout.Button(btnText, cellStyle, GUILayout.Width(112), GUILayout.Height(72)))
+                        if (GUILayout.Button(btnText, cellStyle, GUILayout.Width(cellW), GUILayout.Height(72)))
                         {
                             showStageSelect = false;
                             InitStage(idx);

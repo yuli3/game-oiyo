@@ -584,8 +584,14 @@ public class SliceMasterPlayer : MonoBehaviour
         audioSource.PlayOneShot(clip);
     }
 
+    static float GuiScale() => Mathf.Max(1f, Mathf.Min(Screen.width / 420f, Screen.height / 700f));
+    static float GuiW => Screen.width / GuiScale();
+    static float GuiH => Screen.height / GuiScale();
+
     void OnGUI()
     {
+        // phones render at the device pixel ratio: scale the GUI so its text is at least 12 CSS px on a 375 px screen
+        GUI.matrix = Matrix4x4.Scale(new Vector3(GuiScale(), GuiScale(), 1f));
         OiyoUiFont.Apply();
         DrawHeaderHUD();
 
@@ -596,8 +602,8 @@ public class SliceMasterPlayer : MonoBehaviour
 
     void DrawHeaderHUD()
     {
-        int w = Screen.width;
-        int h = Screen.height;
+        int w = Mathf.RoundToInt(GuiW);
+        int h = Mathf.RoundToInt(GuiH);
 
         GUI.Box(new Rect(10, 10, w - 20, 56), GUIContent.none);
 
@@ -617,8 +623,8 @@ public class SliceMasterPlayer : MonoBehaviour
         };
 
         string comboStr = comboCount > 1 ? T(" | 🔥 콤보 x", " | 🔥 Combo x") + comboCount : "";
-        GUI.Label(new Rect(20, 12, 420, 24), U("Stage ") + (currentStageIndex + 1) + ". " + (IsKo ? def.titleKo + " (" + def.titleEn + ")" : U(def.titleEn)), stageTitle);
-        GUI.Label(new Rect(20, 34, 450, 22), T("★ 점수: ", "★ Score: ") + score + T("점 | 🔪 슬라이스: ", " | 🔪 Slices: ") + totalSliced + "/" + def.targetCount + comboStr, subTitle);
+        GUI.Label(new Rect(20, 12, Mathf.Min(420, w - 200), 24), U("Stage ") + (currentStageIndex + 1) + ". " + (IsKo ? def.titleKo + " (" + def.titleEn + ")" : U(def.titleEn)), stageTitle);
+        GUI.Label(new Rect(20, 34, Mathf.Min(450, w - 200), 22), T("★ 점수: ", "★ Score: ") + score + T("점 | 🔪 슬라이스: ", " | 🔪 Slices: ") + totalSliced + "/" + def.targetCount + comboStr, subTitle);
 
         if (GUI.Button(new Rect(w - 180, 15, 75, 42), T("🗺️ 스테이지", "🗺️ Stages")))
         {
@@ -642,8 +648,8 @@ public class SliceMasterPlayer : MonoBehaviour
 
     void DrawGameOverBanner()
     {
-        int w = Screen.width;
-        int h = Screen.height;
+        int w = Mathf.RoundToInt(GuiW);
+        int h = Mathf.RoundToInt(GuiH);
         Rect r = new Rect(w / 2 - 180, h / 2 - 80, 360, 160);
         GUI.Box(r, GUIContent.none);
 
@@ -664,8 +670,8 @@ public class SliceMasterPlayer : MonoBehaviour
 
     void DrawVictoryBanner()
     {
-        int w = Screen.width;
-        int h = Screen.height;
+        int w = Mathf.RoundToInt(GuiW);
+        int h = Mathf.RoundToInt(GuiH);
         Rect r = new Rect(w / 2 - 200, h / 2 - 90, 400, 180);
         GUI.Box(r, GUIContent.none);
 
@@ -704,8 +710,8 @@ public class SliceMasterPlayer : MonoBehaviour
 
     void DrawStageSelectModal()
     {
-        int w = Screen.width;
-        int h = Screen.height;
+        int w = Mathf.RoundToInt(GuiW);
+        int h = Mathf.RoundToInt(GuiH);
         GUI.Box(new Rect(30, 70, w - 60, h - 140), T("🗺️ 스테이지 선택 (Stage Select: Stage 1 ~ 30)", "🗺️ Stage Select (Stage 1 ~ 30)"));
 
         // 4 columns, scrolling for all 30 stages
@@ -713,7 +719,7 @@ public class SliceMasterPlayer : MonoBehaviour
         int itemW = (w - 140) / cols;
         int itemH = 64;
         int rows = (Stages.Length + cols - 1) / cols;
-        var cellStyle = new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = 11 };
+        var cellStyle = new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = 12 };
         Rect view = new Rect(40, 100, w - 80, h - 180);
         stageSelectScroll = GUI.BeginScrollView(view, stageSelectScroll, new Rect(0, 0, w - 100, rows * (itemH + 10)));
         for (int i = 0; i < Stages.Length; i++)

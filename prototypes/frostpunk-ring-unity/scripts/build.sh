@@ -12,4 +12,6 @@ rm -rf "$project/../../public/prototypes/frostpunk-ring-unity"
 mkdir -p "$project/../../public/prototypes/frostpunk-ring-unity"
 cp -R "$project/Builds/WebGL/"* "$project/../../public/prototypes/frostpunk-ring-unity/"
 node "$project/../../public/prototypes/frostpunk-ring-unity/../../../scripts/unity/patch-unity-index.mjs"
+# drop the ~1GB Library cache after a build (the 2026-11-21 disk-full lesson); KEEP_LIBRARY=1 keeps it
+if [ "${KEEP_LIBRARY:-0}" != "1" ]; then rm -rf "$project/Library" "$project/Builds" "$project/Temp"; fi
 echo "WEBGL STAGED: public/prototypes/frostpunk-ring-unity/"

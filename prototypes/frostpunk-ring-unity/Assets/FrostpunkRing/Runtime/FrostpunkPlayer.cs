@@ -435,7 +435,7 @@ public sealed class FrostpunkPlayer : MonoBehaviour
     void HandlePlotClick()
     {
         // Avoid clicking behind top HUD strip
-        if (OiyoPointerInput.GetMouseButtonDown(0) && OiyoPointerInput.mousePosition.y < Screen.height - 90f && OiyoPointerInput.mousePosition.y > 75f)
+        if (OiyoPointerInput.GetMouseButtonDown(0) && OiyoPointerInput.mousePosition.y < Screen.height - (Screen.width / GuiScale() < 760f ? 170f : 90f) * GuiScale() && OiyoPointerInput.mousePosition.y > 75f * GuiScale())
         {
             var ray = _cam.ScreenPointToRay(OiyoPointerInput.mousePosition);
             if (new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float enter))
@@ -588,33 +588,46 @@ public sealed class FrostpunkPlayer : MonoBehaviour
         }
     }
 
+    static float GuiScale() => Mathf.Max(1f, Mathf.Min(Screen.width / 420f, Screen.height / 700f));
+    static float GuiW => Screen.width / GuiScale();
+    static float GuiH => Screen.height / GuiScale();
+
     void OnGUI()
     {
+        // phones render at the device pixel ratio: scale the GUI so its text is at least 12 CSS px on a 375 px screen
+        GUI.matrix = Matrix4x4.Scale(new Vector3(GuiScale(), GuiScale(), 1f));
         OiyoUiFont.Apply();
         var bold = new GUIStyle(GUI.skin.box) { fontSize = 14, fontStyle = FontStyle.Bold };
         int amb = Mathf.RoundToInt(AmbientTempC());
 
-        GUI.Box(new Rect(14, 12, Screen.width - 28, 68), "");
-        GUI.Label(new Rect(26, 18, 560, 24),
-            F("HEAT RING CITY  |  DAY {0}/{1} ({2}s)  |  TEMP: {3}°C  |  HOPE: {4}%", _day, MaxDays, Mathf.CeilToInt(DayLengthSec - _dayTimer), amb, Mathf.RoundToInt(_hope)), bold);
-        GUI.Label(new Rect(26, 44, 720, 22),
-            F("Coal: {0}   Wood: {1}   Citizens: {2} (Sick: {3})   Stress: {4}%   •  A/D or Right-Drag Orbit Camera", Mathf.FloorToInt(_coal), Mathf.FloorToInt(_wood), _citizens, _sick, Mathf.RoundToInt(_stress)));
+        // a phone gets the generator buttons on their own row above the two status lines
+        bool narrow = GuiW < 760f;
+        float ly = narrow ? 52f : 18f;
+        var wrap = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 13 };
+        var boldWrap = new GUIStyle(bold) { wordWrap = true, alignment = TextAnchor.UpperLeft };
+        GUI.Box(new Rect(14, 12, GuiW - 28, narrow ? 148 : 68), "");
+        GUI.Label(new Rect(26, ly, narrow ? GuiW - 52 : 560, narrow ? 44 : 24),
+            F("HEAT RING CITY  |  DAY {0}/{1} ({2}s)  |  TEMP: {3}°C  |  HOPE: {4}%", _day, MaxDays, Mathf.CeilToInt(DayLengthSec - _dayTimer), amb, Mathf.RoundToInt(_hope)), narrow ? boldWrap : bold);
+        GUI.Label(new Rect(26, narrow ? 98 : 44, narrow ? GuiW - 52 : 720, narrow ? 60 : 22),
+            F("Coal: {0}   Wood: {1}   Citizens: {2} (Sick: {3})   Stress: {4}%   •  A/D or Right-Drag Orbit Camera", Mathf.FloorToInt(_coal), Mathf.FloorToInt(_wood), _citizens, _sick, Mathf.RoundToInt(_stress)), narrow ? wrap : GUI.skin.label);
 
         // Generator Power Controls
-        if (GUI.Button(new Rect(Screen.width - 335, 18, 95, 28), _genPower == 0 ? U("Gen: OFF✓") : U("Gen OFF"))) _genPower = 0;
-        if (GUI.Button(new Rect(Screen.width - 234, 18, 70, 28), _genPower == 1 ? "Lv1✓" : "Lv1")) _genPower = 1;
-        if (GUI.Button(new Rect(Screen.width - 158, 18, 70, 28), _genPower == 2 ? "Lv2✓" : "Lv2")) _genPower = 2;
-        if (GUI.Button(new Rect(Screen.width - 82, 18, 66, 28), _overdrive ? "OD✓" : U("OD(O)"))) _overdrive = !_overdrive;
+        if (GUI.Button(new Rect(narrow ? 22 : GuiW - 335, 18, narrow ? 110 : 95, 28), _genPower == 0 ? U("Gen: OFF✓") : U("Gen OFF"))) _genPower = 0;
+        if (GUI.Button(new Rect(narrow ? 138 : GuiW - 234, 18, narrow ? 64 : 70, 28), _genPower == 1 ? "Lv1✓" : "Lv1")) _genPower = 1;
+        if (GUI.Button(new Rect(narrow ? 208 : GuiW - 158, 18, narrow ? 64 : 70, 28), _genPower == 2 ? "Lv2✓" : "Lv2")) _genPower = 2;
+        if (GUI.Button(new Rect(narrow ? 278 : GuiW - 82, 18, narrow ? GuiW - 300 : 66, 28), _overdrive ? "OD✓" : U("OD(O)"))) _overdrive = !_overdrive;
 
         // Build toolbar at bottom
         BuildingType[] tools = { BuildingType.Tent, BuildingType.CoalThumper, BuildingType.Sawmill, BuildingType.MedicalPost, BuildingType.SteamHub };
         string[] labels = { U("1: Tent (5w)"), U("2: Coal (6w)"), U("3: Sawmill (4w)"), U("4: MedPost (8w)"), U("5: SteamHub (10w)") };
-        float totalW = tools.Length * 135f;
-        float startX = Screen.width * 0.5f - totalW * 0.5f;
+        float step = narrow ? (GuiW - 12f) / tools.Length : 135f, bw = step - 6f, bh = narrow ? 54f : 36f;
+        float totalW = tools.Length * step;
+        float startX = GuiW * 0.5f - totalW * 0.5f;
+        var toolStyle = new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = 12 };
         for (int i = 0; i < tools.Length; i++)
         {
             string lbl = (_selectedTool == tools[i] ? "▶ " : "") + labels[i];
-            if (GUI.Button(new Rect(startX + i * 135f, Screen.height - 48, 128, 36), lbl))
+            if (GUI.Button(new Rect(startX + i * step, GuiH - bh - 12, bw, bh), lbl, toolStyle))
             {
                 _selectedTool = tools[i];
             }
@@ -622,15 +635,16 @@ public sealed class FrostpunkPlayer : MonoBehaviour
 
         if (_alertTimer > 0f)
         {
-            GUI.Box(new Rect(Screen.width * 0.5f - 240, 88, 480, 30), _alert, bold);
+            float aw = Mathf.Min(480f, GuiW - 16f);
+            GUI.Box(new Rect((GuiW - aw) * 0.5f, narrow ? 166 : 88, aw, narrow ? 48 : 30), _alert, boldWrap);
         }
 
         if (_gameOver || _victory)
         {
-            GUI.Box(new Rect(Screen.width * 0.5f - 175, Screen.height * 0.5f - 55, 350, 110), "");
-            GUI.Label(new Rect(Screen.width * 0.5f - 150, Screen.height * 0.5f - 36, 300, 28), _victory ? U("THE CITY SURVIVED THE WHITEOUT!") : U("THE CITY FELL TO THE FROST"), bold);
-            GUI.Label(new Rect(Screen.width * 0.5f - 150, Screen.height * 0.5f - 8, 300, 24), F("Day {0}/{1} • Hope {2}% • Citizens {3}", _day, MaxDays, Mathf.RoundToInt(_hope), _citizens));
-            if (GUI.Button(new Rect(Screen.width * 0.5f - 65, Screen.height * 0.5f + 20, 130, 28), U("Rebuild (R)")))
+            GUI.Box(new Rect(GuiW * 0.5f - 175, GuiH * 0.5f - 55, 350, 110), "");
+            GUI.Label(new Rect(GuiW * 0.5f - 150, GuiH * 0.5f - 36, 300, 28), _victory ? U("THE CITY SURVIVED THE WHITEOUT!") : U("THE CITY FELL TO THE FROST"), bold);
+            GUI.Label(new Rect(GuiW * 0.5f - 150, GuiH * 0.5f - 8, 300, 24), F("Day {0}/{1} • Hope {2}% • Citizens {3}", _day, MaxDays, Mathf.RoundToInt(_hope), _citizens));
+            if (GUI.Button(new Rect(GuiW * 0.5f - 65, GuiH * 0.5f + 20, 130, 28), U("Rebuild (R)")))
             {
                 ResetCity();
             }

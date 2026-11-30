@@ -737,7 +737,7 @@ public class SpacePinballPlayer : MonoBehaviour
 
         headerSubStyle = new GUIStyle(GUI.skin.label)
         {
-            fontSize = 11,
+            fontSize = 12,
             alignment = TextAnchor.MiddleLeft
         };
         headerSubStyle.normal.textColor = new Color(0.85f, 0.85f, 0.95f);
@@ -774,25 +774,33 @@ public class SpacePinballPlayer : MonoBehaviour
         alertStyle.normal.textColor = new Color(1f, 0.3f, 0.3f);
     }
 
-    private void OnGUI()
+    static float GuiScale() => Mathf.Max(1f, Mathf.Min(Screen.width / 420f, Screen.height / 700f));
+    static float GuiW => Screen.width / GuiScale();
+    static float GuiH => Screen.height / GuiScale();
+
+    void OnGUI()
     {
+        // phones render at the device pixel ratio: scale the GUI so its text is at least 12 CSS px on a 375 px screen
+        GUI.matrix = Matrix4x4.Scale(new Vector3(GuiScale(), GuiScale(), 1f));
         OiyoUiFont.Apply();
         InitGUIStyles();
 
         // 1. Top Header Bar
-        GUILayout.BeginArea(new Rect(16, 14, Screen.width - 32, 60));
-        GUILayout.BeginHorizontal();
+        // a phone gets the title on its own row above the buttons
+        bool narrow = GuiW < 700f;
+        GUILayout.BeginArea(new Rect(16, 14, GuiW - 32, narrow ? 128 : 60));
+        if (narrow) GUILayout.BeginVertical(); else GUILayout.BeginHorizontal();
 
-        GUILayout.BeginVertical(GUILayout.Width(340));
+        GUILayout.BeginVertical(narrow ? GUILayout.ExpandWidth(true) : GUILayout.Width(340));
         GUILayout.Label("🚀 " + GetText("title"), headerTitleStyle);
         string modeStr = isEndlessMode ? GetText("endless") : $"{GetText("stage")} {currentStageIndex + 1}: {GetStageName(currentStageIndex)}";
         GUILayout.Label(modeStr, headerSubStyle);
         GUILayout.EndVertical();
 
-        GUILayout.FlexibleSpace();
+        if (narrow) GUILayout.BeginHorizontal(); else GUILayout.FlexibleSpace();
 
         // Stage Select Button
-        if (GUILayout.Button($"📋 {GetText("stage_select")}", btnStyle, GUILayout.Width(130), GUILayout.Height(36)))
+        if (GUILayout.Button($"📋 {GetText("stage_select")}", btnStyle, GUILayout.Width(narrow ? 104 : 130), GUILayout.Height(36)))
         {
             showStageSelect = !showStageSelect;
         }
@@ -805,7 +813,7 @@ public class SpacePinballPlayer : MonoBehaviour
         {
             bool isCurrent = ((int)CurrentLang == i);
             GUI.backgroundColor = isCurrent ? new Color(0.2f, 0.7f, 1f) : new Color(0.25f, 0.28f, 0.35f);
-            if (GUILayout.Button(langs[i], btnStyle, GUILayout.Width(42), GUILayout.Height(36)))
+            if (GUILayout.Button(langs[i], btnStyle, GUILayout.Width(narrow ? 36 : 42), GUILayout.Height(36)))
             {
                 CurrentLang = (GameLang)i;
             }
@@ -813,42 +821,43 @@ public class SpacePinballPlayer : MonoBehaviour
         GUI.backgroundColor = Color.white;
 
         GUILayout.EndHorizontal();
+        if (narrow) GUILayout.EndVertical();
         GUILayout.EndArea();
 
         // 2. HUD Instruments (Score, Balls, Multiplier, Plunger Gauge)
-        float hudWidth = 560f;
-        float hudX = (Screen.width - hudWidth) * 0.5f;
-        GUILayout.BeginArea(new Rect(hudX, 80, hudWidth, 66), GUI.skin.box);
+        float hudWidth = Mathf.Min(560f, GuiW - 16f), hk = Mathf.Min(1f, (hudWidth - 30f) / 530f);
+        float hudX = (GuiW - hudWidth) * 0.5f;
+        GUILayout.BeginArea(new Rect(hudX, narrow ? 146 : 80, hudWidth, 66), GUI.skin.box);
         GUILayout.BeginHorizontal();
 
         // Balls Left
-        GUILayout.BeginVertical(GUILayout.Width(100));
+        GUILayout.BeginVertical(GUILayout.Width(100 * hk));
         GUILayout.Label(GetText("balls"), hudLabelStyle);
         GUILayout.Label("⚪".Repeat(ballsLeft), hudValueStyle);
         GUILayout.EndVertical();
 
         // Multiplier
-        GUILayout.BeginVertical(GUILayout.Width(90));
+        GUILayout.BeginVertical(GUILayout.Width(90 * hk));
         GUILayout.Label(GetText("multiplier"), hudLabelStyle);
         GUILayout.Label($"x{multiplier}", hudValueStyle);
         GUILayout.EndVertical();
 
         // Lanes Lit
-        GUILayout.BeginVertical(GUILayout.Width(110));
+        GUILayout.BeginVertical(GUILayout.Width(110 * hk));
         GUILayout.Label(U("Lanes (A B C)"), hudLabelStyle);
         string laneStr = $"[{(lanesLit[0]?"A":"_")} {(lanesLit[1]?"B":"_")} {(lanesLit[2]?"C":"_")}]";
         GUILayout.Label(laneStr, hudValueStyle);
         GUILayout.EndVertical();
 
         // Plunger Power
-        GUILayout.BeginVertical(GUILayout.Width(110));
+        GUILayout.BeginVertical(GUILayout.Width(110 * hk));
         GUILayout.Label(U("Plunger"), hudLabelStyle);
         int pBars = Mathf.RoundToInt((plungerPower / 42f) * 10f);
         GUILayout.Label("[" + "|".Repeat(pBars) + ".".Repeat(10 - pBars) + "]", hudValueStyle);
         GUILayout.EndVertical();
 
         // Score
-        GUILayout.BeginVertical(GUILayout.Width(120));
+        GUILayout.BeginVertical(GUILayout.Width(120 * hk));
         GUILayout.Label(GetText("score"), hudLabelStyle);
         GUILayout.Label($"{score}", hudValueStyle);
         GUILayout.EndVertical();
@@ -859,9 +868,9 @@ public class SpacePinballPlayer : MonoBehaviour
         // 3. Central Prompts
         if (state == GameState.Idle || state == GameState.Plunging)
         {
-            float rw = 500f;
-            float rx = (Screen.width - rw) * 0.5f;
-            float ry = Screen.height * 0.45f;
+            float rw = Mathf.Min(500f, GuiW - 16f);
+            float rx = (GuiW - rw) * 0.5f;
+            float ry = GuiH * 0.45f;
             GUILayout.BeginArea(new Rect(rx, ry, rw, 95), GUI.skin.box);
             GUILayout.Label(GetText("ready_prompt"), alertStyle);
             GUILayout.Space(6);
@@ -870,10 +879,10 @@ public class SpacePinballPlayer : MonoBehaviour
         }
         else if (state == GameState.GameOver)
         {
-            float modalW = 460f;
+            float modalW = Mathf.Min(460f, GuiW - 16f);
             float modalH = 240f;
-            float mx = (Screen.width - modalW) * 0.5f;
-            float my = (Screen.height - modalH) * 0.5f;
+            float mx = (GuiW - modalW) * 0.5f;
+            float my = (GuiH - modalH) * 0.5f;
 
             GUILayout.BeginArea(new Rect(mx, my, modalW, modalH), GUI.skin.window);
             GUILayout.Space(12);
@@ -896,10 +905,10 @@ public class SpacePinballPlayer : MonoBehaviour
         // 4. Stage Select Modal
         if (showStageSelect)
         {
-            float ssw = 540f;
+            float ssw = Mathf.Min(540f, GuiW - 16f);
             float ssh = 420f;
-            float ssx = (Screen.width - ssw) * 0.5f;
-            float ssy = (Screen.height - ssh) * 0.5f;
+            float ssx = (GuiW - ssw) * 0.5f;
+            float ssy = (GuiH - ssh) * 0.5f;
 
             GUILayout.BeginArea(new Rect(ssx, ssy, ssw, ssh), GUI.skin.window);
             GUILayout.Label($"📋 {GetText("stage_select")} (12 Missions)", headerTitleStyle);
