@@ -50,6 +50,7 @@ import {
   type OpponentCount,
   type PlayReject,
   type RummyState,
+  type RummyVariant,
   type Tile,
   type TileColor,
 } from "../../lib/games/tile-rummy";
@@ -75,7 +76,8 @@ import { TILE_RUMMY_SPRITES, TILE_RUMMY_UI_SPRITES } from "../../lib/games/sprit
 import { celebrate } from "../../lib/games/celebration";
 import StageBar from "./StageBar";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
-import { TILE_RUMMY_LEAGUE, TILE_RUMMY_LEAGUE_COUNT, TILE_RUMMY_LEAGUE_SLUG } from "../../lib/games/tile-rummy-league";
+import { TILE_RUMMY_LEAGUE, TILE_RUMMY_LEAGUE_COUNT, TILE_RUMMY_LEAGUE_SLUG, leagueCleared as isLeagueCleared, ownTurns } from "../../lib/games/tile-rummy-league";
+import { LEAGUE_CHAPTERS, LEAGUE_STAGE_NAMES, LEAGUE_UI, pick6 } from "../../lib/games/text/tile-rummy-league";
 
 const GAME_ID = "tile-rummy";
 /** dailyBestConditions is one cohort: one opponent, adept search, no hint or undo. */
@@ -86,12 +88,12 @@ const MUTE_KEY = "tile-rummy:muted";
 
 /** League copy (stage range 2026-11-23). */
 const LEAGUE_COPY: Record<string, { tab: string; title: string; table: (rivals: number) => string; cleared: string; notYet: string; next: string }> = {
-  ko: { tab: "리그", title: "리그 20단계", table: (n) => `상대 ${n}명`, cleared: "리그 단계 통과!", notYet: "이기면 다음 단계가 열려요.", next: "다음 단계" },
-  en: { tab: "League", title: "League · 20 stages", table: (n) => `${n} rival${n > 1 ? "s" : ""}`, cleared: "League stage cleared!", notYet: "Win to clear this stage.", next: "Next stage" },
-  ja: { tab: "リーグ", title: "リーグ 20ステージ", table: (n) => `相手 ${n}人`, cleared: "リーグステージ突破!", notYet: "勝つとこのステージをクリアします。", next: "次のステージ" },
-  zh: { tab: "联赛", title: "联赛 20 关", table: (n) => `对手 ${n} 人`, cleared: "联赛关卡通过!", notYet: "获胜即可通过本关。", next: "下一关" },
-  fr: { tab: "Ligue", title: "Ligue · 20 niveaux", table: (n) => `${n} adversaire${n > 1 ? "s" : ""}`, cleared: "Niveau de ligue réussi !", notYet: "Gagnez pour valider ce niveau.", next: "Niveau suivant" },
-  es: { tab: "Liga", title: "Liga · 20 niveles", table: (n) => `${n} rival${n > 1 ? "es" : ""}`, cleared: "¡Nivel de liga superado!", notYet: "Gana para superar este nivel.", next: "Siguiente nivel" },
+  ko: { tab: "리그", title: "리그 30단계", table: (n) => `상대 ${n}명`, cleared: "리그 단계 통과!", notYet: "이기면 다음 단계가 열려요.", next: "다음 단계" },
+  en: { tab: "League", title: "League · 30 stages", table: (n) => `${n} rival${n > 1 ? "s" : ""}`, cleared: "League stage cleared!", notYet: "Win to clear this stage.", next: "Next stage" },
+  ja: { tab: "リーグ", title: "リーグ 30ステージ", table: (n) => `相手 ${n}人`, cleared: "リーグステージ突破!", notYet: "勝つとこのステージをクリアします。", next: "次のステージ" },
+  zh: { tab: "联赛", title: "联赛 30 关", table: (n) => `对手 ${n} 人`, cleared: "联赛关卡通过!", notYet: "获胜即可通过本关。", next: "下一关" },
+  fr: { tab: "Ligue", title: "Ligue · 30 niveaux", table: (n) => `${n} adversaire${n > 1 ? "s" : ""}`, cleared: "Niveau de ligue réussi !", notYet: "Gagnez pour valider ce niveau.", next: "Niveau suivant" },
+  es: { tab: "Liga", title: "Liga · 30 niveles", table: (n) => `${n} rival${n > 1 ? "es" : ""}`, cleared: "¡Nivel de liga superado!", notYet: "Gana para superar este nivel.", next: "Siguiente nivel" },
 };
 
 type Notice = PlayReject | "loose" | "dirty" | "not-a-meld" | "copied" | "copyFailed";
@@ -713,6 +715,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
   const t = COPY[loc];
   const m = MORE[loc];
   const lc = LEAGUE_COPY[loc] ?? LEAGUE_COPY.en;
+  const lu = LEAGUE_UI[loc] ?? LEAGUE_UI.en;
   const reducedMotion = usePrefersReducedMotion();
   const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal({ locale: loc });
   const [setup, setSetup] = useState<Setup>({ mode: "match", opponents: 1, level: 1 });
@@ -784,15 +787,16 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
     pushFx({ kind: "error" });
   }, [haptics, pushFx, sfx]);
 
-  const deal = useCallback((next: Setup, seed: number, pick: AugmentId | null, level?: AiLevel) => {
+  const deal = useCallback((next: Setup, seed: number, pick: AugmentId | null, level?: AiLevel, fixed?: RummyVariant) => {
     let state: RummyState;
     let bent: ChaosId | null = null;
     if (next.mode === "daily") {
       const dateKey = kstDateKey();
       state = createTileRummy({ seed: seedFromDateKey(dateKey), opponents: 1, mode: "daily", dateKey });
     } else {
-      bent = rollChaos(seed);
-      state = createTileRummy({ seed, opponents: next.opponents, mode: "match", variant: tableVariant(pick, bent) });
+      // League tables carry their own rules; chaos only bends match and run tables.
+      bent = fixed ? null : rollChaos(seed);
+      state = createTileRummy({ seed, opponents: next.opponents, mode: "match", variant: fixed ?? tableVariant(pick, bent) });
       setTableLevel(level ?? next.level);
     }
     recordedDeal.current = null;
@@ -887,7 +891,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
     setSetup(next);
     setPlayedLeague(index);
     pendingSeed.current = stage.seed;
-    deal(next, stage.seed, null, stage.level);
+    deal(next, stage.seed, null, stage.level, stage.variant);
     countdown(() => undefined);
   };
 
@@ -978,7 +982,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
     try { setRecord(recordResult(GAME_ID, outcome)); } catch { /* best-effort */ }
     const elapsed = startedAt.current ? Math.max(0, Math.round((Date.now() - startedAt.current) / 1000)) : 0;
     emit("game_end", { mode: setup.mode, result: outcome, duration: elapsed });
-    if (outcome === "w" && playedLeague !== null) setLeagueCleared(markStageCleared(TILE_RUMMY_LEAGUE_SLUG, playedLeague, TILE_RUMMY_LEAGUE_COUNT));
+    if (playedLeague !== null && TILE_RUMMY_LEAGUE[playedLeague] && isLeagueCleared(TILE_RUMMY_LEAGUE[playedLeague], outcome, game.turnCount, game.seats)) setLeagueCleared(markStageCleared(TILE_RUMMY_LEAGUE_SLUG, playedLeague, TILE_RUMMY_LEAGUE_COUNT));
     if (outcome === "w") {
       sfx("win");
       haptics.fire("win");
@@ -1299,6 +1303,11 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
             {game?.mode === "daily" && game.dateKey && <span>{t.dailyNote(game.dateKey)}</span>}
             {record && <span>{t.record} {record.w}–{record.l}–{record.d}</span>}
             {best && <span>{t.best(best.value)}</span>}
+            {game && playedLeague !== null && TILE_RUMMY_LEAGUE[playedLeague]?.turnLimit !== undefined && (
+              <span data-tile-league-turns className={ownTurns(game.turnCount, game.seats) > (TILE_RUMMY_LEAGUE[playedLeague].turnLimit ?? 0) ? "text-destructive" : "text-primary"}>
+                {lu.turns(ownTurns(game.turnCount, game.seats), TILE_RUMMY_LEAGUE[playedLeague].turnLimit ?? 0)}
+              </span>
+            )}
             {game && !game.opened[0] && game.status === "playing" && <span>{t.firstNeed(openingPoints, firstNeed)}</span>}
             {game && game.opened[0] && ourTurn && <span>{t.laid(openingPoints)}</span>}
             {augment && <span className="rounded-full border border-primary px-2 py-0.5 text-primary">{m.augments[augment].name}</span>}
@@ -1374,7 +1383,16 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
                     <StageBar count={TILE_RUMMY_LEAGUE_COUNT} current={leagueIndex} cleared={leagueCleared} locale={loc} onSelect={selectLeague} />
                   </div>
                   {leagueTable && (
-                    <p className="text-xs text-muted-foreground">{lc.table(leagueTable.opponents)} · {leagueTable.level === 1 ? t.level1 : leagueTable.level === 2 ? t.level2 : t.level3}</p>
+                    <div className="space-y-0.5" data-tile-league-stage>
+                      <p className="text-sm font-black text-foreground">{leagueIndex + 1}. {pick6(LEAGUE_STAGE_NAMES[leagueTable.name], loc)} <span className="font-bold text-primary">· {pick6(LEAGUE_CHAPTERS[leagueTable.chapter].name, loc)}</span></p>
+                      <p className="text-xs text-muted-foreground">{pick6(LEAGUE_CHAPTERS[leagueTable.chapter].rule, loc)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {lc.table(leagueTable.opponents)} · {leagueTable.level === 1 ? t.level1 : leagueTable.level === 2 ? t.level2 : t.level3}
+                        {leagueTable.variant.poolLimit !== undefined && ` · ${lu.pool(leagueTable.variant.poolLimit)}`}
+                        {leagueTable.variant.firstMeld !== undefined && ` · ${lu.opener(leagueTable.variant.firstMeld)}`}
+                        {leagueTable.turnLimit !== undefined && ` · ${lu.turns(0, leagueTable.turnLimit)}`}
+                      </p>
+                    </div>
                   )}
                 </div>
               ) : setup.mode !== "daily" ? (
@@ -1474,8 +1492,8 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
               {newBest && <p className="text-sm font-black text-primary">{m.newBest}</p>}
               {playedLeague !== null && (
                 <div className="flex flex-col items-center gap-2" data-tile-league-result>
-                  <p className="text-sm font-black text-primary">{leagueCleared.includes(playedLeague) ? lc.cleared : lc.notYet}</p>
-                  {outcome === "w" && (
+                  <p className="text-sm font-black text-primary">{TILE_RUMMY_LEAGUE[playedLeague] && isLeagueCleared(TILE_RUMMY_LEAGUE[playedLeague], outcome, game.turnCount, game.seats) ? lc.cleared : outcome === "w" && TILE_RUMMY_LEAGUE[playedLeague]?.turnLimit !== undefined ? lu.overLimit(TILE_RUMMY_LEAGUE[playedLeague].turnLimit ?? 0) : lc.notYet}</p>
+                  {TILE_RUMMY_LEAGUE[playedLeague] && isLeagueCleared(TILE_RUMMY_LEAGUE[playedLeague], outcome, game.turnCount, game.seats) && (
                     <button
                       type="button"
                       onClick={() => startLeague(playedLeague + 1 < TILE_RUMMY_LEAGUE_COUNT ? playedLeague + 1 : nextOpenStage(leagueCleared, TILE_RUMMY_LEAGUE_COUNT))}
