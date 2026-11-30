@@ -1,0 +1,270 @@
+// 2026-11-30 기존 게임 점검: PrototypeGameShell로 도는 OIYO 오리지널 8종은 가이드가 없어
+// 본문이 50~60단어뿐이었다. 규칙과 수치는 public/prototypes/*의 엔진·UI 문구에서 옮겼다.
+import type { GameGuide } from "./game-guides";
+
+export const RELEASE_GUIDES: Record<string, GameGuide> = {
+  "one-room-spaceship": {
+    origin: {
+      ko: "한 칸짜리 우주선은 OIYO가 2026년에 만든 협동 생존 게임입니다. 좁은 조종실 하나에서 산소·냉각·전력·추진 네 계통을 나눠 맡는다는 생각에서 출발했습니다.",
+      en: "One-Room Spaceship is an OIYO original co-op survival game from 2026. It started from one idea: two people share a single cramped cockpit and split four systems between them, oxygen, cooling, power and thrust.",
+      ja: "ワンルーム宇宙船は、OIYOが2026年に作った協力型サバイバルゲームです。狭い操縦室一つで酸素・冷却・電力・推進の四系統を分担する、という発想から生まれました。",
+      zh: "单舱飞船是 OIYO 在2026年制作的合作生存游戏，灵感来自在一间狭小驾驶舱里分管氧气、冷却、电力、推进四套系统。",
+      fr: "Vaisseau une pièce est un jeu de survie coopératif créé par OIYO en 2026, autour d'une idée : partager un seul cockpit et quatre systèmes, oxygène, refroidissement, énergie et poussée.",
+      es: "Nave de una habitación es un juego cooperativo de supervivencia creado por OIYO en 2026, con una idea: compartir una sola cabina y cuatro sistemas, oxígeno, refrigeración, energía y empuje.",
+    },
+    how: {
+      ko: "선장은 1–4, 승무원은 Q/W/E/R로 계통 하나씩을 맡습니다. 90초 안에 항로 65 이상을 가면 귀환하고, 산소나 전력이 바닥나거나 열이 100이 되면 실패합니다. 혼자라면 컴퓨터가 승무원을 맡습니다.",
+      en: "The captain takes a system with 1–4 and the crew with Q/W/E/R. Cover 65 route units within 90 seconds to get home. Running out of oxygen or power, or heat reaching 100, ends the voyage. Playing alone, the computer runs the crew.",
+      ja: "船長は1–4、乗組員はQ/W/E/Rで系統を一つずつ担当します。90秒以内に航路65以上進めば帰還、酸素か電力が尽きるか熱が100になると失敗です。一人なら乗組員はコンピューターが担当します。",
+      zh: "船长用1–4、船员用Q/W/E/R各管一套系统。90秒内航程达到65即返航成功；氧气或电力耗尽、热量到100则失败。单人游玩时由电脑担任船员。",
+      fr: "Le capitaine prend un système avec 1–4, l'équipier avec Q/W/E/R. Parcourez 65 unités en 90 secondes pour rentrer. Plus d'oxygène ou d'énergie, ou une chaleur à 100, et c'est l'échec. En solo, l'ordinateur tient le rôle d'équipier.",
+      es: "El capitán toma un sistema con 1–4 y el tripulante con Q/W/E/R. Recorre 65 unidades en 90 segundos para volver. Si se agota el oxígeno o la energía, o el calor llega a 100, el viaje fracasa. En solitario, el ordenador hace de tripulante.",
+    },
+    rules: {
+      ko: ["한 사람은 한 번에 한 계통만 맡습니다. 넘겨주려면 먼저 그 자리를 비워야 합니다.", "추진 자리에 사람이 있으면 항로가 더 빨리 늘어납니다.", "사고 예고가 뜨면 남은 시간이 0이 되는 순간 선장이 그 계통을 맡고 있어야 해결됩니다."],
+      en: ["Each person runs one system at a time. Vacate a station before handing it over.", "An occupied thrust station adds route distance faster.", "When an incident is announced, the captain must be on that station when its countdown hits zero."],
+      ja: ["一人が担当できるのは一度に一系統です。引き継ぐ前に席を空けます。", "推進に人がいると航路が速く伸びます。", "故障が予告されたら、残り時間が0になる瞬間に船長がその系統を担当している必要があります。"],
+      zh: ["每人一次只能管一套系统，交接前要先离开该岗位。", "推进岗位有人时，航程增长更快。", "事故预告出现后，倒计时归零那一刻船长必须在该系统岗位上。"],
+      fr: ["Chacun tient un seul système à la fois. Libérez le poste avant de le passer.", "Un poste de poussée occupé fait avancer plus vite.", "Lors d'un incident annoncé, le capitaine doit être au poste visé quand le compte à rebours atteint zéro."],
+      es: ["Cada persona lleva un solo sistema a la vez. Deja libre el puesto antes de pasarlo.", "Con alguien en el empuje, la ruta avanza más rápido.", "Cuando se anuncia un incidente, el capitán debe estar en ese puesto cuando la cuenta llega a cero."],
+    },
+    faqs: [
+      {
+        q: { ko: "둘이서 한 기기로 할 수 있나요?", en: "Can two people play on one device?", ja: "二人で一台で遊べますか？", zh: "两个人能用一台设备玩吗？", fr: "Peut-on jouer à deux sur un appareil ?", es: "¿Pueden jugar dos en un dispositivo?" },
+        a: { ko: "네. ‘같은 기기 2인’ 모드에서 선장과 승무원이 키를 나눠 씁니다. 역할별 계기판 보기에서는 화면을 넘기며 서로 수치를 말로 알려 줍니다.", en: "Yes. In Two on one device, the captain and crew split the keys. In role gauge view, pass the screen and call out your readings.", ja: "はい。「一台で二人」モードで船長と乗組員がキーを分けて使います。役割別表示では画面を渡して数値を伝え合います。", zh: "可以。在“同设备双人”模式中船长和船员分用按键。分角色仪表视图下需要交换屏幕并口头报数。", fr: "Oui. En mode à deux sur un appareil, capitaine et équipier se partagent les touches. En vue par rôle, passez l'écran et annoncez vos valeurs.", es: "Sí. En el modo dos en un dispositivo, capitán y tripulante se reparten las teclas. En la vista por roles, pasad la pantalla y decid vuestras lecturas." },
+      },
+      {
+        q: { ko: "사고가 해결되지 않아요.", en: "Why didn't the incident clear?", ja: "故障が解決しません。", zh: "为什么事故没有解决？", fr: "Pourquoi l'incident n'est-il pas réglé ?", es: "¿Por qué no se resolvió el incidente?" },
+        a: { ko: "잠깐 들렀다 떠나거나 승무원에게 맡기면 해결되지 않습니다. 카운트다운이 0이 되는 순간 선장이 그 계통에 있어야 합니다.", en: "A brief visit or sending the crew does not count. The captain has to be on that system at the moment the countdown reaches zero.", ja: "一度寄って離れたり乗組員に任せたりしても解決しません。カウントが0になる瞬間に船長がその系統にいる必要があります。", zh: "短暂停留或交给船员都不算。倒计时归零的那一刻，船长必须在该系统上。", fr: "Un passage bref ou l'équipier ne suffisent pas. Le capitaine doit être sur ce système au moment où le compte arrive à zéro.", es: "Una visita breve o mandar al tripulante no cuenta. El capitán debe estar en ese sistema cuando la cuenta llega a cero." },
+      },
+    ],
+  },
+  "rumor-network": {
+    origin: {
+      ko: "소문 네트워크는 OIYO가 2026년에 만든 정보 퍼즐입니다. 말이 사람을 거칠 때마다 조금씩 바뀌는 ‘전화 놀이’를 경로 고르기 퍼즐로 바꿨습니다. 등등 축제는 가상의 행사입니다.",
+      en: "Rumor Network is an OIYO original information puzzle from 2026. It turns the telephone game, where a message shifts a little with every person, into a route-picking puzzle. The lantern festival is fictional.",
+      ja: "うわさネットワークは、OIYOが2026年に作った情報パズルです。人を通るたびに少しずつ変わる伝言ゲームを、経路選びのパズルにしました。灯籠祭りは架空の行事です。",
+      zh: "传言网络是 OIYO 在2026年制作的信息谜题，把消息每经一人就略有改变的“传话游戏”变成了选择路线的谜题。灯会是虚构的活动。",
+      fr: "Réseau de rumeurs est un puzzle d'information créé par OIYO en 2026. Il transforme le téléphone arabe, où un message change à chaque personne, en choix d'itinéraire. La fête des lanternes est fictive.",
+      es: "Red de rumores es un puzzle de información creado por OIYO en 2026. Convierte el teléfono descompuesto, donde el mensaje cambia en cada persona, en un puzzle de rutas. El festival de faroles es ficticio.",
+    },
+    how: {
+      ko: "등불 축제 공지(수량·시간·장소)를 원래대로 전하는 것이 목표입니다. 다음 전달자를 고르면 그 사람의 버릇대로 메시지가 바뀝니다. 원문 확인은 두 번뿐이니 아껴 쓰세요.",
+      en: "Deliver the lantern festival notice, with its quantity, time and place, intact. Each messenger you pick changes the message by habit. You may check the original only twice.",
+      ja: "灯籠祭りのお知らせ(数・時間・場所)を元のまま届けるのが目標です。次の伝え手を選ぶと、その人の癖でメッセージが変わります。原文の確認は二回だけです。",
+      zh: "目标是把灯会通知（数量、时间、地点）原样送达。每选一位传话人，消息就会按其习惯改变。原文只能查看两次。",
+      fr: "Transmettez intact l'avis de la fête (quantité, heure, lieu). Chaque messager choisi modifie le message selon son habitude. Vous ne pouvez consulter l'original que deux fois.",
+      es: "Entrega intacto el aviso del festival (cantidad, hora y lugar). Cada mensajero que eliges cambia el mensaje según su costumbre. Solo puedes consultar el original dos veces.",
+    },
+    rules: {
+      ko: ["전달자마다 버릇이 정해져 있습니다. 수량을 10배로 부풀리기, 장소 빼먹기, 해질녘과 정오 바꾸기, 그대로 전하기가 있습니다.", "모든 연결과 버릇은 화면에 보입니다.", "마지막 전달 전에는 바뀐 사실을 바로잡을 수 있습니다."],
+      en: ["Every messenger has a fixed habit: exaggerate quantity ×10, omit the place, swap dusk and noon, or pass it on unchanged.", "All links and habits are visible on screen.", "You can correct changed facts before the final delivery."],
+      ja: ["伝え手ごとに癖が決まっています。数を10倍にする、場所を抜かす、夕暮れと正午を入れ替える、そのまま伝える、です。", "すべてのつながりと癖は画面に見えています。", "最後の受け渡しの前なら、変わった事実を直せます。"],
+      zh: ["每位传话人都有固定习惯：数量夸大10倍、漏掉地点、把黄昏和中午对调，或原样转达。", "所有连线和习惯都显示在屏幕上。", "最终送达前可以更正被改动的事实。"],
+      fr: ["Chaque messager a une habitude fixe : quantité ×10, lieu omis, crépuscule et midi inversés, ou transmission fidèle.", "Tous les liens et habitudes sont visibles.", "Vous pouvez corriger les faits modifiés avant la livraison finale."],
+      es: ["Cada mensajero tiene una costumbre fija: exagera la cantidad ×10, omite el lugar, cambia atardecer por mediodía o lo pasa igual.", "Todos los enlaces y costumbres se ven en pantalla.", "Puedes corregir los datos cambiados antes de la entrega final."],
+    },
+    faqs: [
+      {
+        q: { ko: "원문 확인은 언제 쓰는 게 좋나요?", en: "When should I use an original check?", ja: "原文の確認はいつ使うべき？", zh: "什么时候查看原文最好？", fr: "Quand vérifier l'original ?", es: "¿Cuándo conviene consultar el original?" },
+        a: { ko: "버릇이 섞인 경로를 지난 직후에 쓰세요. 바뀐 항목을 확인한 뒤 마지막 전달 전에 고치면 됩니다.", en: "Use it right after the message passes messengers with changing habits. Then fix the changed fields before the final delivery.", ja: "癖のある伝え手を通った直後に使いましょう。変わった項目を確かめ、最後の受け渡しの前に直します。", zh: "在消息经过会改动内容的传话人后立刻使用，确认改动项，再在最终送达前更正。", fr: "Juste après des messagers qui déforment. Repérez les champs modifiés puis corrigez-les avant la livraison.", es: "Justo después de pasar por mensajeros que alteran. Mira qué cambió y corrígelo antes de la entrega final." },
+      },
+      {
+        q: { ko: "실패하면 같은 판을 다시 할 수 있나요?", en: "Can I retry the same network?", ja: "同じネットワークでやり直せますか？", zh: "失败后能重试同一网络吗？", fr: "Peut-on rejouer le même réseau ?", es: "¿Puedo repetir la misma red?" },
+        a: { ko: "네. ‘같은 경로 다시 도전’으로 같은 연결에서 다시 시작하고, 전달 기록을 보고 다른 경로를 골라 보세요.", en: "Yes. Retry the same network, read the transmission log, and try a different route.", ja: "はい。「同じネットワークで再挑戦」で同じつながりから始め、伝達記録を見て別の経路を選びましょう。", zh: "可以。选择“重试同一网络”，查看传递记录后换一条路线。", fr: "Oui. Rejouez le même réseau, lisez le journal de transmission et essayez un autre itinéraire.", es: "Sí. Reintenta la misma red, revisa el registro y prueba otra ruta." },
+      },
+    ],
+  },
+  "echo-shift": {
+    origin: {
+      ko: "에코 시프트는 OIYO가 2026년에 만든 잠입 퍼즐입니다. ‘보려면 들려야 한다’는 한 줄에서 출발해, 빛 대신 음파로 어두운 시설을 읽게 했습니다.",
+      en: "Echo Shift is an OIYO original stealth puzzle from 2026. It grew from one line, “to see is to be heard”: you read a dark facility with sound pulses instead of light.",
+      ja: "エコーシフトは、OIYOが2026年に作った潜入パズルです。「見るには聞かれる」という一行から始まり、光の代わりに音波で暗い施設を読みます。",
+      zh: "回声移位是 OIYO 在2026年制作的潜入谜题，源于一句话“要看见，就会被听见”：用声波而非光来读取黑暗设施。",
+      fr: "Décalage d'écho est un puzzle d'infiltration créé par OIYO en 2026, né d'une phrase : « voir, c'est être entendu ». On lit un complexe obscur par impulsions sonores.",
+      es: "Cambio de eco es un puzzle de sigilo creado por OIYO en 2026, nacido de una frase: «ver es ser oído». Lees una instalación oscura con pulsos de sonido.",
+    },
+    how: {
+      ko: "어둠 속에서 유물 ◆을 찾아 출구 ▣로 돌아오세요. 방향키·WASD로 움직이고, Q는 약한 음파, E는 강한 음파, 스페이스는 기다리기입니다. 한 번 누르면 한 턴입니다.",
+      en: "Find the relic ◆ in the dark and return to the exit ▣. Move with arrows or WASD, Q sends a soft pulse, E a loud pulse, Space waits. Each press is one turn.",
+      ja: "暗闇で秘宝◆を見つけ出口▣へ戻ります。矢印・WASDで移動、Qは弱い音波、Eは強い音波、スペースは待機です。一回押すと一ターンです。",
+      zh: "在黑暗中找到遗物◆并回到出口▣。方向键或WASD移动，Q发弱声波，E发强声波，空格等待。每按一次为一回合。",
+      fr: "Trouvez la relique ◆ dans le noir et revenez à la sortie ▣. Flèches ou WASD pour bouger, Q impulsion faible, E impulsion forte, Espace pour attendre. Chaque touche est un tour.",
+      es: "Encuentra la reliquia ◆ en la oscuridad y vuelve a la salida ▣. Muévete con flechas o WASD; Q pulso suave, E pulso fuerte, Espacio esperar. Cada pulsación es un turno.",
+    },
+    rules: {
+      ko: ["약한 음파는 세 걸음 안의 칸을 보여 줍니다.", "강한 음파는 방 전체를 보여 주지만 추적자 ●를 끌어들입니다.", "추적자에게 잡히거나 행동 횟수가 바닥나면 실패합니다."],
+      en: ["A soft pulse reveals tiles within three steps.", "A loud pulse reveals the whole room but draws the hunter ●.", "Getting caught or running out of actions ends the run."],
+      ja: ["弱い音波は三歩以内のマスを見せます。", "強い音波は部屋全体を見せますが、追跡者●を引き寄せます。", "追跡者に捕まるか行動回数が尽きると失敗です。"],
+      zh: ["弱声波显示三步以内的格子。", "强声波显示整个房间，但会引来追踪者●。", "被追踪者抓到或行动次数用完即失败。"],
+      fr: ["Une impulsion faible révèle les cases à trois pas.", "Une impulsion forte révèle toute la salle mais attire le chasseur ●.", "Être attrapé ou épuiser ses actions met fin à la partie."],
+      es: ["Un pulso suave revela las casillas a tres pasos.", "Un pulso fuerte revela toda la sala pero atrae al cazador ●.", "Si te atrapan o se acaban las acciones, termina."],
+    },
+    faqs: [
+      {
+        q: { ko: "소리를 끄고도 할 수 있나요?", en: "Can I play with sound off?", ja: "音を消しても遊べますか？", zh: "关掉声音也能玩吗？", fr: "Peut-on jouer sans le son ?", es: "¿Se puede jugar sin sonido?" },
+        a: { ko: "네. 소리는 선택이며, 모든 메아리는 거리와 방향이 글자로도 표시됩니다.", en: "Yes. Audio is optional, and every echo also appears as text with distance and direction.", ja: "はい。音は任意で、すべての反響は距離と方向が文字でも表示されます。", zh: "可以。声音是可选的，每次回声的距离和方向也会以文字显示。", fr: "Oui. Le son est facultatif ; chaque écho s'affiche aussi en texte, distance et direction.", es: "Sí. El audio es opcional y cada eco también aparece en texto con distancia y dirección." },
+      },
+      {
+        q: { ko: "강한 음파는 언제 쓰나요?", en: "When should I use a loud pulse?", ja: "強い音波はいつ使う？", zh: "什么时候用强声波？", fr: "Quand utiliser une impulsion forte ?", es: "¿Cuándo usar un pulso fuerte?" },
+        a: { ko: "길을 외울 여유가 있을 때 한 번 써서 방 구조를 익히고, 그다음은 약한 음파와 기다리기로 추적자를 피하세요.", en: "Use it once when you have room to memorize the layout, then rely on soft pulses and waiting to stay away from the hunter.", ja: "地形を覚える余裕があるときに一度使い、その後は弱い音波と待機で追跡者を避けます。", zh: "在有余裕记地形时用一次，之后靠弱声波和等待避开追踪者。", fr: "Une fois, quand vous pouvez mémoriser le plan, puis impulsions faibles et attente pour éviter le chasseur.", es: "Úsalo una vez cuando puedas memorizar el mapa; después, pulsos suaves y esperar para evitar al cazador." },
+      },
+    ],
+  },
+  "foldworld-delivery": {
+    origin: {
+      ko: "폴드월드 택배는 OIYO가 2026년에 만든 퍼즐입니다. 종이 지도를 반으로 접으면 먼 두 곳이 맞닿는다는 데서 착안했습니다.",
+      en: "Foldworld Delivery is an OIYO original puzzle from 2026, built on a simple observation: fold a paper map in half and two distant places touch.",
+      ja: "フォールドワールド便は、OIYOが2026年に作ったパズルです。紙の地図を半分に折ると遠い二か所が重なる、という発想から生まれました。",
+      zh: "折叠世界快递是 OIYO 在2026年制作的谜题，灵感来自把纸地图对折后，两个远处的地点会贴在一起。",
+      fr: "Livraison pliée est un puzzle créé par OIYO en 2026, à partir d'une observation : pliez une carte en deux et deux lieux éloignés se touchent.",
+      es: "Reparto plegado es un puzzle creado por OIYO en 2026, a partir de una idea: dobla un mapa por la mitad y dos lugares lejanos se tocan.",
+    },
+    how: {
+      ko: "화물 ◆을 싣고 목적지 ▣로 배달합니다. 방향키로 움직이고, 지도를 접으면 좌우 대칭인 칸끼리 맞닿아 주황 테두리 칸으로 건너갈 수 있습니다. 어두운 칸은 지나갈 수 없습니다.",
+      en: "Pick up the parcel ◆ and deliver it to ▣. Move with the arrow keys. Folding the map joins mirrored tiles, and you can cross to the tile marked in orange. Dark tiles block travel.",
+      ja: "荷物◆を積んで目的地▣へ届けます。矢印で移動し、地図を折ると左右対称のマスが接して、橙色のマスへ渡れます。暗いマスは通れません。",
+      zh: "装上货物◆并送到▣。方向键移动；折叠地图后左右对称的格子相接，可以跨到橙色框格。深色格不能通过。",
+      fr: "Prenez le colis ◆ et livrez-le à ▣. Flèches pour bouger ; plier relie les cases symétriques et permet de passer sur la case orange. Les cases sombres bloquent.",
+      es: "Recoge la carga ◆ y llévala a ▣. Muévete con las flechas; plegar une casillas simétricas y puedes cruzar a la casilla naranja. Las oscuras bloquean.",
+    },
+    faqs: [
+      {
+        q: { ko: "접으면 어디로 건너가나요?", en: "Where does a fold take me?", ja: "折るとどこへ渡れますか？", zh: "折叠后能跨到哪里？", fr: "Où mène un pliage ?", es: "¿A dónde lleva un pliegue?" },
+        a: { ko: "지금 선 칸과 좌우로 대칭인 칸입니다. 그 칸이 주황 테두리로 표시되고, 벽이면 건널 수 없습니다.", en: "To the tile mirrored left-to-right from where you stand. It is outlined in orange, and you cannot cross if it is a wall.", ja: "今いるマスと左右対称のマスです。橙色の枠で示され、壁なら渡れません。", zh: "到与你所在格左右对称的格子，该格以橙色框标出；若是墙则不能跨越。", fr: "Vers la case symétrique gauche-droite de votre position, encadrée en orange. Si c'est un mur, impossible de passer.", es: "A la casilla simétrica izquierda-derecha de donde estás, marcada en naranja. Si es un muro, no se puede cruzar." },
+      },
+      {
+        q: { ko: "배달이 끝나면 다음 판이 있나요?", en: "Is there another delivery after this one?", ja: "配達が終わったら次がありますか？", zh: "送完后还有下一单吗？", fr: "Y a-t-il une autre livraison ensuite ?", es: "¿Hay otra entrega después?" },
+        a: { ko: "네. ‘다음 배달’로 새 지도를 받습니다.", en: "Yes. Next delivery deals a new map.", ja: "はい。「次の配達」で新しい地図になります。", zh: "有。点“下一单”会换一张新地图。", fr: "Oui. « Livraison suivante » donne une nouvelle carte.", es: "Sí. «Siguiente entrega» da un mapa nuevo." },
+      },
+    ],
+  },
+  "living-maze": {
+    origin: {
+      ko: "살아 있는 미로는 OIYO가 2026년에 만든 탈출 퍼즐입니다. 벽을 부수는 대신 벽이 원하는 것을 알아내 설득한다는 생각에서 출발했고, 배치는 여섯 가지입니다.",
+      en: "Living Maze is an OIYO original escape puzzle from 2026. Instead of breaking walls, you work out what each wall wants and win it over. It has six layouts.",
+      ja: "生きている迷路は、OIYOが2026年に作った脱出パズルです。壁を壊す代わりに、壁が望むものを見抜いて説得する発想で、配置は六種類です。",
+      zh: "活体迷宫是 OIYO 在2026年制作的逃脱谜题：不是破墙，而是弄清每面墙想要什么并说服它。共有六种布局。",
+      fr: "Labyrinthe vivant est un puzzle d'évasion créé par OIYO en 2026. Au lieu de casser les murs, on devine ce que chacun veut pour le convaincre. Six plans.",
+      es: "Laberinto vivo es un puzzle de escape creado por OIYO en 2026. En vez de romper muros, descubres qué quiere cada uno y lo convences. Tiene seis mapas.",
+    },
+    how: {
+      ko: "방향키로 움직이고, 닫힌 살아 있는 벽 앞에서 관찰하거나 빛을 바치거나 기다립니다. 어떤 벽은 빛 2를, 어떤 벽은 두 번 연속 기다리는 침묵을 원합니다.",
+      en: "Move with the arrows. At a closed living wall, observe it, offer light or wait. Some walls want 2 light; others want silence, meaning two waits in a row.",
+      ja: "矢印で移動し、閉じた生きている壁の前で観察・光を捧げる・待つを選びます。光2を求める壁も、二回続けて待つ静けさを求める壁もあります。",
+      zh: "方向键移动。在关闭的活墙前可以观察、献上光或等待。有的墙要2点光，有的墙要安静，也就是连续等待两次。",
+      fr: "Flèches pour bouger. Devant un mur vivant fermé : observer, offrir de la lumière ou attendre. Certains murs veulent 2 de lumière, d'autres le silence : attendre deux fois de suite.",
+      es: "Muévete con las flechas. Ante un muro vivo cerrado: observar, ofrecer luz o esperar. Algunos quieren 2 de luz; otros silencio, es decir, esperar dos veces seguidas.",
+    },
+    rules: {
+      ko: ["관찰은 공짜입니다.", "소음은 벽을 닫고 긴장을 3 올립니다. 조용히 숨 고르면 긴장이 내려갑니다.", "긴장이 6이 되거나 행동이 40번에 이르면 탐험이 끝납니다."],
+      en: ["Observing is free.", "Noise closes walls and adds 3 tension; a quiet breath lowers it.", "The expedition ends at 6 tension or 40 actions."],
+      ja: ["観察は無料です。", "騒音は壁を閉じ、緊張を3上げます。静かに息を整えると緊張が下がります。", "緊張が6になるか行動が40回に達すると探検は終わります。"],
+      zh: ["观察不消耗。", "噪音会关闭墙并使紧张度加3；安静呼吸会降低紧张度。", "紧张度到6或行动满40次时探险结束。"],
+      fr: ["Observer est gratuit.", "Le bruit ferme les murs et ajoute 3 de tension ; une respiration calme la fait baisser.", "L'expédition s'arrête à 6 de tension ou 40 actions."],
+      es: ["Observar es gratis.", "El ruido cierra muros y suma 3 de tensión; respirar con calma la baja.", "La expedición termina con 6 de tensión o 40 acciones."],
+    },
+    faqs: [
+      {
+        q: { ko: "벽이 무엇을 원하는지 어떻게 아나요?", en: "How do I know what a wall wants?", ja: "壁が何を望むか、どうわかる？", zh: "怎么知道墙想要什么？", fr: "Comment savoir ce que veut un mur ?", es: "¿Cómo sé qué quiere un muro?" },
+        a: { ko: "가까이 가서 관찰하세요. 관찰은 행동을 쓰지 않고, 벽의 속삭임이 원하는 것을 알려 줍니다.", en: "Go close and observe. Observing costs nothing, and the wall's whisper tells you what it wants.", ja: "近づいて観察しましょう。観察は無料で、壁のささやきが望みを教えてくれます。", zh: "走近观察。观察不消耗，墙的低语会告诉你它想要什么。", fr: "Approchez et observez. C'est gratuit, et le murmure du mur dit ce qu'il veut.", es: "Acércate y observa. No cuesta nada y el susurro del muro dice lo que quiere." },
+      },
+      {
+        q: { ko: "빛이 모자라면요?", en: "What if I run short of light?", ja: "光が足りないときは？", zh: "光不够怎么办？", fr: "Et si je manque de lumière ?", es: "¿Y si me falta luz?" },
+        a: { ko: "그 벽은 두고 다른 길을 찾거나, 침묵을 원하는 벽으로 돌아가세요. 서두르다 소음을 내면 긴장만 오릅니다.", en: "Leave that wall and look for another route, or head for a wall that wants silence. Rushing into noise only raises tension.", ja: "その壁は後回しにして別の道を探すか、静けさを望む壁へ向かいます。焦って音を立てると緊張が上がるだけです。", zh: "先放下那面墙去找别的路，或去找要安静的墙。急躁发出噪音只会提高紧张度。", fr: "Laissez ce mur et cherchez un autre chemin, ou un mur qui veut le silence. Se presser et faire du bruit augmente la tension.", es: "Deja ese muro y busca otra ruta, o un muro que quiera silencio. Apresurarte y hacer ruido solo sube la tensión." },
+      },
+    ],
+  },
+  "orbit-gardener": {
+    origin: {
+      ko: "궤도 정원사는 OIYO가 2026년에 만든 우주 정원 퍼즐입니다. 꽃을 가꿀수록 행성이 커지고 궤도가 좁아진다는 장난감 물리 규칙으로 만들었고, 실제 천문학은 아닙니다.",
+      en: "Orbit Gardener is an OIYO original space-garden puzzle from 2026. It runs on toy physics: the more you plant, the bigger a planet grows and the tighter its orbit gets. It is not real astronomy.",
+      ja: "軌道庭師は、OIYOが2026年に作った宇宙庭園パズルです。花を育てるほど惑星が大きく、軌道が狭くなるおもちゃの物理で動き、実際の天文学ではありません。",
+      zh: "轨道园丁是 OIYO 在2026年制作的太空花园谜题，采用玩具物理：种得越多，行星越大、轨道越窄。并非真实天文学。",
+      fr: "Jardinier orbital est un puzzle de jardin spatial créé par OIYO en 2026, sur une physique-jouet : plus on plante, plus la planète grossit et plus son orbite se resserre. Ce n'est pas de l'astronomie réelle.",
+      es: "Jardinero orbital es un puzzle de jardín espacial creado por OIYO en 2026, con física de juguete: cuanto más plantas, más crece el planeta y más se cierra su órbita. No es astronomía real.",
+    },
+    how: {
+      ko: "행성 세 개를 골라 씨앗으로 꽃을 심거나 가지치기한 뒤 관찰을 시작하거나 하루씩 넘깁니다. 모든 행성이 살아 있고 궤도끼리 최소 간격을 지키면 성공입니다.",
+      en: "Pick one of the three planets, plant flowers with your seeds or prune them, then start observing or advance one day at a time. You succeed when every planet stays alive and the orbits keep their minimum clearance.",
+      ja: "三つの惑星から選んで種で花を植えるか剪定し、観察を始めるか一日ずつ進めます。すべての惑星が生きていて、軌道の最小間隔が保たれれば成功です。",
+      zh: "在三颗行星中选择，用种子种花或修剪，然后开始观察或逐天推进。所有行星存活且轨道保持最小间距即成功。",
+      fr: "Choisissez une des trois planètes, plantez ou taillez, puis observez ou avancez jour par jour. Réussite si chaque planète vit et si les orbites gardent leur écart minimal.",
+      es: "Elige uno de los tres planetas, planta o poda, y luego observa o avanza día a día. Ganas si todos los planetas viven y las órbitas mantienen su separación mínima.",
+    },
+    rules: {
+      ko: ["꽃이 2송이보다 적은 행성은 생명력이 줄어듭니다.", "꽃 한 송이마다 궤도 반지름이 6 줄고 행성이 커집니다.", "궤도가 겹치면 충돌 위험이 생기고, 행성이 부딪히면 실패입니다."],
+      en: ["A planet with fewer than 2 flowers loses health.", "Each flower shrinks the orbit radius by 6 and enlarges the planet.", "Overlapping orbits risk a collision, and a collision fails the mission."],
+      ja: ["花が2本より少ない惑星は生命力が減ります。", "花一本ごとに軌道半径が6縮み、惑星が大きくなります。", "軌道が重なると衝突の危険があり、ぶつかると失敗です。"],
+      zh: ["花少于2朵的行星会掉生命值。", "每朵花让轨道半径缩小6并使行星变大。", "轨道重叠有碰撞风险，行星相撞即失败。"],
+      fr: ["Une planète avec moins de 2 fleurs perd de la santé.", "Chaque fleur réduit le rayon orbital de 6 et agrandit la planète.", "Des orbites qui se chevauchent risquent la collision, et une collision fait échouer."],
+      es: ["Un planeta con menos de 2 flores pierde salud.", "Cada flor reduce el radio orbital en 6 y agranda el planeta.", "Las órbitas superpuestas pueden chocar, y un choque hace fracasar la misión."],
+    },
+    faqs: [
+      {
+        q: { ko: "행성이 자꾸 부딪혀요.", en: "My planets keep colliding.", ja: "惑星がぶつかってばかりです。", zh: "行星总是相撞。", fr: "Mes planètes se percutent.", es: "Mis planetas chocan siempre." },
+        a: { ko: "꽃이 많은 행성의 궤도가 안쪽으로 좁아진 탓입니다. 그 행성을 가지치기해 2송이 근처로 맞추고 최소 궤도 간격 표시를 확인하세요.", en: "A heavily planted planet's orbit has tightened. Prune it back toward 2 flowers and watch the minimum orbital clearance readout.", ja: "花の多い惑星の軌道が内側へ狭まったためです。剪定して2本前後に合わせ、最小軌道間隔の表示を確認しましょう。", zh: "花多的行星轨道收窄了。把它修剪到2朵左右，并留意最小轨道间距显示。", fr: "Une planète très fleurie a resserré son orbite. Taillez-la vers 2 fleurs et surveillez l'écart orbital minimal.", es: "Un planeta con muchas flores cerró su órbita. Pódalo hacia 2 flores y vigila la separación orbital mínima." },
+      },
+      {
+        q: { ko: "임무를 깨면 다음이 있나요?", en: "Is there a next mission?", ja: "クリア後に次の任務は？", zh: "通关后有下一个任务吗？", fr: "Y a-t-il une mission suivante ?", es: "¿Hay una misión siguiente?" },
+        a: { ko: "네. ‘다음 임무’로 새 조건이 나옵니다.", en: "Yes. Next mission brings new conditions.", ja: "はい。「次の任務」で新しい条件になります。", zh: "有。“下一个任务”会给出新条件。", fr: "Oui. « Mission suivante » donne de nouvelles conditions.", es: "Sí. «Misión siguiente» trae condiciones nuevas." },
+      },
+    ],
+  },
+  "disaster-control": {
+    origin: {
+      ko: "재난 관제실은 OIYO가 2026년에 만든 미니 관제 시뮬레이션입니다. 주민과 도시는 가상이며 실제 재난 대응 안내가 아닙니다.",
+      en: "Disaster Control is an OIYO original miniature control-room simulation from 2026. The residents and city are fictional, and it is not real emergency guidance.",
+      ja: "災害管制室は、OIYOが2026年に作ったミニ管制シミュレーションです。住民と街は架空で、実際の災害対応の案内ではありません。",
+      zh: "灾害控制室是 OIYO 在2026年制作的迷你指挥模拟。居民和城市均为虚构，并非真实应急指南。",
+      fr: "Centre de crise est une mini-simulation de salle de contrôle créée par OIYO en 2026. Habitants et ville sont fictifs ; ce n'est pas un guide d'urgence réel.",
+      es: "Control de desastres es una mini simulación de sala de control creada por OIYO en 2026. Habitantes y ciudad son ficticios; no es una guía real de emergencias.",
+    },
+    how: {
+      ko: "구조대 두 팀을 8턴 동안 배치합니다. 구역을 고르고 전력 복구·대피 같은 행동을 맡긴 뒤 다음 턴으로 넘깁니다. 주민 24명 중 20명 이상, 구역 6곳 중 4곳 이상을 지키면 성공입니다.",
+      en: "Deploy two crews for 8 turns. Select a district, assign an action such as restoring power or evacuating, then go to the next turn. Keep at least 20 of 24 residents alive and 4 of 6 districts standing.",
+      ja: "救助隊二隊を8ターン配置します。区域を選び、電力復旧や避難などを割り当てて次のターンへ。住民24人中20人以上、6区域中4区域以上を守れば成功です。",
+      zh: "在8回合内部署两支救援队。选择区域、分配恢复电力或疏散等行动，再进入下一回合。保住24名居民中的至少20人、6个区域中的至少4个即成功。",
+      fr: "Déployez deux équipes pendant 8 tours. Choisissez un quartier, affectez une action (rétablir le courant, évacuer…), puis passez au tour suivant. Gardez au moins 20 habitants sur 24 et 4 quartiers sur 6.",
+      es: "Despliega dos equipos durante 8 turnos. Elige un distrito, asigna una acción como restaurar la energía o evacuar y pasa al siguiente turno. Conserva al menos 20 de 24 habitantes y 4 de 6 distritos.",
+    },
+    faqs: [
+      {
+        q: { ko: "두 팀을 한 구역에 몰아도 되나요?", en: "Should both crews go to one district?", ja: "二隊を一区域に集めてもいい？", zh: "两支队可以集中在一个区域吗？", fr: "Envoyer les deux équipes au même endroit ?", es: "¿Mando los dos equipos al mismo distrito?" },
+        a: { ko: "급한 한 곳을 막을 때는 효과가 있지만, 그동안 다른 구역의 피해가 커집니다. 구역 4곳만 지키면 되니 버틸 구역과 포기할 구역을 일찍 정하세요.", en: "It can save one urgent district, but others worsen meanwhile. You only need 4 districts, so decide early which to hold and which to let go.", ja: "急ぎの一か所には効きますが、その間ほかの被害が広がります。4区域守ればよいので、守る区域と諦める区域を早めに決めましょう。", zh: "能救急一个区域，但其他区域会恶化。只需保住4个区域，尽早决定守哪些、放弃哪些。", fr: "Utile pour un quartier urgent, mais les autres s'aggravent. Il suffit de 4 quartiers : décidez tôt lesquels tenir.", es: "Sirve para un distrito urgente, pero los demás empeoran. Solo necesitas 4: decide pronto cuáles mantener." },
+      },
+      {
+        q: { ko: "같은 상황을 다시 할 수 있나요?", en: "Can I replay the same scenario?", ja: "同じ状況をやり直せますか？", zh: "能重玩同一场景吗？", fr: "Peut-on rejouer le même scénario ?", es: "¿Puedo repetir el mismo escenario?" },
+        a: { ko: "네. 다시 하기는 같은 상황을, 다른 상황 버튼은 새 상황을 엽니다.", en: "Yes. Restart replays the same situation, and New scenario opens a different one.", ja: "はい。「やり直す」は同じ状況、「新しいシナリオ」は別の状況です。", zh: "可以。“重新开始”重玩同一情况，“新场景”打开不同情况。", fr: "Oui. Recommencer rejoue la même situation ; Nouveau scénario en ouvre une autre.", es: "Sí. Reiniciar repite la misma situación y Otro escenario abre una distinta." },
+      },
+    ],
+  },
+  "whale-city": {
+    origin: {
+      ko: "고래 위의 도시는 OIYO가 2026년에 만든 항해 생존 퍼즐입니다. 거대한 고래 등에 얹힌 마을이 파도를 견디며 항구까지 간다는 상상에서 출발했습니다.",
+      en: "City on a Whale is an OIYO original voyage survival puzzle from 2026. It imagines a village on the back of a giant whale that has to ride out the waves to reach harbor.",
+      ja: "クジラの上の街は、OIYOが2026年に作った航海サバイバルパズルです。巨大なクジラの背に乗った村が波を耐えて港へ向かう、という想像から生まれました。",
+      zh: "鲸背之城是 OIYO 在2026年制作的航行生存谜题，设想一座建在巨鲸背上的村庄要熬过海浪抵达港口。",
+      fr: "La ville sur la baleine est un puzzle de survie en voyage créé par OIYO en 2026 : un village sur le dos d'une baleine géante doit tenir face aux vagues jusqu'au port.",
+      es: "La ciudad sobre la ballena es un puzzle de supervivencia creado por OIYO en 2026: un pueblo sobre el lomo de una ballena gigante debe aguantar las olas hasta el puerto.",
+    },
+    how: {
+      ko: "건물을 고른 뒤 빈칸을 눌러 옮깁니다. 파란 점선 칸은 다음 파도에 잠깁니다. 고정·고래 달래기 같은 행동을 정한 뒤 파도를 맞고, 균형과 피로를 지키며 주민을 항구까지 데려가세요.",
+      en: "Select a building, then an empty tile to move it. Blue dashed tiles flood with the next wave. Choose actions such as Brace or Soothe whale, press Meet the wave, and keep balance and fatigue in check until the residents reach harbor.",
+      ja: "建物を選び、空きマスを押して移します。青い点線のマスは次の波で沈みます。踏ん張る・クジラをなだめるなどを決めて「波を受ける」を押し、バランスと疲労を保って住民を港まで運びます。",
+      zh: "先选建筑，再点空格移动它。蓝色虚线格会在下一波被淹。选择支撑、安抚鲸鱼等行动后点“迎接海浪”，保持平衡与疲劳，带居民抵达港口。",
+      fr: "Choisissez un bâtiment puis une case vide pour le déplacer. Les cases en pointillés bleus seront inondées à la prochaine vague. Choisissez vos actions (s'arc-bouter, apaiser la baleine), affrontez la vague et gardez équilibre et fatigue sous contrôle jusqu'au port.",
+      es: "Elige un edificio y luego una casilla vacía para moverlo. Las casillas con línea azul discontinua se inundan con la próxima ola. Elige acciones como Aguantar o Calmar a la ballena, recibe la ola y cuida el equilibrio y el cansancio hasta llegar al puerto.",
+    },
+    faqs: [
+      {
+        q: { ko: "다음 파도가 어디를 덮치는지 알 수 있나요?", en: "Can I see where the next wave hits?", ja: "次の波がどこに来るかわかりますか？", zh: "能看出下一波会淹到哪里吗？", fr: "Peut-on voir où frappera la prochaine vague ?", es: "¿Puedo ver dónde golpeará la próxima ola?" },
+        a: { ko: "네. 파란 점선 칸이 다음에 잠기는 칸입니다. 고래의 숨·좌우 구르기·잠수 예고도 함께 보고 건물을 옮기세요.", en: "Yes. Blue dashed tiles flood next. Also read the whale's next move, a breath, a roll left or right, or a dive, before moving buildings.", ja: "はい。青い点線のマスが次に沈みます。クジラの息・左右の傾き・潜水の予告も見て建物を動かしましょう。", zh: "可以。蓝色虚线格就是下一波会淹的格子。移动建筑前也要看鲸鱼的呼吸、左右翻滚、下潜预告。", fr: "Oui. Les cases en pointillés bleus seront inondées. Lisez aussi le prochain geste de la baleine (souffle, roulis, plongée) avant de déplacer.", es: "Sí. Las casillas con línea azul se inundan después. Mira también el próximo gesto de la ballena (respirar, rodar, sumergirse) antes de mover." },
+      },
+      {
+        q: { ko: "실수로 옮겼어요.", en: "I moved the wrong building.", ja: "間違えて移しました。", zh: "我移错了建筑。", fr: "J'ai déplacé le mauvais bâtiment.", es: "Moví el edificio equivocado." },
+        a: { ko: "파도를 맞기 전이라면 되돌리기 버튼으로 취소할 수 있습니다.", en: "Before you meet the wave, Undo takes it back.", ja: "波を受ける前なら「戻す」で取り消せます。", zh: "在迎接海浪之前，可用“撤销”取消。", fr: "Avant d'affronter la vague, Annuler revient en arrière.", es: "Antes de recibir la ola, Deshacer lo revierte." },
+      },
+    ],
+  },
+};

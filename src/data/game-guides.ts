@@ -2,6 +2,7 @@
 // 6로케일 필수. 항목이 없는 게임은 섹션이 렌더되지 않는다(점진 확충).
 import type { Locale } from "../lib/i18n";
 import { GUIDE_EXTRAS } from "./game-guides-extra";
+import { RELEASE_GUIDES } from "./game-guides-releases";
 
 export interface GameGuide {
   origin: Record<Locale, string>;   // 유래·역사 1-2문장
@@ -8347,4 +8348,9 @@ for (const [slug, extra] of Object.entries(GUIDE_EXTRAS)) {
   if (!guide) continue;
   guide.rules ??= extra.rules;
   guide.faqs = [...guide.faqs, ...extra.faqs];
+}
+
+// 2026-11-30: PrototypeGameShell로 도는 오리지널 8종 가이드 (game-guides-releases.ts).
+for (const [slug, guide] of Object.entries(RELEASE_GUIDES)) {
+  if (!GAME_GUIDES[slug]) GAME_GUIDES[slug] = guide;
 }
