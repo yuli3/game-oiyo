@@ -676,8 +676,14 @@ public sealed class StacklandsPlayer : MonoBehaviour
         _cards.Remove(c);
     }
 
+    static float GuiScale() => Mathf.Max(1f, Mathf.Min(Screen.width / 420f, Screen.height / 700f));
+    static float GuiW => Screen.width / GuiScale();
+    static float GuiH => Screen.height / GuiScale();
+
     void OnGUI()
     {
+        // phones render at the device pixel ratio: scale the GUI so its text is at least 12 CSS px on a 375 px screen
+        GUI.matrix = Matrix4x4.Scale(new Vector3(GuiScale(), GuiScale(), 1f));
         OiyoUiFont.Apply();
         var bold = new GUIStyle(GUI.skin.box) { fontSize = 14, fontStyle = FontStyle.Bold };
         int berries = 0, villagers = 0;
@@ -687,24 +693,28 @@ public sealed class StacklandsPlayer : MonoBehaviour
             if (_cards[i].Type == CardType.Villager || _cards[i].Type == CardType.Militia) villagers++;
         }
 
-        GUI.Box(new Rect(14, 12, 430, 62), "");
-        GUI.Label(new Rect(24, 18, 410, 24), F("CARD VILLAGE  |  MOON {0}/{1}  |  COINS: {2}  |  FOOD: {3}", _moon, MaxMoons, _coins, berries), bold);
-        GUI.Label(new Rect(24, 44, 410, 22), F("Villagers: {0}  •  Next Moon: {1}s  •  Click Purple Pad (3c) for Pack", villagers, Mathf.CeilToInt(MoonDuration - _moonTimer)));
+        float hw = Mathf.Min(430f, GuiW - 20f);
+        var wrapBold = new GUIStyle(bold) { wordWrap = true, alignment = TextAnchor.UpperLeft };
+        var wrap = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 13 };
+        GUI.Box(new Rect(10, 12, hw, 96), "");
+        GUI.Label(new Rect(18, 16, hw - 16, 44), F("CARD VILLAGE  |  MOON {0}/{1}  |  COINS: {2}  |  FOOD: {3}", _moon, MaxMoons, _coins, berries), wrapBold);
+        GUI.Label(new Rect(18, 62, hw - 16, 44), F("Villagers: {0}  •  Next Moon: {1}s  •  Click Purple Pad (3c) for Pack", villagers, Mathf.CeilToInt(MoonDuration - _moonTimer)), wrap);
 
         if (_bannerTimer > 0f)
         {
-            GUI.Box(new Rect(Screen.width * 0.5f - 210, 14, 420, 30), _bannerMsg, bold);
+            GUI.Box(new Rect(GuiW * 0.5f - Mathf.Min(210f, GuiW * 0.5f - 8f), 114, Mathf.Min(420f, GuiW - 16f), 30), _bannerMsg, bold);
         }
 
         // World-space card labels & progress bars
-        var labelStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 11, fontStyle = FontStyle.Bold };
+        var labelStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 12, fontStyle = FontStyle.Bold };
         for (int i = 0; i < _cards.Count; i++)
         {
             var c = _cards[i];
             Vector3 sp = _cam.WorldToScreenPoint(c.Pos + new Vector3(0f, 0.25f, 0.5f));
+            sp /= GuiScale();
             if (sp.z <= 0f) continue;
             float sx = sp.x;
-            float sy = Screen.height - sp.y;
+            float sy = GuiH - sp.y;
             string txt = c.Type.ToString();
             if (c.Type == CardType.Villager || c.Type == CardType.Militia || c.Type == CardType.Goblin)
             {
@@ -722,9 +732,9 @@ public sealed class StacklandsPlayer : MonoBehaviour
 
         if (_gameOver || _victory)
         {
-            GUI.Box(new Rect(Screen.width * 0.5f - 160, Screen.height * 0.5f - 50, 320, 100), "");
-            GUI.Label(new Rect(Screen.width * 0.5f - 140, Screen.height * 0.5f - 32, 280, 28), _victory ? F("VILLAGE SURVIVED ALL {0} MOONS!", MaxMoons) : U("VILLAGE FELL"), bold);
-            if (GUI.Button(new Rect(Screen.width * 0.5f - 65, Screen.height * 0.5f + 8, 130, 28), U("Play Again (R)")))
+            GUI.Box(new Rect(GuiW * 0.5f - 160, GuiH * 0.5f - 50, 320, 100), "");
+            GUI.Label(new Rect(GuiW * 0.5f - 140, GuiH * 0.5f - 32, 280, 28), _victory ? F("VILLAGE SURVIVED ALL {0} MOONS!", MaxMoons) : U("VILLAGE FELL"), bold);
+            if (GUI.Button(new Rect(GuiW * 0.5f - 65, GuiH * 0.5f + 8, 130, 28), U("Play Again (R)")))
             {
                 ResetVillage();
             }

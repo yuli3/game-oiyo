@@ -1269,8 +1269,12 @@ public class CyberHighwayPlayer : MonoBehaviour
     void OnGUI()
     {
         OiyoUiFont.Apply();
-        int w = Screen.width;
-        int h = Screen.height;
+        // phones render at the device pixel ratio: scale the GUI so the text is at least 12 CSS px on a 375 px screen
+        float gs = Mathf.Max(1f, Mathf.Min(Screen.width / 420f, Screen.height / 700f));
+        GUI.matrix = Matrix4x4.Scale(new Vector3(gs, gs, 1f));
+        int w = Mathf.RoundToInt(Screen.width / gs);
+        int h = Mathf.RoundToInt(Screen.height / gs);
+        bool narrow = w < 600;
 
         GUI.skin.label.fontSize = 14;
         GUI.skin.button.fontSize = 14;
@@ -1280,24 +1284,24 @@ public class CyberHighwayPlayer : MonoBehaviour
         GUILayout.BeginHorizontal();
 
         GUI.color = Color.white;
-        GUILayout.Label($"<b>CYBER HIGHWAY 3D</b>", GUILayout.Width(170));
+        if (!narrow) GUILayout.Label($"<b>CYBER HIGHWAY 3D</b>", GUILayout.Width(170));
 
         // Language Buttons
         GUI.color = lang == CyberLanguage.KO ? Color.cyan : Color.white;
-        if (GUILayout.Button("KO", GUILayout.Width(45), GUILayout.Height(28))) lang = CyberLanguage.KO;
+        if (GUILayout.Button("KO", GUILayout.Width(narrow ? 40 : 45), GUILayout.Height(narrow ? 34 : 28))) lang = CyberLanguage.KO;
         GUI.color = lang == CyberLanguage.EN ? Color.cyan : Color.white;
-        if (GUILayout.Button(OiyoI18n.ForEnglish.ToUpperInvariant(), GUILayout.Width(45), GUILayout.Height(28))) lang = CyberLanguage.EN;
+        if (GUILayout.Button(OiyoI18n.ForEnglish.ToUpperInvariant(), GUILayout.Width(narrow ? 40 : 45), GUILayout.Height(narrow ? 34 : 28))) lang = CyberLanguage.EN;
         GUI.color = lang == CyberLanguage.JA ? Color.cyan : Color.white;
-        if (GUILayout.Button("JA", GUILayout.Width(45), GUILayout.Height(28))) lang = CyberLanguage.JA;
+        if (GUILayout.Button("JA", GUILayout.Width(narrow ? 40 : 45), GUILayout.Height(narrow ? 34 : 28))) lang = CyberLanguage.JA;
         GUI.color = lang == CyberLanguage.ES ? Color.cyan : Color.white;
-        if (GUILayout.Button("ES", GUILayout.Width(45), GUILayout.Height(28))) lang = CyberLanguage.ES;
+        if (GUILayout.Button("ES", GUILayout.Width(narrow ? 40 : 45), GUILayout.Height(narrow ? 34 : 28))) lang = CyberLanguage.ES;
 
         GUILayout.FlexibleSpace();
 
         // Stage Select
         GUI.color = showStageSelect ? Color.yellow : Color.white;
         string stagesLabel = GetText("섹터 선택", "Sectors", "セクター選択", "Sectores");
-        if (GUILayout.Button(stagesLabel, GUILayout.Width(110), GUILayout.Height(28)))
+        if (GUILayout.Button(stagesLabel, GUILayout.Width(narrow ? 96 : 110), GUILayout.Height(narrow ? 34 : 28)))
         {
             showStageSelect = !showStageSelect;
         }
@@ -1305,7 +1309,7 @@ public class CyberHighwayPlayer : MonoBehaviour
         // Endless Toggle
         GUI.color = isEndless ? Color.green : Color.white;
         string endlessLabel = GetText("무한 주행", "Endless", "エンドレス", "Infinito");
-        if (GUILayout.Button(endlessLabel, GUILayout.Width(95), GUILayout.Height(28)))
+        if (GUILayout.Button(endlessLabel, GUILayout.Width(narrow ? 88 : 95), GUILayout.Height(narrow ? 34 : 28)))
         {
             isEndless = !isEndless;
             ResetToStage(currentStageIndex);
@@ -1383,9 +1387,9 @@ public class CyberHighwayPlayer : MonoBehaviour
     private void RenderReadyModal(int w, int h)
     {
         var stg = stages[currentStageIndex];
-        float mw = 430;
-        float mh = 260;
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
+        float mw = Mathf.Min(430, w - 20);
+        float mh = Mathf.Min(330, h - 40);
+        Rect r = new Rect((w - mw) * 0.5f, Mathf.Max((h - mh) * 0.5f, w < 600 ? Mathf.Min(250f, h - mh - 10f) : 0f), mw, mh);
         GUI.Box(r, "");
 
         GUILayout.BeginArea(new Rect(r.x + 20, r.y + 15, r.width - 40, r.height - 30));
@@ -1425,9 +1429,9 @@ public class CyberHighwayPlayer : MonoBehaviour
     private void RenderStageClearModal(int w, int h)
     {
         var stg = stages[currentStageIndex];
-        float mw = 420;
-        float mh = 260;
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
+        float mw = Mathf.Min(420, w - 20);
+        float mh = Mathf.Min(330, h - 40);
+        Rect r = new Rect((w - mw) * 0.5f, Mathf.Max((h - mh) * 0.5f, w < 600 ? Mathf.Min(250f, h - mh - 10f) : 0f), mw, mh);
         GUI.Box(r, "");
 
         GUILayout.BeginArea(new Rect(r.x + 20, r.y + 15, r.width - 40, r.height - 30));
@@ -1458,9 +1462,9 @@ public class CyberHighwayPlayer : MonoBehaviour
 
     private void RenderGameOverModal(int w, int h)
     {
-        float mw = 420;
-        float mh = 260;
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
+        float mw = Mathf.Min(420, w - 20);
+        float mh = Mathf.Min(330, h - 40);
+        Rect r = new Rect((w - mw) * 0.5f, Mathf.Max((h - mh) * 0.5f, w < 600 ? Mathf.Min(250f, h - mh - 10f) : 0f), mw, mh);
         GUI.Box(r, "");
 
         GUILayout.BeginArea(new Rect(r.x + 20, r.y + 15, r.width - 40, r.height - 30));
@@ -1499,9 +1503,9 @@ public class CyberHighwayPlayer : MonoBehaviour
 
     private void RenderAllClearedModal(int w, int h)
     {
-        float mw = 460;
-        float mh = 290;
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
+        float mw = Mathf.Min(460, w - 20);
+        float mh = Mathf.Min(360, h - 40);
+        Rect r = new Rect((w - mw) * 0.5f, Mathf.Max((h - mh) * 0.5f, w < 600 ? Mathf.Min(250f, h - mh - 10f) : 0f), mw, mh);
         GUI.Box(r, "");
 
         GUILayout.BeginArea(new Rect(r.x + 20, r.y + 15, r.width - 40, r.height - 30));
@@ -1539,7 +1543,7 @@ public class CyberHighwayPlayer : MonoBehaviour
     {
         float mw = Mathf.Min(680, w - 30);
         float mh = Mathf.Min(480, h - 30);
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
+        Rect r = new Rect((w - mw) * 0.5f, Mathf.Max((h - mh) * 0.5f, w < 600 ? Mathf.Min(250f, h - mh - 10f) : 0f), mw, mh);
         GUI.Box(r, "");
 
         GUILayout.BeginArea(new Rect(r.x + 15, r.y + 15, r.width - 30, r.height - 30));
@@ -1570,7 +1574,7 @@ public class CyberHighwayPlayer : MonoBehaviour
                     var stg = stages[idx];
                     GUI.color = idx == currentStageIndex ? Color.cyan : Color.white;
 
-                    string btnText = $"<b>{U("Sector")} {stg.id}</b>\n<size=11>{GetStageName(stg)}</size>\n<size=10>{stg.targetDistance:0}m</size>";
+                    string btnText = $"<b>{U("Sector")} {stg.id}</b>\n<size=12>{GetStageName(stg)}</size>\n<size=12>{stg.targetDistance:0}m</size>";
                     if (GUILayout.Button(btnText, GUILayout.Height(85), GUILayout.Width((r.width - 74) / 4f)))
                     {
                         showStageSelect = false;

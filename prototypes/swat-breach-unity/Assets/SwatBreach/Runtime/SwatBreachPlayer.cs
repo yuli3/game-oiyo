@@ -972,7 +972,7 @@ public class SwatBreachPlayer : MonoBehaviour
     {
         if (OiyoPointerInput.GetMouseButtonDown(0))
         {
-            if (OiyoPointerInput.mousePosition.y < Screen.height - 130 && !showMissionSelect)
+            if (OiyoPointerInput.mousePosition.y < Screen.height - (GuiW < 700f ? 250f : 130f) * GuiScale() && !showMissionSelect)
             {
                 Ray ray = mainCam.ScreenPointToRay(OiyoPointerInput.mousePosition);
                 Plane boardPlane = new Plane(Vector3.forward, Vector3.zero);
@@ -1336,8 +1336,14 @@ public class SwatBreachPlayer : MonoBehaviour
         }
     }
 
+    static float GuiScale() => Mathf.Max(1f, Mathf.Min(Screen.width / 420f, Screen.height / 700f));
+    static float GuiW => Screen.width / GuiScale();
+    static float GuiH => Screen.height / GuiScale();
+
     void OnGUI()
     {
+        // phones render at the device pixel ratio: scale the GUI so its text is at least 12 CSS px on a 375 px screen
+        GUI.matrix = Matrix4x4.Scale(new Vector3(GuiScale(), GuiScale(), 1f));
         OiyoUiFont.Apply();
         GUI.skin.label.fontSize = 13;
         GUI.skin.button.fontSize = 12;
@@ -1345,39 +1351,42 @@ public class SwatBreachPlayer : MonoBehaviour
         var m = missions[currentMissionIdx];
 
         // Top Control Header Bar
-        GUILayout.BeginArea(new Rect(12, 10, Screen.width - 24, 95));
-        GUILayout.BeginHorizontal();
+        // a phone gets the header in three rows: mission, operators, buttons
+        bool narrow = GuiW < 700f;
+        GUILayout.BeginArea(new Rect(12, 10, GuiW - 24, narrow ? 182 : 95));
+        if (narrow) GUILayout.BeginVertical(); else GUILayout.BeginHorizontal();
 
         // Mission Title & Score
-        GUILayout.BeginVertical(GUI.skin.box, GUILayout.Width(240));
+        GUILayout.BeginVertical(GUI.skin.box, narrow ? GUILayout.ExpandWidth(true) : GUILayout.Width(240));
         GUILayout.Label("<color=#38bdf8><b>" + F("MISSION {0}/30", m.missionNum) + "</b></color>: " + m.title.Get(currentLang));
         GUILayout.Label("🏆 " + U("Score") + ": <b>" + totalScore + "</b> | " + U("Time") + ": <b>" + missionTimer.ToString("F1") + "s</b>");
         GUILayout.EndVertical();
 
-        GUILayout.FlexibleSpace();
+        if (!narrow) GUILayout.FlexibleSpace();
 
         // Operators Status
-        GUILayout.BeginVertical(GUI.skin.box, GUILayout.Width(220));
+        GUILayout.BeginVertical(GUI.skin.box, narrow ? GUILayout.ExpandWidth(true) : GUILayout.Width(220));
         GUILayout.Label("🛡️ " + U("Alpha (Shield)") + ": <b>" + alpha.hp + "/" + alpha.maxHp + "</b>");
         GUILayout.Label("⚡ " + U("Bravo (Assault)") + ": <b>" + bravo.hp + "/" + bravo.maxHp + "</b>" + (bravo.hasFlashbang ? " [💥 " + U("Flash") + "]" : ""));
         GUILayout.EndVertical();
 
-        GUILayout.FlexibleSpace();
+        if (!narrow) GUILayout.FlexibleSpace();
+        else GUILayout.BeginHorizontal();
 
         // Action Buttons
         if (phase == Phase.Planning)
         {
-            if (GUILayout.Button("⚡ " + U("AUTO\nPLAN"), GUILayout.Width(75), GUILayout.Height(50)))
+            if (GUILayout.Button("⚡ " + U("AUTO\nPLAN"), GUILayout.Width(narrow ? 68 : 75), GUILayout.Height(50)))
             {
                 ApplyAutoPlan();
             }
 
-            if (GUILayout.Button("🗑️ " + U("CLEAR\nPATHS"), GUILayout.Width(75), GUILayout.Height(50)))
+            if (GUILayout.Button("🗑️ " + U("CLEAR\nPATHS"), GUILayout.Width(narrow ? 68 : 75), GUILayout.Height(50)))
             {
                 ClearWaypoints();
             }
 
-            if (GUILayout.Button("<color=#4ade80><b>▶ " + U("EXECUTE\nBREACH") + "</b></color>", GUILayout.Width(95), GUILayout.Height(50)))
+            if (GUILayout.Button("<color=#4ade80><b>▶ " + U("EXECUTE\nBREACH") + "</b></color>", GUILayout.Width(narrow ? 82 : 95), GUILayout.Height(50)))
             {
                 ExecuteBreach();
             }
@@ -1399,24 +1408,25 @@ public class SwatBreachPlayer : MonoBehaviour
         }
 
         // Mission Selector Button
-        if (GUILayout.Button("🗺️ " + U("MISSIONS\n(1~30)"), GUILayout.Width(90), GUILayout.Height(50)))
+        if (GUILayout.Button("🗺️ " + U("MISSIONS\n(1~30)"), GUILayout.Width(narrow ? 78 : 90), GUILayout.Height(50)))
         {
             showMissionSelect = !showMissionSelect;
         }
 
         // Language Switcher Toggle Button (User Rule: 언어 현지화)
-        if (GUILayout.Button("🌐 " + LangCode().ToUpperInvariant(), GUILayout.Width(60), GUILayout.Height(50)))
+        if (GUILayout.Button("🌐 " + LangCode().ToUpperInvariant(), GUILayout.Width(narrow ? 52 : 60), GUILayout.Height(50)))
         {
             currentLang = (Language)(((int)currentLang + 1) % 4);
         }
 
         GUILayout.EndHorizontal();
+        if (narrow) GUILayout.EndVertical();
         GUILayout.EndArea();
 
         // Operator Selector Tab (in Planning Phase)
         if (phase == Phase.Planning)
         {
-            Rect selRect = new Rect(15, 110, 240, 45);
+            Rect selRect = new Rect(15, narrow ? 196 : 110, 300, 45);
             GUILayout.BeginArea(selRect, GUI.skin.box);
             GUILayout.BeginHorizontal();
             if (GUILayout.Toggle(selectedOperator == 0, "🛡️ " + U("Alpha (Shield)"), "Button")) selectedOperator = 0;
@@ -1429,7 +1439,7 @@ public class SwatBreachPlayer : MonoBehaviour
         if (flashWhiteout > 0.01f)
         {
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(flashWhiteout));
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0, 0, GuiW, GuiH), Texture2D.whiteTexture);
             GUI.color = Color.white;
         }
 
@@ -1437,11 +1447,12 @@ public class SwatBreachPlayer : MonoBehaviour
         foreach (var ft in floatTexts)
         {
             Vector3 screenPt = mainCam.WorldToScreenPoint(ft.worldPos);
+            screenPt /= GuiScale();
             if (screenPt.z > 0f)
             {
                 float alphaVal = Mathf.Clamp01(ft.life / ft.maxLife);
                 GUI.color = new Color(ft.color.r, ft.color.g, ft.color.b, alphaVal);
-                GUI.Label(new Rect(screenPt.x - 100, Screen.height - screenPt.y - 12, 200, 24), "<b>" + ft.text + "</b>", GetCenterStyle(ft.color));
+                GUI.Label(new Rect(screenPt.x - 100, GuiH - screenPt.y - 12, 200, 24), "<b>" + ft.text + "</b>", GetCenterStyle(ft.color));
             }
         }
         GUI.color = Color.white;
@@ -1449,7 +1460,7 @@ public class SwatBreachPlayer : MonoBehaviour
         // Victory Modal
         if (phase == Phase.Victory)
         {
-            Rect winRect = new Rect(Screen.width * 0.5f - 200, Screen.height * 0.5f - 100, 400, 200);
+            Rect winRect = new Rect(GuiW * 0.5f - 200, GuiH * 0.5f - 100, 400, 200);
             GUI.Box(winRect, "");
             GUILayout.BeginArea(winRect);
             GUILayout.Space(15);
@@ -1472,7 +1483,7 @@ public class SwatBreachPlayer : MonoBehaviour
         // Failed Modal
         if (phase == Phase.Failed)
         {
-            Rect failRect = new Rect(Screen.width * 0.5f - 200, Screen.height * 0.5f - 90, 400, 180);
+            Rect failRect = new Rect(GuiW * 0.5f - 200, GuiH * 0.5f - 90, 400, 180);
             GUI.Box(failRect, "");
             GUILayout.BeginArea(failRect);
             GUILayout.Space(15);
@@ -1494,24 +1505,27 @@ public class SwatBreachPlayer : MonoBehaviour
         // 30-mission selector: 4 fixed-width columns, scrolling
         if (showMissionSelect)
         {
-            Rect modalRect = new Rect(Screen.width * 0.5f - 270, 105, 540, 430);
+            float mw = Mathf.Min(540f, GuiW - 16f);
+            Rect modalRect = new Rect((GuiW - mw) * 0.5f, narrow ? 60 : 105, mw, 430);
+            int cols = mw < 500f ? 3 : 4;
+            float cellW = (mw - 30f - 24f) / cols;
             GUI.Box(modalRect, "<b>" + U("TACTICAL OPERATIONS (1~30)") + "</b>");
             GUILayout.BeginArea(new Rect(modalRect.x + 15, modalRect.y + 35, modalRect.width - 30, modalRect.height - 45));
 
-            var cellStyle = new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = 11 };
+            var cellStyle = new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = 12 };
             missionSelectScroll = GUILayout.BeginScrollView(missionSelectScroll, GUILayout.Height(330));
             for (int idx = 0; idx < missions.Length; idx++)
             {
-                if (idx % 4 == 0) GUILayout.BeginHorizontal();
+                if (idx % cols == 0) GUILayout.BeginHorizontal();
                 var mis = missions[idx];
                 string bossTag = mis.isBossMission ? "\n★ " + U("BOSS") : "";
                 string btnText = "<b>M" + mis.missionNum + "</b> " + mis.title.Get(currentLang) + bossTag;
-                if (GUILayout.Button(btnText, cellStyle, GUILayout.Width(114), GUILayout.Height(62)))
+                if (GUILayout.Button(btnText, cellStyle, GUILayout.Width(cellW), GUILayout.Height(62)))
                 {
                     showMissionSelect = false;
                     LoadMission(idx);
                 }
-                if (idx % 4 == 3 || idx == missions.Length - 1) GUILayout.EndHorizontal();
+                if (idx % cols == cols - 1 || idx == missions.Length - 1) GUILayout.EndHorizontal();
             }
             GUILayout.EndScrollView();
 
