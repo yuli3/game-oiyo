@@ -28,9 +28,6 @@ const jsonLd = {
 ---
 
 <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
-{/* 2026-10-13: play tracking attaches to the browser iframe and emits no UI;
-    client-only hydration leaves the static game shell and guide intact. */}
-<GamePlayBeacon client:only="react" slug={game.slug} prototype />
 <section class="release" data-release-shell={game.slug} data-locale={locale}>
   <div class="release__bar">
     <p>{game.controls[locale] ?? game.controls.en}</p>
@@ -54,6 +51,11 @@ const jsonLd = {
   </div>
   <p class="release__hint">{ui.hint}</p>
 </section>
+{/* 2026-10-13: play tracking attaches to the browser iframe and emits no UI;
+    client-only hydration leaves the static game shell and guide intact.
+    2026-11-30: it sits after the game, because ManualAds puts the below-game
+    unit right after the first astro-island; before the game it landed above it. */}
+<GamePlayBeacon client:only="react" slug={game.slug} prototype />
 
 <script is:inline define:vars={{ ui }}>
   for (const shell of document.querySelectorAll("[data-release-shell]")) {
