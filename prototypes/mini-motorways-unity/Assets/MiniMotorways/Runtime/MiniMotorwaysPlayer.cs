@@ -4,8 +4,33 @@ using UnityEngine;
 public sealed class MiniMotorwaysPlayer : MonoBehaviour
 {
     // Page language for English UI text (scripts/unity/oiyo-i18n).
-    static string U(string en) => OiyoI18n.Ui(en, OiyoI18n.Page);
-    static string F(string en, params object[] args) => string.Format(OiyoI18n.Ui(en, OiyoI18n.Page), args);
+    static string U(string en) => OiyoI18n.Ui(en, OiyoArcade.Lang);
+    static string F(string en, params object[] args) => string.Format(U(en), args);
+    // 2026-11-30 rework: one endless run of ten weeks (malls got hungrier each week) became 20 stages
+    // in four chapters, each a fixed town with its own rule: first roads (1-5), a wide river with only
+    // a bridge or two to share (6-10), rocky ground you have to route around on a tight road budget
+    // (11-15), and far-apart towns you can only link in time with an expressway (16-20). Make the
+    // stage's trips before the clock runs out, without letting a mall overflow.
+    const string Slug = "road-weaver";
+    const int StageCount = 20;
+    static int Ch(int st) => Mathf.Min(3, st / 5);
+    static readonly string[] StageNames =
+    {
+        "First Road", "Two Colours", "Across the River", "Busy Malls", "Roads Exam",
+        "Wide River", "One Bridge", "Shared Bridge", "Three Towns", "Bridge Exam",
+        "Rocky Field", "Around the Hill", "Tight Budget", "Boulder Maze", "Rock Exam",
+        "Far Away", "Expressway", "Two Expressways", "Rush Across", "Grand Network",
+    };
+    static string ChName(int c) => c == 0 ? "First roads" : c == 1 ? "Wide river" : c == 2 ? "Rocky ground" : "Expressways";
+    static string ChRule(int c) => c == 0 ? "Drag across the grid to lay roads from each house to the mall of its colour."
+        : c == 1 ? "The river is wide and bridges are scarce. Let every colour share the same crossing."
+        : c == 2 ? "Rocks block the way and road tiles are few. Find the short way around."
+        : "The towns are far apart. Tap Expressway, then two cells, to link them in one jump.";
+    int _stage;
+    float _timeLeft;
+    int _goalTrips, _starsWon;
+    bool _showStages, _ready = true, _paused;
+    enum Tool { Draw, Erase, Expressway }
     const int GridW = 14;
     const int GridH = 10;
     const float CellSize = 1.6f;
@@ -15,7 +40,8 @@ public sealed class MiniMotorwaysPlayer : MonoBehaviour
         Empty,
         River,
         House,
-        Mall
+        Mall,
+        Rock
     }
 
     enum ColorGroup
@@ -102,6 +128,7 @@ public sealed class MiniMotorwaysPlayer : MonoBehaviour
         Application.targetFrameRate = 60;
         CreateMaterials();
         SetupCameraAndLight();
+        _stage = Mathf.Clamp(OiyoArcade.Unlocked(Slug) - 1, 0, StageCount - 1);
         ResetCity();
     }
 
@@ -219,7 +246,8 @@ public sealed class MiniMotorwaysPlayer : MonoBehaviour
         {
             for (int y = 0; y < GridH; y++)
             {
-                bool river = (x == 7 && y >= 0 && y <= 5) || (x == 8 && y >= 4 && y <= 9);
+                int chs = Ch(_stage);
+                bool river = chs == 1 ? (x == 6 || x == 7) : (x == 7 && y >= 0 && y <= 5) || (x == 8 && y >= 4 && y <= 9);
                 var c = new Cell
                 {
                     X = x,
@@ -236,9 +264,6 @@ public sealed class MiniMotorwaysPlayer : MonoBehaviour
             }
         }
 
-        _roadTiles = 26;
-        _bridges = 2;
-        _motorwayCount = 1;
         _trips = 0;
         _week = 1;
         _weekTimer = 0f;
@@ -249,15 +274,79 @@ public sealed class MiniMotorwaysPlayer : MonoBehaviour
         _gameOver = false;
         _victory = false;
 
-        // Starter buildings across the river
-        AddHouse(2, 2, ColorGroup.Red);
-        AddHouse(3, 7, ColorGroup.Red);
-        AddMall(11, 2, ColorGroup.Red);
+        BuildStageTown();
+    }
 
-        AddHouse(1, 5, ColorGroup.Blue);
-        AddMall(10, 7, ColorGroup.Blue);
+    // every stage is a fixed town from its own seed
+    void BuildStageTown()
+    {
+        int ch = Ch(_stage), k = _stage % 5;
+        var rng = new System.Random(7700 + _stage * 131);
+        int colours = ch == 0 ? (k == 0 ? 1 : 2) : ch == 1 ? (k < 2 ? 2 : 3) : ch == 2 ? (k < 3 ? 2 : 3) : (k < 2 ? 2 : 3);
+        if (ch == 2)
+        {
+            // boulder fields: a few ridges with gaps, plus loose rocks
+            int ridges = 2 + k / 2;
+            for (int r = 0; r < ridges; r++)
+            {
+                int rx = 2 + rng.Next(GridW - 4), gap = rng.Next(GridH);
+                for (int y = 0; y < GridH; y++) if (Mathf.Abs(y - gap) > 1 && _grid[rx, y].Kind == CellKind.Empty) AddRock(rx, y);
+            }
+            for (int i = 0; i < 6 + k * 2; i++) { int x = rng.Next(GridW), y = rng.Next(GridH); if (_grid[x, y].Kind == CellKind.Empty) AddRock(x, y); }
+        }
+        ColorGroup[] groups = { ColorGroup.Red, ColorGroup.Blue, ColorGroup.Yellow, ColorGroup.Green };
+        for (int g = 0; g < colours; g++)
+        {
+            int houses = ch == 0 && k < 2 ? 1 : 2;
+            for (int hcount = 0; hcount < houses; hcount++)
+            {
+                int hxMax = ch == 3 ? 2 : 5;
+                for (int tries = 0; tries < 60; tries++)
+                {
+                    int hx = rng.Next(0, hxMax + 1), hy = rng.Next(0, GridH);
+                    if (_grid[hx, hy].Kind == CellKind.Empty && !_grid[hx, hy].HasRoad && Clear(hx, hy)) { AddHouse(hx, hy, groups[g]); break; }
+                }
+            }
+            int mxMin = ch == 3 ? GridW - 3 : 9;
+            for (int tries = 0; tries < 60; tries++)
+            {
+                int mx = rng.Next(mxMin, GridW), my = rng.Next(0, GridH);
+                if (_grid[mx, my].Kind == CellKind.Empty && !_grid[mx, my].HasRoad && Clear(mx, my)) { AddMall(mx, my, groups[g]); break; }
+            }
+        }
+        _roadTiles = ch == 0 ? 30 + colours * 4 : ch == 1 ? 26 + colours * 4 : ch == 2 ? 22 + colours * 4 : 8 + colours * 2;
+        _bridges = ch == 1 ? (k < 3 ? 2 : 4) : 2; // the wide river takes two bridge tiles per crossing
+        _motorwayCount = ch == 3 ? (k < 2 ? 2 : colours) : 0;
+        _goalTrips = 6 + k * 2 + ch * 3 + colours * 2;
+        _timeLeft = 90f;
+    }
 
-        SetStatus(U("Connect colored Houses to matching Malls across the river!"));
+    // keep a free ring around buildings so every one can be reached
+    bool Clear(int x, int y)
+    {
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                int nx = x + dx, ny = y + dy;
+                if (nx < 0 || ny < 0 || nx >= GridW || ny >= GridH) continue;
+                var c = _grid[nx, ny];
+                if (c.Kind == CellKind.House || c.Kind == CellKind.Mall) return false;
+            }
+        return true;
+    }
+
+    Material _rockMat;
+    void AddRock(int x, int y)
+    {
+        var c = _grid[x, y];
+        c.Kind = CellKind.Rock;
+        _rockMat ??= MakeMat(new Color(0.45f, 0.43f, 0.4f));
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.transform.position = CellToWorld(x, y, 0.3f);
+        go.transform.localScale = new Vector3(CellSize * 0.85f, 0.6f, CellSize * 0.85f);
+        go.transform.rotation = Quaternion.Euler(0f, (x * 37 + y * 53) % 30, 0f);
+        go.GetComponent<Renderer>().material = _rockMat;
+        c.StructureGo = go;
     }
 
     void AddHouse(int x, int y, ColorGroup group)
@@ -318,50 +407,31 @@ public sealed class MiniMotorwaysPlayer : MonoBehaviour
         OiyoResult.TrackEnded("road-weaver", _victory || _gameOver, _victory, _trips);
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
         if (_statusTimer > 0f) _statusTimer -= dt;
-
-        if (_gameOver)
-        {
-            if (Input.GetKeyDown(KeyCode.R)) ResetCity();
-            return;
-        }
-
-        if (Input.GetKeyDown(KeyCode.E))
-        {
-            _eraseMode = !_eraseMode;
-            if (_eraseMode) _motorwayMode = false;
-        }
-        if (Input.GetKeyDown(KeyCode.M))
-        {
-            _motorwayMode = !_motorwayMode;
-            if (_motorwayMode) _eraseMode = false;
-            _motorwayStart = null;
-        }
-
+        TestTick(dt);
+        if (_gameOver || _ready || _paused || _showStages) return;
+        if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) { _paused = true; return; }
+        if (Input.GetKeyDown(KeyCode.E)) { _eraseMode = !_eraseMode; if (_eraseMode) _motorwayMode = false; }
+        if (Input.GetKeyDown(KeyCode.M) && _motorwayCount > 0) { _motorwayMode = !_motorwayMode; if (_motorwayMode) _eraseMode = false; _motorwayStart = null; }
         HandlePointer();
-
-        if (_pendingUpgradeChoice) return;
-
         UpdateMallsAndSpawns(dt);
         UpdateCars(dt);
-
-        _weekTimer += dt;
-        if (_weekTimer >= WeekDuration)
+        _timeLeft -= dt;
+        if (_trips >= _goalTrips)
         {
-            _weekTimer = 0f;
-            if (_week >= FinalWeek)
-            {
-                _victory = true;
-                _gameOver = true;
-                return;
-            }
-            _week++;
-            SpawnNewBuildingsForWeek();
-            _pendingUpgradeChoice = true;
+            _victory = true; _gameOver = true;
+            float tl = _timeLeft / 90f;
+            _starsWon = tl >= 0.35f ? 3 : tl >= 0.15f ? 2 : 1;
+            OiyoArcade.Record(Slug, _stage, _starsWon, _trips, StageCount);
+            return;
         }
+        if (_timeLeft <= 0f) { _timeLeft = 0f; _gameOver = true; _overloaded = false; }
     }
+
+    bool _overloaded;
 
     void HandlePointer()
     {
+        if (OiyoArcade.OverUi(OiyoPointerInput.mousePosition)) { _isDragging = false; return; }
         var ray = _cam.ScreenPointToRay(OiyoPointerInput.mousePosition);
         if (!new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float enter)) return;
         Vector3 hit = ray.GetPoint(enter);
@@ -424,7 +494,7 @@ public sealed class MiniMotorwaysPlayer : MonoBehaviour
     {
         if (x < 0 || x >= GridW || y < 0 || y >= GridH) return;
         var c = _grid[x, y];
-        if (c.Kind == CellKind.House || c.Kind == CellKind.Mall) return;
+        if (c.Kind == CellKind.House || c.Kind == CellKind.Mall || c.Kind == CellKind.Rock) return;
 
         if (erase)
         {
@@ -529,7 +599,7 @@ public sealed class MiniMotorwaysPlayer : MonoBehaviour
         {
             var m = _malls[i];
             m.DemandTimer += dt;
-            if (m.DemandTimer >= Mathf.Max(2.8f, 6.2f - _week * 0.4f))
+            if (m.DemandTimer >= (Ch(_stage) == 3 ? 3.2f : 4.4f) - (_stage % 5) * 0.2f)
             {
                 m.DemandTimer = 0f;
                 m.Demand++;
@@ -541,7 +611,7 @@ public sealed class MiniMotorwaysPlayer : MonoBehaviour
                 m.OverloadTimer += dt;
                 if (m.OverloadTimer >= 12f)
                 {
-                    _gameOver = true;
+                    _gameOver = true; _overloaded = true;
                     return;
                 }
             }
@@ -701,58 +771,159 @@ public sealed class MiniMotorwaysPlayer : MonoBehaviour
         }
     }
 
+    // ---------------- GUI (OiyoArcade) ----------------
+    static readonly Color Accent = new Color(0.2f, 0.5f, 0.85f, 0.97f);
+    static readonly Color Dark = new Color(0.12f, 0.13f, 0.15f, 0.88f);
+    static readonly Color Cream = new Color(1f, 0.95f, 0.82f);
+    string StageLine(int st) => F("Stage {0}", st + 1) + " · " + U(StageNames[st]);
+
+    void LoadStage(int st, bool ready)
+    {
+        _stage = Mathf.Clamp(st, 0, StageCount - 1);
+        ResetCity();
+        _ready = ready; _paused = false; _showStages = false; _starsWon = 0; _overloaded = false;
+    }
+
     void OnGUI()
     {
-        OiyoUiFont.Apply();
-        var bold = new GUIStyle(GUI.skin.box) { fontSize = 14, fontStyle = FontStyle.Bold };
-        GUI.Box(new Rect(14, 12, 470, 62), "");
-        GUI.Label(new Rect(24, 18, 450, 24), F("ROAD WEAVER  |  TRIPS: {0}  |  WEEK {1}/{2} ({3}s)", _trips, _week, FinalWeek, Mathf.CeilToInt(WeekDuration - _weekTimer)), bold);
-        GUI.Label(new Rect(24, 44, 450, 22), F("Roads: {0}  •  Bridges: {1}  •  Expressways: {2}  •  Mode: {3}", _roadTiles, _bridges, _motorwayCount, _motorwayMode ? U("EXPRESSWAY (Click 2 tiles)") : (_eraseMode ? U("ERASE") : U("DRAW ROAD"))));
-
-        if (GUI.Button(new Rect(500, 14, 110, 28), _eraseMode ? U("Mode: Erase ✓") : U("Erase (E)")))
+        OiyoArcade.Begin();
+        float w = OiyoArcade.W, h = OiyoArcade.H;
+        int ch = Ch(_stage);
+        FitCamera();
+        if (_showStages)
         {
-            _eraseMode = !_eraseMode;
-            _motorwayMode = false;
+            int pick = OiyoScreens.Stages(w, h, Dark, Accent, Slug, StageCount, U("Choose a stage"), U("Back"), U("Stage"));
+            if (pick == -2) _showStages = false; else if (pick >= 0) LoadStage(pick, false);
+            return;
         }
-        if (GUI.Button(new Rect(618, 14, 130, 28), _motorwayMode ? U("Expressway ✓") : F("Expressway (M) [{0}]", _motorwayCount)))
+        if (_ready)
         {
-            _motorwayMode = !_motorwayMode;
-            _eraseMode = false;
-            _motorwayStart = null;
+            int m = OiyoScreens.Menu(w, h, Dark, Accent, Cream, U("Road Weaver"), U(ChName(ch)) + " — " + U(ChRule(ch)),
+                StageLine(_stage) + " · " + F("{0} trips", _goalTrips), F("Play stage {0}", _stage + 1), U("All 20 stages") + $"  ★ {OiyoArcade.TotalStars(Slug, StageCount)}");
+            if (m == 1) _ready = false; else if (m == 2) _showStages = true;
+            return;
         }
-
-        if (_statusTimer > 0f)
+        OiyoArcade.Panel(new Rect(8f, 8f, w - 16f, 62f), Dark);
+        OiyoArcade.Text(new Rect(20f, 13f, w - 80f, 22f), "<b>" + StageLine(_stage) + "</b>", 15, Cream);
+        OiyoArcade.Text(new Rect(20f, 37f, w - 80f, 22f), $"{F("Trips {0}/{1}", _trips, _goalTrips)}   {F("{0}s", Mathf.CeilToInt(_timeLeft))}   {F("Road {0}", _roadTiles)} · {F("Bridge {0}", _bridges)}" + (_motorwayCount > 0 || ch == 3 ? " · " + F("Expressway {0}", _motorwayCount) : ""), 14, Color.white);
+        if (OiyoArcade.Button(new Rect(w - 60f, 14f, 44f, 50f), "<b>II</b>", OiyoScreens.Slate, 16)) _paused = true;
+        // tool buttons
+        float bw = (w - 16f - 12f) / 3f, by = h - 58f;
+        if (OiyoArcade.Button(new Rect(8f, by, bw, 50f), U("Draw"), !_eraseMode && !_motorwayMode ? Accent : OiyoScreens.Slate, 15)) { _eraseMode = false; _motorwayMode = false; }
+        if (OiyoArcade.Button(new Rect(8f + bw + 6f, by, bw, 50f), U("Erase"), _eraseMode ? Accent : OiyoScreens.Slate, 15)) { _eraseMode = !_eraseMode; _motorwayMode = false; }
+        if (OiyoArcade.Button(new Rect(8f + 2f * (bw + 6f), by, bw, 50f), F("Expressway {0}", _motorwayCount), _motorwayMode ? Accent : OiyoScreens.Slate, 14, null, _motorwayCount > 0)) { _motorwayMode = !_motorwayMode; _eraseMode = false; _motorwayStart = null; }
+        if (_statusTimer > 0f) OiyoArcade.Shadowed(new Rect(0f, by - 30f, w, 26f), _statusMsg, 14, Cream, TextAnchor.MiddleCenter);
+        if (_paused)
         {
-            GUI.Box(new Rect(Screen.width * 0.5f - 220, Screen.height - 46, 440, 32), _statusMsg, bold);
+            int p = OiyoScreens.Pause(w, h, Dark, Accent, U("Paused"), U("Resume"), U("Restart"), U("Stage list"));
+            if (p == 1) _paused = false; else if (p == 2) LoadStage(_stage, false); else if (p == 3) { _paused = false; _showStages = true; }
         }
-
-        if (_pendingUpgradeChoice)
-        {
-            GUI.Box(new Rect(Screen.width * 0.5f - 210, Screen.height * 0.5f - 70, 420, 140), "");
-            GUI.Label(new Rect(Screen.width * 0.5f - 190, Screen.height * 0.5f - 54, 380, 28), F("WEEK {0} SUPPLY DROP — CHOOSE BUNDLE", _week), bold);
-            if (GUI.Button(new Rect(Screen.width * 0.5f - 185, Screen.height * 0.5f - 10, 175, 48), U("+12 Road Tiles\n+1 Bridge")))
-            {
-                _roadTiles += 12;
-                _bridges += 1;
-                _pendingUpgradeChoice = false;
-            }
-            if (GUI.Button(new Rect(Screen.width * 0.5f + 10, Screen.height * 0.5f - 10, 175, 48), U("+8 Road Tiles\n+1 Expressway")))
-            {
-                _roadTiles += 8;
-                _motorwayCount += 1;
-                _pendingUpgradeChoice = false;
-            }
-        }
-
         if (_gameOver)
         {
-            GUI.Box(new Rect(Screen.width * 0.5f - 170, Screen.height * 0.5f - 55, 340, 110), "");
-            GUI.Label(new Rect(Screen.width * 0.5f - 150, Screen.height * 0.5f - 36, 300, 28), _victory ? F("CITY THRIVED — ALL {0} WEEKS!", FinalWeek) : U("GRIDLOCK OVERLOAD!"), bold);
-            GUI.Label(new Rect(Screen.width * 0.5f - 150, Screen.height * 0.5f - 8, 300, 24), F("Completed {0} Trips over {1} Weeks", _trips, _week));
-            if (GUI.Button(new Rect(Screen.width * 0.5f - 65, Screen.height * 0.5f + 20, 130, 28), U("Rebuild (R)")))
+            bool won = _victory;
+            string detail = won ? $"<size=30>{OiyoArcade.StarString(_starsWon)}</size>" : _overloaded ? U("A mall waited too long") : U("Time is up");
+            string body = F("Trips {0}/{1}", _trips, _goalTrips);
+            if (won && _stage + 1 < StageCount && Ch(_stage + 1) != ch) body += $"\n<size=14><color=#ffd54a>{F("Next: {0}", U(ChName(Ch(_stage + 1))))}</color></size>";
+            int r = OiyoScreens.Result(w, h, Dark, Accent, won, true, won ? U("Town connected!") : U("Try again"), detail, body,
+                won && _stage < StageCount - 1 ? U("Next stage") : null, won && _stage == StageCount - 1 ? U("You cleared all 20 stages!") : null, U("Retry"), U("Stage list"));
+            if (r == 1) LoadStage(_stage + 1, false); else if (r == 2) LoadStage(_stage, false); else if (r == 3) _showStages = true;
+        }
+    }
+
+    // fit the 14 x 10 grid to the screen, leaving room for the top bar and the tool buttons
+    void FitCamera()
+    {
+        float aspect = Mathf.Max(0.3f, _cam.aspect);
+        float halfW = GridW * CellSize * 0.55f, halfH = GridH * CellSize * 0.55f;
+        float tanV = Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        float d = Mathf.Max(halfH * 1.35f / tanV, halfW / (tanV * aspect));
+        var fwd = Quaternion.Euler(73f, 0f, 0f) * Vector3.forward;
+        _cam.transform.position = -fwd * d + new Vector3(0f, 0f, -0.4f);
+        _cam.transform.rotation = Quaternion.Euler(73f, 0f, 0f);
+    }
+
+    // ?oiyotest=1&oiyostage=N opens a stage and logs the state; &oiyoauto=1 builds the roads the careful way
+    // (shortest legal route per house, sharing what is already built; expressways in the last chapter).
+    int _auto = -1; bool _testLog; float _autoCd;
+    void TestTick(float dt)
+    {
+        if (_auto < 0)
+        {
+            string url = Application.absoluteURL ?? "";
+            _testLog = url.Contains("oiyotest=1");
+            _auto = !_testLog ? 0 : url.Contains("oiyoauto=1") ? 1 : 0;
+            int ts = OiyoField.TestStage(StageCount);
+            if (_testLog && ts >= 0) LoadStage(ts, false);
+        }
+        if (_auto == 1 && !_gameOver && !_ready && (_autoCd -= dt) <= 0f) { _autoCd = 0.4f; AutoBuild(); }
+        if (_testLog)
+        {
+            string st = _ready ? "Ready" : _gameOver ? (_victory ? "Victory" : "GameOver") : "Playing";
+            Debug.Log($"OIYOTEST {{\"s\":\"{st}\",\"stage\":{_stage + 1},\"trips\":{_trips},\"goal\":{_goalTrips},\"t\":{_timeLeft:F1},\"roads\":{_roadTiles},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+        }
+    }
+
+    void AutoBuild()
+    {
+        foreach (var hcell in _houses)
+        {
+            Cell mall = null;
+            foreach (var m in _malls) if (m.Group == hcell.Group) mall = m;
+            if (mall == null || FindPath(new Vector2Int(hcell.X, hcell.Y), new Vector2Int(mall.X, mall.Y)) != null) continue;
+            // cheapest route over buildable ground: existing roads are free, rivers need a bridge
+            var route = PlanRoute(new Vector2Int(hcell.X, hcell.Y), new Vector2Int(mall.X, mall.Y));
+            int need = 0, needB = 0;
+            if (route != null) foreach (var c in route) { var cell = _grid[c.x, c.y]; if (!cell.HasRoad) { if (cell.Kind == CellKind.River) needB++; else need++; } }
+            if (route != null && need <= _roadTiles && needB <= _bridges) { foreach (var c in route) TryToggleRoad(c.x, c.y, false); return; }
+            if (_motorwayCount > 0)
             {
-                ResetCity();
+                // expressway from the house's neighbour to the mall's neighbour
+                var a = FreeNeighbour(hcell); var b = FreeNeighbour(mall);
+                if (a.HasValue && b.HasValue) { TryToggleRoad(a.Value.x, a.Value.y, false); TryToggleRoad(b.Value.x, b.Value.y, false); BuildMotorway(a.Value, b.Value); return; }
             }
         }
+    }
+
+    Vector2Int? FreeNeighbour(Cell c)
+    {
+        Vector2Int[] dirs = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
+        foreach (var d in dirs)
+        {
+            var p = new Vector2Int(c.X, c.Y) + d;
+            if (p.x < 0 || p.y < 0 || p.x >= GridW || p.y >= GridH) continue;
+            var n = _grid[p.x, p.y];
+            if (n.HasRoad || n.Kind == CellKind.Empty) return p;
+        }
+        return null;
+    }
+
+    List<Vector2Int> PlanRoute(Vector2Int start, Vector2Int goal)
+    {
+        var dist = new Dictionary<Vector2Int, int>(); var prev = new Dictionary<Vector2Int, Vector2Int>();
+        var open = new List<Vector2Int> { start }; dist[start] = 0;
+        Vector2Int[] dirs = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+        while (open.Count > 0)
+        {
+            open.Sort((a, b) => dist[a].CompareTo(dist[b]));
+            var cur = open[0]; open.RemoveAt(0);
+            if (cur == goal)
+            {
+                var path = new List<Vector2Int>(); var step = goal;
+                while (step != start) { path.Add(step); step = prev[step]; }
+                path.Reverse(); return path;
+            }
+            foreach (var d in dirs)
+            {
+                var n = cur + d;
+                if (n.x < 0 || n.y < 0 || n.x >= GridW || n.y >= GridH) continue;
+                var cell = _grid[n.x, n.y];
+                if (cell.Kind == CellKind.Rock) continue;
+                if ((cell.Kind == CellKind.House || cell.Kind == CellKind.Mall) && n != goal) continue;
+                int cost = cell.HasRoad || n == goal ? 0 : cell.Kind == CellKind.River ? 3 : 1;
+                int nd = dist[cur] + cost;
+                if (!dist.ContainsKey(n) || nd < dist[n]) { dist[n] = nd; prev[n] = cur; if (!open.Contains(n)) open.Add(n); }
+            }
+        }
+        return null;
     }
 }
