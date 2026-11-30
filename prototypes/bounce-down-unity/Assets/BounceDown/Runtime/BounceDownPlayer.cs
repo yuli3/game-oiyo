@@ -104,6 +104,7 @@ public class BounceDownPlayer : MonoBehaviour
         testLog = Application.absoluteURL.Contains("oiyotest=1");
         field = new OiyoField(360f, 560f, new Color(0.17f, 0.13f, 0.25f));
         cam = field.Cam;
+        OiyoBackdrop.Add(cam, "BD/backdrop");
         OiyoField.Lights(new Color(0.6f, 0.6f, 0.65f), 0.8f, 40f, -30f);
         sparkle = new Bursts(transform, 0.5f);
         synth = new Synth(gameObject);

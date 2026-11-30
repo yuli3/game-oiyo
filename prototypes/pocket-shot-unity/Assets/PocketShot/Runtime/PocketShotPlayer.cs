@@ -214,6 +214,7 @@ public class PocketShotPlayer : MonoBehaviour
         testLog = Application.absoluteURL.Contains("oiyotest=1");
         field = new OiyoField(360f, 560f, new Color(0.23f, 0.16f, 0.13f));
         cam = field.Cam;
+        OiyoBackdrop.Add(cam, "PS/backdrop");
         OiyoField.Lights(new Color(0.65f, 0.65f, 0.62f), 0.8f, 55f, -20f);
         sparkle = new Bursts(transform, 0.5f);
         synth = new Synth(gameObject);

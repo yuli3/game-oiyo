@@ -119,6 +119,7 @@ public class CartonFlipPlayer : MonoBehaviour
         testLog = Application.absoluteURL.Contains("oiyotest=1");
         field = new OiyoField(360f, 560f, new Color(1f, 0.96f, 0.9f));
         cam = field.Cam;
+        OiyoBackdrop.Add(cam, "CF/backdrop");
         OiyoField.Lights(new Color(0.76f, 0.75f, 0.74f), 0.75f, 45f, -30f);
         burst = new Bursts(transform, 0.5f);
         synth = new Synth(gameObject);

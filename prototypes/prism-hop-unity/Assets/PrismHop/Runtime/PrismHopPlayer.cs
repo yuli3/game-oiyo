@@ -111,6 +111,7 @@ public class PrismHopPlayer : MonoBehaviour
         testLog = Application.absoluteURL.Contains("oiyotest=1");
         field = new OiyoField(360f, 560f, new Color(0.11f, 0.11f, 0.18f));
         cam = field.Cam;
+        OiyoBackdrop.Add(cam, "PH/backdrop");
         OiyoField.Lights(new Color(0.7f, 0.7f, 0.75f), 0.75f, 40f, -30f);
         sparkle = new Bursts(transform, 0.5f);
         synth = new Synth(gameObject);
