@@ -5,8 +5,29 @@ using UnityEngine;
 public class DomeKeeperPlayer : MonoBehaviour
 {
     // Page language for English UI text (scripts/unity/oiyo-i18n).
-    static string U(string en) => OiyoI18n.Ui(en, OiyoI18n.Page);
-    static string F(string en, params object[] args) => string.Format(OiyoI18n.Ui(en, OiyoI18n.Page), args);
+    static string U(string en) => OiyoI18n.Ui(en, OiyoArcade.Lang);
+    static string F(string en, params object[] args) => string.Format(U(en), args);
+    // 2026-11-30 rework: ten waves that only grew enemy HP, speed and count became 20 waves in four
+    // chapters, each bringing a new kind of attacker: crawlers only (1-5), flyers that dive at the top
+    // of the dome (6-10), armoured crawlers your laser only hurts from above - wait until they are close
+    // and aim down at them (11-15) - and splitters that burst into two fast little ones (16-20, with a
+    // boss on 20). Each wave cleared is recorded as a stage, and you can start from any unlocked wave.
+    // The HUD and buttons use the shared OiyoArcade toolkit (400 x 640 layout).
+    const string Slug = "drill-dome";
+    enum Chapter { Crawlers, Flyers, Armoured, Splitters }
+    static Chapter Ch(int wave) => (Chapter)Mathf.Min(3, (wave - 1) / 5);
+    static readonly string[] WaveNames =
+    {
+        "First Crawlers", "Two Sides", "Steady March", "Crawler Swarm", "Crawler Exam",
+        "First Flyers", "From Above", "Mixed Raid", "Dive Bombers", "Flyer Exam",
+        "Iron Shells", "Aim Down", "Shell Wall", "Shells and Wings", "Armour Exam",
+        "Splitters", "Double Trouble", "Swarm Split", "Everything", "The Queen",
+    };
+    static string ChName(Chapter c) => c == Chapter.Crawlers ? "Crawlers" : c == Chapter.Flyers ? "Flyers" : c == Chapter.Armoured ? "Armoured crawlers" : "Splitters";
+    static string ChRule(Chapter c) => c == Chapter.Crawlers ? "Crawlers walk in from both sides. Hold to fire the laser at them."
+        : c == Chapter.Flyers ? "Flyers dive at the top of the dome. Aim high."
+        : c == Chapter.Armoured ? "Grey shells shrug off the laser from the side. Let them come close and aim down at them."
+        : "Green splitters burst into two fast little ones when they die.";
     enum TileType { Empty = 0, Dirt = 1, Stone = 2, Basalt = 3, IronOre = 4, CobaltOre = 5, WaterOre = 6, Bedrock = 7 }
     enum GameMode { Title, Mining, Defense, GameOver }
 
@@ -28,6 +49,7 @@ public class DomeKeeperPlayer : MonoBehaviour
         public float speed;
         public float dmg;
         public bool flyer;
+        public bool armoured, splitter, small;
         public float atkCd;
         public GameObject go;
     }
@@ -75,7 +97,7 @@ public class DomeKeeperPlayer : MonoBehaviour
     int _domeHp = 100;
     int _domeMaxHp = 100;
     int _wave = 1;
-    const int FinalWave = 10;
+    const int FinalWave = 20;
     bool _victory;
     float _waveTimer = 28f;
     int _enemiesRemainingToSpawn;
@@ -165,6 +187,7 @@ public class DomeKeeperPlayer : MonoBehaviour
         BuildSprites();
         BuildAudioClips();
         BuildStaticScene();
+        _startWave = Mathf.Clamp(OiyoArcade.Unlocked(Slug), 1, FinalWave);
         ResetRun(GameMode.Title);
     }
 
@@ -354,6 +377,8 @@ public class DomeKeeperPlayer : MonoBehaviour
         }
     }
 
+    int _startWave = 1;
+    bool _showStages, _paused;
     void ResetRun(GameMode initialMode)
     {
         foreach (var o in _ores) if (o.go != null) Destroy(o.go);
@@ -369,16 +394,19 @@ public class DomeKeeperPlayer : MonoBehaviour
         _water = 1;
         _domeHp = 100;
         _domeMaxHp = 100;
-        _wave = 1;
+        _wave = _startWave;
         _victory = false;
         _waveTimer = 28f;
         _enemiesRemainingToSpawn = 0;
         _score = 0;
         _oresDelivered = 0;
-        _drillLv = 1;
-        _jetLv = 1;
-        _laserLv = 1;
-        _armorLv = 1;
+        // starting later in the campaign brings the upgrades a run would have bought by then
+        int boost = (_startWave - 1) / 4;
+        _drillLv = 1 + boost;
+        _jetLv = 1 + boost;
+        _laserLv = 1 + boost;
+        _armorLv = 1 + boost;
+        _domeMaxHp = 100 + boost * 25; _domeHp = _domeMaxHp;
         _minerPos = new Vector2(0, 0.2f);
         _minerVel = Vector2.zero;
         _laserLine.enabled = false;
@@ -462,15 +490,18 @@ public class DomeKeeperPlayer : MonoBehaviour
         float dt = Mathf.Min(0.05f, Time.deltaTime);
         UpdateParticles(dt);
 
-        if (_mode == GameMode.Title || _mode == GameMode.GameOver)
+        TestTick(dt);
+        if (_mode == GameMode.Title || _mode == GameMode.GameOver || _paused || _showStages)
         {
-            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+            if (!_paused && !_showStages && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)))
             {
                 ResetRun(GameMode.Mining);
             }
             UpdateCamera(dt);
             return;
         }
+        if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) { _paused = true; return; }
+        _armourHint = Mathf.Max(0f, _armourHint - dt);
 
         HandleUpgradeHotkeys();
 
@@ -703,7 +734,8 @@ public class DomeKeeperPlayer : MonoBehaviour
         _minerPos = new Vector2(0, 0.8f);
         _minerVel = Vector2.zero;
         _minerGo.transform.position = _minerPos;
-        _enemiesRemainingToSpawn = 3 + _wave * 2;
+        int k = (_wave - 1) % 5;
+        _enemiesRemainingToSpawn = (Ch(_wave) == Chapter.Splitters ? 3 : 4) + k * 2 + (Ch(_wave) == Chapter.Splitters ? 0 : (int)Ch(_wave));
         _spawnCd = 0.4f;
         _sfx.PlayOneShot(_clipWave);
         _shakeTrauma = 0.25f;
@@ -714,12 +746,16 @@ public class DomeKeeperPlayer : MonoBehaviour
         // Aim turret toward mouse
         Vector3 wp = _cam.ScreenToWorldPoint(OiyoPointerInput.mousePosition);
         Vector2 origin = _turretPivot.transform.position;
-        Vector2 dir = new Vector2(wp.x - origin.x, Mathf.Max(0.15f, wp.y - origin.y)).normalized;
+        // 2026-11-30: the beam may point down at the ground. It used to be held above the horizon, so it
+        // passed over every crawler on the ground and those waves could never be cleared.
+        Vector2 dir = new Vector2(wp.x - origin.x, wp.y - origin.y).normalized;
+        if (dir.sqrMagnitude < 0.01f) dir = Vector2.up;
+        if (_auto > 0) dir = new Vector2(Mathf.Cos(AutoAngle * Mathf.Deg2Rad), Mathf.Sin(AutoAngle * Mathf.Deg2Rad));
         _turretAngleDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
         _turretPivot.transform.rotation = Quaternion.Euler(0, 0, _turretAngleDeg);
 
-        _laserFiring = OiyoPointerInput.GetMouseButton(0) || Input.GetKey(KeyCode.Space);
-        if (_laserFiring && GUIUtility.hotControl == 0)
+        _laserFiring = (_auto > 0 ? AutoFire : (OiyoPointerInput.GetMouseButton(0) && !OiyoArcade.OverUi(OiyoPointerInput.mousePosition))) || Input.GetKey(KeyCode.Space);
+        if (_laserFiring)
         {
             Vector2 endPos = origin + dir * 18f;
             float bestDist = 18f;
@@ -744,6 +780,13 @@ public class DomeKeeperPlayer : MonoBehaviour
             {
                 endPos = hitEnemy.pos;
                 float dps = 18f + _laserLv * 9f;
+                // armour turns the beam unless it comes down steeply from the dome
+                if (hitEnemy.armoured && dir.y > -0.35f)
+                {
+                    dps *= 0.1f;
+                    if (UnityEngine.Random.value < 0.25f) SpawnFx(hitEnemy.pos + Vector2.up * 0.4f, UnityEngine.Random.insideUnitCircle * 2f, 0.2f, 0.12f, new Color(0.8f, 0.85f, 1f, 1f));
+                    _armourHint = 1.2f;
+                }
                 hitEnemy.hp -= dps * dt;
                 hitEnemy.pos += dir * (1.8f * dt);
                 if (UnityEngine.Random.value < 0.35f)
@@ -774,7 +817,7 @@ public class DomeKeeperPlayer : MonoBehaviour
             _spawnCd -= dt;
             if (_spawnCd <= 0f)
             {
-                _spawnCd = Mathf.Max(0.45f, 1.4f - _wave * 0.08f);
+                _spawnCd = Mathf.Max(0.55f, 1.4f - ((_wave - 1) % 5) * 0.12f - (int)Ch(_wave) * 0.08f);
                 _enemiesRemainingToSpawn--;
                 SpawnEnemy();
             }
@@ -792,6 +835,8 @@ public class DomeKeeperPlayer : MonoBehaviour
                 for (int k = 0; k < 8; k++) SpawnFx(e.pos, UnityEngine.Random.insideUnitCircle * 4f, 0.35f, 0.2f, new Color(1f, 0.45f, 0.3f, 1f));
                 Destroy(e.go);
                 _enemies.RemoveAt(i);
+                if (e.splitter && !e.small)
+                    for (int s2 = -1; s2 <= 1; s2 += 2) SpawnSmall(e.pos + new Vector2(s2 * 0.5f, 0f), e);
                 continue;
             }
 
@@ -828,6 +873,8 @@ public class DomeKeeperPlayer : MonoBehaviour
         if (_enemiesRemainingToSpawn == 0 && _enemies.Count == 0)
         {
             _laserLine.enabled = false;
+            int stars = _domeHp >= _domeMaxHp * 0.8f ? 3 : _domeHp >= _domeMaxHp * 0.5f ? 2 : 1;
+            OiyoArcade.Record(Slug, _wave - 1, stars, _score, FinalWave);
             if (_wave >= FinalWave)
             {
                 _victory = true;
@@ -846,19 +893,27 @@ public class DomeKeeperPlayer : MonoBehaviour
     void SpawnEnemy()
     {
         bool left = UnityEngine.Random.value < 0.5f;
-        bool flyer = UnityEngine.Random.value < 0.42f;
+        var ch = Ch(_wave);
+        bool flyer = ch >= Chapter.Flyers && UnityEngine.Random.value < (ch == Chapter.Flyers ? 0.5f : 0.3f);
+        bool armoured = !flyer && ch >= Chapter.Armoured && UnityEngine.Random.value < (ch == Chapter.Armoured ? 0.55f : 0.3f);
+        bool splitter = !flyer && !armoured && ch == Chapter.Splitters && UnityEngine.Random.value < 0.6f;
+        bool boss = _wave == FinalWave && _enemiesRemainingToSpawn == 0;
         float x = left ? -13.5f : 13.5f;
         float y = flyer ? UnityEngine.Random.Range(4.2f, 7.5f) : 0.95f;
-        float hp = (16f + _wave * 7f) * (flyer ? 0.8f : 1.25f);
+        int kk = (_wave - 1) % 5;
+        float hp = (22f + kk * 6f + (int)ch * 6f) * (flyer ? 0.8f : 1.25f) * (boss ? 4f : splitter ? 0.85f : 1f);
 
         var go = new GameObject("Hostile");
         go.transform.SetParent(_worldRoot.transform);
         go.transform.position = new Vector3(x, y, 0);
-        go.transform.localScale = flyer ? new Vector3(1.15f, 1.15f, 1f) : new Vector3(1.05f, 1.05f, 1f);
+        go.transform.localScale = (flyer ? new Vector3(1.15f, 1.15f, 1f) : new Vector3(1.05f, 1.05f, 1f)) * (boss ? 2.2f : 1f);
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = Art(flyer ? "flyer" : "crawler") ?? _sqSprite;
         sr.color = Color.white;
         sr.flipX = left; // art faces left; ones from the left walk right
+        if (armoured) sr.color = new Color(0.62f, 0.68f, 0.8f);
+        if (splitter) sr.color = new Color(0.55f, 1f, 0.5f);
+        if (boss) sr.color = new Color(1f, 0.55f, 0.9f);
         sr.sortingOrder = 12;
 
         _enemies.Add(new EnemyUnit
@@ -866,13 +921,32 @@ public class DomeKeeperPlayer : MonoBehaviour
             pos = new Vector2(x, y),
             hp = hp,
             maxHp = hp,
-            speed = (flyer ? 2.4f : 1.7f) + _wave * 0.14f,
-            dmg = 6f + _wave * 1.5f,
+            speed = ((flyer ? 2.4f : 1.7f) + kk * 0.12f + (int)ch * 0.08f) * (armoured ? 0.8f : 1f) * (boss ? 0.6f : 1f),
+            dmg = (6f + kk * 1.2f + (int)ch * 1.5f) * (boss ? 2.5f : 1f),
             flyer = flyer,
+            armoured = armoured || boss,
+            splitter = splitter || boss,
             atkCd = 0.5f,
             go = go
         });
     }
+
+    void SpawnSmall(Vector2 at, EnemyUnit parent)
+    {
+        var go = new GameObject("Splinter");
+        go.transform.SetParent(_worldRoot.transform);
+        go.transform.position = at;
+        go.transform.localScale = new Vector3(0.7f, 0.7f, 1f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = Art("crawler") ?? _sqSprite;
+        sr.color = new Color(0.7f, 1f, 0.6f);
+        sr.flipX = at.x < 0f;
+        sr.sortingOrder = 12;
+        float hp = parent.maxHp * 0.3f;
+        _enemies.Add(new EnemyUnit { pos = new Vector2(at.x, 0.95f), hp = hp, maxHp = hp, speed = parent.speed * 1.6f, dmg = parent.dmg * 0.6f, small = true, atkCd = 0.4f, go = go });
+    }
+
+    float _armourHint;
 
     void SpawnFx(Vector2 pos, Vector2 vel, float maxLife, float size, Color color)
     {
@@ -921,6 +995,102 @@ public class DomeKeeperPlayer : MonoBehaviour
         _cam.orthographicSize = Mathf.Lerp(_cam.orthographicSize, _mode == GameMode.Defense ? 8.2f : 6.8f, 4f * dt);
     }
 
+    // ---------------- GUI (OiyoArcade) ----------------
+    static readonly Color Accent = new Color(0.15f, 0.6f, 0.85f, 0.97f);
+    static readonly Color Dark = new Color(0.03f, 0.06f, 0.1f, 0.9f);
+    static readonly Color Cyan = new Color(0.55f, 0.92f, 1f);
+
+    string WaveLine(int wv) => F("Wave {0}", wv) + " · " + U(WaveNames[wv - 1]);
+
+    void OnGUI()
+    {
+        OiyoArcade.Begin();
+        float w = OiyoArcade.W, h = OiyoArcade.H;
+        var ch = Ch(_wave);
+        if (_showStages)
+        {
+            int pick = OiyoScreens.Stages(w, h, Dark, Accent, Slug, FinalWave, U("Choose a wave"), U("Back"), U("Wave"));
+            if (pick == -2) _showStages = false; else if (pick >= 0) { _showStages = false; _startWave = pick + 1; ResetRun(GameMode.Mining); }
+            return;
+        }
+        if (_mode == GameMode.Title)
+        {
+            var c0 = Ch(_startWave);
+            int m = OiyoScreens.Menu(w, h, Dark, Accent, Cyan, U("Drill Dome Defense"), U(ChName(c0)) + " — " + U(ChRule(c0)),
+                WaveLine(_startWave), F("Start at wave {0}", _startWave), U("All 20 waves") + $"  ★ {OiyoArcade.TotalStars(Slug, FinalWave)}");
+            if (m == 1) ResetRun(GameMode.Mining); else if (m == 2) _showStages = true;
+            return;
+        }
+        OiyoArcade.Panel(new Rect(8f, 8f, w - 16f, 62f), Dark);
+        string phase = _mode == GameMode.Defense ? F("{0} attackers left", _enemies.Count + _enemiesRemainingToSpawn) : F("Mining · wave in {0}s", Mathf.CeilToInt(_waveTimer));
+        OiyoArcade.Text(new Rect(20f, 13f, w - 80f, 22f), "<b>" + WaveLine(_wave) + "</b>   " + phase, 14, Cyan);
+        OiyoArcade.Text(new Rect(20f, 37f, w - 80f, 22f), $"{F("Dome {0}/{1}", _domeHp, _domeMaxHp)}   <color=#f0a64a>Fe {_iron}</color>  <color=#3ebaf5>Co {_cobalt}</color>  <color=#38e8cc>W {_water}</color>", 14, Color.white);
+        if (OiyoArcade.Button(new Rect(w - 60f, 14f, 44f, 50f), "<b>II</b>", OiyoScreens.Slate, 16)) _paused = true;
+        if (_mode == GameMode.Defense && _armourHint > 0f)
+            OiyoArcade.Shadowed(new Rect(0f, 80f, w, 26f), U("Armour! Aim down at it from the dome."), 15, new Color(1f, 0.85f, 0.5f), TextAnchor.MiddleCenter);
+        // upgrade buttons
+        float bw = (w - 16f - 3f * 6f) / 4f, by = h - 58f;
+        string[] lbl = { F("Drill {0}", _drillLv) + $"\n<size=11>{_drillLv * 3} Fe</size>", F("Jet {0}", _jetLv) + $"\n<size=11>{_jetLv * 2} Fe · 1 W</size>", F("Laser {0}", _laserLv) + $"\n<size=11>{_laserLv * 2} Co</size>", F("Armour {0}", _armorLv) + "\n<size=11>2 Fe · 1 Co</size>" };
+        for (int k = 0; k < 4; k++)
+            if (OiyoArcade.Button(new Rect(8f + k * (bw + 6f), by, bw, 50f), lbl[k], OiyoScreens.Slate, 13) && _mode != GameMode.GameOver && !_paused) TryUpgrade(k);
+        if (_paused)
+        {
+            int p = OiyoScreens.Pause(w, h, Dark, Accent, U("Paused"), U("Resume"), U("Restart"), U("Wave list"));
+            if (p == 1) _paused = false; else if (p == 2) { _paused = false; ResetRun(GameMode.Mining); } else if (p == 3) { _paused = false; _showStages = true; }
+        }
+        if (_mode == GameMode.GameOver)
+        {
+            bool won = _victory;
+            string detail = won ? U("The dome held through every wave!") : F("The dome fell on wave {0}", _wave);
+            string body = $"{F("Score {0}", _score)}\n<size=14>{F("{0} ores delivered", _oresDelivered)}</size>";
+            int r = OiyoScreens.Result(w, h, Dark, Accent, won, true, won ? U("Victory!") : U("Dome breached"), detail, body,
+                null, won ? U("You cleared all 20 waves!") : null, U("Retry"), U("Wave list"));
+            if (r == 2) ResetRun(GameMode.Mining); else if (r == 3) _showStages = true;
+        }
+    }
+
+    // ?oiyotest=1&oiyostage=N starts at wave N and logs the state. With &oiyoauto=1 the dome defends
+    // itself the careful way (nearest attacker first; armour only once it is close enough to hit from
+    // above) and skips mining by calling the wave at once; &oiyoauto=2 sweeps the beam at random.
+    int _auto = -1; bool _testLog; float _autoAng, _autoT;
+    public bool AutoFire { get; private set; }
+    public float AutoAngle { get; private set; }
+    void TestTick(float dt)
+    {
+        if (_auto < 0)
+        {
+            string url = Application.absoluteURL ?? "";
+            _testLog = url.Contains("oiyotest=1");
+            _auto = !_testLog ? 0 : url.Contains("oiyoauto=2") ? 2 : url.Contains("oiyoauto=1") ? 1 : 0;
+            int ts = OiyoField.TestStage(FinalWave);
+            if (_testLog && ts >= 0) { _startWave = ts + 1; ResetRun(GameMode.Mining); }
+        }
+        AutoFire = false;
+        if (_auto > 0 && _mode == GameMode.Mining) _waveTimer = Mathf.Min(_waveTimer, 0.1f);
+        if (_auto > 0 && _mode == GameMode.Defense)
+        {
+            Vector2 origin = _turretPivot.transform.position;
+            if (_auto == 2) { _autoT += dt; AutoAngle = 90f + Mathf.Sin(_autoT * 1.3f) * 80f; AutoFire = true; }
+            else
+            {
+                EnemyUnit best = null; float bd = 99f;
+                foreach (var e in _enemies)
+                {
+                    var d = e.pos - origin;
+                    if (e.armoured && d.normalized.y > -0.4f) continue;
+                    float dist = d.magnitude;
+                    if (dist < bd) { bd = dist; best = e; }
+                }
+                if (best != null) { var d = best.pos - origin; AutoAngle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg; AutoFire = true; }
+            }
+        }
+        if (_testLog)
+        {
+            string st = _mode == GameMode.Title ? "Ready" : _mode == GameMode.GameOver ? (_victory ? "Victory" : "GameOver") : "Playing";
+            Debug.Log($"OIYOTEST {{\"s\":\"{st}\",\"wave\":{_wave},\"hp\":{_domeHp},\"enemies\":{_enemies.Count + _enemiesRemainingToSpawn},\"score\":{_score},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+        }
+    }
+
     void EnsureStyles()
     {
         if (_hudStyle != null) return;
@@ -933,56 +1103,4 @@ public class DomeKeeperPlayer : MonoBehaviour
         _btnStyle = new GUIStyle(GUI.skin.button) { fontSize = 14, fontStyle = FontStyle.Bold };
     }
 
-    void OnGUI()
-    {
-        OiyoUiFont.Apply();
-        EnsureStyles();
-        float w = Screen.width;
-        float h = Screen.height;
-
-        if (_mode == GameMode.Title)
-        {
-            GUI.Box(new Rect(w * 0.5f - 250, h * 0.5f - 140, 500, 280), "");
-            GUI.Label(new Rect(w * 0.5f - 230, h * 0.5f - 120, 460, 50), U("DRILL DOME DEFENSE"), _titleStyle);
-            GUI.Label(new Rect(w * 0.5f - 230, h * 0.5f - 60, 460, 80),
-                U("WASD / Drag: Jetpack Drill & Tether Ore back to Center Shaft\nMouse Aim + Click/Space: Fire Dome Laser during Wave Defense\n1-4 Keys: Live Upgrades (Drill / Jetpack / Laser / Armor)"),
-                _subStyle);
-            if (GUI.Button(new Rect(w * 0.5f - 110, h * 0.5f + 50, 220, 48), U("START EXPEDITION"), _btnStyle))
-            {
-                ResetRun(GameMode.Mining);
-            }
-            return;
-        }
-
-        // Top HUD Bar
-        GUI.Box(new Rect(12, 10, w - 24, 44), "");
-        string modeTxt = _mode == GameMode.Defense
-            ? F("WAVE {0}/{1} DEFENSE! ({2} Hostiles)", _wave, FinalWave, _enemies.Count + _enemiesRemainingToSpawn)
-            : F("WAVE {0}/{1} MINING · NEXT WAVE IN {2}s", _wave, FinalWave, Mathf.CeilToInt(_waveTimer));
-        GUI.Label(new Rect(24, 20, 420, 26), modeTxt, _hudStyle);
-        GUI.Label(new Rect(w * 0.5f - 160, 20, 340, 26),
-            F("DOME HP {0}/{1}   IRON {2}   COBALT {3}   WATER {4}", _domeHp, _domeMaxHp, _iron, _cobalt, _water),
-            _hudStyle);
-        GUI.Label(new Rect(w - 150, 20, 130, 26), F("SCORE {0}", _score), _hudStyle);
-
-        // Bottom Upgrade Bar
-        float by = h - 54;
-        if (GUI.Button(new Rect(14, by, 175, 42), F("[1] Drill Lv.{0} ({1} Fe)", _drillLv, _drillLv * 3), _btnStyle)) TryUpgrade(0);
-        if (GUI.Button(new Rect(197, by, 190, 42), F("[2] Jet Lv.{0} ({1} Fe,1 W)", _jetLv, _jetLv * 2), _btnStyle)) TryUpgrade(1);
-        if (GUI.Button(new Rect(395, by, 180, 42), F("[3] Laser Lv.{0} ({1} Co)", _laserLv, _laserLv * 2), _btnStyle)) TryUpgrade(2);
-        if (GUI.Button(new Rect(583, by, 185, 42), F("[4] Armor Lv.{0} (2 Fe,1 Co)", _armorLv), _btnStyle)) TryUpgrade(3);
-
-        if (_mode == GameMode.GameOver)
-        {
-            GUI.Box(new Rect(w * 0.5f - 210, h * 0.5f - 110, 420, 220), "");
-            GUI.Label(new Rect(w * 0.5f - 190, h * 0.5f - 90, 380, 46), _victory ? U("DOME HELD — ALL WAVES CLEARED") : U("DOME BREACHED"), _titleStyle);
-            GUI.Label(new Rect(w * 0.5f - 190, h * 0.5f - 36, 380, 56),
-                F("Reached Wave {0} · Ores Delivered: {1}\nFinal Score: {2}", _wave, _oresDelivered, _score),
-                _subStyle);
-            if (GUI.Button(new Rect(w * 0.5f - 100, h * 0.5f + 38, 200, 44), U("PLAY AGAIN"), _btnStyle))
-            {
-                ResetRun(GameMode.Mining);
-            }
-        }
-    }
 }

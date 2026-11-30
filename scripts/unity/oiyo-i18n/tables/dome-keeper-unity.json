@@ -1,23 +1,520 @@
 {
-  "_order": ["ko", "ja", "es", "zh", "fr"],
-  "ore_iron": [null, null, null, null, null],
-  "ore_cobalt": [null, null, null, null, null],
-  "ore_water": [null, null, null, null, null],
-  "flyer": [null, null, null, null, null],
-  "crawler": [null, null, null, null, null],
-  "DRILL DOME DEFENSE": ["드릴 돔 방어전", "ドリルドーム防衛", "DEFENSA DE LA CÚPULA", "钻探穹顶防御", "DÉFENSE DU DÔME FOREUR"],
-  "START EXPEDITION": ["탐사 시작", "探検開始", "EMPEZAR EXPEDICIÓN", "开始探险", "LANCER L'EXPÉDITION"],
-  "DOME HELD — ALL WAVES CLEARED": ["돔 방어 성공 — 모든 웨이브 클리어", "ドーム防衛成功 — 全ウェーブ突破", "CÚPULA RESISTIÓ — TODAS LAS OLEADAS SUPERADAS", "穹顶守住了 — 所有波次已清除", "DÔME TENU — TOUTES LES VAGUES VAINCUES"],
-  "DOME BREACHED": ["돔이 뚫렸다", "ドーム突破された", "CÚPULA ROTA", "穹顶被攻破", "DÔME PERCÉ"],
-  "PLAY AGAIN": ["다시 하기", "もう一度", "JUGAR DE NUEVO", "再玩一次", "REJOUER"],
-  "WASD / Drag: Jetpack Drill & Tether Ore back to Center Shaft\nMouse Aim + Click/Space: Fire Dome Laser during Wave Defense\n1-4 Keys: Live Upgrades (Drill / Jetpack / Laser / Armor)": ["WASD / 드래그: 제트팩 드릴로 파고 광석을 중앙 갱도로 끌어오기\n마우스 조준 + 클릭/Space: 웨이브 방어 중 돔 레이저 발사\n1-4 키: 즉시 업그레이드 (드릴 / 제트팩 / 레이저 / 장갑)", "WASD / ドラッグ: ジェットパックで掘り、鉱石を中央坑へ運ぶ\nマウスで狙い + クリック/Space: 防衛中にドームレーザー発射\n1-4 キー: 即時強化 (ドリル / ジェット / レーザー / 装甲)", "WASD / Arrastrar: perfora con el jetpack y lleva el mineral al pozo central\nApunta con el ratón + clic/Espacio: dispara el láser durante la defensa\nTeclas 1-4: mejoras (taladro / jetpack / láser / blindaje)", "WASD / 拖动：喷气背包钻探，把矿石拖回中央竖井\n鼠标瞄准 + 点击/空格：防御波次中发射穹顶激光\n1-4 键：即时升级 (钻头 / 喷气背包 / 激光 / 装甲)", "ZQSD / Glisser : forez au jetpack et ramenez le minerai au puits central\nVisée souris + clic/Espace : tirez au laser pendant la défense\nTouches 1-4 : améliorations (foreuse / jetpack / laser / blindage)"],
-  "SCORE {0}": ["점수 {0}", "スコア {0}", "PUNTOS {0}", "分数 {0}", "SCORE {0}"],
-  "[1] Drill Lv.{0} ({1} Fe)": ["[1] 드릴 Lv.{0} ({1} 철)", "[1] ドリル Lv.{0} ({1} 鉄)", "[1] Taladro Nv.{0} ({1} Fe)", "[1] 钻头 Lv.{0} ({1} 铁)", "[1] Foreuse Niv.{0} ({1} Fe)"],
-  "[2] Jet Lv.{0} ({1} Fe,1 W)": ["[2] 제트 Lv.{0} ({1} 철, 물 1)", "[2] ジェット Lv.{0} ({1} 鉄, 水 1)", "[2] Jet Nv.{0} ({1} Fe, 1 agua)", "[2] 喷气 Lv.{0} ({1} 铁, 1 水)", "[2] Jet Niv.{0} ({1} Fe, 1 eau)"],
-  "[3] Laser Lv.{0} ({1} Co)": ["[3] 레이저 Lv.{0} ({1} 코발트)", "[3] レーザー Lv.{0} ({1} コバルト)", "[3] Láser Nv.{0} ({1} Co)", "[3] 激光 Lv.{0} ({1} 钴)", "[3] Laser Niv.{0} ({1} Co)"],
-  "[4] Armor Lv.{0} (2 Fe,1 Co)": ["[4] 장갑 Lv.{0} (철 2, 코발트 1)", "[4] 装甲 Lv.{0} (鉄 2, コバルト 1)", "[4] Blindaje Nv.{0} (2 Fe, 1 Co)", "[4] 装甲 Lv.{0} (2 铁, 1 钴)", "[4] Blindage Niv.{0} (2 Fe, 1 Co)"],
-  "DOME HP {0}/{1}   IRON {2}   COBALT {3}   WATER {4}": ["돔 HP {0}/{1}   철 {2}   코발트 {3}   물 {4}", "ドーム HP {0}/{1}   鉄 {2}   コバルト {3}   水 {4}", "CÚPULA PV {0}/{1}   HIERRO {2}   COBALTO {3}   AGUA {4}", "穹顶 HP {0}/{1}   铁 {2}   钴 {3}   水 {4}", "DÔME PV {0}/{1}   FER {2}   COBALT {3}   EAU {4}"],
-  "Reached Wave {0} · Ores Delivered: {1}\nFinal Score: {2}": ["도달 웨이브 {0} · 운반한 광석: {1}\n최종 점수: {2}", "到達ウェーブ {0} · 運んだ鉱石: {1}\n最終スコア: {2}", "Oleada alcanzada {0} · Minerales entregados: {1}\nPuntuación final: {2}", "到达第 {0} 波 · 运回矿石：{1}\n最终分数：{2}", "Vague atteinte {0} · Minerai livré : {1}\nScore final : {2}"],
-  "WAVE {0}/{1} DEFENSE! ({2} Hostiles)": ["웨이브 {0}/{1} 방어! (적 {2})", "ウェーブ {0}/{1} 防衛！(敵 {2})", "¡DEFENSA OLEADA {0}/{1}! ({2} enemigos)", "第 {0}/{1} 波防御！(敌人 {2})", "DÉFENSE VAGUE {0}/{1} ! ({2} ennemis)"],
-  "WAVE {0}/{1} MINING · NEXT WAVE IN {2}s": ["웨이브 {0}/{1} 채굴 · 다음 웨이브까지 {2}초", "ウェーブ {0}/{1} 採掘 · 次まで {2}秒", "OLEADA {0}/{1} MINERÍA · SIGUIENTE EN {2}s", "第 {0}/{1} 波 采矿 · 下一波 {2} 秒后", "VAGUE {0}/{1} FORAGE · PROCHAINE DANS {2}s"]
+"ore_iron": [
+null,
+null,
+null,
+null,
+null
+],
+"ore_cobalt": [
+null,
+null,
+null,
+null,
+null
+],
+"ore_water": [
+null,
+null,
+null,
+null,
+null
+],
+"flyer": [
+null,
+null,
+null,
+null,
+null
+],
+"crawler": [
+null,
+null,
+null,
+null,
+null
+],
+"DRILL DOME DEFENSE": [
+"드릴 돔 방어전",
+"ドリルドーム防衛",
+"DEFENSA DE LA CÚPULA",
+"钻探穹顶防御",
+"DÉFENSE DU DÔME FOREUR"
+],
+"START EXPEDITION": [
+"탐사 시작",
+"探検開始",
+"EMPEZAR EXPEDICIÓN",
+"开始探险",
+"LANCER L'EXPÉDITION"
+],
+"DOME HELD — ALL WAVES CLEARED": [
+"돔 방어 성공 — 모든 웨이브 클리어",
+"ドーム防衛成功 — 全ウェーブ突破",
+"CÚPULA RESISTIÓ — TODAS LAS OLEADAS SUPERADAS",
+"穹顶守住了 — 所有波次已清除",
+"DÔME TENU — TOUTES LES VAGUES VAINCUES"
+],
+"DOME BREACHED": [
+"돔이 뚫렸다",
+"ドーム突破された",
+"CÚPULA ROTA",
+"穹顶被攻破",
+"DÔME PERCÉ"
+],
+"PLAY AGAIN": [
+"다시 하기",
+"もう一度",
+"JUGAR DE NUEVO",
+"再玩一次",
+"REJOUER"
+],
+"WASD / Drag: Jetpack Drill & Tether Ore back to Center Shaft\nMouse Aim + Click/Space: Fire Dome Laser during Wave Defense\n1-4 Keys: Live Upgrades (Drill / Jetpack / Laser / Armor)": [
+"WASD / 드래그: 제트팩 드릴로 파고 광석을 중앙 갱도로 끌어오기\n마우스 조준 + 클릭/Space: 웨이브 방어 중 돔 레이저 발사\n1-4 키: 즉시 업그레이드 (드릴 / 제트팩 / 레이저 / 장갑)",
+"WASD / ドラッグ: ジェットパックで掘り、鉱石を中央坑へ運ぶ\nマウスで狙い + クリック/Space: 防衛中にドームレーザー発射\n1-4 キー: 即時強化 (ドリル / ジェット / レーザー / 装甲)",
+"WASD / Arrastrar: perfora con el jetpack y lleva el mineral al pozo central\nApunta con el ratón + clic/Espacio: dispara el láser durante la defensa\nTeclas 1-4: mejoras (taladro / jetpack / láser / blindaje)",
+"WASD / 拖动：喷气背包钻探，把矿石拖回中央竖井\n鼠标瞄准 + 点击/空格：防御波次中发射穹顶激光\n1-4 键：即时升级 (钻头 / 喷气背包 / 激光 / 装甲)",
+"ZQSD / Glisser : forez au jetpack et ramenez le minerai au puits central\nVisée souris + clic/Espace : tirez au laser pendant la défense\nTouches 1-4 : améliorations (foreuse / jetpack / laser / blindage)"
+],
+"SCORE {0}": [
+"점수 {0}",
+"スコア {0}",
+"PUNTOS {0}",
+"分数 {0}",
+"SCORE {0}"
+],
+"[1] Drill Lv.{0} ({1} Fe)": [
+"[1] 드릴 Lv.{0} ({1} 철)",
+"[1] ドリル Lv.{0} ({1} 鉄)",
+"[1] Taladro Nv.{0} ({1} Fe)",
+"[1] 钻头 Lv.{0} ({1} 铁)",
+"[1] Foreuse Niv.{0} ({1} Fe)"
+],
+"[2] Jet Lv.{0} ({1} Fe,1 W)": [
+"[2] 제트 Lv.{0} ({1} 철, 물 1)",
+"[2] ジェット Lv.{0} ({1} 鉄, 水 1)",
+"[2] Jet Nv.{0} ({1} Fe, 1 agua)",
+"[2] 喷气 Lv.{0} ({1} 铁, 1 水)",
+"[2] Jet Niv.{0} ({1} Fe, 1 eau)"
+],
+"[3] Laser Lv.{0} ({1} Co)": [
+"[3] 레이저 Lv.{0} ({1} 코발트)",
+"[3] レーザー Lv.{0} ({1} コバルト)",
+"[3] Láser Nv.{0} ({1} Co)",
+"[3] 激光 Lv.{0} ({1} 钴)",
+"[3] Laser Niv.{0} ({1} Co)"
+],
+"[4] Armor Lv.{0} (2 Fe,1 Co)": [
+"[4] 장갑 Lv.{0} (철 2, 코발트 1)",
+"[4] 装甲 Lv.{0} (鉄 2, コバルト 1)",
+"[4] Blindaje Nv.{0} (2 Fe, 1 Co)",
+"[4] 装甲 Lv.{0} (2 铁, 1 钴)",
+"[4] Blindage Niv.{0} (2 Fe, 1 Co)"
+],
+"DOME HP {0}/{1}   IRON {2}   COBALT {3}   WATER {4}": [
+"돔 HP {0}/{1}   철 {2}   코발트 {3}   물 {4}",
+"ドーム HP {0}/{1}   鉄 {2}   コバルト {3}   水 {4}",
+"CÚPULA PV {0}/{1}   HIERRO {2}   COBALTO {3}   AGUA {4}",
+"穹顶 HP {0}/{1}   铁 {2}   钴 {3}   水 {4}",
+"DÔME PV {0}/{1}   FER {2}   COBALT {3}   EAU {4}"
+],
+"Reached Wave {0} · Ores Delivered: {1}\nFinal Score: {2}": [
+"도달 웨이브 {0} · 운반한 광석: {1}\n최종 점수: {2}",
+"到達ウェーブ {0} · 運んだ鉱石: {1}\n最終スコア: {2}",
+"Oleada alcanzada {0} · Minerales entregados: {1}\nPuntuación final: {2}",
+"到达第 {0} 波 · 运回矿石：{1}\n最终分数：{2}",
+"Vague atteinte {0} · Minerai livré : {1}\nScore final : {2}"
+],
+"WAVE {0}/{1} DEFENSE! ({2} Hostiles)": [
+"웨이브 {0}/{1} 방어! (적 {2})",
+"ウェーブ {0}/{1} 防衛！(敵 {2})",
+"¡DEFENSA OLEADA {0}/{1}! ({2} enemigos)",
+"第 {0}/{1} 波防御！(敌人 {2})",
+"DÉFENSE VAGUE {0}/{1} ! ({2} ennemis)"
+],
+"WAVE {0}/{1} MINING · NEXT WAVE IN {2}s": [
+"웨이브 {0}/{1} 채굴 · 다음 웨이브까지 {2}초",
+"ウェーブ {0}/{1} 採掘 · 次まで {2}秒",
+"OLEADA {0}/{1} MINERÍA · SIGUIENTE EN {2}s",
+"第 {0}/{1} 波 采矿 · 下一波 {2} 秒后",
+"VAGUE {0}/{1} FORAGE · PROCHAINE DANS {2}s"
+],
+"All 20 waves": [
+"20웨이브 전체",
+"全20ウェーブ",
+"Las 20 oleadas",
+"全部 20 波",
+"Les 20 vagues"
+],
+"Armour {0}": [
+"장갑 {0}",
+"装甲 {0}",
+"Blindaje {0}",
+"装甲 {0}",
+"Blindage {0}"
+],
+"Armour! Aim down at it from the dome.": [
+"장갑이에요! 돔에서 내려다보고 쏘세요.",
+"装甲です！ドームから見下ろして撃ちましょう。",
+"¡Blindado! Apunta hacia abajo desde la cúpula.",
+"装甲！从穹顶往下瞄准。",
+"Blindé ! Visez vers le bas depuis le dôme."
+],
+"Back": [
+"뒤로",
+"戻る",
+"Atrás",
+"返回",
+"Retour"
+],
+"Choose a wave": [
+"웨이브를 골라요",
+"ウェーブを選ぶ",
+"Elige una oleada",
+"选择波次",
+"Choisissez une vague"
+],
+"Dome breached": [
+"돔이 뚫렸어요",
+"ドームが破られた",
+"Cúpula destruida",
+"穹顶被攻破",
+"Dôme percé"
+],
+"Dome {0}/{1}": [
+"돔 {0}/{1}",
+"ドーム {0}/{1}",
+"Cúpula {0}/{1}",
+"穹顶 {0}/{1}",
+"Dôme {0}/{1}"
+],
+"Drill Dome Defense": [
+"드릴 돔 디펜스",
+"ドリルドーム防衛",
+"Defensa de la cúpula",
+"钻头穹顶防御",
+"Défense du dôme"
+],
+"Drill {0}": [
+"드릴 {0}",
+"ドリル {0}",
+"Taladro {0}",
+"钻头 {0}",
+"Foreuse {0}"
+],
+"Jet {0}": [
+"제트 {0}",
+"ジェット {0}",
+"Jet {0}",
+"喷射 {0}",
+"Jet {0}"
+],
+"Laser {0}": [
+"레이저 {0}",
+"レーザー {0}",
+"Láser {0}",
+"激光 {0}",
+"Laser {0}"
+],
+"Mining · wave in {0}s": [
+"채굴 중 · {0}초 뒤 웨이브",
+"採掘中・{0}秒後にウェーブ",
+"Minando · oleada en {0} s",
+"采矿中 · {0} 秒后来袭",
+"Minage · vague dans {0} s"
+],
+"Paused": [
+"일시 정지",
+"一時停止",
+"En pausa",
+"已暂停",
+"Pause"
+],
+"Restart": [
+"다시 시작",
+"やり直す",
+"Reiniciar",
+"重新开始",
+"Recommencer"
+],
+"Resume": [
+"계속하기",
+"再開",
+"Continuar",
+"继续",
+"Reprendre"
+],
+"Retry": [
+"다시 하기",
+"もう一度",
+"Reintentar",
+"重试",
+"Réessayer"
+],
+"Score {0}": [
+"점수 {0}",
+"スコア {0}",
+"Puntos {0}",
+"分数 {0}",
+"Score {0}"
+],
+"Start at wave {0}": [
+"{0}웨이브부터 시작",
+"ウェーブ{0}から開始",
+"Empezar en la oleada {0}",
+"从第 {0} 波开始",
+"Commencer à la vague {0}"
+],
+"The dome fell on wave {0}": [
+"{0}웨이브에서 돔이 무너졌어요",
+"ウェーブ{0}でドームが落ちました",
+"La cúpula cayó en la oleada {0}",
+"穹顶在第 {0} 波失守",
+"Le dôme est tombé à la vague {0}"
+],
+"The dome held through every wave!": [
+"돔이 모든 웨이브를 버텼어요!",
+"ドームは全ウェーブを耐えました！",
+"¡La cúpula resistió todas las oleadas!",
+"穹顶守住了每一波！",
+"Le dôme a tenu toutes les vagues !"
+],
+"Victory!": [
+"승리!",
+"勝利！",
+"¡Victoria!",
+"胜利！",
+"Victoire !"
+],
+"Wave": [
+"웨이브",
+"ウェーブ",
+"Oleada",
+"波次",
+"Vague"
+],
+"Wave list": [
+"웨이브 목록",
+"ウェーブ一覧",
+"Lista de oleadas",
+"波次列表",
+"Liste des vagues"
+],
+"Wave {0}": [
+"{0}웨이브",
+"ウェーブ{0}",
+"Oleada {0}",
+"第 {0} 波",
+"Vague {0}"
+],
+"You cleared all 20 waves!": [
+"20웨이브를 모두 막았어요!",
+"全20ウェーブを防ぎました！",
+"¡Superaste las 20 oleadas!",
+"你挡住了全部 20 波！",
+"Vous avez repoussé les 20 vagues !"
+],
+"{0} attackers left": [
+"남은 적 {0}",
+"残り{0}体",
+"Quedan {0} atacantes",
+"剩余 {0} 个敌人",
+"{0} assaillants restants"
+],
+"{0} ores delivered": [
+"광석 {0}개 운반",
+"鉱石{0}個運搬",
+"{0} minerales entregados",
+"运回 {0} 块矿石",
+"{0} minerais livrés"
+],
+"Crawlers": [
+"기어오는 적",
+"這う敵",
+"Reptantes",
+"爬行者",
+"Rampants"
+],
+"Flyers": [
+"날아오는 적",
+"飛ぶ敵",
+"Voladores",
+"飞行者",
+"Volants"
+],
+"Armoured crawlers": [
+"장갑 기어오는 적",
+"装甲の這う敵",
+"Reptantes blindados",
+"装甲爬行者",
+"Rampants blindés"
+],
+"Splitters": [
+"분열체",
+"分裂体",
+"Divisores",
+"分裂者",
+"Diviseurs"
+],
+"Crawlers walk in from both sides. Hold to fire the laser at them.": [
+"양쪽에서 적이 기어와요. 누르고 있으면 레이저를 쏴요.",
+"両側から敵が這ってきます。押し続けてレーザーを撃ちます。",
+"Los reptantes llegan por ambos lados. Mantén pulsado para disparar el láser.",
+"敌人从两侧爬来，按住发射激光。",
+"Des rampants arrivent des deux côtés. Maintenez pour tirer au laser."
+],
+"Flyers dive at the top of the dome. Aim high.": [
+"날아오는 적은 돔 위쪽을 노려요. 높이 조준하세요.",
+"飛ぶ敵はドームの上を狙います。高く狙いましょう。",
+"Los voladores atacan la parte alta de la cúpula. Apunta alto.",
+"飞行者会俯冲穹顶顶部，瞄高一点。",
+"Les volants plongent sur le haut du dôme. Visez haut."
+],
+"Grey shells shrug off the laser from the side. Let them come close and aim down at them.": [
+"회색 껍질은 옆에서 쏜 레이저를 튕겨내요. 가까이 오게 둔 뒤 내려다보고 쏘세요.",
+"灰色の殻は横からのレーザーを弾きます。近づけてから見下ろして撃ちましょう。",
+"Los caparazones grises resisten el láser de lado. Déjalos acercarse y apunta hacia abajo.",
+"灰色外壳会挡住侧面的激光，等它靠近再往下打。",
+"Les carapaces grises ignorent le laser de côté. Laissez-les approcher et visez vers le bas."
+],
+"Green splitters burst into two fast little ones when they die.": [
+"초록 분열체는 쓰러지면 빠른 작은 적 둘로 나뉘어요.",
+"緑の分裂体は倒すと素早い小さな2体に分かれます。",
+"Los divisores verdes se parten en dos pequeños y rápidos al morir.",
+"绿色分裂者死后会分成两个快速的小家伙。",
+"Les diviseurs verts se scindent en deux petits rapides en mourant."
+],
+"First Crawlers": [
+"첫 적",
+"最初の敵",
+"Primeros reptantes",
+"第一批爬行者",
+"Premiers rampants"
+],
+"Two Sides": [
+"양쪽에서",
+"両側から",
+"Por dos lados",
+"两面夹击",
+"Des deux côtés"
+],
+"Steady March": [
+"꾸준한 행진",
+"着実な行進",
+"Marcha constante",
+"稳步推进",
+"Marche régulière"
+],
+"Crawler Swarm": [
+"떼로 몰려와요",
+"群れの襲来",
+"Enjambre reptante",
+"成群爬来",
+"Essaim rampant"
+],
+"Crawler Exam": [
+"기어오는 적 시험",
+"這う敵の試験",
+"Examen de reptantes",
+"爬行者考核",
+"Examen des rampants"
+],
+"First Flyers": [
+"첫 비행체",
+"最初の飛行体",
+"Primeros voladores",
+"第一批飞行者",
+"Premiers volants"
+],
+"From Above": [
+"위에서",
+"上から",
+"Desde arriba",
+"来自上方",
+"D'en haut"
+],
+"Mixed Raid": [
+"섞인 습격",
+"混成の襲撃",
+"Ataque mixto",
+"混合突袭",
+"Raid mixte"
+],
+"Dive Bombers": [
+"급강하",
+"急降下",
+"Bombarderos en picado",
+"俯冲轰炸",
+"Bombardiers en piqué"
+],
+"Flyer Exam": [
+"비행체 시험",
+"飛行体の試験",
+"Examen de voladores",
+"飞行者考核",
+"Examen des volants"
+],
+"Iron Shells": [
+"철 껍질",
+"鉄の殻",
+"Caparazones de hierro",
+"铁壳",
+"Carapaces de fer"
+],
+"Aim Down": [
+"아래로 조준",
+"下を狙え",
+"Apunta abajo",
+"向下瞄准",
+"Visez en bas"
+],
+"Shell Wall": [
+"껍질 벽",
+"殻の壁",
+"Muro de caparazones",
+"铁壳墙",
+"Mur de carapaces"
+],
+"Shells and Wings": [
+"껍질과 날개",
+"殻と翼",
+"Caparazones y alas",
+"铁壳与翅膀",
+"Carapaces et ailes"
+],
+"Armour Exam": [
+"장갑 시험",
+"装甲の試験",
+"Examen de blindados",
+"装甲考核",
+"Examen des blindés"
+],
+"Double Trouble": [
+"두 배의 골칫거리",
+"二倍の厄介",
+"Doble problema",
+"双倍麻烦",
+"Double ennui"
+],
+"Swarm Split": [
+"무리 분열",
+"群れの分裂",
+"Enjambre dividido",
+"群体分裂",
+"Essaim scindé"
+],
+"Everything": [
+"모두 함께",
+"総出",
+"Todo junto",
+"全员出动",
+"Tout ensemble"
+],
+"The Queen": [
+"여왕",
+"女王",
+"La reina",
+"女王",
+"La reine"
+]
 }
