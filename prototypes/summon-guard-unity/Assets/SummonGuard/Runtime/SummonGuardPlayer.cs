@@ -6,7 +6,9 @@ using UnityEngine;
 // in Unity on the web's own 360 × 560 px field (OiyoField). Monsters loop the track round the camp. Summon pays coins
 // for a random guard on an empty post (archer, mage, frost caster, cannon); two guards of the same kind and rank merge
 // into the next rank, of a random kind again. 25 monsters on the track and the camp is overrun. The waves and the luck
-// of every summon and merge are the web's own (SummonGuardStages.cs; the same mulberry32 stream).
+// of every summon and merge are the web's own (SummonGuardStages.cs; the same mulberry32 stream). The 30 stages run in
+// five chapters of six, each adding a monster rule: armour (hits under 30 do a third), splitters (a kill leaves two
+// small halves), thieves (each lap past the gate steals coins), and all three together.
 public class SummonGuardPlayer : MonoBehaviour
 {
     const string Slug = "summon-guard";
@@ -29,10 +31,30 @@ public class SummonGuardPlayer : MonoBehaviour
 
     // ---------------- Rules (a straight port of summon-guard.ts) ----------------
     class Guard { public int kind, rank; public float cool; }
-    class Monster { public float hp, max, pos, speed, slowed; public bool boss; public int reward; }
+    class Monster { public float hp, max, pos, speed, slowed; public bool boss, armour, split, thief, half; public int reward; }
+
+    // ---------------- Chapters ----------------
+    static readonly string[] StageNames =
+    {
+        "First camp", "Busy road", "Six waves", "Long night", "Crowded track", "Camp final",
+        "Iron shells", "Armoured column", "Shield wall", "Heavy march", "Steel tide", "Iron boss",
+        "Splitting slimes", "Double trouble", "Slime river", "Halves and halves", "Swarm split", "Split boss",
+        "Coin thieves", "Quick fingers", "Thieves' road", "Empty purse", "Robber band", "Thief boss",
+        "Iron and slime", "Thieves in armour", "Mixed raid", "Siege of the camp", "Last stand", "Grand siege",
+    };
+    static string ChName(int c) => c == 0 ? "The camp" : c == 1 ? "Armour" : c == 2 ? "Splitters" : c == 3 ? "Thieves" : "Everything";
+    static string ChRule(int c) => c == 0 ? "Summon guards and merge pairs before 25 monsters crowd the track."
+        : c == 1 ? "Grey monsters wear armour: hits under 30 do only a third. Cannons and merged guards break it."
+        : c == 2 ? "Green slimes split into two small halves when they fall."
+        : c == 3 ? "Purple thieves steal 2 coins every time they pass the gate. Stop them first."
+        : "Armour, splitters and thieves all come at once.";
+    int Ch => Mathf.Min(4, stageIdx / 6);
+    const float ArmourCut = 30f;
+    static readonly float[] HpScale = { 1f, 0.8f, 0.6f, 0.75f, 0.5f };
+    float Hit(Monster m, float d) => m.armour && d < ArmourCut ? d / 3f : d;
 
     SummonGuardStages.Level st;
-    int stageIdx, starsWon, coins, summons, wave, spawned, peak;
+    int stageIdx, starsWon, coins, summons, wave, spawned, peak, stolen;
     float t, nextSpawn;
     uint rngState;
     readonly Guard[] posts = new Guard[Posts];
@@ -86,7 +108,13 @@ public class SummonGuardPlayer : MonoBehaviour
     {
         bool boss = wave == st.waves && spawned == st.perWave - 1;
         float hp = boss ? st.bossHp : Mathf.Round(st.hp * Mathf.Pow(st.growth, wave - 1));
-        monsters.Add(new Monster { hp = hp, max = hp, pos = 0f, speed = boss ? st.speed * 0.6f : st.speed, boss = boss, reward = boss ? 30 : 3 });
+        hp = Mathf.Max(1f, Mathf.Round(hp * HpScale[Ch]));
+        int c = Ch, n = spawned;
+        bool armour = !boss && (c == 1 && n % 2 == 1 || c == 4 && n % 3 == 1);
+        bool split = !boss && (c == 2 && n % 2 == 0 || c == 4 && n % 3 == 2);
+        bool thief = !boss && (c == 3 && n % 4 == 0 || c == 4 && n % 5 == 0);
+        if (boss && c == 1) armour = true;
+        monsters.Add(new Monster { hp = hp, max = hp, pos = 0f, speed = boss ? st.speed * 0.6f : thief ? st.speed * 1.25f : st.speed, boss = boss, armour = armour, split = split, thief = thief, reward = boss ? 30 : 3 });
     }
 
     int Step(float dt)
@@ -106,7 +134,9 @@ public class SummonGuardPlayer : MonoBehaviour
         foreach (var m in monsters)
         {
             float v = m.slowed > 0f ? m.speed * 0.5f : m.speed;
-            m.pos = (m.pos + v * dt) % Track;
+            float np = m.pos + v * dt;
+            if (np >= Track && m.thief) { int took = Mathf.Min(coins, 2); coins -= took; stolen += took; }
+            m.pos = np % Track;
             m.slowed = Mathf.Max(0f, m.slowed - dt);
         }
         for (int p = 0; p < Posts; p++)
@@ -119,7 +149,7 @@ public class SummonGuardPlayer : MonoBehaviour
             float d = Dmg[g.kind] * RankScale(g.rank);
             for (int k = 0; k < Mathf.Min(Targets[g.kind], monsters.Count); k++)
             {
-                monsters[k].hp -= d;
+                monsters[k].hp -= Hit(monsters[k], d);
                 if (Slow[g.kind] > 0f) monsters[k].slowed = Slow[g.kind];
                 if (shots.Count < 24) shots.Add(new Shot { post = p, monster = k, t = 0.08f, kind = g.kind });
             }
@@ -128,9 +158,16 @@ public class SummonGuardPlayer : MonoBehaviour
         for (int k = monsters.Count - 1; k >= 0; k--)
         {
             if (monsters[k].hp > 0f) continue;
-            coins += monsters[k].reward;
+            var dead = monsters[k];
+            coins += dead.reward;
             monsters.RemoveAt(k);
             kills++;
+            if (dead.split && !dead.half)
+                for (int h = 0; h < 2; h++)
+                {
+                    float hh = Mathf.Max(1f, Mathf.Round(dead.max * 0.25f));
+                    monsters.Add(new Monster { hp = hh, max = hh, pos = (dead.pos + h * 18f) % Track, speed = dead.speed * 1.1f, half = true, reward = 1 });
+                }
         }
         peak = Mathf.Max(peak, monsters.Count);
         if (monsters.Count >= Overrun) over = true;
@@ -175,7 +212,7 @@ public class SummonGuardPlayer : MonoBehaviour
     readonly Transform[][] rankPips = new Transform[Posts][];
     readonly List<Transform> monObj = new List<Transform>(), barObj = new List<Transform>(), shotObj = new List<Transform>();
     Material[] guardMat, pipMat, shotMat;
-    Material postMat, glowMat, trackMat, grassMat, monMat, monSlow, bossMat, barMat, summonOn, summonOff, selMat;
+    Material armourMat, splitMat, thiefMat, postMat, glowMat, trackMat, grassMat, monMat, monSlow, bossMat, barMat, summonOn, summonOff, selMat;
     Bursts sparkle;
     Synth synth;
     bool showStages;
@@ -203,6 +240,9 @@ public class SummonGuardPlayer : MonoBehaviour
         monMat = OiyoArcade.Lit(new Color(0.91f, 0.35f, 0.05f), 0.4f);
         monSlow = OiyoArcade.Lit(new Color(0.45f, 0.75f, 0.99f), 0.4f);
         bossMat = OiyoArcade.Lit(new Color(0.79f, 0.16f, 0.16f), 0.5f);
+        armourMat = OiyoArcade.Lit(new Color(0.6f, 0.63f, 0.68f), 0.8f, null, 0.7f);
+        splitMat = OiyoArcade.Lit(new Color(0.35f, 0.82f, 0.3f), 0.5f);
+        thiefMat = OiyoArcade.Lit(new Color(0.62f, 0.3f, 0.9f), 0.4f);
         barMat = OiyoArcade.Lit(new Color(0.32f, 0.81f, 0.4f), 0.1f);
         summonOn = OiyoArcade.Lit(new Color(0.94f, 0.55f, 0f), 0.4f);
         summonOff = OiyoArcade.Lit(new Color(0.29f, 0.31f, 0.34f), 0.3f);
@@ -222,7 +262,7 @@ public class SummonGuardPlayer : MonoBehaviour
         for (int p = 0; p < Posts; p++) posts[p] = null;
         monsters.Clear();
         shots.Clear();
-        t = 0f; coins = st.coins; summons = 0; wave = 0; spawned = 0; nextSpawn = 2f; peak = 0;
+        t = 0f; coins = st.coins; summons = 0; wave = 0; spawned = 0; nextSpawn = 2f; peak = 0; stolen = 0;
         rngState = st.seed;
         over = false; won = false; starsWon = 0;
         selected = -1;
@@ -421,8 +461,8 @@ public class SummonGuardPlayer : MonoBehaviour
             if (!on) continue;
             var m = monsters[k];
             var p = TrackXY(m.pos);
-            float r = m.boss ? 26f : 14f;
-            monObj[k].GetComponent<Renderer>().sharedMaterial = m.boss ? bossMat : m.slowed > 0f ? monSlow : monMat;
+            float r = m.boss ? 26f : m.half ? 10f : m.armour ? 16f : 14f;
+            monObj[k].GetComponent<Renderer>().sharedMaterial = m.boss ? bossMat : m.slowed > 0f ? monSlow : m.armour ? armourMat : m.thief ? thiefMat : m.split || m.half ? splitMat : monMat;
             monObj[k].position = field.W(p.x, p.y, -0.2f - Mathf.Abs(Mathf.Sin(Time.time * 8f + k)) * 0.15f);
             monObj[k].localScale = new Vector3(OiyoField.U(r), OiyoField.U(r), 0.3f);
             float frac = Mathf.Clamp01(m.hp / m.max);
@@ -464,7 +504,7 @@ public class SummonGuardPlayer : MonoBehaviour
             else if (coins >= SummonCost && System.Array.IndexOf(posts, null) >= 0) at = SummonBox.center;
         }
         if (at.HasValue) { var p = Scr(at.Value); next = $"[{p.x:F1},{p.y:F1}]"; }
-        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"t\":{t:F2},\"wave\":{wave},\"waves\":{st.waves},\"coins\":{coins},\"monsters\":{monsters.Count},\"peak\":{peak},\"par\":{st.peakPar},\"next\":{next},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"t\":{t:F2},\"wave\":{wave},\"waves\":{st.waves},\"coins\":{coins},\"monsters\":{monsters.Count},\"peak\":{peak},\"par\":{st.peakPar},\"stolen\":{stolen},\"next\":{next},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
     }
 
     // ---------------- GUI ----------------
@@ -474,7 +514,7 @@ public class SummonGuardPlayer : MonoBehaviour
     Vector2 Gui(Vector2 f, float z = -0.3f) => OiyoArcade.ToGui(cam.WorldToScreenPoint(field.W(f.x, f.y, z)));
     float GuiPerField => field.ScreenPerField() / OiyoArcade.ComputeScale();
 
-    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + F("{0} waves", SummonGuardStages.All[i].waves);
+    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + U(StageNames[i]);
 
     void OnGUI()
     {
@@ -489,13 +529,13 @@ public class SummonGuardPlayer : MonoBehaviour
                 return;
             }
             int m = OiyoScreens.Menu(w, h, Dark, Accent, new Color(1f, 0.92f, 0.8f), U("Summon Guard"),
-                U("Summon random guards, merge two alike into the next rank, and hold the camp until the boss falls. 25 monsters on the track and it's over."),
+                U("Summon random guards, merge two alike into the next rank, and hold the camp until the boss falls. 25 monsters on the track and it's over.") + "\n" + U(ChName(stageIdx / 6)) + " — " + U(ChRule(stageIdx / 6)),
                 StageTitle(stageIdx), F("Play stage {0}", stageIdx + 1), U("All 30 stages") + $"  ★ {OiyoArcade.TotalStars(Slug, StageCount)}");
             if (m == 1) LoadStage(stageIdx); else if (m == 2) showStages = true;
             return;
         }
         var a = Gui(new Vector2(SummonBox.x, SummonBox.y)); var b = Gui(new Vector2(SummonBox.xMax, SummonBox.yMax));
-        OiyoArcade.Text(new Rect(a.x, a.y, b.x - a.x, b.y - a.y), F("Summon ●{0}", SummonCost), Mathf.Max(10, Mathf.RoundToInt(18 * GuiPerField)), Color.white, TextAnchor.MiddleCenter, true);
+        OiyoArcade.Text(new Rect(a.x, a.y, b.x - a.x, b.y - a.y), F("Summon ●{0}", SummonCost), Mathf.Max(12, Mathf.RoundToInt(18 * GuiPerField)), Color.white, TextAnchor.MiddleCenter, true);
         var bar = new Rect(8f, 8f, w - 16f, 64f);
         OiyoArcade.Panel(bar, Dark);
         OiyoArcade.Text(new Rect(20f, 12f, w - 90f, 22f), "<b>" + F("Stage {0}", stageIdx + 1) + "</b>  " + F("Wave {0}/{1}", Mathf.Max(1, wave), st.waves) + "  " + F("{0} coins", coins), 15, new Color(1f, 0.92f, 0.8f));
@@ -503,14 +543,14 @@ public class SummonGuardPlayer : MonoBehaviour
         if (monsters.Count >= Overrun - 5) mons = "<color=#ff6b6b>" + mons + "</color>";
         bool boss = false;
         foreach (var mo in monsters) if (mo.boss) boss = true;
-        OiyoArcade.Text(new Rect(20f, 36f, w - 90f, 24f), mons + (boss ? "  <color=#ff6b6b>" + U("Boss!") + "</color>" : ""), 14, Color.white);
+        OiyoArcade.Text(new Rect(20f, 36f, w - 90f, 24f), mons + (boss ? "  <color=#ff6b6b>" + U("Boss!") + "</color>" : "") + "  " + U(ChName(Ch)), 14, Color.white);
         if (OiyoArcade.Button(new Rect(w - 60f, 14f, 44f, 44f), "<b>II</b>", OiyoScreens.Slate, 18))
         {
             if (state == GameState.Playing) state = GameState.Paused;
             else if (state == GameState.Ready) state = GameState.Menu;
         }
         if (state == GameState.Ready)
-            OiyoScreens.Hint(w, h, Dark, U("Tap to start"), U("Tap Summon to call a guard!"), 140f, 100f);
+            OiyoScreens.Hint(w, h, Dark, U(ChName(Ch)) + " · " + U("Tap to start"), U(ChRule(Ch)) + "\n" + U("Tap Summon to call a guard!"), 150f, 110f);
         if (state == GameState.Paused)
         {
             int p = OiyoScreens.Pause(w, h, Dark, Accent, U("Paused"), U("Resume"), U("Restart"), U("Stage list"));
