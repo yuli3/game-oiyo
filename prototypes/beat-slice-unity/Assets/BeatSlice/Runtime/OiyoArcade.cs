@@ -33,7 +33,9 @@ public static class OiyoArcade
     static readonly List<Rect> lastUiRects = new List<Rect>();
     static int uiFrame = -1;
 
-    public static float ComputeScale() => Mathf.Max(0.75f, Mathf.Min(Screen.width / 400f, Screen.height / 640f));
+    /// <summary>Lowest GUI scale. 0.75 by default; a game can raise it (beat-slice sets 1 so 14px text stays 14px on 800x450).</summary>
+    public static float MinScale = 0.75f;
+    public static float ComputeScale() => Mathf.Max(MinScale, Mathf.Min(Screen.width / 400f, Screen.height / 640f));
 
     public static void Begin()
     {
@@ -204,7 +206,10 @@ public static class OiyoArcade
         {
             int phase = (int)webBuf[i * 4];
             int id = (int)webBuf[i * 4 + 1];
-            var pos = new Vector2(webBuf[i * 4 + 2], webBuf[i * 4 + 3]);
+            // the jslib sends 0..1 of the canvas box; scale to Unity's screen, which can differ from
+            // canvas.width (a phone page that adds its viewport meta after load kept a 980px-wide screen)
+            float fx = webBuf[i * 4 + 2], fy = webBuf[i * 4 + 3];
+            var pos = fx < 0f ? new Vector2(-1f, -1f) : new Vector2(fx * Screen.width, fy * Screen.height);
             if (phase == 0) { webDown[id] = pos; began.Add(new Press { id = id, pos = pos }); }
             else if (phase == 1) { if (webDown.ContainsKey(id)) webDown[id] = pos; }
             else

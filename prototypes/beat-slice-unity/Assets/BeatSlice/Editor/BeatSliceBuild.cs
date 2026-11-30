@@ -49,6 +49,9 @@ public static class BeatSliceBuild
                        .Replace("canvas.style.height = \"600px\";", "canvas.style.height = \"100dvh\";")
                        .Replace("</head>", "<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050711;touch-action:none;}#unity-container{position:fixed!important;inset:0!important;transform:none!important;width:100vw!important;height:100dvh!important;display:flex;align-items:center;justify-content:center;background:#050711;}#unity-canvas{width:100vw!important;height:100dvh!important;background:#050711;touch-action:none;}#unity-footer{display:none!important;}#unity-fullscreen-container{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;}</style></head>");
             html = System.Text.RegularExpressions.Regex.Replace(html, "<title>[^<]*</title>", "<title>Beat Slice 3D · OIYO</title>");
+            // a phone lays the page out 980px wide until a viewport meta exists; the template only adds one after load
+            if (!html.Contains("name=\"viewport\""))
+                html = html.Replace("<head>", "<head>\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, user-scalable=no\">");
             File.WriteAllText(indexHtmlPath, html);
         }
     }
