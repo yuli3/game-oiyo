@@ -6,7 +6,10 @@ using UnityEngine;
 // in Unity on the web's own 360 × 560 px field (OiyoField), writing box 300 px at (30, 140). Each of the eight
 // strokes of 永 is a Catmull–Rom guide with a wanted width along it. The brush lays 24 − 0.06 × speed px (4–24),
 // following its speed over 0.08 s. A stroke is checked at 25 points: close enough to the line (tol) at the right
-// width (wTol). The stage's average must reach its mark. The 30 stages are the web's own (IpchunBrushStages.cs).
+// width (wTol). The stage's average must reach its mark. The strokes and marks are the web's own (IpchunBrushStages.cs);
+// the 30 stages run in five chapters of six, each adding a rule: wet paper (the ink bleeds wider, so the brush must move
+// quicker), a guide that fades once the brush touches the paper, the master's pace (a red bead runs along the stroke
+// at the speed its widths ask for; a point only counts if the brush passed it near the bead's time), and all three.
 public class IpchunBrushPlayer : MonoBehaviour
 {
     const string Slug = "ipchun-brush";
@@ -114,17 +117,57 @@ public class IpchunBrushPlayer : MonoBehaviour
         {
             float s = k / (float)(Samples - 1);
             var p = PointAt(s);
-            float best = float.MaxValue, w = 0f;
-            foreach (var q in trace) { float d = Vector2.Distance(q.p, p); if (d < best) { best = d; w = q.w; } }
-            if (best <= st.tol && Mathf.Abs(w - WidthAt(kind, s)) <= st.wTol) good++;
+            float best, w;
+            int bi = 0; best = float.MaxValue;
+            for (int i = 0; i < trace.Count; i++) { float d = Vector2.Distance(trace[i].p, p); if (d < best) { best = d; bi = i; } }
+            w = trace.Count > 0 ? trace[bi].w + Bleed : 0f;
+            bool onTime = !Paced || trace.Count == 0 || Mathf.Abs(trace[bi].t - trace[0].t - PaceAt(s)) <= PaceSlack;
+            if (best <= st.tol && Mathf.Abs(w - WidthAt(kind, s)) <= st.wTol && onTime) good++;
         }
         return good / (float)Samples;
     }
 
+    // ---------------- Chapters ----------------
+    static readonly string[] Names =
+    {
+        "Dot and line", "Line and post", "Post and hook", "Hook and rise", "Rise and sweep", "Two sweeps",
+        "Damp sheet", "Bleeding dot", "Wet hook", "Soaked sweeps", "Puddled paper", "Wet four strokes",
+        "Fading guide", "From memory", "Ghost hook", "Blind sweeps", "Memory of 永", "Four from memory",
+        "Master's pace", "Slow then quick", "Pace the hook", "Pace the sweeps", "Steady hand", "Four paced strokes",
+        "Wet and fading", "Wet and paced", "Fading pace", "Rain on the gate", "Whole character", "Spring's first brush",
+    };
+    static string ChName(int c) => c == 0 ? "Strokes" : c == 1 ? "Wet paper" : c == 2 ? "Fading guide" : c == 3 ? "Master's pace" : "Everything";
+    static string ChRule(int c) => c == 0 ? "Follow the guide; slow for thick, quick for thin."
+        : c == 1 ? "The paper is wet and the ink bleeds wider. Move a little quicker than the guide suggests."
+        : c == 2 ? "The guide fades as soon as the brush touches the paper. Learn the shape first."
+        : c == 3 ? "A red bead runs along the stroke at the master's pace. Keep up with it; parts you reach too early or too late do not count."
+        : "Wet paper, a fading guide and the master's pace together.";
+    int Ch => Mathf.Min(4, stageIdx / 6);
+    bool Wet => Ch == 1 || Ch == 4;
+    bool Fade => Ch == 2 || (Ch == 4 && stageIdx % 6 != 1);
+    bool Paced => Ch == 3 || (Ch == 4 && stageIdx % 6 != 0);
+    float Bleed => Wet ? 3f + (stageIdx % 6) * 0.3f : 0f;
+    const float PaceSlack = 0.4f;
+    float Mark => Ch == 0 ? st.mark : st.mark * (Ch == 4 ? 0.85f : 0.9f);
+
+    // the time a brush that matches the widths takes to reach each point of the stroke (s = 0..1 in 60 steps)
+    readonly float[] paceT = new float[61];
+    void BuildPace()
+    {
+        paceT[0] = 0f;
+        for (int k = 1; k <= 60; k++)
+        {
+            float w = Mathf.Clamp(WidthAt(Kind, (k - 0.5f) / 60f) - Bleed, WMin, WStill - 1f);
+            float speed = (WStill - w) / WPerSpeed;
+            paceT[k] = paceT[k - 1] + len / 60f / speed;
+        }
+    }
+    float PaceAt(float s) { float f = Mathf.Clamp01(s) * 60f; int i = Mathf.Min(59, Mathf.FloorToInt(f)); return Mathf.Lerp(paceT[i], paceT[i + 1], f - i); }
+
     int Kind => st.strokes[Mathf.Min(idx, st.strokes.Length - 1)];
     float Average() { if (scores.Count == 0) return 0f; float a = 0f; foreach (var s in scores) a += s; return a / scores.Count; }
 
-    void NewSheet() { idx = 0; scores.Clear(); over = false; won = false; t = 0f; trace.Clear(); drawing = false; BuildPath(Kind); }
+    void NewSheet() { idx = 0; scores.Clear(); over = false; won = false; t = 0f; trace.Clear(); drawing = false; BuildPath(Kind); BuildPace(); }
 
     float Write()
     {
@@ -132,8 +175,8 @@ public class IpchunBrushPlayer : MonoBehaviour
         scores.Add(score);
         idx++;
         trace.Clear();
-        if (idx >= st.strokes.Length) { over = true; won = Average() >= st.mark; }
-        else BuildPath(Kind);
+        if (idx >= st.strokes.Length) { over = true; won = Average() >= Mark; }
+        else { BuildPath(Kind); BuildPace(); }
         return score;
     }
 
@@ -142,14 +185,14 @@ public class IpchunBrushPlayer : MonoBehaviour
         if (!won) return 0;
         float a = Average();
         if (a >= 0.92f) return 3;
-        if (a >= (st.mark + 0.92f) / 2f) return 2;
+        if (a >= (Mark + 0.92f) / 2f) return 2;
         return 1;
     }
 
     // ---------------- Scene ----------------
     OiyoField field;
     Camera cam;
-    Transform root, startDot;
+    Transform root, startDot, bead;
     LineRenderer guide, ink;
     readonly List<LineRenderer> written = new List<LineRenderer>();
     Material paperMat, sheetMat, inkMat, guideMat, dotMat, oldInkMat;
@@ -240,6 +283,10 @@ public class IpchunBrushPlayer : MonoBehaviour
         ink = Line("Ink", inkMat, 0.05f);
         startDot = OiyoArcade.Prim(PrimitiveType.Sphere, "Start", dotMat, root).transform;
         startDot.localScale = Vector3.one * OiyoField.U(14f);
+        bead = OiyoArcade.Prim(PrimitiveType.Sphere, "Pace", dotMat, root).transform;
+        bead.localScale = Vector3.one * OiyoField.U(10f);
+        bead.gameObject.SetActive(false);
+        if (Wet) paperMat.color = new Color(0.86f, 0.9f, 0.95f); else paperMat.color = Color.white;
         ShowGuide();
     }
 
@@ -291,7 +338,7 @@ public class IpchunBrushPlayer : MonoBehaviour
         // keep the stroke on the paper, greyed
         var old = Line("Written", oldInkMat, 0.08f);
         var pts = new List<Vector2>(); var ws = new List<float>();
-        foreach (var q in trace) { pts.Add(q.p); ws.Add(q.w); }
+        foreach (var q in trace) { pts.Add(q.p); ws.Add(q.w + Bleed); }
         SetLine(old, pts, ws);
         written.Add(old);
         var endP = trace[trace.Count - 1].p;
@@ -317,8 +364,9 @@ public class IpchunBrushPlayer : MonoBehaviour
                     // the finger is read once per frame: press on the red dot, drag along the guide, lift to finish
                     foreach (var b in OiyoArcade.Began())
                     {
+                        // the first tap only clears the chapter card
+                        if (state == GameState.Ready) { state = GameState.Playing; continue; }
                         if (OiyoArcade.OverUi(b.pos) || !field.ToField(b.pos, out Vector2 f)) continue;
-                        if (state == GameState.Ready) state = GameState.Playing;
                         pressId = b.id;
                         BeginStroke(f);
                     }
@@ -389,10 +437,21 @@ public class IpchunBrushPlayer : MonoBehaviour
         if (drawing && trace.Count > 1)
         {
             var pts = new List<Vector2>(); var ws = new List<float>();
-            foreach (var q in trace) { pts.Add(q.p); ws.Add(q.w); }
+            foreach (var q in trace) { pts.Add(q.p); ws.Add(q.w + Bleed); }
             SetLine(ink, pts, ws);
         }
         else if (!drawing) ink.positionCount = 0;
+        // a fading guide goes once the brush is down; the pace bead runs from the moment it touches
+        guide.enabled = !(Fade && drawing);
+        if (Paced && drawing && trace.Count > 0 && !over)
+        {
+            float el = t - trace[0].t, s = 1f;
+            for (int k = 1; k <= 60; k++) if (paceT[k] >= el) { s = (k - 1 + (el - paceT[k - 1]) / Mathf.Max(1e-4f, paceT[k] - paceT[k - 1])) / 60f; break; }
+            var bp = PointAt(s);
+            bead.gameObject.SetActive(true);
+            bead.position = field.W(bp.x, bp.y, -0.15f);
+        }
+        else bead.gameObject.SetActive(false);
     }
 
     // ?oiyotest=1 prints the state to the browser console for the automated play check: the time, the stroke,
@@ -413,14 +472,14 @@ public class IpchunBrushPlayer : MonoBehaviour
         }
         var sc = new System.Text.StringBuilder();
         for (int i = 0; i < scores.Count; i++) { if (i > 0) sc.Append(','); sc.Append(scores[i].ToString("F3")); }
-        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"t\":{t:F4},\"idx\":{idx},\"drawing\":{(drawing ? "true" : "false")},\"guide\":[{g}],\"len\":{len:F2},\"ppf\":{field.ScreenPerField():F4},\"scores\":[{sc}],\"mark\":{st.mark:F3},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"t\":{t:F4},\"idx\":{idx},\"drawing\":{(drawing ? "true" : "false")},\"guide\":[{g}],\"len\":{len:F2},\"ppf\":{field.ScreenPerField():F4},\"scores\":[{sc}],\"mark\":{Mark:F3},\"bleed\":{Bleed:F2},\"paced\":{(Paced ? "true" : "false")},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
     }
 
     // ---------------- GUI ----------------
     static readonly Color Accent = new Color(0.79f, 0.16f, 0.16f, 0.97f);
     static readonly Color Dark = new Color(0.2f, 0.08f, 0.06f, 0.88f);
 
-    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + F("Goal {0}%", Mathf.RoundToInt(IpchunBrushStages.All[i].mark * 100f));
+    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + U(Names[i]);
 
     void OnGUI()
     {
@@ -435,7 +494,7 @@ public class IpchunBrushPlayer : MonoBehaviour
                 return;
             }
             int m = OiyoScreens.Menu(w, h, Dark, Accent, new Color(1f, 0.95f, 0.88f), U("Ipchun Brush"),
-                U("Write the eight strokes of 永. A brush draws thick when slow and thin when fast: start on the red dot, follow the guide and match its swell and taper."),
+                U("Write the eight strokes of 永. A brush draws thick when slow and thin when fast: start on the red dot, follow the guide and match its swell and taper.") + "\n" + U(ChName(stageIdx / 6)) + " — " + U(ChRule(stageIdx / 6)),
                 StageTitle(stageIdx), F("Play stage {0}", stageIdx + 1), U("All 30 stages") + $"  ★ {OiyoArcade.TotalStars(Slug, StageCount)}");
             if (m == 1) LoadStage(stageIdx); else if (m == 2) showStages = true;
             return;
@@ -443,7 +502,7 @@ public class IpchunBrushPlayer : MonoBehaviour
         var bar = new Rect(8f, 8f, w - 16f, 64f);
         OiyoArcade.Panel(bar, Dark);
         OiyoArcade.Text(new Rect(20f, 12f, w - 90f, 22f), "<b>" + F("Stage {0}", stageIdx + 1) + "</b>  " + (over ? "" : $"{idx + 1}/{st.strokes.Length} · {U(KindName[Kind])}"), 15, new Color(1f, 0.95f, 0.88f));
-        OiyoArcade.Text(new Rect(20f, 36f, w - 90f, 24f), $"{Mathf.RoundToInt(Average() * 100f)}% / {Mathf.RoundToInt(st.mark * 100f)}%", 15, Color.white);
+        OiyoArcade.Text(new Rect(20f, 36f, w - 90f, 24f), $"{Mathf.RoundToInt(Average() * 100f)}% / {Mathf.RoundToInt(Mark * 100f)}%   " + U(ChName(Ch)), 15, Color.white);
         OiyoArcade.Shadowed(new Rect(0f, 78f, w, 40f), "<b>立春大吉</b>", 30, new Color(1f, 0.96f, 0.9f), TextAnchor.MiddleCenter);
         if (OiyoArcade.Button(new Rect(w - 60f, 14f, 44f, 44f), "<b>II</b>", OiyoScreens.Slate, 18))
         {
@@ -452,7 +511,7 @@ public class IpchunBrushPlayer : MonoBehaviour
         }
         if (msgT > 0f) OiyoArcade.Shadowed(new Rect(8f, h - 60f, w - 16f, 36f), msg, 20, msgC, TextAnchor.MiddleCenter);
         if (state == GameState.Ready)
-            OiyoScreens.Hint(w, h, Dark, U("Tap to start"), U("Slow for thick, quick for thin."), 140f, 100f);
+            OiyoScreens.Hint(w, h, Dark, U(ChName(Ch)) + " · " + U("Tap to start"), U(ChRule(Ch)), 150f, 110f);
         if (state == GameState.Paused)
         {
             int p = OiyoScreens.Pause(w, h, Dark, Accent, U("Paused"), U("Resume"), U("Restart"), U("Stage list"));
@@ -462,7 +521,7 @@ public class IpchunBrushPlayer : MonoBehaviour
         {
             bool w0 = state == GameState.Victory;
             string detail = w0 ? $"<size=30>{OiyoArcade.StarString(starsWon)}</size>" : "";
-            string body = $"<size=14>{F("Average {0}% (goal {1}%)", Mathf.RoundToInt(Average() * 100f), Mathf.RoundToInt(st.mark * 100f))}</size>";
+            string body = $"<size=14>{F("Average {0}% (goal {1}%)", Mathf.RoundToInt(Average() * 100f), Mathf.RoundToInt(Mark * 100f))}</size>";
             int r = OiyoScreens.Result(w, h, Dark, Accent, w0, ResultLive, w0 ? U("Great luck as spring begins! Paste it on the gate") : U("The strokes need a little more work"), detail, body,
                 w0 && stageIdx < StageCount - 1 ? U("Next stage") : null, w0 && stageIdx == StageCount - 1 ? U("You cleared all 30 stages!") : null, U("Retry"), U("Stage list"));
             if (r == 1) LoadStage(stageIdx + 1); else if (r == 2) LoadStage(stageIdx); else if (r == 3) { LoadStage(stageIdx, false); showStages = true; }
