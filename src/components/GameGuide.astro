@@ -16,8 +16,8 @@ import GameTile from "./GameTile.astro";
 import type { ImageMetadata } from "astro";
 const recArtSources = import.meta.glob<ImageMetadata>(["../../public/games/*.png", "../../public/games/grok-20261106/*.webp", "../../public/games/*-keyart.webp", "../../public/prototypes/*.webp", "../../public/assets/sprites/**/keyart.webp"], { eager: true, import: "default" });
 
-interface Props { slug: string; locale: Locale; name: string }
-const { slug, locale, name } = Astro.props;
+interface Props { slug: string; locale: Locale; name: string; beacon?: boolean }
+const { slug, locale, name, beacon = true } = Astro.props;
 const g = GAME_GUIDES[slug] ?? getFallbackGameGuide(slug, name);
 const strategy = STRATEGY_GUIDES[slug];
 const insight = GAME_INSIGHTS[slug];
@@ -78,7 +78,7 @@ const COACH_OK = { ko: "알겠어요", en: "Got it", ja: "OK", zh: "知道了", 
 {coachHow && <FirstPlayCoach client:idle slug={slug} title={H.how[locale]} how={coachHow} okLabel={COACH_OK[locale]} />}
 {/* 2026-10-13: this null-rendering beacon only records browser interactions;
     keep the guide's static HTML while avoiding unnecessary React SSR. */}
-<GamePlayBeacon client:only="react" slug={slug} />
+{beacon && <GamePlayBeacon client:only="react" slug={slug} />}
 {g && (
   <>
     {jsonLd!.map((o) => <script type="application/ld+json" is:inline set:html={JSON.stringify(o)} />)}

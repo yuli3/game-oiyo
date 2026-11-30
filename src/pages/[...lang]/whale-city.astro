@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PrototypeGameShell from "../../components/games/PrototypeGameShell.astro";
+import GameGuide from "../../components/GameGuide.astro";
 import { ORIGINAL_GAME_RELEASES } from "../../data/original-game-releases";
 import { locales } from "../../lib/i18n";
 import type { Locale } from "../../lib/i18n";
@@ -15,5 +16,6 @@ const game = ORIGINAL_GAME_RELEASES["whale-city"];
 <BaseLayout title={game.title[locale]} description={game.description[locale]} heading={game.title[locale]}>
   <div class="mx-auto max-w-7xl px-0 py-2 sm:px-4 sm:py-6">
     <PrototypeGameShell {game} {locale} />
+    <GameGuide slug={game.slug} locale={locale} name={game.name[locale]} beacon={false} />
   </div>
 </BaseLayout>
