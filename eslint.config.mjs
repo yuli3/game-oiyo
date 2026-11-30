@@ -23,8 +23,7 @@ const shadcnRules = {
   // arcade-shell (2026-10-20): notch and home-indicator padding uses env(), which
   // only fits an arbitrary Tailwind value. The lint forbids those, so the padding
   // lives in global.css under one class name.
-  // ember-stage (2026-11-30): the Ember & Tide stage height is calc(100svh - header), same reason.
-  "shadcn/no-unknown-classes": ["error", { allow: ["not-prose", "arcade-shell", "ember-stage"] }],
+  "shadcn/no-unknown-classes": ["error", { allow: ["not-prose", "arcade-shell"] }],
   "shadcn/require-static-classes": "error",
 }
 
