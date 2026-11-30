@@ -7,7 +7,9 @@ using UnityEngine;
 // 0.0011 v²). Its height on the wall h (0..1) climbs 0.9/s while held and falls 1.6/s otherwise. In a bend
 // the ideal line is min(0.92, v² × tightness); more than 0.12 below it the runners skid (speed lost in
 // proportion), above it by more than the stage's margin (and above 0.55) the sled flips. Beat the rival's time. The 30
-// tracks are the web's own (BobsleighStages.cs). Keyboard: Space.
+// tracks are the web's own (BobsleighStages.cs) and run in six chapters of five, each adding a rule: slush on the
+// straights (riding low there brakes the sled), a push start (tap to run the sled up to speed), frozen bumps that throw
+// the sled up the wall, a night run with only the next 50 m lit, and a finale of slush, bumps and night. Keyboard: Space.
 public class BobsleighPlayer : MonoBehaviour
 {
     const string Slug = "bobsleigh";
@@ -25,11 +27,56 @@ public class BobsleighPlayer : MonoBehaviour
     // ---------------- Rules (a straight port of bobsleigh.ts) ----------------
     BobsleighStages.Level track;
     int stageIdx;
-    float t, s, v, h, skidT, finish;
+    float t, s, v, h, skidT, finish, bumped;
     bool holding, over, won, flipped;
     int starsWon;
 
-    void NewSled() { t = 0f; s = 0f; v = 8f; h = 0f; holding = false; skidT = 0f; over = false; won = false; flipped = false; finish = 0f; }
+    // ---------------- Chapters ----------------
+    static readonly string[] Names =
+    {
+        "First run", "Long bends", "Tight pair", "Steep chute", "Bend final",
+        "Slushy straights", "Wet morning", "Thaw", "Slush and bends", "Mud season",
+        "Push start", "Quick push", "Push and bend", "Heavy sled", "Sprint start",
+        "Frozen bumps", "Bumpy bend", "Rattling chute", "Bumps in a row", "Corrugated ice",
+        "Night run", "Floodlights out", "Dark bends", "Moonless", "Midnight final",
+        "Slush and bumps", "Thaw by night", "Rough night", "Storm run", "Grand final",
+    };
+    static string ChName(int c) => c == 0 ? "Bends" : c == 1 ? "Slush" : c == 2 ? "Push start" : c == 3 ? "Bumps" : c == 4 ? "Night" : "Everything";
+    static string ChRule(int c) => c == 0 ? "Hold to ride up the wall in the bends and stay in the green band."
+        : c == 1 ? "Brown slush lies on some straights. Ride low through it and it brakes you; keep the sled up the wall."
+        : c == 2 ? "The sled starts almost still. Tap fast in the push zone to run it up to speed."
+        : c == 3 ? "Orange bumps throw the sled up the wall. Come in low or they flip you."
+        : c == 4 ? "Only the next 50 m are lit. React to the bends as they come."
+        : "Slush, bumps and the dark together.";
+    int Ch => Mathf.Min(5, stageIdx / 5);
+    bool HasSlush => Ch == 1 || Ch == 5;
+    bool HasBumps => Ch == 3 || Ch == 5;
+    bool Dark_ => Ch == 4 || Ch == 5;
+    bool Push => Ch == 2;
+    const float SlushLow = 0.3f, SlushBrake = 2.6f, BumpKick = 0.24f, PushZone = 25f, PushKick = 0.9f;
+    static readonly float[] GoalScale = { 1f, 1.04f, 1.06f, 1.02f, 1.02f, 1.16f };
+    float Goal => track.goal * GoalScale[Ch];
+    readonly List<Vector2> slush = new List<Vector2>();
+    readonly List<float> bumps = new List<float>();
+    int nextBump;
+
+    void PlaceHazards()
+    {
+        slush.Clear(); bumps.Clear();
+        if (HasSlush)
+            for (float z = 40f; z < track.length - 40f; z += 6f)
+            {
+                bool flat = true;
+                for (float q = z; q <= z + 30f; q += 3f) if (Curve(q) > 0.0002f) { flat = false; break; }
+                if (flat) { slush.Add(new Vector2(z, z + 30f)); z += 80f; }
+            }
+        if (HasBumps)
+            for (int i = 0; i + 2 < track.bends.Length; i += 3)
+                if ((i / 3) % 2 == (Ch == 5 ? 1 : 0)) bumps.Add(track.bends[i] - track.bends[i + 1] * 0.25f);
+    }
+    bool InSlush(float at) { foreach (var z in slush) if (at >= z.x && at <= z.y) return true; return false; }
+
+    void NewSled() { t = 0f; s = 0f; v = Push ? 1.5f : 8f; nextBump = 0; h = 0f; holding = false; skidT = 0f; over = false; won = false; flipped = false; finish = 0f; }
 
     float Curve(float at)
     {
@@ -58,15 +105,23 @@ public class BobsleighPlayer : MonoBehaviour
             float e = h - line;
             if (h > FlipHeight(line)) { over = true; flipped = true; won = false; return "flip"; }
             float a = Gravity - Drag * v * v;
+            if (h < SlushLow && InSlush(s)) a -= SlushBrake;
             if (e < -SkidTol) { a -= Skid * (-e - SkidTol) * v; skidT += hh; }
             v = Mathf.Max(1f, v + a * hh);
             float ps = s;
             s += v * hh;
+            while (nextBump < bumps.Count && s >= bumps[nextBump])
+            {
+                nextBump++;
+                h = Mathf.Min(1f, h + BumpKick);
+                bumped = 0.4f;
+                if (h > FlipHeight(LineAt(s, v))) { over = true; flipped = true; won = false; return "flip"; }
+            }
             if (s >= track.length)
             {
                 finish = t - hh + hh * (track.length - ps) / (s - ps);
                 over = true;
-                won = finish <= track.goal;
+                won = finish <= Goal;
                 return "finish";
             }
         }
@@ -76,8 +131,8 @@ public class BobsleighPlayer : MonoBehaviour
     int StarsFor()
     {
         if (!won) return 0;
-        if (finish <= track.goal * 0.98f) return 3;
-        if (finish <= track.goal * 0.99f) return 2;
+        if (finish <= Goal * 0.98f) return 3;
+        if (finish <= Goal * 0.99f) return 2;
         return 1;
     }
 
@@ -123,6 +178,7 @@ public class BobsleighPlayer : MonoBehaviour
         stageIdx = Mathf.Clamp(idx, 0, StageCount - 1);
         StopAllCoroutines();
         track = BobsleighStages.All[stageIdx];
+        PlaceHazards();
         if (root != null) Destroy(root.gameObject);
         root = new GameObject("Track").transform;
         NewSled();
@@ -178,6 +234,27 @@ public class BobsleighPlayer : MonoBehaviour
             band.Add(b);
         }
         flipBar = OiyoArcade.Prim(PrimitiveType.Cube, "Flip", flipMat, root).transform;
+        var slushMat = OiyoArcade.Lit(new Color(0.5f, 0.38f, 0.25f), 0.1f);
+        foreach (var z in slush)
+        {
+            var q = OiyoArcade.Prim(PrimitiveType.Cube, "Slush", slushMat, root).transform;
+            q.position = new Vector3(0f, 0.04f, (z.x + z.y) / 2f);
+            q.localScale = new Vector3(R * 1.5f, 0.06f, z.y - z.x);
+        }
+        var bumpMat = OiyoArcade.Glow(new Color(1f, 0.55f, 0.1f));
+        foreach (var b in bumps)
+            for (int k = -4; k <= 4; k++)
+            {
+                var q = OiyoArcade.Prim(PrimitiveType.Cube, "Bump", bumpMat, root).transform;
+                float a = k / 4f;
+                var wp = Wall(Mathf.Abs(a), b, R - 0.08f); if (a < 0f) wp.x = -wp.x;
+                q.position = wp;
+                q.rotation = Quaternion.Euler(0f, 0f, a * MaxAng * Mathf.Rad2Deg);
+                q.localScale = new Vector3(0.75f, 0.18f, 0.5f);
+            }
+        RenderSettings.fog = Dark_;
+        if (Dark_) { RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = new Color(0.02f, 0.03f, 0.07f); RenderSettings.fogStartDistance = 12f; RenderSettings.fogEndDistance = 50f; }
+        cam.backgroundColor = Dark_ ? new Color(0.02f, 0.03f, 0.07f) : new Color(0.11f, 0.15f, 0.25f);
         sled = OiyoField.Quad("Sled", sledMat, root, 1f, 1f);
         sled.localScale = new Vector3(1.6f, 1.4f, 1f);
     }
@@ -231,6 +308,7 @@ public class BobsleighPlayer : MonoBehaviour
                     {
                         if (state == GameState.Ready) state = GameState.Playing;
                         holding = true;
+                        if (Push && s < PushZone) { v = Mathf.Min(12f, v + PushKick); synth.Tone(330f, 0.05f, Wave.Noise, 0.05f, 200f, 20f); }
                     }
                     if (released) holding = false;
                     return;
@@ -306,20 +384,34 @@ public class BobsleighPlayer : MonoBehaviour
         sled.rotation = cam.transform.rotation * Quaternion.Euler(0f, 0f, h * MaxAng * Mathf.Rad2Deg * 0.75f);
     }
 
+    // the careful rider: tap through the push zone, ride just above the line coming up, keep high in slush, and drop
+    // low before a bump
+    bool botTap;
+    string BotPlan()
+    {
+        if (state != GameState.Playing) return "";
+        if (Push && s < PushZone) { botTap = !botTap; return botTap ? "down" : "up"; }
+        float target = LineAt(s + v * 0.3f, v) + 0.03f;
+        if (InSlush(s + v * 0.4f) || InSlush(s)) target = Mathf.Max(target, SlushLow + 0.08f);
+        if (nextBump < bumps.Count && bumps[nextBump] - s < v * 0.6f)
+            target = Mathf.Min(target, FlipHeight(LineAt(bumps[nextBump], v)) - BumpKick - 0.1f);
+        return h < target ? "down" : "up";
+    }
+
     // ?oiyotest=1 prints the run state to the browser console for the automated play check.
     bool testLog; float testT;
     void TestTick(float dt)
     {
         if (!testLog || (testT -= dt) > 0f) return;
         testT = 0.02f;
-        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"t\":{t:F3},\"pos\":{s:F2},\"v\":{v:F2},\"h\":{h:F3},\"line\":{LineAt(s, v):F3},\"holding\":{(holding ? 1 : 0)},\"flip\":{track.flip:F3},\"skid\":{skidT:F2},\"goal\":{track.goal:F2},\"finish\":{finish:F2},\"flipped\":{(flipped ? 1 : 0)},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"t\":{t:F3},\"pos\":{s:F2},\"v\":{v:F2},\"h\":{h:F3},\"line\":{LineAt(s, v):F3},\"holding\":{(holding ? 1 : 0)},\"flip\":{track.flip:F3},\"skid\":{skidT:F2},\"goal\":{track.goal:F2},\"finish\":{finish:F2},\"flipped\":{(flipped ? 1 : 0)},\"next\":\"{BotPlan()}\",\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
     }
 
     // ---------------- GUI ----------------
     static readonly Color Accent = new Color(0.88f, 0.19f, 0.19f, 0.97f);
     static readonly Color Dark = new Color(0.06f, 0.09f, 0.2f, 0.86f);
 
-    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + $"{BobsleighStages.All[i].length:F0} m";
+    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + U(Names[i]) + $" · {BobsleighStages.All[i].length:F0} m";
 
     void OnGUI()
     {
@@ -334,14 +426,14 @@ public class BobsleighPlayer : MonoBehaviour
                 return;
             }
             int m = OiyoScreens.Menu(w, hgt, Dark, Accent, new Color(0.75f, 0.88f, 1f), U("Bobsleigh"),
-                U("Hold to ride up the wall in the bends and stay in the green band. Too low skids, too high flips."),
+                U("Hold to ride up the wall in the bends and stay in the green band. Too low skids, too high flips.") + "\n" + U(ChName(stageIdx / 5)) + " — " + U(ChRule(stageIdx / 5)),
                 StageTitle(stageIdx), F("Play stage {0}", stageIdx + 1), U("All 30 stages") + $"  ★ {OiyoArcade.TotalStars(Slug, StageCount)}");
             if (m == 1) LoadStage(stageIdx); else if (m == 2) showStages = true;
             return;
         }
         var bar = new Rect(8f, 8f, w - 16f, 64f);
         OiyoArcade.Panel(bar, Dark);
-        OiyoArcade.Text(new Rect(20f, 12f, w - 90f, 22f), "<b>" + F("Stage {0}", stageIdx + 1) + "</b>   " + F("Rival {0}s", track.goal.ToString("F2")), 15, new Color(1f, 0.92f, 0.75f));
+        OiyoArcade.Text(new Rect(20f, 12f, w - 90f, 22f), "<b>" + F("Stage {0}", stageIdx + 1) + "</b>   " + F("Rival {0}s", Goal.ToString("F2")) + "   " + U(ChName(Ch)), 15, new Color(1f, 0.92f, 0.75f));
         OiyoArcade.Text(new Rect(20f, 36f, w - 90f, 24f), $"<b>{t:F1}s</b>   {v * 3.6f:F0} km/h", 16, Color.white);
         if (OiyoArcade.Button(new Rect(w - 60f, 14f, 44f, 44f), "<b>II</b>", OiyoScreens.Slate, 18))
         {
@@ -353,18 +445,24 @@ public class BobsleighPlayer : MonoBehaviour
             // the line over the next 160 m, and where the sled is now
             float px = 20f, pw = w - 40f, py = 160f, ph = 70f;
             OiyoArcade.Fill(new Rect(px, py - ph, pw, ph), new Color(0f, 0f, 0f, 0.35f));
+            float ahead = Dark_ ? 50f : 160f;
             for (int k = 0; k < 40; k++)
             {
-                float ln = LineAt(s + k / 40f * 160f, v);
+                float at = s + k / 40f * ahead;
+                float ln = LineAt(at, v);
+                if (InSlush(at)) OiyoArcade.Fill(new Rect(px + k / 40f * pw, py - SlushLow * ph, pw / 40f + 1f, SlushLow * ph), new Color(0.55f, 0.4f, 0.25f, 0.6f));
                 OiyoArcade.Fill(new Rect(px + k / 40f * pw, py - ln * ph - 2f, pw / 40f + 1f, 4f), new Color(0.41f, 0.86f, 0.49f));
             }
+            foreach (var b in bumps)
+                if (b >= s && b <= s + ahead) OiyoArcade.Fill(new Rect(px + (b - s) / ahead * pw - 2f, py - ph, 4f, ph), new Color(1f, 0.55f, 0.1f));
+            if (Push && s < PushZone) OiyoArcade.Shadowed(new Rect(8f, 240f, w - 16f, 36f), U("Tap fast to push!"), 22, new Color(1f, 0.85f, 0.3f), TextAnchor.MiddleCenter);
             OiyoArcade.Fill(new Rect(px - 4f, py - h * ph - 4f, 8f, 8f), new Color(0.98f, 0.69f, 0.02f));
-            OiyoArcade.Shadowed(new Rect(px, py - ph - 20f, pw, 18f), U("Bends ahead"), 12, new Color(0.8f, 0.82f, 0.85f));
+            OiyoArcade.Shadowed(new Rect(px, py - ph - 20f, pw, 18f), (Dark_ ? U("Next 50 m") : U("Bends ahead")), 12, new Color(0.8f, 0.82f, 0.85f));
             OiyoArcade.Bar(new Rect(20f, hgt - 24f, w - 40f, 8f), Mathf.Clamp01(s / track.length), new Color(1f, 1f, 1f, 0.2f), new Color(0.3f, 0.67f, 0.97f));
         }
         if (msgT > 0f) OiyoArcade.Shadowed(new Rect(8f, 170f, w - 16f, 36f), msg, 22, msgC, TextAnchor.MiddleCenter);
         if (state == GameState.Ready)
-            OiyoScreens.Hint(w, hgt, Dark, U("Hold to climb the wall"), U("Ride in the green band through each bend. Watch the graph for bends coming."), 200f, 100f);
+            OiyoScreens.Hint(w, hgt, Dark, U(ChName(Ch)) + " · " + U("Hold to climb the wall"), U(ChRule(Ch)), 200f, 110f);
         if (state == GameState.Paused)
         {
             int p = OiyoScreens.Pause(w, hgt, Dark, Accent, U("Paused"), U("Resume"), U("Restart"), U("Stage list"));
@@ -373,7 +471,7 @@ public class BobsleighPlayer : MonoBehaviour
         if (state == GameState.Victory || state == GameState.GameOver)
         {
             bool w0 = state == GameState.Victory;
-            string detail = w0 ? $"<size=30>{OiyoArcade.StarString(starsWon)}</size>" : F("Rival {0}s", track.goal.ToString("F2"));
+            string detail = w0 ? $"<size=30>{OiyoArcade.StarString(starsWon)}</size>" : F("Rival {0}s", Goal.ToString("F2"));
             string body = flipped ? $"<b>{U("The sled flipped!")}</b>" : $"<b>{finish:F2}s</b>";
             int r = OiyoScreens.Result(w, hgt, Dark, Accent, w0, ResultLive, w0 ? U("You beat the rival!") : flipped ? U("The sled flipped!") : U("The rival was faster"), detail, body,
                 w0 && stageIdx < StageCount - 1 ? U("Next stage") : null, w0 && stageIdx == StageCount - 1 ? U("You cleared all 30 stages!") : null, U("Retry"), U("Stage list"));
