@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-UNITY_APP="/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity"
+UNITY_APP="${UNITY_EDITOR:-/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity}"
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
 echo "=== Building Aim Trainer 3D Unity WebGL ==="

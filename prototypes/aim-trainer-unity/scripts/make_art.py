@@ -206,9 +206,53 @@ def spark():
     save(to_image(np.ones((n, n, 3)), a), os.path.join(OUT, "spark.png"))
 
 
+def plate():
+    """Numbered steel plate for the sequence drills: brushed steel with a white enamel face (the number is drawn on top)."""
+    a, d = disc_alpha()
+    u, v = grid(N, N)
+    brushed = noise(N, N, 23, scale=40, octaves=2)
+    col = mix(rgb("#8c96a6")[None, None, :], rgb("#cfd6df")[None, None, :], (0.55 - v * 0.5 + brushed * 0.25)[..., None])
+    face = np.clip((0.34 - d) * N * 0.9, 0, 1)
+    col = mix(col, rgb("#1e2a3a")[None, None, :], face[..., None])
+    ring = np.exp(-((d - 0.36) ** 2) / 0.00006)
+    col = mix(col, rgb("#f6c344")[None, None, :], np.clip(ring, 0, 1)[..., None])
+    for k in range(4):
+        t = np.pi / 4 + k * np.pi / 2
+        bolt = ellipse_mask(N, 0.5 + np.cos(t) * 0.405, 0.5 + np.sin(t) * 0.405, 0.016, 0.016)
+        col = mix(col, rgb("#3b4350")[None, None, :], bolt[..., None])
+    finish(to_image(col, a), "plate")
+
+
+def shield(name, gaps, gap_deg):
+    """Rotating iron shutter in front of the core: a riveted disc with open wedges (gap centred straight up)."""
+    u, v = grid(N, N)
+    x, y = u - 0.5, 0.5 - v
+    d = np.hypot(x, y)
+    ang = np.degrees(np.arctan2(y, x))  # 0 = right, 90 = up
+    a = np.clip((0.47 - d) * N * 0.9, 0, 1) * np.clip((d - 0.06) * N * 0.9, 0, 1)
+    half = gap_deg / 2
+    for k in range(gaps):
+        c = 90 + k * 360 / gaps
+        diff = np.abs((ang - c + 180) % 360 - 180)
+        a = a * np.clip((diff - half) * 0.6, 0, 1)
+    plate_col = mix(rgb("#4a5160")[None, None, :], rgb("#7b8597")[None, None, :], (0.5 + y)[..., None])
+    g = noise(N, N, 31, scale=10, octaves=3)
+    col = plate_col * (0.85 + 0.25 * g[..., None])
+    for r in (0.2, 0.33):
+        col = col * (1 - np.exp(-((d - r) ** 2) / 0.00005)[..., None] * 0.45)
+    for k in range(18):
+        t = k * np.pi / 9
+        for r in (0.27, 0.42):
+            col = mix(col, rgb("#c9ced8")[None, None, :], ellipse_mask(N, 0.5 + np.cos(t) * r, 0.5 - np.sin(t) * r, 0.012, 0.012)[..., None])
+    stripe = (np.floor((ang + 360) / 12) % 2).astype(np.float32) * np.clip((d - 0.43) * 80, 0, 1)
+    col = mix(col, rgb("#f4c430")[None, None, :], (stripe * 0.6)[..., None])
+    finish(to_image(col, a), name, size=512)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     target_standard(); target_moving(); target_clay(); target_bomb(); target_gold()
     boss("boss", False); boss("boss_cracked", True)
     reticle(); wall(); spark()
+    plate(); shield("shield_wide", 1, 100); shield("shield_narrow", 1, 64); shield("shield_twin", 2, 56)
     print("wrote", len(os.listdir(OUT)), "files to", os.path.normpath(OUT))
