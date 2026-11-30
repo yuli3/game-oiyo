@@ -1,7 +1,7 @@
 // Pointer input for the OIYO arcade builds (see OiyoArcade.cs). Inside the game.oiyo.net page's
 // iframe the Unity player sometimes missed a touch's release, so a finger stayed "down" until the
 // next tap (2026-11-23). Pointer events on the canvas arrive reliably, so the game reads them here:
-// phase 0 down, 1 move, 2 up; x/y in canvas pixels with y measured from the bottom like Unity.
+// phase 0 down, 1 move, 2 up; x/y as 0..1 of the canvas with y measured from the bottom like Unity.
 mergeInto(LibraryManager.library, {
   OiyoPointerInit: function () {
     if (window.__oiyoPointer) return;
@@ -11,8 +11,9 @@ mergeInto(LibraryManager.library, {
     function push(phase, e) {
       var r = canvas.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      var x = (e.clientX - r.left) * (canvas.width / r.width);
-      var y = canvas.height - (e.clientY - r.top) * (canvas.height / r.height);
+      // 0..1 of the canvas box, y from the bottom; OiyoArcade scales it to Unity's screen size
+      var x = (e.clientX - r.left) / r.width;
+      var y = 1 - (e.clientY - r.top) / r.height;
       st.events.push(phase, e.pointerId, x, y);
       if (st.events.length > 4096) st.events.splice(0, st.events.length - 4096);
     }

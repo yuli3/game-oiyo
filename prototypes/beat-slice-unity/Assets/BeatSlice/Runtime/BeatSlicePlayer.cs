@@ -97,6 +97,22 @@ public class BeatSlicePlayer : MonoBehaviour
     private AudioClip bombClip;
     private AudioClip feverClip;
     private AudioClip fanfareClip;
+    // 2026-12-01 polish for portals: a miss and a combo sound, a synthesized backing loop per track,
+    // music/effects volume and mute (PlayerPrefs), pause, a title screen and a first-play tutorial.
+    private AudioClip missClip, comboClip, clickClip;
+    private readonly Dictionary<int, AudioClip> musicCache = new Dictionary<int, AudioClip>();
+    private float musicVol = 0.8f, sfxVol = 1f;
+    private bool muted;
+    private bool paused, showSettings;
+    private float tutT = -1f;          // seconds into the first-play tutorial, -1 when off
+    private int spawnTick;
+    private float judgePop, comboPop, flashT, perfectRing;
+    private Color flashCol = Color.red;
+    private Bursts bursts;
+    private GameObject strikeLine;
+    private Material strikeMat;
+    private Texture2D logoTex, icPause, icSound, icMute, icGear;
+    const string PrefTutorial = "BeatSlice_TutorialDone", PrefMusic = "BeatSlice_MusicVol", PrefSfx = "BeatSlice_SfxVol", PrefMute = "BeatSlice_Muted";
 
     // Game state
     private GameState state = GameState.Ready;
@@ -502,12 +518,135 @@ public class BeatSlicePlayer : MonoBehaviour
         CreateParticleSystems();
 
         bestScore = PlayerPrefs.GetInt("BeatSlice_BestScore", 0);
+        musicVol = PlayerPrefs.GetFloat(PrefMusic, 0.8f);
+        sfxVol = PlayerPrefs.GetFloat(PrefSfx, 1f);
+        muted = PlayerPrefs.GetInt(PrefMute, 0) == 1;
+        ApplyVolumes();
+        // HUD text at least 14px on an 800x450 frame (CrazyGames checks that size)
+        OiyoArcade.MinScale = 1f;
+        logoTex = OiyoArcade.Art("BS/Art/logo");
+        icPause = OiyoArcade.Art("BS/Art/icon_pause");
+        icSound = OiyoArcade.Art("BS/Art/icon_sound");
+        icMute = OiyoArcade.Art("BS/Art/icon_mute");
+        icGear = OiyoArcade.Art("BS/Art/icon_gear");
+        bursts = new Bursts(transform, 0.9f);
+        // the strike line: cut notes as they cross it for PERFECT
+        strikeMat = FlatMat(new Color(0.55f, 0.95f, 1f, 0.55f));
+        strikeLine = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        strikeLine.name = "StrikeLine";
+        Destroy(strikeLine.GetComponent<Collider>());
+        strikeLine.transform.position = new Vector3(0f, 0.04f, -1f);
+        strikeLine.transform.localScale = new Vector3(6.2f, 0.03f, 0.12f);
+        strikeLine.GetComponent<Renderer>().material = strikeMat;
         string url = Application.absoluteURL ?? "";
         testLog = url.Contains("oiyotest=1");
         testAuto = !testLog ? 0 : url.Contains("oiyoauto=2") ? 2 : url.Contains("oiyoauto=1") ? 1 : 0;
         int ts = OiyoField.TestStage(stages.Length);
         ResetToStage(ts >= 0 ? ts : Mathf.Clamp(OiyoArcade.Unlocked(Slug) - 1, 0, stages.Length - 1));
-        if (testAuto > 0) state = GameState.Playing;
+        if (testLog) PlayerPrefs.SetInt(PrefTutorial, 1); // the automated play check skips the tutorial
+        if (testAuto > 0) StartPlay(); else PlayMusic(0.45f, 0f);
+    }
+
+    // ---- Flow, audio and settings (2026-12-01) ----
+    void StartPlay()
+    {
+        state = GameState.Playing;
+        paused = false; showSettings = false; showStageSelect = false;
+        spawnTick = 0; beatTimer = 0f;
+        tutT = currentStageIndex == 0 && PlayerPrefs.GetInt(PrefTutorial, 0) == 0 ? 0f : -1f;
+        var trk = stages[currentStageIndex];
+        // start the loop so notes reach the strike line on its eighth-note grid
+        float hb = 30f / trk.bpm, travel = 39f / trk.scrollSpeed;
+        PlayMusic(1f, Mathf.Repeat(travel, hb));
+    }
+
+    void EndTutorial()
+    {
+        tutT = -1f;
+        PlayerPrefs.SetInt(PrefTutorial, 1);
+        PlayerPrefs.Save();
+    }
+
+    void SetPaused(bool on)
+    {
+        if (state != GameState.Playing) on = false;
+        paused = on;
+        if (!on) showSettings = false;
+        if (musicSource == null) return;
+        if (on) musicSource.Pause(); else musicSource.UnPause();
+    }
+
+    void OnApplicationFocus(bool focus)
+    {
+        if (!focus && state == GameState.Playing && testAuto == 0) SetPaused(true);
+    }
+
+    float musicLevel = 1f;
+    void ApplyVolumes()
+    {
+        if (audioSource != null) audioSource.volume = muted ? 0f : sfxVol;
+        if (musicSource != null) musicSource.volume = muted ? 0f : musicVol * 0.5f * musicLevel;
+    }
+
+    void SaveVolumes()
+    {
+        PlayerPrefs.SetFloat(PrefMusic, musicVol);
+        PlayerPrefs.SetFloat(PrefSfx, sfxVol);
+        PlayerPrefs.SetInt(PrefMute, muted ? 1 : 0);
+        PlayerPrefs.Save();
+        ApplyVolumes();
+    }
+
+    void PlayMusic(float level, float delay)
+    {
+        var trk = stages[currentStageIndex];
+        int key = Mathf.RoundToInt(trk.bpm) * 10 + (int)Chapter(currentStageIndex);
+        if (!musicCache.TryGetValue(key, out var clip) || clip == null)
+            musicCache[key] = clip = MakeMusic(trk.bpm, (int)Chapter(currentStageIndex));
+        musicLevel = level;
+        musicSource.Stop();
+        musicSource.clip = clip;
+        ApplyVolumes();
+        if (delay > 0.001f) musicSource.PlayDelayed(delay); else musicSource.Play();
+    }
+
+    // Four bars of drums, bass and a soft arpeggio (Am F C G), synthesized at load like the effects.
+    static AudioClip MakeMusic(float bpm, int chapter)
+    {
+        float beat = 60f / bpm;
+        int bars = 4;
+        float len = beat * 4 * bars;
+        var buf = new float[Mathf.CeilToInt(len * Synth.Rate)];
+        float[] roots = { 110f, 87.31f, 130.81f, 98f };
+        float[][] chords = { new[] { 220f, 261.63f, 329.63f }, new[] { 174.61f, 220f, 261.63f }, new[] { 261.63f, 329.63f, 392f }, new[] { 196f, 246.94f, 293.66f } };
+        int seed = 7;
+        for (int b = 0; b < bars; b++)
+            for (int q = 0; q < 4; q++)
+            {
+                float t = (b * 4 + q) * beat;
+                // kick on every beat
+                Synth.Render(buf, t, 150f, 0.28f, Wave.Sine, 0.9f, 42f, 9f);
+                // clap on 2 and 4, hats on the off-beats (busier from the bomb chapter on)
+                if (q % 2 == 1) Synth.Render(buf, t, 1f, 0.16f, Wave.Noise, 0.32f, 0f, 22f, seed++);
+                Synth.Render(buf, t + beat * 0.5f, 1f, 0.05f, Wave.Noise, 0.14f, 0f, 60f, seed++);
+                if (chapter >= 1) { Synth.Render(buf, t + beat * 0.25f, 1f, 0.03f, Wave.Noise, 0.07f, 0f, 80f, seed++); Synth.Render(buf, t + beat * 0.75f, 1f, 0.03f, Wave.Noise, 0.07f, 0f, 80f, seed++); }
+                // bass on the eighths
+                Synth.Render(buf, t, roots[b], beat * 0.45f, Wave.Saw, 0.3f, 0f, 5f);
+                Synth.Render(buf, t + beat * 0.5f, roots[b] * (q == 3 ? 1.5f : 1f), beat * 0.45f, Wave.Saw, 0.24f, 0f, 5f);
+                // arpeggio on the sixteenths
+                for (int s16 = 0; s16 < 4; s16++)
+                {
+                    float f = chords[b][(q * 4 + s16) % 3] * (s16 == 3 ? 2f : 1f);
+                    Synth.Render(buf, t + s16 * beat * 0.25f, f, beat * 0.22f, Wave.Triangle, 0.1f, 0f, 9f);
+                }
+            }
+        float peak = 0.001f;
+        foreach (var v in buf) peak = Mathf.Max(peak, Mathf.Abs(v));
+        float g = 0.9f / peak;
+        for (int i = 0; i < buf.Length; i++) buf[i] *= g;
+        var clip = AudioClip.Create("music", buf.Length, 1, Synth.Rate, false);
+        clip.SetData(buf, 0);
+        return clip;
     }
 
     // ---- Painted art (scripts/make_art.py -> Resources/BS/Art) ----
@@ -698,6 +837,8 @@ public class BeatSlicePlayer : MonoBehaviour
         lastJudgment = "";
         judgmentAlpha = 0f;
         camShake = 0f;
+        paused = false; showSettings = false; tutT = -1f;
+        judgePop = comboPop = flashT = perfectRing = 0f;
 
         // Clear existing notes & sliced halves
         foreach (var n in notes)
@@ -722,21 +863,36 @@ public class BeatSlicePlayer : MonoBehaviour
         if (testLog) Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{currentStageIndex + 1},\"hit\":{notesHit},\"need\":{stages[currentStageIndex].targetNotes},\"miss\":{missCount},\"hp\":{health:F0},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
         float dt = Time.deltaTime;
 
-        if (Input.GetKeyDown(KeyCode.Escape))
+        // P (or Esc) pauses; Space/Enter starts from the title
+        if (Input.GetKeyDown(KeyCode.P) || Input.GetKeyDown(KeyCode.Escape))
         {
-            showStageSelect = !showStageSelect;
+            if (state == GameState.Playing) SetPaused(!paused);
+            else if (showSettings) showSettings = false;
+            else if (showStageSelect) showStageSelect = false;
         }
+        judgePop = Mathf.Max(0f, judgePop - dt * 4f);
+        comboPop = Mathf.Max(0f, comboPop - dt * 5f);
+        flashT = Mathf.Max(0f, flashT - dt * 3f);
+        perfectRing = Mathf.Max(0f, perfectRing - dt * 3f);
+        if (strikeLine != null) strikeLine.SetActive(state == GameState.Playing);
+        if (strikeMat != null)
+        {
+            var trk0 = stages[currentStageIndex];
+            float pulse = state == GameState.Playing ? Mathf.Pow(1f - Mathf.Repeat(songTime * trk0.bpm / 60f, 1f), 3f) : 0.3f;
+            strikeMat.color = new Color(0.55f, 0.95f, 1f, 0.35f + 0.45f * Mathf.Max(pulse, perfectRing));
+        }
+        if (paused) return;
 
-        // Camera Shake decay
-        if (camShake > 0)
-        {
-            camShake = Mathf.Max(0, camShake - dt * 3.5f);
-            mainCam.transform.position = new Vector3(
-                UnityEngine.Random.Range(-camShake, camShake),
-                2.4f + UnityEngine.Random.Range(-camShake, camShake) * 0.5f,
-                -4.8f
-            );
-        }
+        // Camera: a slow drift on the title, shake on hits and misses (decays back to rest)
+        // portrait screens: widen the vertical view so both outer lanes and sabers stay in frame
+        float aspect = Screen.width / (float)Mathf.Max(1, Screen.height);
+        mainCam.fieldOfView = Mathf.Clamp(2f * Mathf.Atan(0.92f / aspect) * Mathf.Rad2Deg, 60f, 100f);
+        camShake = Mathf.Max(0, camShake - dt * 3.5f);
+        Vector3 camBase = state == GameState.Ready
+            ? new Vector3(Mathf.Sin(Time.time * 0.4f) * 0.35f, 2.4f + Mathf.Sin(Time.time * 0.3f) * 0.12f, -4.8f)
+            : new Vector3(0f, 2.4f, -4.8f);
+        if (!paused)
+            mainCam.transform.position = camBase + new Vector3(UnityEngine.Random.Range(-camShake, camShake), UnityEngine.Random.Range(-camShake, camShake) * 0.5f, 0f);
 
         // Judgment fade
         if (judgmentAlpha > 0)
@@ -759,14 +915,13 @@ public class BeatSlicePlayer : MonoBehaviour
 
         if (state == GameState.Ready)
         {
-            if (Input.GetKeyDown(KeyCode.Space) || OiyoPointerInput.GetMouseButtonDown(0))
-            {
-                state = GameState.Playing;
-            }
+            if (!showStageSelect && !showSettings && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)))
+                StartPlay();
         }
         else if (state == GameState.Playing)
         {
             songTime += dt;
+            if (tutT >= 0f) { tutT += dt; if (tutT > 11f) EndTutorial(); }
             UpdateSabers(dt);
             UpdateRhythmSpawns(dt);
             UpdateNotes(dt);
@@ -901,7 +1056,10 @@ public class BeatSlicePlayer : MonoBehaviour
 
         if (beatTimer >= beatInterval * 0.5f) // 8th note resolution
         {
-            beatTimer = 0f;
+            beatTimer -= beatInterval * 0.5f;
+            spawnTick++;
+            // first-play tutorial: nothing for 3.5 s, then one note every one and a half beats
+            if (tutT >= 0f && (tutT < 3.5f || spawnTick % 3 != 0)) return;
             if (notesTotal < trk.targetNotes || isEndless)
             {
                 SpawnRhythmNote();
@@ -1007,6 +1165,7 @@ public class BeatSlicePlayer : MonoBehaviour
                         n.sliced = true; combo = 0; multiplier = 1; camShake = 0.5f;
                         health = Mathf.Max(0f, health - 15f);
                         ShowJudgment(U("WALL!"), Color.red);
+                        flashT = 1f; flashCol = new Color(1f, 0.15f, 0.2f);
                         PlaySound(bombClip, 0.6f);
                         if (health <= 0f) state = GameState.GameOver;
                     }
@@ -1048,6 +1207,9 @@ public class BeatSlicePlayer : MonoBehaviour
                     multiplier = 1;
                     health = Mathf.Max(0f, health - 12f);
                     ShowJudgment(U("MISS"), Color.red);
+                    PlaySound(missClip, 0.7f);
+                    camShake = Mathf.Max(camShake, 0.18f);
+                    flashT = 1f; flashCol = new Color(1f, 0.15f, 0.2f);
                     if (health <= 0f)
                     {
                         state = GameState.GameOver;
@@ -1077,15 +1239,18 @@ public class BeatSlicePlayer : MonoBehaviour
         {
             pts = 1000;
             perfectCount++;
-            ShowJudgment(U("PERFECT"), Color.cyan);
+            ShowJudgment(U("PERFECT"), new Color(1f, 0.9f, 0.35f));
             PlaySound(perfectClip, 0.7f);
+            perfectRing = 1f;
+            camShake = Mathf.Max(camShake, 0.1f);
         }
         else if (zAccuracy < 0.75f)
         {
             pts = 650;
             greatCount++;
-            ShowJudgment(U("GREAT"), Color.green);
+            ShowJudgment(U("GREAT"), new Color(0.45f, 1f, 0.6f));
             PlaySound(sliceClip, 0.6f);
+            camShake = Mathf.Max(camShake, 0.05f);
         }
         else
         {
@@ -1096,6 +1261,8 @@ public class BeatSlicePlayer : MonoBehaviour
         }
 
         combo++;
+        comboPop = 1f;
+        if (combo % 25 == 0) { PlaySound(comboClip, 0.8f); flashT = 0.6f; flashCol = new Color(0.4f, 0.9f, 1f); }
         if (combo > maxCombo) maxCombo = combo;
         multiplier = 1 + (combo / 10);
         if (multiplier > 8) multiplier = 8;
@@ -1107,6 +1274,7 @@ public class BeatSlicePlayer : MonoBehaviour
             feverTimer = 8.0f;
             multiplier *= 2;
             PlaySound(feverClip, 0.9f);
+            flashT = 0.8f; flashCol = new Color(1f, 0.8f, 0.2f);
         }
 
         score += pts * multiplier;
@@ -1121,9 +1289,13 @@ public class BeatSlicePlayer : MonoBehaviour
         // Spawn 2 tumbling halved slices
         SpawnHalves(n.go.transform.position, n.type);
 
-        // Spark explosion
-        sparkParticles.transform.position = cutPos;
-        sparkParticles.Emit(25);
+        // Spark explosion in the note's colour; PERFECT adds a white burst
+        Color nc = n.type == 0 ? new Color(0.35f, 0.95f, 1f) : n.type == 1 ? new Color(1f, 0.4f, 0.8f) : new Color(1f, 0.85f, 0.3f);
+        Vector3 at = n.go != null ? n.go.transform.position : cutPos;
+        sparkParticles.transform.position = at;
+        sparkParticles.Emit(18);
+        bursts.Emit(at, nc, 26, 6f, 0.28f, 0.5f, new Vector3(0f, 1.5f, -2f));
+        if (zAccuracy < 0.35f) bursts.Emit(at, Color.white, 16, 9f, 0.2f, 0.35f);
 
         if (n.go != null) Destroy(n.go);
         notes.RemoveAt(index);
@@ -1137,6 +1309,7 @@ public class BeatSlicePlayer : MonoBehaviour
         camShake = 0.8f;
         PlaySound(bombClip, 0.9f);
         ShowJudgment(U("BOMB HIT!"), Color.red);
+        flashT = 1.2f; flashCol = new Color(1f, 0.35f, 0.1f);
 
         combo = 0;
         multiplier = 1;
@@ -1144,6 +1317,7 @@ public class BeatSlicePlayer : MonoBehaviour
 
         sparkParticles.transform.position = n.go.transform.position;
         sparkParticles.Emit(40);
+        bursts.Emit(n.go.transform.position, new Color(1f, 0.45f, 0.15f), 40, 8f, 0.4f, 0.7f);
 
         if (n.go != null) Destroy(n.go);
         notes.RemoveAt(index);
@@ -1203,6 +1377,7 @@ public class BeatSlicePlayer : MonoBehaviour
         lastJudgment = text;
         lastJudgmentColor = col;
         judgmentAlpha = 1.0f;
+        judgePop = 1f;
     }
 
     private void CheckStageProgression()
@@ -1218,6 +1393,7 @@ public class BeatSlicePlayer : MonoBehaviour
         if (done && notesHit < Mathf.CeilToInt(trk.targetNotes * 0.8f)) { state = GameState.GameOver; return; }
         if (notesHit >= trk.targetNotes || done)
         {
+            if (tutT >= 0f) EndTutorial();
             PlaySound(fanfareClip, 0.9f);
             int hitPct = Mathf.RoundToInt(100f * notesHit / Mathf.Max(1, notesHit + missCount));
             starsWon = health >= 70f && hitPct >= 90 ? 3 : health >= 40f ? 2 : 1;
@@ -1256,6 +1432,9 @@ public class BeatSlicePlayer : MonoBehaviour
         bombClip = CreateSynthClip("bomb", 0.45f, (t) => (UnityEngine.Random.value - 0.5f) * Mathf.Exp(-t * 4.0f));
         feverClip = CreateSynthClip("fever", 0.55f, (t) => Mathf.Sin((523.25f + t * 659.25f) * Mathf.PI * 2f * t));
         fanfareClip = CreateSynthClip("fanfare", 0.8f, (t) => Mathf.Sin((440f + t * 440f) * Mathf.PI * 2f * t) * 0.6f);
+        missClip = CreateSynthClip("miss", 0.28f, (t) => (Mathf.Sin((180f - t * 300f) * Mathf.PI * 2f * t) * 0.7f + (UnityEngine.Random.value - 0.5f) * 0.3f) * Mathf.Exp(-t * 9f));
+        comboClip = CreateSynthClip("combo", 0.42f, (t) => Mathf.Sin((t < 0.14f ? 659.25f : t < 0.28f ? 783.99f : 1046.5f) * Mathf.PI * 2f * t) * 0.6f * Mathf.Exp(-(t % 0.14f) * 10f));
+        clickClip = CreateSynthClip("click", 0.06f, (t) => Mathf.Sin(1200f * Mathf.PI * 2f * t) * Mathf.Exp(-t * 60f) * 0.6f);
     }
 
     private AudioClip CreateSynthClip(string name, float duration, Func<float, float> waveFunc)
@@ -1281,33 +1460,61 @@ public class BeatSlicePlayer : MonoBehaviour
 
     string TrackTitle(int i) => F("Track {0}", i + 1) + " · " + U(TrackNames[i]);
 
+    static readonly Color Pink = new Color(0.92f, 0.25f, 0.62f, 0.97f);
+
+    bool IconButton(Rect r, Texture2D icon, Color bg)
+    {
+        bool hit = OiyoArcade.Button(r, "", bg, 16);
+        if (icon != null) GUI.DrawTexture(new Rect(r.x + r.width * 0.2f, r.y + r.height * 0.2f, r.width * 0.6f, r.height * 0.6f), icon, ScaleMode.ScaleToFit);
+        if (hit) PlaySound(clickClip, 0.5f);
+        return hit;
+    }
+
+    bool Btn(Rect r, string label, Color bg, int size)
+    {
+        bool hit = OiyoArcade.Button(r, label, bg, size);
+        if (hit) PlaySound(clickClip, 0.5f);
+        return hit;
+    }
+
+    // Dark bands top and bottom so the title and HUD read over any track colour.
+    void Shade(float w, float h, float top, float bottom)
+    {
+        const int steps = 12;
+        for (int i = 0; i < steps; i++)
+        {
+            float a = 0.5f * (1f - i / (float)steps);
+            if (top > 0f) OiyoArcade.Fill(new Rect(0f, top * i / steps, w, top / steps + 1f), new Color(0.01f, 0.01f, 0.05f, a));
+            if (bottom > 0f) OiyoArcade.Fill(new Rect(0f, h - bottom * (i + 1) / steps, w, bottom / steps + 1f), new Color(0.01f, 0.01f, 0.05f, a));
+        }
+    }
+
     void OnGUI()
     {
         OiyoArcade.Begin();
         float w = OiyoArcade.W, h = OiyoArcade.H;
         var trk = stages[currentStageIndex];
         var mech = Chapter(currentStageIndex);
+        if (flashT > 0f) OiyoArcade.Fill(new Rect(0f, 0f, w, h), new Color(flashCol.r, flashCol.g, flashCol.b, 0.22f * Mathf.Min(1f, flashT)));
+        if (showSettings) { SettingsPanel(w, h); return; }
         if (showStageSelect)
         {
             int pick = OiyoScreens.Stages(w, h, Dark, Accent, Slug, stages.Length, U("Choose a track"), U("Back"), U("Track"));
-            if (pick == -2) showStageSelect = false; else if (pick >= 0) { showStageSelect = false; ResetToStage(pick); }
+            if (pick == -2) { PlaySound(clickClip, 0.5f); showStageSelect = false; }
+            else if (pick >= 0) { ResetToStage(pick); StartPlay(); }
             return;
         }
-        if (state == GameState.Ready)
-        {
-            int m = OiyoScreens.Menu(w, h, Dark, Accent, new Color(0.7f, 0.95f, 1f), U("Beat Slice 3D"),
-                U(MechName(mech)) + " — " + U(MechRule(mech)), TrackTitle(currentStageIndex) + $" · {trk.bpm:0} BPM",
-                F("Play track {0}", currentStageIndex + 1), U("All 30 tracks") + $"  ★ {OiyoArcade.TotalStars(Slug, stages.Length)}");
-            if (m == 1) state = GameState.Playing; else if (m == 2) showStageSelect = true;
-            return;
-        }
-        var bar = new Rect(8f, 8f, w - 16f, 64f);
-        OiyoArcade.Panel(bar, Dark);
-        OiyoArcade.Text(new Rect(20f, 13f, w - 90f, 22f), "<b>" + TrackTitle(currentStageIndex) + "</b>", 15, new Color(0.7f, 0.95f, 1f));
-        string combo = isFever ? $"<color=#ffd54a>{F("Fever x{0}", multiplier)}</color>" : F("Combo {0}", this.combo);
-        OiyoArcade.Text(new Rect(20f, 37f, w - 90f, 22f), $"{F("Notes {0}/{1}", notesHit, trk.targetNotes)}   {combo}", 15, Color.white);
-        OiyoArcade.Bar(new Rect(14f, 74f, w - 28f, 5f), health / 100f, new Color(1f, 1f, 1f, 0.12f), health > 30f ? new Color(0.3f, 0.95f, 1f) : new Color(1f, 0.35f, 0.35f));
-        if (OiyoArcade.Button(new Rect(w - 60f, 14f, 44f, 52f), "<b>≡</b>", OiyoScreens.Slate, 18)) showStageSelect = true;
+        if (state == GameState.Ready) { TitleScreen(w, h, trk, mech); return; }
+
+        // ---- HUD ----
+        Shade(w, h, 96f, 0f);
+        float bw = 48f, right = w - 10f;
+        if (IconButton(new Rect(right - bw, 10f, bw, bw), icPause, OiyoScreens.Slate) && state == GameState.Playing) SetPaused(true);
+        if (IconButton(new Rect(right - bw * 2f - 8f, 10f, bw, bw), muted ? icMute : icSound, OiyoScreens.Slate)) { muted = !muted; SaveVolumes(); }
+        float tw = right - bw * 2f - 28f;
+        OiyoArcade.Shadowed(new Rect(14f, 10f, tw, 24f), TrackTitle(currentStageIndex), 16, new Color(0.7f, 0.95f, 1f));
+        OiyoArcade.Shadowed(new Rect(14f, 34f, tw, 26f), $"{U("Score")} <b>{score:N0}</b>   <size=15>{F("Notes {0}/{1}", notesHit, trk.targetNotes)}</size>", 18, Color.white);
+        OiyoArcade.Bar(new Rect(14f, 66f, w - 28f, 7f), health / 100f, new Color(1f, 1f, 1f, 0.15f), health > 30f ? new Color(0.3f, 0.95f, 1f) : new Color(1f, 0.35f, 0.35f));
         // arrows over arrow notes
         foreach (var n in notes)
         {
@@ -1320,18 +1527,148 @@ public class BeatSlicePlayer : MonoBehaviour
             OiyoArcade.Shadowed(new Rect(g.x - 30f, g.y - 30f, 60f, 60f), $"<b>{a}</b>", size, Color.white, TextAnchor.MiddleCenter);
         }
         if (judgmentAlpha > 0f)
-            OiyoArcade.Shadowed(new Rect(0f, h * 0.36f, w, 40f), lastJudgment, 26, new Color(lastJudgmentColor.r, lastJudgmentColor.g, lastJudgmentColor.b, judgmentAlpha), TextAnchor.MiddleCenter);
+        {
+            int js = Mathf.RoundToInt(30f + 14f * judgePop);
+            OiyoArcade.Shadowed(new Rect(0f, h * 0.42f, w, 56f), "<b>" + lastJudgment + "</b>", js, new Color(lastJudgmentColor.r, lastJudgmentColor.g, lastJudgmentColor.b, judgmentAlpha), TextAnchor.MiddleCenter);
+        }
+        if (state == GameState.Playing && combo >= 2)
+        {
+            int cs = Mathf.RoundToInt(34f + 12f * comboPop);
+            string cl = isFever ? $"<color=#ffd54a>{F("Fever x{0}", multiplier)}</color>" : F("x{0} multiplier", multiplier);
+            OiyoArcade.Shadowed(new Rect(0f, 84f, w, 46f), $"<b>{combo}</b>", cs, isFever ? new Color(1f, 0.84f, 0.3f) : Color.white, TextAnchor.MiddleCenter);
+            OiyoArcade.Shadowed(new Rect(0f, 128f, w, 22f), U("COMBO") + "  ·  " + cl, 15, new Color(0.75f, 0.95f, 1f), TextAnchor.MiddleCenter);
+        }
+        if (state == GameState.Playing && tutT >= 0f && !paused) TutorialCard(w, h);
+        if (paused) { PauseCard(w, h); return; }
         if (state == GameState.StageClear || state == GameState.AllCleared || state == GameState.GameOver)
         {
             bool won = state != GameState.GameOver;
             int hitPct = Mathf.RoundToInt(100f * notesHit / Mathf.Max(1, notesHit + missCount));
             string detail = won ? $"<size=30>{OiyoArcade.StarString(starsWon)}</size>" : health <= 0f ? U("Out of health") : U("Hit 80% of the notes to clear");
-            string body = $"{U("Score")} <b>{score:N0}</b>\n<size=14>{F("Hit rate {0}%", hitPct)} · {F("Max combo {0}", maxCombo)}</size>";
+            string body = $"{U("Score")} <b>{score:N0}</b>\n<size=15>{F("Hit rate {0}%", hitPct)} · {F("Max combo {0}", maxCombo)}</size>";
             if (won && currentStageIndex + 1 < stages.Length && Chapter(currentStageIndex + 1) != mech)
-                body += $"\n<size=14><color=#ffd54a>{F("Next: {0}", U(MechName(Chapter(currentStageIndex + 1))))}</color></size>";
+                body += $"\n<size=15><color=#ffd54a>{F("Next: {0}", U(MechName(Chapter(currentStageIndex + 1))))}</color></size>";
             int r = OiyoScreens.Result(w, h, Dark, Accent, won, true, won ? U("Track clear!") : U("Try again"), detail, body,
                 state == GameState.StageClear ? U("Next track") : null, state == GameState.AllCleared ? U("You cleared all 30 tracks!") : null, U("Retry"), U("Track list"));
-            if (r == 1) ResetToStage(currentStageIndex + 1); else if (r == 2) ResetToStage(currentStageIndex); else if (r == 3) { ResetToStage(currentStageIndex); showStageSelect = true; }
+            if (r != 0) PlaySound(clickClip, 0.5f);
+            if (r == 1) { ResetToStage(currentStageIndex + 1); StartPlay(); }
+            else if (r == 2) { ResetToStage(currentStageIndex); StartPlay(); }
+            else if (r == 3) { ResetToStage(currentStageIndex); PlayMusic(0.45f, 0f); showStageSelect = true; }
+        }
+    }
+
+    void TitleScreen(float w, float h, TrackData trk, Mech mech)
+    {
+        Shade(w, h, h * 0.45f, h * 0.4f);
+        float logoW = Mathf.Min(w - 32f, 540f, (h - 270f) * 2.5f);
+        float logoH = logoTex != null ? logoW * logoTex.height / logoTex.width : 0f;
+        float block = logoH + 258f;
+        float y = Mathf.Max(8f, (h - block) * 0.5f);
+        if (logoTex != null)
+        {
+            float bob = Mathf.Sin(Time.time * 2f) * 4f;
+            GUI.DrawTexture(new Rect(w * 0.5f - logoW * 0.5f, y + bob, logoW, logoH), logoTex, ScaleMode.ScaleToFit);
+        }
+        else OiyoArcade.Shadowed(new Rect(0f, y, w, 60f), "<b>" + U("Beat Slice 3D") + "</b>", 40, new Color(0.7f, 0.95f, 1f), TextAnchor.MiddleCenter);
+        y += Mathf.Max(logoH, 60f) + 4f;
+        float cw = Mathf.Min(420f, w - 32f), x = w * 0.5f - cw * 0.5f;
+        OiyoArcade.Shadowed(new Rect(x, y, cw, 24f), U("Slice the beat with two neon sabers."), 16, Color.white, TextAnchor.MiddleCenter, false);
+        y += 26f;
+        OiyoArcade.Shadowed(new Rect(x, y, cw, 22f), TrackTitle(currentStageIndex) + $" · {trk.bpm:0} BPM", 15, OiyoScreens.Gold, TextAnchor.MiddleCenter);
+        y += 22f;
+        OiyoArcade.Shadowed(new Rect(x, y, cw, 40f), U(MechName(mech)) + " — " + U(MechRule(mech)), 14, new Color(0.8f, 0.92f, 1f), TextAnchor.UpperCenter, false);
+        y += 44f;
+        float pulse = 1f + Mathf.Sin(Time.time * 4f) * 0.025f;
+        float pw = (cw - 40f) * pulse, ph = 58f * pulse;
+        if (Btn(new Rect(w * 0.5f - pw * 0.5f, y + 29f - ph * 0.5f, pw, ph), "<b>▶  " + F("Play track {0}", currentStageIndex + 1) + "</b>", Accent, 22)) StartPlay();
+        y += 68f;
+        float gw = 48f;
+        if (Btn(new Rect(x + 20f, y, cw - 40f - gw - 10f, 48f), U("All 30 tracks") + $"  ★ {OiyoArcade.TotalStars(Slug, stages.Length)}", OiyoScreens.Slate, 17)) showStageSelect = true;
+        if (IconButton(new Rect(x + cw - 20f - gw, y, gw, 48f), icGear, OiyoScreens.Slate)) showSettings = true;
+        if (bestScore > 0)
+            OiyoArcade.Shadowed(new Rect(x, y + 52f, cw, 22f), F("Best score {0}", bestScore.ToString("N0")), 14, new Color(1f, 1f, 1f, 0.75f), TextAnchor.MiddleCenter, false);
+    }
+
+    void PauseCard(float w, float h)
+    {
+        OiyoArcade.Fill(new Rect(0f, 0f, w, h), new Color(0f, 0f, 0.05f, 0.55f));
+        float cw = Mathf.Min(340f, w - 24f), ch = 300f;
+        var card = new Rect(w * 0.5f - cw * 0.5f, h * 0.5f - ch * 0.5f, cw, ch);
+        OiyoArcade.Panel(card, Dark);
+        OiyoArcade.Shadowed(new Rect(card.x, card.y + 12f, cw, 36f), "<b>" + U("Paused") + "</b>", 26, Color.white, TextAnchor.MiddleCenter);
+        float y = card.y + 58f, bx = card.x + 24f, bw = cw - 48f;
+        if (Btn(new Rect(bx, y, bw, 52f), "<b>▶ " + U("Resume") + "</b>", Accent, 19)) SetPaused(false);
+        y += 60f;
+        if (Btn(new Rect(bx, y, bw, 44f), U("Restart"), OiyoScreens.Slate, 17)) { ResetToStage(currentStageIndex); StartPlay(); return; }
+        y += 52f;
+        if (Btn(new Rect(bx, y, bw, 44f), U("Settings"), OiyoScreens.Slate, 17)) showSettings = true;
+        y += 52f;
+        if (Btn(new Rect(bx, y, bw, 44f), U("Main menu"), OiyoScreens.Slate, 17)) { ResetToStage(currentStageIndex); PlayMusic(0.45f, 0f); }
+    }
+
+    void SettingsPanel(float w, float h)
+    {
+        OiyoArcade.Fill(new Rect(0f, 0f, w, h), new Color(0f, 0f, 0.05f, 0.6f));
+        float cw = Mathf.Min(380f, w - 24f), ch = 372f;
+        var card = new Rect(w * 0.5f - cw * 0.5f, Mathf.Max(6f, h * 0.5f - ch * 0.5f), cw, ch);
+        OiyoArcade.Panel(card, Dark);
+        OiyoArcade.Shadowed(new Rect(card.x, card.y + 10f, cw, 34f), "<b>" + U("Settings") + "</b>", 24, Color.white, TextAnchor.MiddleCenter);
+        float y = card.y + 54f, x = card.x + 18f, iw = cw - 36f;
+        bool changed = false;
+        VolumeRow(new Rect(x, y, iw, 46f), U("Music"), ref musicVol, ref changed); y += 54f;
+        VolumeRow(new Rect(x, y, iw, 46f), U("Effects"), ref sfxVol, ref changed); y += 54f;
+        if (Btn(new Rect(x, y, iw, 46f), (muted ? U("Sound: off") : U("Sound: on")), muted ? new Color(0.5f, 0.2f, 0.25f, 0.95f) : OiyoScreens.Slate, 17)) { muted = !muted; changed = true; }
+        y += 54f;
+        if (Btn(new Rect(x, y, iw, 46f), U("Language") + ":  " + OiyoArcade.Lang.ToUpperInvariant(), OiyoScreens.Slate, 17)) OiyoArcade.NextLang();
+        y += 54f;
+        bool tutOn = PlayerPrefs.GetInt(PrefTutorial, 0) == 0;
+        if (Btn(new Rect(x, y, iw, 46f), tutOn ? U("Tutorial: next time on track 1") : U("Show the tutorial again"), OiyoScreens.Slate, 16))
+        { PlayerPrefs.SetInt(PrefTutorial, tutOn ? 1 : 0); PlayerPrefs.Save(); }
+        y += 54f;
+        if (Btn(new Rect(x + iw * 0.2f, y, iw * 0.6f, 44f), "<b>" + U("Back") + "</b>", Accent, 18)) showSettings = false;
+        if (changed) SaveVolumes();
+    }
+
+    void VolumeRow(Rect r, string label, ref float vol, ref bool changed)
+    {
+        OiyoArcade.Text(new Rect(r.x, r.y, r.width * 0.34f, r.height), label, 16, Color.white, TextAnchor.MiddleLeft);
+        float bx = r.x + r.width * 0.36f, bwid = r.width * 0.64f, step = 46f;
+        if (Btn(new Rect(bx, r.y, step, r.height), "<b>−</b>", OiyoScreens.Slate, 22)) { vol = Mathf.Max(0f, Mathf.Round(vol * 10f - 1f) / 10f); changed = true; }
+        if (Btn(new Rect(bx + bwid - step, r.y, step, r.height), "<b>+</b>", OiyoScreens.Slate, 22)) { vol = Mathf.Min(1f, Mathf.Round(vol * 10f + 1f) / 10f); changed = true; }
+        var bar = new Rect(bx + step + 8f, r.y + r.height * 0.5f - 5f, bwid - step * 2f - 16f, 10f);
+        OiyoArcade.Bar(bar, vol, new Color(1f, 1f, 1f, 0.15f), new Color(0.3f, 0.9f, 1f));
+        OiyoArcade.Text(new Rect(bar.x, r.y - 2f, bar.width, 18f), Mathf.RoundToInt(vol * 100f) + "%", 14, new Color(1f, 1f, 1f, 0.8f), TextAnchor.UpperCenter);
+    }
+
+    // First play of track 1: three short steps over about ten seconds, skippable.
+    void TutorialCard(float w, float h)
+    {
+        int step = tutT < 3.5f ? 0 : tutT < 7f ? 1 : 2;
+        string body = step == 0
+            ? (Application.isMobilePlatform ? U("Drag your finger. The left half of the screen moves the cyan saber, the right half the pink one.")
+                                            : U("Move the mouse. The left half of the screen moves the cyan saber, the right half the pink one. Keys: A S and K L."))
+            : step == 1 ? U("Swing the cyan saber through cyan notes and the pink saber through pink notes.")
+            : U("Cut a note as it crosses the glowing line for PERFECT. Missed notes cost health.");
+        float cw = Mathf.Min(440f, w - 24f), ch = 132f;
+        var r = new Rect(w * 0.5f - cw * 0.5f, h - ch - 14f, cw, ch);
+        OiyoArcade.Panel(r, new Color(0.05f, 0.05f, 0.16f, 0.92f));
+        OiyoArcade.Text(new Rect(r.x + 14f, r.y + 8f, cw - 120f, 22f), "<b>" + U("How to play") + $"</b>  {step + 1}/3", 15, OiyoScreens.Gold);
+        OiyoArcade.Text(new Rect(r.x + 14f, r.y + 32f, cw - 28f, ch - 46f), body, 15, Color.white);
+        OiyoArcade.Bar(new Rect(r.x + 14f, r.yMax - 10f, cw - 28f, 4f), Mathf.Clamp01(tutT / 10.5f), new Color(1f, 1f, 1f, 0.12f), OiyoScreens.Gold);
+        if (Btn(new Rect(r.xMax - 92f, r.y + 6f, 80f, 30f), U("Skip"), OiyoScreens.Slate, 14)) EndTutorial();
+        // point at the saber the step is about
+        if (step < 2)
+        {
+            foreach (var pos in step == 0 ? new[] { saberLeftPos, saberRightPos } : new[] { saberLeftPos })
+            {
+                var sp = mainCam.WorldToScreenPoint(pos + new Vector3(0f, 0.6f, 0.3f));
+                if (sp.z <= 0f) continue;
+                var g = OiyoArcade.ToGui(new Vector2(sp.x, sp.y));
+                float s = 70f + Mathf.Sin(Time.time * 6f) * 10f;
+                GUI.color = pos.x < 0 ? new Color(0.4f, 0.95f, 1f, 0.8f) : new Color(1f, 0.45f, 0.8f, 0.8f);
+                GUI.DrawTexture(new Rect(g.x - s * 0.5f, g.y - s * 0.5f, s, s), OiyoArcade.GlowTexture());
+                GUI.color = Color.white;
+            }
         }
     }
 
