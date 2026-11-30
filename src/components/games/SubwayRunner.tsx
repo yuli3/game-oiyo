@@ -28,6 +28,7 @@ import {
 import { playSyntheticTone } from "@/lib/games/audio-mixer";
 
 import UnityEditionLabel, { UnityEditionBlurb } from "../ui/game/UnityEditionLabel";
+import { pickLocaleText } from "../../lib/games/game-text";
 function TiltRunnerButton({
   children,
   className = "",
@@ -458,7 +459,7 @@ export default function SubwayRunner({ locale = "ko" }: SubwayRunnerProps) {
         {/* Speed & Distance HUD Overlay */}
         <div className="pointer-events-none absolute top-4 left-4 flex flex-col gap-0.5">
           <span className="text-xs font-bold text-muted-foreground">
-            {distance.toFixed(0)}m 질주 중
+            {pickLocaleText(locale, { ko: "{0}m 질주 중", en: "{0} m run", ja: "{0}m 疾走中", zh: "已跑 {0} 米", fr: "{0} m parcourus", es: "{0} m recorridos" }).replace("{0}", distance.toFixed(0))}
           </span>
           <span className="text-xs font-semibold text-primary">
             ⚡ {speed.toFixed(1)} m/s

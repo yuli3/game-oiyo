@@ -18,6 +18,7 @@ import { playFanfare, type TonePlayer } from '../../lib/games/game-audio';
 import { copyShareCardToClipboard, createShareCardCanvas, downloadShareCard } from '../../lib/games/share-card';
 import { getDailyTsumego, evaluateTsumegoMove, type TsumegoPuzzle } from '../../lib/games/gomoku-tsumego';
 import { recordDailyPuzzleClear } from '../../lib/games/daily-calendar';
+import { pickLocaleText } from "../../lib/games/game-text";
 
 const SIZE = GOMOKU_SIZE;
 
@@ -497,7 +498,7 @@ const Gomoku: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                 {/* Progress bar */}
                 <div className="mb-4 space-y-1">
                     <div className="flex justify-between text-xs text-muted-foreground">
-                        <span>{x.moves} 진행</span>
+                        <span>{x.moves} {pickLocaleText(locale, { ko: "진행", en: "moves", ja: "手", zh: "步", fr: "coups", es: "jugadas" })}</span>
                         <span className="font-semibold text-foreground">{moveCount} / 225</span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -518,7 +519,7 @@ const Gomoku: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                                 ariaPressed={mode === m}
                                 className={`min-h-11 px-3 py-1.5 text-xs font-bold ${mode === m ? 'bg-primary text-primary-foreground' : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}
                             >
-                                {m === 'local' ? t.modeLocal : m === 'ai' ? t.modeAi : '묘수풀이'}
+                                {m === 'local' ? t.modeLocal : m === 'ai' ? t.modeAi : pickLocaleText(locale, { ko: "묘수풀이", en: "Puzzles", ja: "詰め五目", zh: "残局", fr: "Problèmes", es: "Problemas" })}
                             </TiltGomokuButton>
                         ))}
                     </div>

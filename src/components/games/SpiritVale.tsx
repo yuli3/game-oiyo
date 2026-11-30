@@ -44,6 +44,7 @@ import {
 import { recordResult } from "../../lib/games/records";
 import type { SceneProps } from "./SpiritValeScene";
 import type { SpiritAction } from "./SpiritModel";
+import { pickLocaleText } from "../../lib/games/game-text";
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Spirit Vale — an open valley of 십이지 spirits, typed by 오행.
@@ -997,7 +998,7 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
             title="도감 결과 공유"
           >
             {shareCardCopied ? <Check className="size-3.5 text-primary" /> : <Camera className="size-3.5" />}
-            <span>{shareCardCopied ? "복사됨!" : "스냅샷"}</span>
+            <span>{shareCardCopied ? pickLocaleText(locale, { ko: "복사됨!", en: "Copied!", ja: "コピーしました!", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" }) : pickLocaleText(locale, { ko: "스냅샷", en: "Snapshot", ja: "スナップショット", zh: "快照", fr: "Capture", es: "Captura" })}</span>
           </button>
           <button
             type="button"

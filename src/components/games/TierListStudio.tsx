@@ -45,6 +45,7 @@ import {
 } from "../../lib/tier-list/model";
 import { documentFromTemplate, templatesForLocale } from "../../lib/tier-list/templates";
 import { readTierStorage, writeTierStorage } from "../../lib/tier-list/storage";
+import { pickLocaleText } from "../../lib/games/game-text";
 
 // 2026-10-06: 줄 색을 고를 수 있게 되면서 색은 줄 id 가 아니라 TierColor 에 묶인다.
 // Tier swatches are content the player picks, and the PNG export paints the same colours on a
@@ -751,7 +752,7 @@ export default function TierListStudio({ locale = "ko" as Locale }: { locale?: L
           onClick={handleShareCard}
         >
           {isCopied ? <Check className="w-4 h-4 text-primary" /> : <Camera className="w-4 h-4" />}
-          <span>{isCopied ? "복사 완료!" : "카드 공유"}</span>
+          <span>{isCopied ? pickLocaleText(locale, { ko: "복사 완료!", en: "Copied!", ja: "コピーしました!", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" }) : pickLocaleText(locale, { ko: "카드 공유", en: "Share card", ja: "カードをシェア", zh: "分享卡片", fr: "Partager la carte", es: "Compartir tarjeta" })}</span>
         </TiltTierButton>
         <TiltTierButton type="button" className="min-h-11 rounded-xl border px-4 font-bold" onClick={() => setPresenting((value) => !value)}>{presenting ? copy.edit : copy.present}</TiltTierButton>
         {!presenting && (

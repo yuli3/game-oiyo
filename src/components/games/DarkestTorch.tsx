@@ -27,6 +27,7 @@ import {
 import type { Locale } from '../../lib/i18n';
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
+import { pickLocaleText } from "../../lib/games/game-text";
 interface Props {
   locale?: Locale;
 }
@@ -359,10 +360,10 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
                     <span>RANK {hero.rank}</span>
                     <span>
                       {hero.resolve === 'virtuous'
-                        ? '🌟 각성'
+                        ? '🌟 ' + pickLocaleText(locale, { ko: "각성", en: "Virtuous", ja: "覚醒", zh: "觉醒", fr: "Vertueux", es: "Virtuoso" })
                         : hero.resolve === 'afflicted'
-                          ? '🌑 붕괴'
-                          : '⚖️ 평정'}
+                          ? '🌑 ' + pickLocaleText(locale, { ko: "붕괴", en: "Afflicted", ja: "崩壊", zh: "崩溃", fr: "Affligé", es: "Afligido" })
+                          : '⚖️ ' + pickLocaleText(locale, { ko: "평정", en: "Steady", ja: "平静", zh: "平静", fr: "Serein", es: "Sereno" })}
                     </span>
                   </div>
                   <div className="mt-1.5 text-lg">{hero.emoji}</div>

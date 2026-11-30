@@ -32,6 +32,7 @@ import {
 import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
 import GlassPlanetScene, { type PlanetGlide } from "./GlassPlanetScene";
+import { pickLocaleText } from "../../lib/games/game-text";
 
 interface Copy {
   title: string;
@@ -656,7 +657,7 @@ export default function GlassPlanet({ locale = "en" }: { locale?: Locale }) {
       </div>
       <div className="space-y-1">
         <div className="flex justify-between text-xs text-muted-foreground">
-          <span>{copy.steps} 소모율</span>
+          <span>{copy.steps} {pickLocaleText(locale, { ko: "소모율", en: "used", ja: "消費率", zh: "消耗率", fr: "utilisés", es: "usados" })}</span>
           <span className="font-semibold text-foreground">{Math.round((state.steps / STEP_CAP) * 100)}% ({state.steps}/{STEP_CAP})</span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-muted">

@@ -798,6 +798,7 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
 
   return (
     <GameShell
+      locale={locale}
       title={t.title}
       subtitle={t.subtitle}
       keyart={WORDLE_SPRITES.keyart}
