@@ -22,6 +22,57 @@
 /ko/game-tier-list  /ko/tier-list/  301
 /ko/game-tier-list/  /ko/tier-list/  301
 
+# 2026-11-21: these 16 games used to build English at the root; English now lives under /en/ like every other game.
+/candle-sacrifice  /en/candle-sacrifice/  301
+/candle-sacrifice/  /en/candle-sacrifice/  301
+/card-village  /en/card-village/  301
+/card-village/  /en/card-village/  301
+/chaos-kitchen  /en/chaos-kitchen/  301
+/chaos-kitchen/  /en/chaos-kitchen/  301
+/cheese-factory  /en/cheese-factory/  301
+/cheese-factory/  /en/cheese-factory/  301
+/chrono-detective  /en/chrono-detective/  301
+/chrono-detective/  /en/chrono-detective/  301
+/cozy-glider  /en/cozy-glider/  301
+/cozy-glider/  /en/cozy-glider/  301
+/drill-dome  /en/drill-dome/  301
+/drill-dome/  /en/drill-dome/  301
+/grappling-boss  /en/grappling-boss/  301
+/grappling-boss/  /en/grappling-boss/  301
+/harbor-blocks  /en/harbor-blocks/  301
+/harbor-blocks/  /en/harbor-blocks/  301
+/heat-ring-city  /en/heat-ring-city/  301
+/heat-ring-city/  /en/heat-ring-city/  301
+/road-weaver  /en/road-weaver/  301
+/road-weaver/  /en/road-weaver/  301
+/shadow-stealth  /en/shadow-stealth/  301
+/shadow-stealth/  /en/shadow-stealth/  301
+/slot-rogue  /en/slot-rogue/  301
+/slot-rogue/  /en/slot-rogue/  301
+/sushi-conveyor  /en/sushi-conveyor/  301
+/sushi-conveyor/  /en/sushi-conveyor/  301
+/torch-expedition  /en/torch-expedition/  301
+/torch-expedition/  /en/torch-expedition/  301
+/viking-longship  /en/viking-longship/  301
+/viking-longship/  /en/viking-longship/  301
+
+/townscaper-island  /harbor-blocks/  301
+/townscaper-island/  /harbor-blocks/  301
+/mini-motorways  /road-weaver/  301
+/mini-motorways/  /road-weaver/  301
+/dome-keeper  /drill-dome/  301
+/dome-keeper/  /drill-dome/  301
+/frostpunk-ring  /heat-ring-city/  301
+/frostpunk-ring/  /heat-ring-city/  301
+/darkest-torch  /torch-expedition/  301
+/darkest-torch/  /torch-expedition/  301
+/stacklands-village  /card-village/  301
+/stacklands-village/  /card-village/  301
+
+# 2026-11-30: KEEP STATIC RULES ABOVE THIS BLOCK. Cloudflare Pages counts every rule after the first
+# placeholder (:lang, *) rule as dynamic and silently drops everything past 100 dynamic rules,
+# so the 12 static aliases that sat below the :lang rules (cozy-glider … viking-longship) were 404.
+
 # 2026-09-04 GA4 실측 404. 봇/도구가 두드리는 잘못된 sitemap 이름과,
 # game 이 아니라 blog 에 있는 글 하나.
 /sitemap.xml  /sitemap-index.xml  301
@@ -91,18 +142,6 @@
 /:lang/darkest-torch/  /:lang/torch-expedition/  301
 /:lang/stacklands-village  /:lang/card-village/  301
 /:lang/stacklands-village/  /:lang/card-village/  301
-/townscaper-island  /harbor-blocks/  301
-/townscaper-island/  /harbor-blocks/  301
-/mini-motorways  /road-weaver/  301
-/mini-motorways/  /road-weaver/  301
-/dome-keeper  /drill-dome/  301
-/dome-keeper/  /drill-dome/  301
-/frostpunk-ring  /heat-ring-city/  301
-/frostpunk-ring/  /heat-ring-city/  301
-/darkest-torch  /torch-expedition/  301
-/darkest-torch/  /torch-expedition/  301
-/stacklands-village  /card-village/  301
-/stacklands-village/  /card-village/  301
 # 2026-11-20 renamed games, wave 3 (names matched commercial titles)
 /:lang/wordle  /:lang/five-letter-guess/  301
 /:lang/wordle/  /:lang/five-letter-guess/  301
@@ -118,39 +157,6 @@
 /:lang/kingdomino/  /:lang/kingdom-tiles/  301
 /:lang/korean-semantle  /:lang/word-warmth/  301
 /:lang/korean-semantle/  /:lang/word-warmth/  301
-# 2026-11-21: these 16 games used to build English at the root; English now lives under /en/ like every other game.
-/candle-sacrifice  /en/candle-sacrifice/  301
-/candle-sacrifice/  /en/candle-sacrifice/  301
-/card-village  /en/card-village/  301
-/card-village/  /en/card-village/  301
-/chaos-kitchen  /en/chaos-kitchen/  301
-/chaos-kitchen/  /en/chaos-kitchen/  301
-/cheese-factory  /en/cheese-factory/  301
-/cheese-factory/  /en/cheese-factory/  301
-/chrono-detective  /en/chrono-detective/  301
-/chrono-detective/  /en/chrono-detective/  301
-/cozy-glider  /en/cozy-glider/  301
-/cozy-glider/  /en/cozy-glider/  301
-/drill-dome  /en/drill-dome/  301
-/drill-dome/  /en/drill-dome/  301
-/grappling-boss  /en/grappling-boss/  301
-/grappling-boss/  /en/grappling-boss/  301
-/harbor-blocks  /en/harbor-blocks/  301
-/harbor-blocks/  /en/harbor-blocks/  301
-/heat-ring-city  /en/heat-ring-city/  301
-/heat-ring-city/  /en/heat-ring-city/  301
-/road-weaver  /en/road-weaver/  301
-/road-weaver/  /en/road-weaver/  301
-/shadow-stealth  /en/shadow-stealth/  301
-/shadow-stealth/  /en/shadow-stealth/  301
-/slot-rogue  /en/slot-rogue/  301
-/slot-rogue/  /en/slot-rogue/  301
-/sushi-conveyor  /en/sushi-conveyor/  301
-/sushi-conveyor/  /en/sushi-conveyor/  301
-/torch-expedition  /en/torch-expedition/  301
-/torch-expedition/  /en/torch-expedition/  301
-/viking-longship  /en/viking-longship/  301
-/viking-longship/  /en/viking-longship/  301
 # 2026-11-30: 모닥불과 밤바다 (Ember & Tide) merged into the online sanctuary on oiyo.net (CHOSEUN: "불멍 물멍을 온라인 산사 시리즈랑 병합").
 /:lang/ember-tide/  https://oiyo.net/:lang/labs/sanctuary/?scene=fire  301
 /:lang/ember-tide  https://oiyo.net/:lang/labs/sanctuary/?scene=fire  301
