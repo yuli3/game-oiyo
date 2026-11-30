@@ -1,25 +1,26 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+// Sushi Conveyor. 2026-11-30 rework after the stage-sameness audit: the old 30 stages only raised the
+// sales goal, the belt speed and the VIP count (13-30 by formula). Now five chapters of six stages,
+// each adding a rule: plain orders (1-6), VIP diners who pay double but wait less (7-12), orders
+// with or without wasabi that must match exactly (13-18), diners who want two dishes in a row
+// (19-24) and rush hours when the belt speeds up and everyone orders at once (25-30). The HUD,
+// prep buttons, stage list and results use the shared OiyoArcade toolkit (400 x 640 layout).
 public sealed class SushiConveyorPlayer : MonoBehaviour
 {
-    // Page language for English UI text (scripts/unity/oiyo-i18n).
-    static string U(string en) => OiyoI18n.Ui(en, OiyoI18n.Page);
-    static string F(string en, params object[] args) => string.Format(OiyoI18n.Ui(en, OiyoI18n.Page), args);
-    enum Topping
-    {
-        None,
-        Salmon,
-        Tuna,
-        Tamago,
-        Ebi,
-        Ikura
-    }
+    static string U(string en) => OiyoI18n.Ui(en, OiyoArcade.Lang);
+    static string F(string en, params object[] args) => string.Format(U(en), args);
+    const string Slug = "sushi-conveyor";
+
+    enum Topping { None, Salmon, Tuna, Tamago, Ebi, Ikura }
+    static readonly string[] TopName = { "", "Salmon", "Tuna", "Tamago", "Ebi", "Ikura" };
 
     sealed class Plate
     {
-        public float T; // 0..1 along oval belt
+        public float T;
         public Topping Top;
+        public bool Wasabi;
         public GameObject Root;
     }
 
@@ -29,100 +30,75 @@ public sealed class SushiConveyorPlayer : MonoBehaviour
         public float BeltT;
         public Vector3 SeatPos;
         public Topping Wanted;
-        public float Patience;
-        public float MaxPatience;
-        public bool Active;
-        public bool IsVip;
+        public bool WantsWasabi;
+        public int Left;          // dishes still wanted in this visit (1 or 2)
+        public float Patience, MaxPatience;
+        public bool Active, IsVip;
         public GameObject Body;
         public float Cooldown;
     }
 
-    const int TotalStages = 30;
-    readonly string[] _stageNames =
+    enum Chapter { Plain, Vip, Wasabi, Doubles, Rush }
+    static Chapter Ch(int st) => (Chapter)Mathf.Min(4, (st - 1) / 6);
+    static readonly string[] Names =
     {
-        "Stage 1: Morning Prep",
-        "Stage 2: Lunch Opening",
-        "Stage 3: Golden Roe Rush",
-        "Stage 4: VIP Critic Visit",
-        "Stage 5: Express Belt",
-        "Stage 6: Ebi Special",
-        "Stage 7: Full Counter",
-        "Stage 8: Wasabi Fever",
-        "Stage 9: Ginza Night Shift",
-        "Stage 10: Omakase Rush",
-        "Stage 11: Michelin Audit",
-        "Stage 12: Grand Itamae",
-        // 13-30: the formulas below keep climbing from stage 12 (see Goal/Patience/BeltSpeed)
-        "Stage 13: Tsukiji Dawn Run",
-        "Stage 14: Rainy Day Rush",
-        "Stage 15: Sakura Festival",
-        "Stage 16: Double Belt Drill",
-        "Stage 17: Tourist Bus Arrival",
-        "Stage 18: Critic's Table",
-        "Stage 19: Late Train Crowd",
-        "Stage 20: Omakase Marathon",
-        "Stage 21: Summer Fireworks",
-        "Stage 22: Food Blogger Week",
-        "Stage 23: Typhoon Night",
-        "Stage 24: Sumo Banquet",
-        "Stage 25: All-VIP Counter",
-        "Stage 26: Year-End Party",
-        "Stage 27: New Year Feast",
-        "Stage 28: Three-Star Inspection",
-        "Stage 29: Itamae Championship",
-        "Stage 30: Legendary Sushi Master"
+        "Morning Prep", "Lunch Opening", "Third Topping", "Full Counter", "Ikura Day", "Plain Exam",
+        "First VIP", "VIP Corner", "Two VIPs", "Impatient Critics", "VIP Lunch Rush", "VIP Exam",
+        "Wasabi Please", "Hold the Wasabi", "Mixed Wasabi", "Wasabi for VIPs", "Sharp Eyes", "Wasabi Exam",
+        "Seconds", "Hungry Regulars", "Two by Two", "Doubles and Wasabi", "Big Appetites", "Doubles Exam",
+        "First Rush", "Lunch Rush", "Rush and Wasabi", "Double Rush", "Year-End Party", "Legendary Counter",
     };
+    static string ChName(Chapter c) => c == Chapter.Plain ? "Plain orders" : c == Chapter.Vip ? "VIP diners" : c == Chapter.Wasabi ? "Wasabi orders" : c == Chapter.Doubles ? "Two dishes" : "Rush hour";
+    static string ChRule(Chapter c) => c == Chapter.Plain ? "Rice, then the fish the diner wants, then launch it on the belt."
+        : c == Chapter.Vip ? "Gold seats are VIPs: they pay double but wait less."
+        : c == Chapter.Wasabi ? "Green mark: the order wants wasabi. No mark: no wasabi. It must match."
+        : c == Chapter.Doubles ? "Some diners want two dishes in a row before they leave happy."
+        : "Every 20 seconds the belt speeds up and everyone orders at once.";
+    static int Goal(int st) => new[] { 300, 450, 600, 750, 900, 1050, 900, 1050, 1200, 1300, 1400, 1500, 900, 1000, 1100, 1250, 1350, 1450, 1000, 1150, 1300, 1400, 1500, 1650, 1200, 1350, 1500, 1650, 1800, 2000 }[st - 1];
+    static float BeltSpeed(int st) => 0.065f + Mathf.Min(st - 1, 11) * 0.006f + (st - 1) / 6 * 0.004f;
+    static int Seats(int st) => st == 1 ? 2 : st < 4 ? 3 : 4;
+    static int Toppings(int st) { int k = (st - 1) % 6; return st == 1 ? 2 : st <= 6 ? Mathf.Min(5, 2 + k) : Mathf.Min(5, 3 + k / 2); }
+    static bool SeatIsVip(int st, int seat) => Ch(st) == Chapter.Vip ? (seat == 1 || (st >= 9 && seat == 2) || (st >= 11 && seat == 3)) : (st >= 16 && seat == 1) || (st >= 22 && seat == 2) || (st >= 28 && seat == 3);
+    static float WasabiP(int st) => st < 13 ? 0f : Ch(st) == Chapter.Wasabi ? (st == 13 ? 1f : st == 14 ? 0f : 0.5f) : 0.4f;
+    bool WasabiStage => _stage >= 13;
+    static float DoubleP(int st) => st < 19 ? 0f : Ch(st) == Chapter.Doubles ? 0.35f + ((st - 1) % 6) * 0.08f : 0.35f;
+    static bool HasRush(int st) => Ch(st) == Chapter.Rush;
 
-    // Stages 1-12 keep their original numbers; from 13 the goal, patience and belt speed
-    // keep climbing more gently, and more seats turn VIP.
-    static int StageGoal(int st) => st <= 12 ? 300 + (st - 1) * 200 : 2500 + (st - 12) * 90;
-    static float StageBeltSpeed(int st) => st <= 12 ? 0.065f + (st - 1) * 0.008f : 0.153f + (st - 12) * 0.004f;
-    static float PatienceFloor(int st) => st <= 12 ? 14f : 14f - (st - 12) * 0.15f;
-    static bool SeatIsVip(int st, int seat) => (st >= 4 && seat == 1) || (st >= 10 && seat == 2) || (st >= 18 && seat == 3) || (st >= 25 && seat == 0);
-    Vector2 _stageMapScroll;
-
+    const float ShiftTime = 80f;
     Camera _cam;
     readonly List<Plate> _plates = new List<Plate>();
     readonly List<Diner> _diners = new List<Diner>();
     readonly List<Transform> _beltSlats = new List<Transform>();
 
-    // Prep board state
     bool _hasRice;
     Topping _prepTopping = Topping.None;
     bool _hasWasabi;
-    GameObject _prepRiceGo;
-    GameObject _prepTopGo;
+    GameObject _prepRiceGo, _prepTopGo, _prepWasabiGo;
 
-    int _stage = 1;
-    int _cash;
-    int _goalCash = 300;
-    int _streak;
-    int _missedOrders;
+    int _stage = 1, _cash, _goalCash = 300, _streak, _missedOrders, _served, _acts, _starsWon;
     const int MaxMissed = 4;
-    float _stageTimeLeft = 75f;
-    bool _stageCleared;
-    bool _stageFailed;
-    bool _showStageMap;
-    string _banner = U("Prep: 1 Rice → 2-6 Fish → Space/Click Belt to Launch!");
-    float _bannerTimer = 4.5f;
+    float _stageTimeLeft = ShiftTime, _rushCd = 20f, _rushT;
+    bool _stageCleared, _stageFailed, _showStageMap, _ready = true, _paused;
+    string _banner = "";
+    float _bannerTimer;
 
-    Material _woodMat;
-    Material _beltMat;
-    Material _boardMat;
-    Material _riceMat;
-    Material _plateMat;
-    Material _vipMat;
-    Material _dinerMat;
+    Material _woodMat, _beltMat, _boardMat, _riceMat, _plateMat, _vipMat, _dinerMat, _wasabiMat;
     readonly Dictionary<Topping, Material> _fishMats = new Dictionary<Topping, Material>();
+    bool _testLog;
 
     void Start()
     {
         Application.targetFrameRate = 60;
         CreateMaterials();
+        _wasabiMat = MakeMat(new Color(0.45f, 0.75f, 0.25f));
         SetupCameraAndLight();
         BuildBarEnvironment();
-        StartStage(1);
+        _testLog = Application.absoluteURL.Contains("oiyotest=1");
+        int ts = OiyoField.TestStage(30);
+        StartStage(ts >= 0 ? ts + 1 : Mathf.Clamp(OiyoArcade.Unlocked(Slug), 1, 30));
+        _ready = ts < 0;
     }
+
 
     static Material MakeMat(Color c)
     {
@@ -257,53 +233,41 @@ public sealed class SushiConveyorPlayer : MonoBehaviour
 
     void StartStage(int st)
     {
-        _stage = Mathf.Clamp(st, 1, TotalStages);
+        _stage = Mathf.Clamp(st, 1, 30);
         for (int i = 0; i < _plates.Count; i++) Destroy(_plates[i].Root);
         _plates.Clear();
         ClearPrepBoard();
-
-        _cash = 0;
-        _streak = 0;
-        _missedOrders = 0;
-        _goalCash = StageGoal(_stage);
-        _stageTimeLeft = 80f;
-        _stageCleared = false;
-        _stageFailed = false;
-        _showStageMap = false;
-
-        int activeSeats = _stage == 1 ? 2 : (_stage < 6 ? 3 : 4);
+        _cash = 0; _streak = 0; _missedOrders = 0; _served = 0; _starsWon = 0;
+        _goalCash = Goal(_stage);
+        _stageTimeLeft = ShiftTime; _rushCd = 12f; _rushT = 0f;
+        _stageCleared = false; _stageFailed = false; _showStageMap = false; _paused = false; _ready = true;
+        int seats = Seats(_stage);
         for (int i = 0; i < _diners.Count; i++)
         {
             var d = _diners[i];
-            d.Active = i < activeSeats;
+            d.Active = i < seats;
             d.IsVip = SeatIsVip(_stage, i);
             d.Body.SetActive(d.Active);
             d.Body.GetComponent<Renderer>().material = d.IsVip ? _vipMat : _dinerMat;
-            d.Wanted = Topping.None;
+            d.Wanted = Topping.None; d.Left = 0;
             d.Cooldown = 0.6f + i * 0.9f;
         }
-        SetBanner(F("Stage {0}/30 ({1}): Goal ¥{2}", _stage, U(_stageNames[_stage - 1]), _goalCash));
     }
 
-    void SetBanner(string msg)
-    {
-        _banner = msg;
-        _bannerTimer = 3.2f;
-    }
+    void SetBanner(string msg) { _banner = msg; _bannerTimer = 2.2f; }
 
     void ClearPrepBoard()
     {
-        _hasRice = false;
-        _prepTopping = Topping.None;
-        _hasWasabi = false;
+        _hasRice = false; _prepTopping = Topping.None; _hasWasabi = false;
         if (_prepRiceGo != null) Destroy(_prepRiceGo);
         if (_prepTopGo != null) Destroy(_prepTopGo);
-        _prepRiceGo = null;
-        _prepTopGo = null;
+        if (_prepWasabiGo != null) Destroy(_prepWasabiGo);
+        _prepRiceGo = _prepTopGo = _prepWasabiGo = null;
     }
 
     void AddRice()
     {
+        _acts++;
         if (_hasRice) return;
         _hasRice = true;
         _prepRiceGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -314,16 +278,9 @@ public sealed class SushiConveyorPlayer : MonoBehaviour
 
     void AddTopping(Topping top)
     {
-        if (!_hasRice)
-        {
-            SetBanner(U("Place Rice (1) on the board first!"));
-            return;
-        }
-        if (_prepTopping != Topping.None)
-        {
-            SetBanner(U("Topping already added! Press Space to launch onto belt."));
-            return;
-        }
+        _acts++;
+        if (!_hasRice) { SetBanner(U("Rice first!")); return; }
+        if (_prepTopping != Topping.None) { SetBanner(U("Launch this one first.")); return; }
         _prepTopping = top;
         _prepTopGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
         _prepTopGo.transform.position = new Vector3(0f, 0.62f, -3.5f);
@@ -331,136 +288,104 @@ public sealed class SushiConveyorPlayer : MonoBehaviour
         _prepTopGo.GetComponent<Renderer>().material = _fishMats[top];
     }
 
+    void ToggleWasabi()
+    {
+        _acts++;
+        if (!_hasRice) { SetBanner(U("Rice first!")); return; }
+        _hasWasabi = !_hasWasabi;
+        if (_hasWasabi)
+        {
+            _prepWasabiGo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            _prepWasabiGo.transform.position = new Vector3(0.55f, 0.6f, -3.5f);
+            _prepWasabiGo.transform.localScale = Vector3.one * 0.3f;
+            _prepWasabiGo.GetComponent<Renderer>().material = _wasabiMat;
+        }
+        else if (_prepWasabiGo != null) { Destroy(_prepWasabiGo); _prepWasabiGo = null; }
+    }
+
     void LaunchToBelt()
     {
-        if (!_hasRice || _prepTopping == Topping.None)
-        {
-            SetBanner(U("Assemble Rice + Fish before launching onto conveyor!"));
-            return;
-        }
-
+        _acts++;
+        if (!_hasRice || _prepTopping == Topping.None) { SetBanner(U("Rice and fish first, then launch.")); return; }
         var root = new GameObject($"Plate_{_prepTopping}");
         var plate = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         plate.transform.SetParent(root.transform, false);
         plate.transform.localScale = new Vector3(1.1f, 0.08f, 1.1f);
         plate.GetComponent<Renderer>().material = _plateMat;
-
         var rice = GameObject.CreatePrimitive(PrimitiveType.Cube);
         rice.transform.SetParent(root.transform, false);
         rice.transform.localPosition = new Vector3(0f, 0.2f, 0f);
         rice.transform.localScale = new Vector3(0.65f, 0.24f, 0.45f);
         rice.GetComponent<Renderer>().material = _riceMat;
-
         var fish = GameObject.CreatePrimitive(PrimitiveType.Cube);
         fish.transform.SetParent(root.transform, false);
         fish.transform.localPosition = new Vector3(0f, 0.36f, 0f);
         fish.transform.localScale = new Vector3(0.72f, 0.16f, 0.52f);
         fish.GetComponent<Renderer>().material = _fishMats[_prepTopping];
-
-        _plates.Add(new Plate
+        if (_hasWasabi)
         {
-            T = 0.75f, // front-center launch point near chef
-            Top = _prepTopping,
-            Root = root
-        });
+            var w = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            w.transform.SetParent(root.transform, false);
+            w.transform.localPosition = new Vector3(0.42f, 0.32f, 0f);
+            w.transform.localScale = Vector3.one * 0.22f;
+            w.GetComponent<Renderer>().material = _wasabiMat;
+        }
+        _plates.Add(new Plate { T = 0.75f, Top = _prepTopping, Wasabi = _hasWasabi, Root = root });
         ClearPrepBoard();
-    }
-
-    Topping PickStageTopping()
-    {
-        int maxIdx = _stage == 1 ? 2 : (_stage < 3 ? 3 : (_stage < 6 ? 4 : 5));
-        int r = Random.Range(1, maxIdx + 1);
-        return (Topping)r;
     }
 
     void Update()
     {
-        // Run result for the embedding OIYO page (scripts/unity/oiyo-result).
         OiyoResult.TrackEnded("sushi-conveyor", _stageCleared || _stageFailed, _stageCleared, 0);
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
         if (_bannerTimer > 0f) _bannerTimer -= dt;
-
-        // Animate belt slats
-        float beltSpeed = StageBeltSpeed(_stage);
+        float beltSpeed = BeltSpeed(_stage) * (_rushT > 0f ? 1.8f : 1f);
         for (int i = 0; i < _beltSlats.Count; i++)
         {
             float st = ((i / (float)_beltSlats.Count) + Time.time * beltSpeed) % 1f;
             _beltSlats[i].position = BeltPoint(st);
         }
-
-        if (_stageCleared || _stageFailed || _showStageMap)
+        TestTick();
+        if (_stageCleared || _stageFailed || _showStageMap || _ready || _paused)
         {
-            if (Input.GetKeyDown(KeyCode.R)) StartStage(_stage);
+            if (Input.GetKeyDown(KeyCode.Return) && _ready && !_showStageMap) _ready = false;
             return;
         }
-
-        HandleInput();
+        HandleKeys();
+        if (HasRush(_stage))
+        {
+            if (_rushT > 0f) _rushT -= dt;
+            else if ((_rushCd -= dt) <= 0f)
+            {
+                _rushT = 6f; _rushCd = 20f;
+                SetBanner(U("Rush hour!"));
+                foreach (var d in _diners) if (d.Active && d.Wanted == Topping.None) d.Cooldown = 0f;
+            }
+        }
         UpdateBeltPlates(dt, beltSpeed);
         UpdateDiners(dt);
-
         _stageTimeLeft -= dt;
         if (_cash >= _goalCash)
         {
             _stageCleared = true;
-            SetBanner(F("STAGE {0} CLEARED! ¥{1} earned!", _stage, _cash));
+            _starsWon = _missedOrders == 0 ? 3 : _missedOrders == 1 ? 2 : 1;
+            OiyoArcade.Record(Slug, _stage - 1, _starsWon, _cash, 30);
             return;
         }
-        if (_stageTimeLeft <= 0f || _missedOrders >= MaxMissed)
-        {
-            _stageFailed = true;
-            SetBanner(_missedOrders >= MaxMissed ? U("Too many Angry Diners walked out!") : U("Shift time expired!"));
-        }
+        if (_stageTimeLeft <= 0f || _missedOrders >= MaxMissed) _stageFailed = true;
     }
 
-    void HandleInput()
+    void HandleKeys()
     {
         if (Input.GetKeyDown(KeyCode.Alpha1)) AddRice();
-        if (Input.GetKeyDown(KeyCode.Alpha2)) AddTopping(Topping.Salmon);
-        if (Input.GetKeyDown(KeyCode.Alpha3)) AddTopping(Topping.Tuna);
-        if (Input.GetKeyDown(KeyCode.Alpha4)) AddTopping(Topping.Tamago);
-        if (Input.GetKeyDown(KeyCode.Alpha5)) AddTopping(Topping.Ebi);
-        if (Input.GetKeyDown(KeyCode.Alpha6)) AddTopping(Topping.Ikura);
+        for (int k = 1; k <= 5; k++) if (Input.GetKeyDown(KeyCode.Alpha1 + k) && k <= Toppings(_stage)) AddTopping((Topping)k);
+        if (Input.GetKeyDown(KeyCode.W) && WasabiStage) ToggleWasabi();
         if (Input.GetKeyDown(KeyCode.Space)) LaunchToBelt();
-        if (Input.GetKeyDown(KeyCode.X)) ClearPrepBoard();
-
-        // Click on cutting board / belt to launch, or click diner to express-serve!
-        if (OiyoPointerInput.GetMouseButtonDown(0) && OiyoPointerInput.mousePosition.y < Screen.height - 80f && OiyoPointerInput.mousePosition.y > 70f)
-        {
-            var ray = _cam.ScreenPointToRay(OiyoPointerInput.mousePosition);
-            if (new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float enter))
-            {
-                Vector3 hit = ray.GetPoint(enter);
-                // Express serve directly if assembled and clicking a diner
-                if (_hasRice && _prepTopping != Topping.None)
-                {
-                    for (int i = 0; i < _diners.Count; i++)
-                    {
-                        var d = _diners[i];
-                        if (!d.Active || d.Wanted == Topping.None) continue;
-                        if (Vector2.Distance(new Vector2(hit.x, hit.z), new Vector2(d.SeatPos.x, d.SeatPos.z)) < 1.5f)
-                        {
-                            if (d.Wanted == _prepTopping)
-                            {
-                                ServeDiner(d, true);
-                                ClearPrepBoard();
-                            }
-                            else
-                            {
-                                SetBanner(F("Wrong order! Seat {0} wants {1}.", d.SeatIdx + 1, d.Wanted));
-                            }
-                            return;
-                        }
-                    }
-
-                    // Click near conveyor belt -> launch to belt
-                    if (hit.z > -2.2f && hit.z < 3.8f)
-                    {
-                        LaunchToBelt();
-                    }
-                }
-            }
-        }
+        if (Input.GetKeyDown(KeyCode.X)) { _acts++; ClearPrepBoard(); }
+        if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) _paused = true;
     }
+
+    bool Fits(Diner d, Plate p) => d.Active && d.Wanted == p.Top && (!WasabiStage || d.WantsWasabi == p.Wasabi);
 
     void UpdateBeltPlates(float dt, float beltSpeed)
     {
@@ -469,159 +394,187 @@ public sealed class SushiConveyorPlayer : MonoBehaviour
             var p = _plates[i];
             p.T = (p.T + beltSpeed * dt) % 1f;
             p.Root.transform.position = BeltPoint(p.T) + Vector3.up * 0.1f;
-
-            // Check diner match near their seat BeltT
-            bool consumed = false;
-            for (int dIdx = 0; dIdx < _diners.Count; dIdx++)
+            foreach (var d in _diners)
             {
-                var d = _diners[dIdx];
-                if (!d.Active || d.Wanted != p.Top) continue;
-                float diff = Mathf.Abs(p.T - d.BeltT);
-                if (diff < 0.035f)
-                {
-                    ServeDiner(d, false);
-                    Destroy(p.Root);
-                    _plates.RemoveAt(i);
-                    consumed = true;
-                    break;
-                }
+                if (!Fits(d, p) || Mathf.Abs(p.T - d.BeltT) >= 0.035f) continue;
+                ServeDiner(d);
+                Destroy(p.Root);
+                _plates.RemoveAt(i);
+                break;
             }
-            if (consumed) continue;
         }
     }
 
-    void ServeDiner(Diner d, bool expressTip)
+    void ServeDiner(Diner d)
     {
-        _streak++;
-        int basePay = d.IsVip ? 160 : 100;
-        int total = basePay + (_streak * 15) + (expressTip ? 50 : 0) + (_hasWasabi ? 25 : 0);
+        _streak++; _served++;
+        int total = (d.IsVip ? 200 : 100) + _streak * 15 + (d.WantsWasabi ? 25 : 0);
         _cash += total;
-        d.Wanted = Topping.None;
-        d.Cooldown = Random.Range(1.6f, 3.0f);
-        SetBanner(F("Served Seat {0}! +¥{1} (Streak x{2})", d.SeatIdx + 1, total, _streak));
+        d.Left--;
+        if (d.Left > 0)
+        {
+            d.Wanted = PickTopping(); d.WantsWasabi = Random.value < WasabiP(_stage);
+            d.Patience = Mathf.Min(d.MaxPatience, d.Patience + d.MaxPatience * 0.6f);
+            SetBanner(F("Seat {0} wants another!", d.SeatIdx + 1));
+        }
+        else
+        {
+            d.Wanted = Topping.None;
+            d.Cooldown = Random.Range(1.6f, 3.0f) * (_rushT > 0f ? 0.3f : 1f);
+            SetBanner(F("+¥{0}", total));
+        }
     }
+
+    Topping PickTopping() => (Topping)Random.Range(1, Toppings(_stage) + 1);
 
     void UpdateDiners(float dt)
     {
-        for (int i = 0; i < _diners.Count; i++)
+        foreach (var d in _diners)
         {
-            var d = _diners[i];
             if (!d.Active) continue;
             if (d.Wanted == Topping.None)
             {
                 d.Cooldown -= dt;
-                if (d.Cooldown <= 0f)
-                {
-                    d.Wanted = PickStageTopping();
-                    d.MaxPatience = Mathf.Max(PatienceFloor(_stage), (d.IsVip ? 19f : 26f) - _stage * 0.7f);
-                    d.Patience = d.MaxPatience;
-                }
+                if (d.Cooldown > 0f) continue;
+                d.Wanted = PickTopping();
+                d.WantsWasabi = Random.value < WasabiP(_stage);
+                d.Left = Random.value < DoubleP(_stage) ? 2 : 1;
+                d.MaxPatience = (d.IsVip ? 17f : 24f) - ((_stage - 1) % 6) * 0.8f;
+                d.Patience = d.MaxPatience;
             }
-            else
+            else if ((d.Patience -= dt) <= 0f)
             {
-                d.Patience -= dt;
-                if (d.Patience <= 0f)
-                {
-                    _streak = 0;
-                    _missedOrders++;
-                    SetBanner(F("Seat {0} walked out! ({1}/{2})", d.SeatIdx + 1, _missedOrders, MaxMissed));
-                    d.Wanted = Topping.None;
-                    d.Cooldown = 2.0f;
-                }
+                _streak = 0; _missedOrders++;
+                SetBanner(F("Seat {0} walked out! ({1}/{2})", d.SeatIdx + 1, _missedOrders, MaxMissed));
+                d.Wanted = Topping.None; d.Left = 0; d.Cooldown = 2f;
             }
         }
     }
 
+    // ---------------- GUI ----------------
+    static readonly Color Accent = new Color(0.85f, 0.32f, 0.2f, 0.97f);
+    static readonly Color Dark = new Color(0.12f, 0.07f, 0.04f, 0.9f);
+    static readonly Color Gold = new Color(1f, 0.83f, 0.3f);
+    readonly List<(Rect r, int act)> _buttons = new List<(Rect, int)>();
+
+    string StageLine(int st) => F("Stage {0}", st) + " · " + U(Names[st - 1]);
+
     void OnGUI()
     {
-        OiyoUiFont.Apply();
-        var bold = new GUIStyle(GUI.skin.box) { fontSize = 14, fontStyle = FontStyle.Bold };
-        GUI.Box(new Rect(14, 10, Screen.width - 28, 56), "");
-        GUI.Label(new Rect(26, 16, 620, 24),
-            F("SUSHI CONVEYOR UNITY  |  STAGE {0}/{1} ({2})  |  ¥{3} / ¥{4}", _stage, TotalStages, U(_stageNames[_stage - 1]), _cash, _goalCash), bold);
-        GUI.Label(new Rect(26, 38, 620, 20),
-            F("Time Left: {0}s  •  Streak: x{1}  •  Missed: {2}/{3}  •  Board: {4} {5}", Mathf.CeilToInt(_stageTimeLeft), _streak, _missedOrders, MaxMissed, _hasRice ? U("Rice✓") : U("Empty"), _prepTopping != Topping.None ? "+ " + _prepTopping : ""));
-
-        if (GUI.Button(new Rect(Screen.width - 170, 16, 144, 38), _showStageMap ? U("Close Stages") : U("30 Stages Map")))
-        {
-            _showStageMap = !_showStageMap;
-        }
-
+        OiyoArcade.Begin();
+        float w = OiyoArcade.W, h = OiyoArcade.H;
+        var ch = Ch(_stage);
         if (_showStageMap)
         {
-            // 4 columns, scrolling for all 30 stages
-            float mh = Mathf.Min(420f, Screen.height - 110f);
-            GUI.Box(new Rect(Screen.width * 0.5f - 300, 90, 600, mh), "");
-            GUI.Label(new Rect(Screen.width * 0.5f - 280, 100, 560, 26), U("SELECT SUSHI BAR STAGE (STAGES 1 - 30)"), bold);
-            int rows = (TotalStages + 3) / 4;
-            var view = new Rect(Screen.width * 0.5f - 290, 134, 580, mh - 54);
-            var cell = new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = 11 };
-            _stageMapScroll = GUI.BeginScrollView(view, _stageMapScroll, new Rect(0, 0, 560, rows * 64), false, true);
-            for (int i = 0; i < TotalStages; i++)
-            {
-                int col = i % 4;
-                int row = i / 4;
-                if (GUI.Button(new Rect(col * 140, row * 64, 134, 58), F("{0}\nGoal ¥{1}", U(_stageNames[i]), StageGoal(i + 1)), cell))
-                {
-                    StartStage(i + 1);
-                }
-            }
-            GUI.EndScrollView();
+            int pick = OiyoScreens.Stages(w, h, Dark, Accent, Slug, 30, U("Choose a stage"), U("Back"), U("Stage"));
+            if (pick == -2) _showStageMap = false; else if (pick >= 0) StartStage(pick + 1);
             return;
         }
-
-        // Order bubbles above diners
-        for (int i = 0; i < _diners.Count; i++)
+        if (_ready)
         {
-            var d = _diners[i];
+            int m = OiyoScreens.Menu(w, h, Dark, Accent, Gold, U("Sushi Conveyor"), U(ChName(ch)) + " — " + U(ChRule(ch)), StageLine(_stage) + " · " + F("Goal ¥{0}", _goalCash),
+                F("Play stage {0}", _stage), U("All 30 stages") + $"  ★ {OiyoArcade.TotalStars(Slug, 30)}");
+            if (m == 1) _ready = false; else if (m == 2) _showStageMap = true;
+            return;
+        }
+        // top bar
+        OiyoArcade.Panel(new Rect(8f, 8f, w - 16f, 62f), Dark);
+        OiyoArcade.Text(new Rect(20f, 13f, w - 80f, 22f), "<b>" + StageLine(_stage) + "</b>", 15, Gold);
+        string rush = _rushT > 0f ? $"   <color=#ff7a59><b>{U("Rush hour!")}</b></color>" : "";
+        OiyoArcade.Text(new Rect(20f, 37f, w - 80f, 22f), $"¥{_cash} / ¥{_goalCash}   {F("{0}s", Mathf.CeilToInt(_stageTimeLeft))}   {F("Missed {0}/{1}", _missedOrders, MaxMissed)}{rush}", 15, Color.white);
+        if (OiyoArcade.Button(new Rect(w - 60f, 14f, 44f, 50f), "<b>II</b>", OiyoScreens.Slate, 16)) _paused = true;
+        // order bubbles
+        foreach (var d in _diners)
+        {
             if (!d.Active || d.Wanted == Topping.None) continue;
-            Vector3 sp = _cam.WorldToScreenPoint(d.SeatPos + Vector3.up * 1.35f);
+            var sp = _cam.WorldToScreenPoint(d.SeatPos + Vector3.up * 1.5f);
             if (sp.z <= 0f) continue;
-            float sx = sp.x;
-            float sy = Screen.height - sp.y;
-            GUI.Box(new Rect(sx - 56, sy - 38, 112, 36), $"{(d.IsVip ? "★ " : "")}{d.Wanted}\n{Mathf.CeilToInt(d.Patience)}s");
+            var g = OiyoArcade.ToGui(new Vector2(sp.x, sp.y));
+            var r = new Rect(g.x - 44f, g.y - 40f, 88f, 44f);
+            OiyoArcade.Panel(r, d.IsVip ? new Color(0.45f, 0.32f, 0.05f, 0.92f) : new Color(0.1f, 0.1f, 0.12f, 0.9f));
+            string wz = WasabiStage ? (d.WantsWasabi ? " <color=#8fe35a>●</color>" : " <color=#ffffff55>○</color>") : "";
+            string two = d.Left > 1 ? " ×2" : "";
+            OiyoArcade.Text(new Rect(r.x + 4f, r.y + 3f, r.width - 8f, 22f), $"<b>{U(TopName[(int)d.Wanted])}</b>{wz}{two}", 13, Color.white, TextAnchor.MiddleCenter);
+            OiyoArcade.Bar(new Rect(r.x + 8f, r.y + 32f, r.width - 16f, 5f), d.Patience / d.MaxPatience, new Color(0f, 0f, 0f, 0.4f), d.Patience < 5f ? new Color(1f, 0.4f, 0.3f) : new Color(0.5f, 1f, 0.55f));
         }
-
-        // Prep Ingredient Bar at bottom
-        if (GUI.Button(new Rect(14, Screen.height - 56, 98, 42), U("1: Rice"))) AddRice();
-        if (GUI.Button(new Rect(118, Screen.height - 56, 98, 42), U("2: Salmon"))) AddTopping(Topping.Salmon);
-        if (GUI.Button(new Rect(222, Screen.height - 56, 98, 42), U("3: Tuna"))) AddTopping(Topping.Tuna);
-        if (_stage >= 1 && GUI.Button(new Rect(326, Screen.height - 56, 98, 42), U("4: Tamago"))) AddTopping(Topping.Tamago);
-        if (_stage >= 6 && GUI.Button(new Rect(430, Screen.height - 56, 92, 42), U("5: Ebi"))) AddTopping(Topping.Ebi);
-        if (_stage >= 3 && GUI.Button(new Rect(528, Screen.height - 56, 92, 42), U("6: Ikura"))) AddTopping(Topping.Ikura);
-        if (GUI.Button(new Rect(Screen.width - 210, Screen.height - 56, 128, 42), U("LAUNCH (Space)"))) LaunchToBelt();
-        if (GUI.Button(new Rect(Screen.width - 76, Screen.height - 56, 62, 42), U("Trash (X)"))) ClearPrepBoard();
-
-        if (_bannerTimer > 0f)
+        if (_bannerTimer > 0f) OiyoArcade.Shadowed(new Rect(0f, 80f, w, 28f), _banner, 17, Gold, TextAnchor.MiddleCenter);
+        // prep buttons: two rows at the bottom
+        _buttons.Clear();
+        int nTop = Toppings(_stage);
+        float bw = (w - 16f - 5f * 6f) / 6f, bh = 48f, y2 = h - bh - 10f, y1 = y2 - bh - 6f;
+        string board = (_hasRice ? U("Rice") : "") + (_prepTopping != Topping.None ? " + " + U(TopName[(int)_prepTopping]) : "") + (_hasWasabi ? " + " + U("Wasabi") : "");
+        OiyoArcade.Shadowed(new Rect(0f, y1 - 28f, w, 24f), board.Length > 0 ? board : U("Board empty"), 15, Color.white, TextAnchor.MiddleCenter);
+        void Btn(Rect r, string label, Color c, int act, bool on = true)
         {
-            GUI.Box(new Rect(Screen.width * 0.5f - 230, 72, 460, 28), _banner, bold);
+            _buttons.Add((r, act));
+            if (OiyoArcade.Button(r, label, c, 14, null, on)) DoAct(act);
         }
-
+        Btn(new Rect(8f, y1, bw, bh), "<b>" + U("Rice") + "</b>", new Color(0.75f, 0.72f, 0.62f, 0.95f), 0);
+        for (int k = 1; k <= 5; k++) Btn(new Rect(8f + k * (bw + 6f), y1, bw, bh), U(TopName[k]), new Color(0.6f, 0.25f, 0.18f, 0.95f), k, k <= nTop);
+        float bw2 = (w - 16f - 2f * 6f) / 3f;
+        Btn(new Rect(8f, y2, bw2, bh), (_hasWasabi ? "● " : "") + U("Wasabi"), new Color(0.3f, 0.5f, 0.2f, 0.95f), 6, WasabiStage);
+        Btn(new Rect(8f + bw2 + 6f, y2, bw2, bh), "<b>" + U("Launch") + "</b>", Accent, 7);
+        Btn(new Rect(8f + 2f * (bw2 + 6f), y2, bw2, bh), U("Trash"), OiyoScreens.Slate, 8);
+        if (_paused)
+        {
+            int p = OiyoScreens.Pause(w, h, Dark, Accent, U("Paused"), U("Resume"), U("Restart"), U("Stage list"));
+            if (p == 1) _paused = false; else if (p == 2) { StartStage(_stage); _ready = false; } else if (p == 3) { _paused = false; _showStageMap = true; }
+        }
         if (_stageCleared || _stageFailed)
         {
-            GUI.Box(new Rect(Screen.width * 0.5f - 180, Screen.height * 0.5f - 65, 360, 130), "");
-            GUI.Label(new Rect(Screen.width * 0.5f - 155, Screen.height * 0.5f - 48, 310, 28),
-                _stageCleared ? F("STAGE {0} SERVICE CLEARED!", _stage) : F("STAGE {0} SERVICE FAILED", _stage), bold);
-            GUI.Label(new Rect(Screen.width * 0.5f - 155, Screen.height * 0.5f - 20, 310, 24),
-                F("Sales: ¥{0} / ¥{1} • Stage {2}/{3}", _cash, _goalCash, _stage, TotalStages));
-            if (_stageCleared && _stage < TotalStages)
+            bool won = _stageCleared;
+            string detail = won ? $"<size=30>{OiyoArcade.StarString(_starsWon)}</size>" : (_missedOrders >= MaxMissed ? U("Too many diners walked out") : U("The shift is over"));
+            string body = $"¥{_cash} / ¥{_goalCash}\n<size=14>{F("{0} dishes served", _served)} · {F("Missed {0}/{1}", _missedOrders, MaxMissed)}</size>";
+            if (won && _stage < 30 && Ch(_stage + 1) != ch) body += $"\n<size=14><color=#ffd54a>{F("Next: {0}", U(ChName(Ch(_stage + 1))))}</color></size>";
+            int r = OiyoScreens.Result(w, h, Dark, Accent, won, true, won ? U("Shift cleared!") : U("Try again"), detail, body,
+                won && _stage < 30 ? U("Next stage") : null, won && _stage == 30 ? U("You cleared all 30 stages!") : null, U("Retry"), U("Stage list"));
+            if (r == 1) { StartStage(_stage + 1); _ready = false; } else if (r == 2) { StartStage(_stage); _ready = false; } else if (r == 3) _showStageMap = true;
+        }
+    }
+
+    void DoAct(int act)
+    {
+        if (_ready || _stageCleared || _stageFailed || _paused) return;
+        if (act == 0) AddRice();
+        else if (act <= 5) AddTopping((Topping)act);
+        else if (act == 6) ToggleWasabi();
+        else if (act == 7) LaunchToBelt();
+        else { _acts++; ClearPrepBoard(); }
+    }
+
+    // ?oiyotest=1 logs the state each frame; "next" is the screen point of the button a careful cook presses next:
+    // build the dish for the waiting order that has no matching plate on the belt yet.
+    void TestTick()
+    {
+        if (!_testLog) return;
+        int want = -1;
+        if (!_stageCleared && !_stageFailed && !_ready)
+        {
+            Diner pick = null;
+            foreach (var d in _diners)
             {
-                if (GUI.Button(new Rect(Screen.width * 0.5f - 150, Screen.height * 0.5f + 16, 140, 34), F("Next: Stage {0}", _stage + 1)))
-                {
-                    StartStage(_stage + 1);
-                }
-                if (GUI.Button(new Rect(Screen.width * 0.5f + 10, Screen.height * 0.5f + 16, 140, 34), U("30 Stages Map")))
-                {
-                    _showStageMap = true;
-                }
+                if (!d.Active || d.Wanted == Topping.None) continue;
+                bool covered = false;
+                foreach (var p in _plates) if (Fits(d, p)) covered = true;
+                if (!covered && (pick == null || d.Patience < pick.Patience)) pick = d;
             }
-            else
+            if (pick != null)
             {
-                if (GUI.Button(new Rect(Screen.width * 0.5f - 70, Screen.height * 0.5f + 16, 140, 34), U("Retry Shift (R)")))
-                {
-                    StartStage(_stage);
-                }
+                if (_prepTopping != Topping.None && (_prepTopping != pick.Wanted || (WasabiStage && _hasWasabi != pick.WantsWasabi))) want = 8;
+                else if (!_hasRice) want = 0;
+                else if (WasabiStage && _hasWasabi != pick.WantsWasabi) want = 6;
+                else if (_prepTopping == Topping.None) want = (int)pick.Wanted;
+                else want = 7;
             }
         }
+        string nx = "null";
+        foreach (var b in _buttons)
+            if (b.act == want)
+            {
+                float s = OiyoArcade.Scale;
+                nx = $"[{b.r.center.x * s:F1},{b.r.center.y * s:F1}]";
+            }
+        string state = _ready ? "Ready" : _stageCleared ? "Victory" : _stageFailed ? "GameOver" : "Playing";
+        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{_stage},\"cash\":{_cash},\"goal\":{_goalCash},\"missed\":{_missedOrders},\"acts\":{_acts},\"next\":{nx},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
     }
 }
