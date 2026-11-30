@@ -97,6 +97,29 @@ function getVillageCardSprite(type: CardType): string | null {
   return null;
 }
 
+/** The engine writes its chronicle in Korean; other locales get these English lines. */
+const LOG_EN: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
+  [/^새로운 정착지가 열렸습니다\. 주민을 자원 카드 위에 놓아 채집하세요\.$/, () => "A new settlement is open. Stack villagers on resource cards to gather."],
+  [/^⚔️ 고블린을 격퇴했습니다! \(\+(\d+)점\)$/, (m) => `⚔️ Goblin defeated! (+${m[1]} pts)`],
+  [/^💀 주민이 전투 중 쓰러졌습니다\.$/, () => "💀 A villager fell in battle."],
+  [/^✨ \[(.+)\] 완료!$/, (m) => `✨ ${VILLAGE_RECIPES.find((r) => r.nameKo === m[1])?.nameEn ?? m[1]} done!`],
+  [/^🌙 달 #(\d+) 시작: 식량 (\d+)개를 배급하여 주민들이 건강합니다\.$/, (m) => `🌙 Moon #${m[1]}: ${m[2]} food rationed, everyone is healthy.`],
+  [/^⚠️ 식량 부족! 식량이 (\d+)개 부족하여 주민들이 굶주림 피해를 입었습니다\.$/, (m) => `⚠️ Food shortage! ${m[1]} short, villagers took hunger damage.`],
+  [/^🚨 고블린 습격 발생!.*$/, () => "🚨 Goblin raid! Stack militia or villagers on the goblin card to fight."],
+  [/^🏆 축하합니다! (\d+)번의 달을 생존하고.*$/, (m) => `🏆 You survived ${m[1]} moons and built a thriving Card Village!`],
+  [/^💀 모든 주민이 사라졌습니다\. 마을이 몰락했습니다\.$/, () => "💀 Every villager is gone. The village has fallen."],
+  [/^📦 부스터 팩을 개봉했습니다: \[(.+)\], \[(.+)\] 획득!$/, (m) => `📦 Booster opened: ${CARD_META[m[1] as CardType]?.nameEn ?? m[1]}, ${CARD_META[m[2] as CardType]?.nameEn ?? m[2]}!`],
+  [/^💰 \[(.+)\] 카드를 판매하여 (\d+) 코인을 획득했습니다\.$/, (m) => `💰 Sold ${CARD_META[m[1] as CardType]?.nameEn ?? m[1]} for ${m[2]} coins.`],
+];
+function logLine(log: string, isKo: boolean): string {
+  if (isKo) return log;
+  for (const [re, fmt] of LOG_EN) {
+    const m = log.match(re);
+    if (m) return fmt(m);
+  }
+  return log;
+}
+
 export default function StacklandsVillage({ locale = "en" }: Props) {
   const isKo = locale === "ko";
   const [state, setState] = useState<StacklandsVillageState>(() =>
@@ -424,7 +447,7 @@ export default function StacklandsVillage({ locale = "en" }: Props) {
             <ul className="space-y-1 text-xs text-foreground">
               {state.logs.map((log, idx) => (
                 <li key={`${idx}-${log}`} className="truncate">
-                  • {log}
+                  • {logLine(log, isKo)}
                 </li>
               ))}
             </ul>
