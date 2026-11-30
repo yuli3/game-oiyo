@@ -5,7 +5,9 @@ using UnityEngine;
 // Dart Drift 3D: the web Dart Drift (src/components/games/DartDrift.tsx, src/lib/games/dart-drift.ts) rebuilt in Unity
 // on the web's own 360 × 560 px field (OiyoField, y down). An aiming ring sways over the board along a Lissajous path;
 // a tap throws a dart where the ring is. Bull 50, outer bull 25, numbers as marked, ×3 on the inner thin ring, ×2 on the
-// outer one. Reach the stage's score with the darts. The 30 stages are the web's own (DartDriftStages.cs).
+// outer one. Reach the stage's score with the darts. The ring paths are the web's own (DartDriftStages.cs); the 30
+// stages run in six chapters of five, each adding a rule: a spinning board, wind that pushes each dart sideways, a
+// called number (only it and the bull score), a sliding board, and a finale of spin and wind together.
 public class DartDriftPlayer : MonoBehaviour
 {
     const string Slug = "dart-drift";
@@ -25,6 +27,65 @@ public class DartDriftPlayer : MonoBehaviour
     float t;
     bool over, won;
     readonly List<Vector2> hits = new List<Vector2>();
+
+    // ---------------- Chapters ----------------
+    static readonly string[] Names =
+    {
+        "First throws", "Steady ring", "Wider sway", "Four darts", "Warm-up final",
+        "Slow spin", "Spin the other way", "Quicker spin", "Spin with five darts", "Whirling board",
+        "Light breeze", "Crosswind", "Gusty hall", "Strong wind", "Gale",
+        "Call the number", "Called again", "Narrow calls", "Seven called darts", "Caller's final",
+        "Gentle slide", "Swaying board", "Wide slide", "Fast slide", "Pendulum board",
+        "Spin and breeze", "Spin into the wind", "Storm wheel", "Last eight darts", "Grand final",
+    };
+    static string ChName(int c) => c == 0 ? "Warm-up" : c == 1 ? "Spinning board" : c == 2 ? "Wind" : c == 3 ? "Called numbers" : c == 4 ? "Sliding board" : "Spin and wind";
+    static string ChRule(int c) => c == 0 ? "Throw when the ring crosses the bull or a big treble."
+        : c == 1 ? "The board turns. Watch where the numbers go, not where they were."
+        : c == 2 ? "Wind pushes each dart sideways. Aim upwind of your target."
+        : c == 3 ? "Only the called number and the bull score. Every dart gets a new call."
+        : c == 4 ? "The board slides from side to side under the ring."
+        : "The board turns and the wind blows. Read both before you throw.";
+    int Ch => Mathf.Min(5, stageIdx / 5);
+    int K => stageIdx % 5;
+    float Spin => Ch == 1 ? (14f + 7f * K) * (K % 2 == 1 ? -1f : 1f) : Ch == 5 ? (12f + 5f * K) * (K % 2 == 0 ? -1f : 1f) : 0f;
+    float WindMax => Ch == 2 ? 16f + 5f * K : Ch == 5 ? 12f + 4f * K : 0f;
+    float SlideAmp => Ch == 4 ? 26f + 7f * K : 0f;
+    float SlideRate => 0.9f + 0.12f * K;
+    static readonly float[] NeedScale = { 1f, 0.85f, 0.85f, 0.6f, 0.85f, 0.75f };
+    int Need => Mathf.Max(1, Mathf.RoundToInt(st.need * NeedScale[Ch]));
+    int Par => Mathf.Max(Need + 1, Mathf.RoundToInt(st.par * NeedScale[Ch]));
+    float wind; int called;
+
+    float BoardX(float time) => CX + SlideAmp * Mathf.Sin(SlideRate * time);
+    float Rot(float time) => Spin * time;
+
+    // the next dart's wind and call, the same for every player on a stage
+    void RollDart()
+    {
+        var rng = new System.Random(stageIdx * 131 + thrown * 17 + 5);
+        wind = WindMax > 0f ? (rng.Next(2) == 0 ? -1f : 1f) * WindMax * (0.55f + 0.45f * (float)rng.NextDouble()) : 0f;
+        called = Ch == 3 ? Sectors[rng.Next(20)] : 0;
+    }
+
+    // where a dart thrown at this moment lands on the board, in the board's own (unturned, unslid) frame around its centre
+    Vector2 Local(Vector2 p, float time)
+    {
+        return Turn(new Vector2(p.x - BoardX(time), p.y - CY), -Rot(time));
+    }
+    static Vector2 Turn(Vector2 v, float deg)
+    {
+        // clockwise on screen (field y runs down)
+        float a = deg * Mathf.Deg2Rad, c = Mathf.Cos(a), s = Mathf.Sin(a);
+        return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
+    }
+    Vector2 Landing(float time) => Reticle(time) + new Vector2(wind, 0f);
+    int ScoreAt(float time)
+    {
+        var l = Local(Landing(time), time);
+        int pts = PointsAt(new Vector2(CX + l.x, CY + l.y));
+        if (called > 0 && pts > 0 && pts != 50 && pts != 25 && Sectors[Sector(l.x, l.y)] != called) return 0;
+        return pts;
+    }
 
     Vector2 Reticle(float time) => new Vector2(st.centre[0] + st.amp[0] * Mathf.Sin(st.rate[0] * time + st.phase[0]), st.centre[1] + st.amp[1] * Mathf.Sin(st.rate[1] * time + st.phase[1]));
 
@@ -47,30 +108,32 @@ public class DartDriftPlayer : MonoBehaviour
         return n;
     }
 
+    Vector2 lastLanding;
     int Throw()
     {
         if (over || thrown >= st.darts) return -1;
-        var p = Reticle(t);
-        int pts = PointsAt(p);
-        hits.Add(p);
+        lastLanding = Landing(t);
+        int pts = ScoreAt(t);
+        hits.Add(Local(lastLanding, t));
         total += pts;
         thrown++;
-        if (thrown >= st.darts) { over = true; won = total >= st.need; }
+        if (thrown >= st.darts) { over = true; won = total >= Need; }
+        else RollDart();
         return pts;
     }
 
     int StarsFor()
     {
         if (!won) return 0;
-        if (total >= st.par) return 3;
-        if (total >= Mathf.CeilToInt((st.need + st.par) / 2f)) return 2;
+        if (total >= Par) return 3;
+        if (total >= Mathf.CeilToInt((Need + Par) / 2f)) return 2;
         return 1;
     }
 
     // ---------------- Scene ----------------
     OiyoField field;
     Camera cam;
-    Transform root, ring;
+    Transform root, ring, board, back, windArrow;
     Transform[] ringTicks;
     readonly List<Transform> darts = new List<Transform>();
     Transform[] spare;
@@ -102,6 +165,7 @@ public class DartDriftPlayer : MonoBehaviour
         StopAllCoroutines();
         st = DartDriftStages.All[stageIdx];
         thrown = 0; total = 0; t = 0f; over = false; won = false; starsWon = 0; popT = 0f;
+        RollDart();
         hits.Clear(); darts.Clear();
         botTapAt = -1f; botCalm = 0.4f;
         if (root != null) Destroy(root.gameObject);
@@ -142,10 +206,10 @@ public class DartDriftPlayer : MonoBehaviour
         var wall = OiyoArcade.Prim(PrimitiveType.Cube, "Wall", OiyoArcade.Lit(new Color(0.29f, 0.23f, 0.36f), 0.1f), root).transform;
         wall.localScale = new Vector3(OiyoField.U(420f), OiyoField.U(620f), 0.2f);
         wall.position = field.W(180f, 280f, 0.6f);
-        var back = OiyoArcade.Prim(PrimitiveType.Cube, "Backing", OiyoArcade.Lit(new Color(0.36f, 0.23f, 0.12f), 0.2f), root).transform;
+        back = OiyoArcade.Prim(PrimitiveType.Cube, "Backing", OiyoArcade.Lit(new Color(0.36f, 0.23f, 0.12f), 0.2f), root).transform;
         back.localScale = new Vector3(OiyoField.U((R + 16f) * 2f), OiyoField.U((R + 16f) * 2f), 0.2f);
         back.position = field.W(CX, CY, 0.3f);
-        var board = OiyoArcade.Prim(PrimitiveType.Cylinder, "Board", OiyoArcade.Lit(Color.white, 0.15f, BoardTexture()), root).transform;
+        board = OiyoArcade.Prim(PrimitiveType.Cylinder, "Board", OiyoArcade.Lit(Color.white, 0.15f, BoardTexture()), root).transform;
         board.localScale = new Vector3(OiyoField.U(R * 2f * 1.08f), 0.1f, OiyoField.U(R * 2f * 1.08f));
         board.rotation = Quaternion.Euler(-90f, 0f, 0f);
         board.position = field.W(CX, CY, 0.1f);
@@ -167,6 +231,18 @@ public class DartDriftPlayer : MonoBehaviour
             float a = k * Mathf.PI / 2f;
             ringTicks[k].localPosition = new Vector3(Mathf.Cos(a) * OiyoField.U(16f), Mathf.Sin(a) * OiyoField.U(16f), 0f);
             ringTicks[k].localScale = k % 2 == 0 ? new Vector3(OiyoField.U(8f), OiyoField.U(2f), 0.02f) : new Vector3(OiyoField.U(2f), OiyoField.U(8f), 0.02f);
+        }
+        windArrow = new GameObject("Wind").transform;
+        windArrow.SetParent(root, false);
+        var sky = OiyoArcade.Glow(new Color(0.55f, 0.85f, 1f));
+        var shaftW = OiyoArcade.Prim(PrimitiveType.Cube, "WindShaft", sky, windArrow).transform;
+        shaftW.localScale = new Vector3(OiyoField.U(40f), OiyoField.U(4f), 0.02f);
+        for (int k = -1; k <= 1; k += 2)
+        {
+            var head = OiyoArcade.Prim(PrimitiveType.Cube, "WindHead", sky, windArrow).transform;
+            head.localPosition = new Vector3(OiyoField.U(16f), k * OiyoField.U(4f), 0f);
+            head.localRotation = Quaternion.Euler(0f, 0f, k * 40f);
+            head.localScale = new Vector3(OiyoField.U(14f), OiyoField.U(4f), 0.02f);
         }
         spare = new Transform[8];
         for (int k = 0; k < spare.Length; k++) spare[k] = MakeDart(new Vector2(24f + k * 30f, 520f), -0.1f);
@@ -204,7 +280,7 @@ public class DartDriftPlayer : MonoBehaviour
         if (state != GameState.Playing || over) return;
         int pts = Throw();
         if (pts < 0) return;
-        var p = hits[hits.Count - 1];
+        var p = lastLanding;
         darts.Add(MakeDart(p, -0.15f));
         popT = 0.9f; popText = pts > 0 ? "+" + pts : "0"; popAt = p;
         sparkle.Emit(field.W(p.x, p.y, -0.4f), pts >= 50 ? new Color(1f, 0.83f, 0.23f) : Color.white, pts >= 40 ? 18 : 6, 3f, 0.07f, 0.4f);
@@ -284,6 +360,23 @@ public class DartDriftPlayer : MonoBehaviour
         var p = Reticle(t);
         ring.gameObject.SetActive(!over);
         ring.position = field.W(p.x, p.y, -0.3f);
+        float bx = BoardX(t), rot = Rot(t);
+        board.position = field.W(bx, CY, 0.1f);
+        board.rotation = Quaternion.Euler(0f, 0f, -rot) * Quaternion.Euler(-90f, 0f, 0f);
+        back.position = field.W(bx, CY, 0.3f);
+        for (int k = 0; k < darts.Count && k < hits.Count; k++)
+        {
+            var w = Turn(hits[k], rot);
+            darts[k].position = field.W(bx + w.x, CY + w.y, -0.15f);
+        }
+        windArrow.gameObject.SetActive(wind != 0f && !over);
+        if (wind != 0f)
+        {
+            windArrow.position = field.W(CX, 82f, -0.3f);
+            windArrow.localRotation = Quaternion.Euler(0f, 0f, wind > 0f ? 0f : 180f);
+            float sc = Mathf.Clamp(Mathf.Abs(wind) / 20f, 0.6f, 1.6f);
+            windArrow.localScale = new Vector3(sc, 1f, 1f);
+        }
         for (int k = 0; k < spare.Length; k++) spare[k].gameObject.SetActive(k < st.darts - thrown);
     }
 
@@ -297,13 +390,14 @@ public class DartDriftPlayer : MonoBehaviour
         if (state == GameState.Playing && !over && t >= botCalm)
         {
             // the tap is read this frame or the next: throw only when both would land on the bull or a big treble
-            if (PointsAt(Reticle(t)) >= 48 && PointsAt(Reticle(t + Mathf.Max(dt, 0.017f))) >= 48) { go = true; botCalm = t + 0.5f; }
+            int thr = called > 0 ? Mathf.Min(25, 2 * called) : 48;
+            if (ScoreAt(t) >= thr && ScoreAt(t + Mathf.Max(dt, 0.017f)) >= thr) { go = true; botCalm = t + 0.5f; }
         }
         if ((testT -= dt) > 0f && !go) return;
         testT = 0.05f;
         string next = "null";
         if (go) { var sp = cam.WorldToScreenPoint(field.W(CX, 480f, 0f)); next = $"[{sp.x:F1},{Screen.height - sp.y:F1}]"; }
-        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"thrown\":{thrown},\"of\":{st.darts},\"total\":{total},\"need\":{st.need},\"par\":{st.par},\"next\":{next},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"thrown\":{thrown},\"of\":{st.darts},\"total\":{total},\"need\":{Need},\"par\":{Par},\"wind\":{wind:F1},\"called\":{called},\"next\":{next},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
     }
 
     // ---------------- GUI ----------------
@@ -312,7 +406,7 @@ public class DartDriftPlayer : MonoBehaviour
 
     Vector2 Gui(Vector2 f, float z = -0.3f) => OiyoArcade.ToGui(cam.WorldToScreenPoint(field.W(f.x, f.y, z)));
 
-    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + F("Goal {0}", DartDriftStages.All[i].need);
+    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + U(Names[i]);
 
     void OnGUI()
     {
@@ -327,17 +421,20 @@ public class DartDriftPlayer : MonoBehaviour
                 return;
             }
             int m = OiyoScreens.Menu(w, h, Dark, Accent, new Color(1f, 0.95f, 0.8f), U("Dart Drift"),
-                U("The aiming ring sways over the board. Tap to throw when it crosses the bullseye or a treble, and reach the goal with your darts."),
+                U("The aiming ring sways over the board. Tap to throw when it crosses the bullseye or a treble, and reach the goal with your darts.") + "\n" + U(ChName(stageIdx / 5)) + " — " + U(ChRule(stageIdx / 5)),
                 StageTitle(stageIdx), F("Play stage {0}", stageIdx + 1), U("All 30 stages") + $"  ★ {OiyoArcade.TotalStars(Slug, StageCount)}");
             if (m == 1) LoadStage(stageIdx); else if (m == 2) showStages = true;
             return;
         }
         // the numbers round the board
+        float bx = BoardX(t), rot = Rot(t);
         for (int k = 0; k < 20; k++)
         {
-            float a = k * 18f * Mathf.Deg2Rad;
-            var p = Gui(new Vector2(CX + Mathf.Sin(a) * (R + 9f), CY - Mathf.Cos(a) * (R + 9f)));
-            OiyoArcade.Text(new Rect(p.x - 12f, p.y - 9f, 24f, 18f), Sectors[k].ToString(), 11, new Color(0.97f, 0.97f, 0.98f), TextAnchor.MiddleCenter, true);
+            float a = (k * 18f + rot) * Mathf.Deg2Rad;
+            var p = Gui(new Vector2(bx + Mathf.Sin(a) * (R + 9f), CY - Mathf.Cos(a) * (R + 9f)));
+            bool hot = called > 0 && Sectors[k] == called && !over;
+            if (hot) OiyoArcade.Panel(new Rect(p.x - 15f, p.y - 11f, 30f, 22f), Accent);
+            OiyoArcade.Text(new Rect(p.x - 14f, p.y - 10f, 28f, 20f), hot ? "<b>" + Sectors[k] + "</b>" : Sectors[k].ToString(), hot ? 15 : 12, hot ? new Color(0.1f, 0.08f, 0.14f) : new Color(0.97f, 0.97f, 0.98f), TextAnchor.MiddleCenter, !hot);
         }
         if (popT > 0f)
         {
@@ -346,14 +443,21 @@ public class DartDriftPlayer : MonoBehaviour
         }
         var bar = new Rect(8f, 8f, w - 16f, 44f);
         OiyoArcade.Panel(bar, Dark);
-        OiyoArcade.Text(new Rect(20f, 18f, w - 90f, 22f), "<b>" + F("Stage {0}", stageIdx + 1) + "</b>  " + F("Goal {0}", st.need) + "   " + F("Points {0}", total) + "   " + F("Darts {0}", st.darts - thrown), 15, new Color(1f, 0.95f, 0.8f));
+        OiyoArcade.Text(new Rect(20f, 18f, w - 90f, 22f), "<b>" + F("Stage {0}", stageIdx + 1) + "</b>  " + F("Goal {0}", Need) + "   " + F("Points {0}", total) + "   " + F("Darts {0}", st.darts - thrown), 15, new Color(1f, 0.95f, 0.8f));
+        string info = wind != 0f ? F("Wind {0}", (wind > 0f ? "→ " : "← ") + Mathf.RoundToInt(Mathf.Abs(wind))) : called > 0 ? F("Called number: {0}", called) : "";
+        if (info.Length > 0 && !over)
+        {
+            var ib = new Rect(w / 2f - 110f, 58f, 220f, 30f);
+            OiyoArcade.Panel(ib, Dark);
+            OiyoArcade.Text(ib, "<b>" + info + "</b>", 15, called > 0 ? Accent : new Color(0.6f, 0.88f, 1f), TextAnchor.MiddleCenter);
+        }
         if (OiyoArcade.Button(new Rect(w - 56f, 12f, 40f, 36f), "<b>II</b>", OiyoScreens.Slate, 16))
         {
             if (state == GameState.Playing) state = GameState.Paused;
             else if (state == GameState.Ready) state = GameState.Menu;
         }
         if (state == GameState.Ready)
-            OiyoScreens.Hint(w, h, Dark, U("Tap to start"), U("Tap as the ring passes a good spot!"), 120f, 100f);
+            OiyoScreens.Hint(w, h, Dark, U(ChName(Ch)) + " · " + U("Tap to start"), U(ChRule(Ch)) + "\n" + U("Tap as the ring passes a good spot!"), 140f, 110f);
         if (state == GameState.Paused)
         {
             int p = OiyoScreens.Pause(w, h, Dark, Accent, U("Paused"), U("Resume"), U("Restart"), U("Stage list"));
