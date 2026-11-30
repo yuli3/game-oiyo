@@ -159,5 +159,313 @@
 "{0} puntos",
 "{0} 分",
 "{0} points"
+],
+"First throws": [
+"첫 던지기",
+"はじめの一投",
+"Primeros tiros",
+"初次投掷",
+"Premiers lancers"
+],
+"Steady ring": [
+"차분한 조준원",
+"落ち着いた照準",
+"Anillo tranquilo",
+"稳稳的准星",
+"Anneau tranquille"
+],
+"Wider sway": [
+"더 크게 흔들려요",
+"大きく揺れる",
+"Vaivén más amplio",
+"晃得更大",
+"Balancement plus large"
+],
+"Four darts": [
+"다트 네 개",
+"ダーツ4本",
+"Cuatro dardos",
+"四支飞镖",
+"Quatre fléchettes"
+],
+"Warm-up final": [
+"몸풀기 결승",
+"ウォームアップ決勝",
+"Final de calentamiento",
+"热身决赛",
+"Finale d'échauffement"
+],
+"Slow spin": [
+"느린 회전",
+"ゆっくり回転",
+"Giro lento",
+"慢慢旋转",
+"Rotation lente"
+],
+"Spin the other way": [
+"반대로 도는 판",
+"逆回転",
+"Giro al revés",
+"反向旋转",
+"Rotation inverse"
+],
+"Quicker spin": [
+"더 빠른 회전",
+"速い回転",
+"Giro más rápido",
+"转得更快",
+"Rotation plus rapide"
+],
+"Spin with five darts": [
+"다트 다섯 개와 회전",
+"5本で回転盤",
+"Giro con cinco dardos",
+"五支飞镖转盘",
+"Rotation à cinq fléchettes"
+],
+"Whirling board": [
+"빙빙 도는 판",
+"ぐるぐる盤",
+"Diana giratoria",
+"飞转靶盘",
+"Cible tourbillon"
+],
+"Light breeze": [
+"산들바람",
+"そよ風",
+"Brisa suave",
+"微风",
+"Brise légère"
+],
+"Crosswind": [
+"옆바람",
+"横風",
+"Viento cruzado",
+"侧风",
+"Vent de travers"
+],
+"Gusty hall": [
+"돌풍 부는 홀",
+"突風のホール",
+"Sala con ráfagas",
+"阵风大厅",
+"Salle venteuse"
+],
+"Strong wind": [
+"강한 바람",
+"強風",
+"Viento fuerte",
+"强风",
+"Vent fort"
+],
+"Gale": [
+"거센 바람",
+"大風",
+"Vendaval",
+"狂风",
+"Tempête"
+],
+"Call the number": [
+"숫자를 불러요",
+"番号コール",
+"Número cantado",
+"点名数字",
+"Numéro annoncé"
+],
+"Called again": [
+"또 불러요",
+"またコール",
+"Otra vez cantado",
+"再次点名",
+"Nouvelle annonce"
+],
+"Narrow calls": [
+"까다로운 호출",
+"厳しいコール",
+"Llamadas difíciles",
+"刁钻点名",
+"Annonces serrées"
+],
+"Seven called darts": [
+"호출 다트 일곱 개",
+"コール7本",
+"Siete dardos cantados",
+"七支点名飞镖",
+"Sept fléchettes annoncées"
+],
+"Caller's final": [
+"호출 결승",
+"コール決勝",
+"Final cantada",
+"点名决赛",
+"Finale annoncée"
+],
+"Gentle slide": [
+"살살 미끄러지는 판",
+"ゆっくりスライド",
+"Deslizamiento suave",
+"缓慢滑动",
+"Glissement doux"
+],
+"Swaying board": [
+"흔들리는 판",
+"揺れる盤",
+"Diana oscilante",
+"摇摆靶盘",
+"Cible oscillante"
+],
+"Wide slide": [
+"크게 미끄러지는 판",
+"大きくスライド",
+"Deslizamiento amplio",
+"大幅滑动",
+"Grand glissement"
+],
+"Fast slide": [
+"빠른 미끄럼",
+"速いスライド",
+"Deslizamiento rápido",
+"快速滑动",
+"Glissement rapide"
+],
+"Pendulum board": [
+"시계추 판",
+"振り子の盤",
+"Diana péndulo",
+"钟摆靶盘",
+"Cible pendule"
+],
+"Spin and breeze": [
+"회전과 산들바람",
+"回転とそよ風",
+"Giro y brisa",
+"旋转与微风",
+"Rotation et brise"
+],
+"Spin into the wind": [
+"바람 속 회전",
+"風の中の回転",
+"Giro contra el viento",
+"逆风旋转",
+"Rotation face au vent"
+],
+"Storm wheel": [
+"폭풍 바퀴",
+"嵐の車輪",
+"Rueda de tormenta",
+"风暴之轮",
+"Roue de tempête"
+],
+"Last eight darts": [
+"마지막 다트 여덟 개",
+"最後の8本",
+"Últimos ocho dardos",
+"最后八支飞镖",
+"Huit dernières fléchettes"
+],
+"Grand final": [
+"대결승",
+"グランドファイナル",
+"Gran final",
+"总决赛",
+"Grande finale"
+],
+"Warm-up": [
+"몸풀기",
+"ウォームアップ",
+"Calentamiento",
+"热身",
+"Échauffement"
+],
+"Spinning board": [
+"도는 과녁",
+"回る的",
+"Diana giratoria",
+"旋转靶盘",
+"Cible qui tourne"
+],
+"Wind": [
+"바람",
+"風",
+"Viento",
+"风",
+"Vent"
+],
+"Called numbers": [
+"호출 숫자",
+"コール番号",
+"Números cantados",
+"点名数字",
+"Numéros annoncés"
+],
+"Sliding board": [
+"움직이는 과녁",
+"スライドする的",
+"Diana deslizante",
+"滑动靶盘",
+"Cible glissante"
+],
+"Spin and wind": [
+"회전과 바람",
+"回転と風",
+"Giro y viento",
+"旋转与风",
+"Rotation et vent"
+],
+"Throw when the ring crosses the bull or a big treble.": [
+"조준원이 불스아이나 큰 트리플 위를 지날 때 던져요.",
+"照準がブルや大きなトリプルを通る時に投げます。",
+"Lanza cuando el anillo pase por la diana o un triple alto.",
+"准星划过靶心或大三倍区时投掷。",
+"Lancez quand l'anneau passe sur le centre ou un gros triple."
+],
+"The board turns. Watch where the numbers go, not where they were.": [
+"과녁이 돌아요. 숫자가 있던 곳이 아니라 갈 곳을 봐요.",
+"的が回ります。数字が今どこへ行くかを見ましょう。",
+"La diana gira. Mira adónde van los números, no dónde estaban.",
+"靶盘在转。看数字要去哪里，而不是原来在哪。",
+"La cible tourne. Regardez où vont les numéros, pas où ils étaient."
+],
+"Wind pushes each dart sideways. Aim upwind of your target.": [
+"바람이 다트를 옆으로 밀어요. 목표보다 바람 쪽으로 겨눠요.",
+"風がダーツを横に流します。狙いより風上を狙いましょう。",
+"El viento empuja cada dardo de lado. Apunta contra el viento.",
+"风会把飞镖吹向一侧。瞄准目标的上风处。",
+"Le vent pousse chaque fléchette de côté. Visez contre le vent."
+],
+"Only the called number and the bull score. Every dart gets a new call.": [
+"불린 숫자와 불스아이만 점수가 나요. 다트마다 새 숫자를 불러요.",
+"コールされた番号とブルだけが得点。1本ごとに新しいコールです。",
+"Solo puntúan el número cantado y la diana. Cada dardo trae una nueva llamada.",
+"只有点名数字和靶心得分。每支飞镖都会重新点名。",
+"Seuls le numéro annoncé et le centre comptent. Chaque fléchette a une nouvelle annonce."
+],
+"The board slides from side to side under the ring.": [
+"과녁이 조준원 아래에서 좌우로 움직여요.",
+"的が照準の下で左右に動きます。",
+"La diana se desliza de lado a lado bajo el anillo.",
+"靶盘在准星下左右滑动。",
+"La cible glisse de gauche à droite sous l'anneau."
+],
+"The board turns and the wind blows. Read both before you throw.": [
+"과녁이 돌고 바람도 불어요. 둘 다 읽고 던져요.",
+"的が回り、風も吹きます。両方を読んで投げましょう。",
+"La diana gira y sopla el viento. Lee ambos antes de lanzar.",
+"靶盘在转，风也在吹。两者都看清再投。",
+"La cible tourne et le vent souffle. Lisez les deux avant de lancer."
+],
+"Wind {0}": [
+"바람 {0}",
+"風 {0}",
+"Viento {0}",
+"风 {0}",
+"Vent {0}"
+],
+"Called number: {0}": [
+"호출 숫자: {0}",
+"コール番号: {0}",
+"Número cantado: {0}",
+"点名数字：{0}",
+"Numéro annoncé : {0}"
 ]
 }
