@@ -111,6 +111,10 @@
   --color-terrain-forest-mark: oklch(0.54 0.09 142);
   --color-terrain-rock-mark: oklch(0.57 0.016 90);
   --color-terrain-water-mark: oklch(0.61 0.09 232);
+  /* Ember & Tide: glass controls laid over a dark photographic scene in both themes. */
+  --color-night: oklch(0.16 0.012 60);
+  --color-night-foreground: oklch(0.97 0.012 85);
+  --color-ember: oklch(0.78 0.16 62);
 }
 
 :root {
@@ -324,6 +328,21 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
     padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
     padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
     padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
+  }
+}
+
+/* Ember & Tide stage (2026-11-30): fills the screen under the site header on phones and keeps
+   16:9 on wider screens without growing taller than the window. calc() with svh only fits an
+   arbitrary Tailwind value, which the lint forbids, so it lives here under one class name. */
+.ember-stage {
+  height: calc(100svh - 4rem);
+}
+@media (min-width: 640px) {
+  .ember-stage {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: calc(100svh - 6rem);
+    width: 100%;
   }
 }
 
