@@ -5,10 +5,11 @@ using UnityEngine;
 public class BrickBreakerPlayer : MonoBehaviour
 {
     public enum Language { KO, EN, JA, ES }
-    private Language currentLang = Language.KO;
+    // 2026-11-30: the language follows OiyoArcade.Lang (page language, cycled on the menu card).
+    private Language currentLang => OiyoArcade.Lang == "ko" ? Language.KO : OiyoArcade.Lang == "ja" ? Language.JA : OiyoArcade.Lang == "es" ? Language.ES : Language.EN;
 
     // Page language beyond the game's own four (scripts/unity/oiyo-i18n).
-    string LangCode() => currentLang == Language.EN ? OiyoI18n.ForEnglish : currentLang.ToString().ToLowerInvariant();
+    string LangCode() => OiyoArcade.Lang;
     string U(string en) => OiyoI18n.Ui(en, LangCode());
     string F(string en, params object[] args) => string.Format(U(en), args);
 
@@ -25,6 +26,9 @@ public class BrickBreakerPlayer : MonoBehaviour
         public GameObject go;
         public bool isAlive = true;
         public float flashTime = 0f;
+        // 2026-11-30 mechanics
+        public float anchorX, slideAmp, slideSpeed, slidePhase;
+        public bool isGenerator, shielded;
     }
 
     public class Ball
@@ -78,6 +82,7 @@ public class BrickBreakerPlayer : MonoBehaviour
         public string descEs;
         public int targetScore;
         public float minBallSpeed = 7.5f;
+        public float descendEvery;   // seconds between wall steps (0 = the wall stays)
         public Action<List<Brick>, Transform> setupAction;
     }
 
@@ -134,13 +139,25 @@ public class BrickBreakerPlayer : MonoBehaviour
 
     private void Awake()
     {
-        switch (OiyoLang.Pick("ko", "en", "ja", "es")) { case "en": currentLang = Language.EN; break; case "ja": currentLang = Language.JA; break; case "es": currentLang = Language.ES; break; default: currentLang = Language.KO; break; }
         InitCamera();
         InitAudio();
         InitStages();
         CreateArenaVisuals();
         CreatePaddleVisual();
-        StartStage(0);
+        testLog = Application.absoluteURL.Contains("oiyotest=1");
+        int ts = OiyoField.TestStage(30);
+        StartStage(ts >= 0 ? ts : Mathf.Clamp(OiyoArcade.Unlocked("brick-breaker") - 1, 0, stages.Count - 1));
+    }
+
+    // 2026-11-30: pull the camera back far enough that the whole arena fits the screen's width
+    // (a portrait phone used to lose the outer brick columns and the ball off the sides).
+    private void FitCamera()
+    {
+        if (mainCam == null) return;
+        float tanHalf = Mathf.Tan(mainCam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        float d = Mathf.Max(7.4f / tanHalf, 5.4f / (tanHalf * Mathf.Max(0.3f, mainCam.aspect)));
+        camOriginPos = new Vector3(0f, 0.55f, -d);
+        if (shakeTrauma <= 0f) mainCam.transform.position = camOriginPos;
     }
 
     private void InitCamera()
@@ -524,50 +541,168 @@ public class BrickBreakerPlayer : MonoBehaviour
 
     // Stages 13-30 keep climbing from stage 12: more rows, tougher normal and steel bricks,
     // a faster minimum ball speed, and a stronger boss core every fifth stage.
+    // 2026-11-30 rework. Stages 13-30 used to come from one formula (more rows, more HP) under names
+    // that promised mechanics the game did not have. Now three chapters of six, each with a new rule:
+    //   13-18 sliding rows   whole rows glide left and right
+    //   19-24 shield cores   cyan generator bricks make every steel brick unbreakable until they fall
+    //   25-30 falling wall   the wall steps down every few seconds; if it reaches the paddle line you lose
     private void AddAdvancedStages()
     {
-        string[][] titles = new string[][]
+        var rows = new (string en, string ko, string ja, string es, string dEn, string dKo, string dJa, string dEs, int pattern, int nRows, int hp, int steel, int mech, float param)[]
         {
-            new[] { "Neon Fortress", "네온 요새", "ネオン要塞", "Fortaleza Neón" },
-            new[] { "Inverted Pyramid", "역피라미드", "逆ピラミッド", "Pirámide Invertida" },
-            new[] { "Boss: Iron Leviathan", "보스: 강철 리바이어선", "ボス：鋼鉄リヴァイアサン", "Jefe: Leviatán de Hierro" },
-            new[] { "Steel Checkmate", "강철 체크메이트", "スチール・チェックメイト", "Jaque de Acero" },
-            new[] { "Triple Corridor", "삼중 회랑", "三重回廊", "Triple Corredor" },
-            new[] { "Crystal Vault", "크리스탈 금고", "クリスタル金庫", "Bóveda de Cristal" },
-            new[] { "Overclock Wall", "오버클럭 장벽", "オーバークロック壁", "Muro Overclock" },
-            new[] { "Boss: Twin Reactor", "보스: 쌍둥이 원자로", "ボス：ツインリアクター", "Jefe: Reactor Gemelo" },
-            new[] { "Chain Reaction", "연쇄 반응", "連鎖反応", "Reacción en Cadena" },
-            new[] { "Abyss Pyramid", "심연의 피라미드", "深淵のピラミッド", "Pirámide del Abismo" },
-            new[] { "Titan Grid", "타이탄 그리드", "タイタン・グリッド", "Rejilla Titán" },
-            new[] { "Labyrinth Bricks", "미궁 벽돌", "迷宮ブロック", "Ladrillos Laberinto" },
-            new[] { "Boss: Nova Core", "보스: 노바 코어", "ボス：ノヴァコア", "Jefe: Núcleo Nova" },
-            new[] { "Obsidian Vault", "흑요석 금고", "黒曜石の金庫", "Bóveda de Obsidiana" },
-            new[] { "Hyper Barrage", "하이퍼 탄막", "ハイパー弾幕", "Híper Andanada" },
-            new[] { "Gravity Well", "중력 우물", "重力井戸", "Pozo de Gravedad" },
-            new[] { "Last Bastion", "최후의 보루", "最後の砦", "Último Bastión" },
-            new[] { "Boss: Final Singularity", "보스: 최종 특이점", "ボス：最終特異点", "Jefe: Singularidad Final" },
+            ("Sliding Rows", "미끄러지는 줄", "スライドする列", "Filas deslizantes", "Two rows glide side to side. Time your shots.", "두 줄이 좌우로 움직여요. 타이밍을 맞추세요.", "2列が左右に動きます。タイミングを合わせましょう。", "Dos filas se deslizan. Calcula tus golpes.", 2, 5, 1, 2, 0, 1.0f),
+            ("Conveyor Belt", "컨베이어 벨트", "ベルトコンベア", "Cinta transportadora", "Every other row slides the opposite way.", "한 줄 걸러 반대 방향으로 움직여요.", "1列おきに逆方向へ動きます。", "Filas alternas se mueven en sentido contrario.", 2, 6, 1, 2, 0, 1.2f),
+            ("Moving Fortress", "움직이는 요새", "動く要塞", "Fortaleza móvil", "A steel fortress that drifts left and right.", "강철 요새가 좌우로 흘러가요.", "鋼鉄の要塞が左右に漂います。", "Una fortaleza de acero que se desplaza.", 1, 6, 1, 3, 0, 1.0f),
+            ("Swinging Corridors", "흔들리는 복도", "揺れる回廊", "Pasillos oscilantes", "The gaps between steel columns keep moving.", "강철 기둥 사이 틈이 계속 움직여요.", "鋼の柱の隙間が動き続けます。", "Los huecos entre columnas se mueven.", 4, 6, 2, 3, 0, 1.3f),
+            ("Fast Lanes", "빠른 차선", "高速レーン", "Carriles rápidos", "Faster rows and tougher bricks.", "더 빨리 움직이는 줄과 단단한 벽돌.", "速い列と硬いブロック。", "Filas más rápidas y bloques más duros.", 2, 7, 2, 3, 0, 1.7f),
+            ("Sliding Exam", "미끄러지는 줄 시험", "スライドの試験", "Examen deslizante", "Every row moves. Use TNT to clear clusters.", "모든 줄이 움직여요. TNT로 한꺼번에 부수세요.", "全列が動きます。TNTでまとめて壊しましょう。", "Todas las filas se mueven. Usa la TNT.", 3, 7, 2, 4, 0, 1.5f),
+            ("Shield Core", "방패 코어", "シールドコア", "Núcleo escudo", "Break the cyan generator first: until then steel cannot be hurt.", "먼저 하늘색 발전기를 부수세요. 그 전에는 강철이 부서지지 않아요.", "先に水色の発生器を壊しましょう。それまで鋼は壊れません。", "Rompe primero el generador cian: hasta entonces el acero es invulnerable.", 1, 6, 1, 3, 1, 1f),
+            ("Twin Generators", "쌍둥이 발전기", "双子の発生器", "Generadores gemelos", "Two generators hide behind the steel walls.", "발전기 두 개가 강철 벽 뒤에 숨어 있어요.", "2つの発生器が鋼の壁の奥にあります。", "Dos generadores tras los muros de acero.", 4, 6, 1, 3, 2, 2f),
+            ("Vault Shield", "금고 방패", "金庫のシールド", "Escudo de bóveda", "The generator sits inside a steel ring.", "발전기가 강철 고리 안에 있어요.", "発生器は鋼のリングの中です。", "El generador está dentro de un anillo de acero.", 0, 6, 1, 3, 1, 1f),
+            ("Checker Shield", "체크무늬 방패", "市松のシールド", "Escudo a cuadros", "Steel checkerboard, three generators.", "강철 체크무늬와 발전기 세 개.", "鋼の市松模様と発生器3つ。", "Tablero de acero y tres generadores.", 3, 6, 2, 3, 3, 3f),
+            ("Moving Generator", "움직이는 발전기", "動く発生器", "Generador móvil", "The generator row slides. Hit it on the move.", "발전기 줄이 움직여요. 움직이는 순간을 맞히세요.", "発生器の列が動きます。動く的を狙いましょう。", "La fila del generador se mueve.", 1, 6, 2, 4, 4, 1f),
+            ("Shield Exam", "방패 시험", "シールドの試験", "Examen de escudo", "Generators, steel and TNT together.", "발전기, 강철, TNT가 함께 나와요.", "発生器・鋼・TNTの総合。", "Generadores, acero y TNT juntos.", 3, 7, 2, 4, 3, 3f),
+            ("Falling Wall", "내려오는 벽", "迫る壁", "Muro que cae", "The wall steps down every 10 s. Clear it before it reaches you.", "벽이 10초마다 한 칸 내려와요. 닿기 전에 부수세요.", "壁が10秒ごとに1段下がります。届く前に壊しましょう。", "El muro baja cada 10 s. Despéjalo antes de que llegue.", 2, 5, 1, 2, 5, 10f),
+            ("Quicker Descent", "더 빠른 하강", "速い下降", "Descenso rápido", "Every 8 s now.", "이제 8초마다 내려와요.", "8秒ごとに下がります。", "Ahora cada 8 s.", 2, 6, 1, 2, 5, 8f),
+            ("Falling Fortress", "내려오는 요새", "迫る要塞", "Fortaleza que cae", "A steel fortress closes in.", "강철 요새가 다가와요.", "鋼鉄の要塞が迫ります。", "Una fortaleza de acero se acerca.", 1, 6, 1, 3, 5, 8f),
+            ("Sliding and Falling", "미끄러지며 내려오는", "揺れながら迫る", "Desliza y cae", "Rows slide while the wall descends.", "줄이 움직이면서 벽이 내려와요.", "列が動きながら壁が下がります。", "Las filas se deslizan mientras el muro baja.", 2, 6, 2, 3, 6, 9f),
+            ("Shielded Descent", "방패 벽의 하강", "シールド壁の下降", "Descenso blindado", "A shielded wall descends: find the generator fast.", "방패 벽이 내려와요. 발전기를 빨리 찾으세요.", "シールド壁が下がります。発生器を早く見つけましょう。", "Un muro blindado baja: encuentra el generador.", 4, 6, 2, 3, 7, 9f),
+            ("Grand Finale", "그랜드 피날레", "グランドフィナーレ", "Gran final", "Sliding rows, shields and a falling wall, then the boss core.", "움직이는 줄, 방패, 내려오는 벽, 그리고 보스 코어.", "動く列・シールド・迫る壁、そしてボスコア。", "Filas móviles, escudos, muro que cae y el jefe.", 5, 7, 2, 4, 8, 8f),
         };
-        for (int k = 1; k <= titles.Length; k++)
+        for (int k = 0; k < rows.Length; k++)
         {
-            int n = 12 + k;
-            int rows = 5 + k / 4;          // 5 .. 9
-            int hp = 1 + k / 7;            // 1 .. 3
-            int steelHp = 2 + k / 6;       // 2 .. 5
-            int bossHp = 15 + (n / 5 - 2) * 3; // 18, 21, 24, 27
-            int pattern = n % 5 == 0 ? 5 : k % 5;
-            var tt = titles[k - 1];
+            var r = rows[k];
+            int n = 13 + k;
+            var copy = r;
             stages.Add(new StageData
             {
                 id = n,
-                titleEn = tt[0], titleKo = tt[1], titleJa = tt[2], titleEs = tt[3],
-                descEn = string.Format("Stage {0}: {1} rows, brick HP {2}, steel HP {3}.", n, rows, hp, steelHp),
-                descKo = string.Format("{0}단계: {1}줄, 벽돌 HP {2}, 강철 HP {3}.", n, rows, hp, steelHp),
-                descJa = string.Format("ステージ{0}：{1}段、ブロックHP {2}、鋼鉄HP {3}。", n, rows, hp, steelHp),
-                descEs = string.Format("Etapa {0}: {1} filas, PV {2}, acero PV {3}.", n, rows, hp, steelHp),
+                titleEn = r.en, titleKo = r.ko, titleJa = r.ja, titleEs = r.es,
+                descEn = r.dEn, descKo = r.dKo, descJa = r.dJa, descEs = r.dEs,
                 targetScore = 12000 + k * 1000,
-                minBallSpeed = 7.5f + k * 0.15f,
-                setupAction = (bList, parent) => BuildAdvancedLayout(bList, parent, pattern, rows, hp, steelHp, bossHp)
+                minBallSpeed = 7.5f + k * 0.12f,
+                descendEvery = r.mech >= 5 ? r.param : 0f,
+                setupAction = (bList, parent) =>
+                {
+                    BuildAdvancedLayout(bList, parent, copy.pattern, copy.nRows, copy.hp, copy.steel, 14);
+                    ApplyMechanic(bList, parent, copy.mech, copy.param, copy.nRows);
+                }
             });
+        }
+    }
+
+    // mech: 0 slide (param = speed), 1-4 shields with N generators (4 = a sliding generator row),
+    // 5 falling wall, 6 slide + fall, 7 shield + fall, 8 everything
+    private void ApplyMechanic(List<Brick> bList, Transform parent, int mech, float param, int nRows)
+    {
+        bool slide = mech == 0 || mech == 4 || mech == 6 || mech == 8;
+        int gens = mech >= 1 && mech <= 3 ? mech : mech == 4 ? 1 : mech == 7 ? 2 : mech == 8 ? 2 : 0;
+        if (slide)
+        {
+            float speed = mech == 0 ? param : 1.2f;
+            var ys = new List<float>();
+            foreach (var b in bList) if (!ys.Contains(b.position.y)) ys.Add(b.position.y);
+            ys.Sort((a, c) => c.CompareTo(a));
+            for (int i = 0; i < ys.Count; i++)
+            {
+                bool moves = mech == 0 && param >= 1.5f ? true : i % 2 == 1;
+                if (!moves) continue;
+                foreach (var b in bList)
+                    if (Mathf.Abs(b.position.y - ys[i]) < 0.01f && b.type != BrickType.BossCore)
+                    { b.anchorX = b.position.x; b.slideAmp = 0.9f; b.slideSpeed = speed * (i % 4 == 1 ? 1f : -1f); b.slidePhase = i * 0.7f; }
+            }
+        }
+        if (gens > 0)
+        {
+            // generators replace normal bricks spread across the layout
+            var normals = bList.FindAll(b => b.type == BrickType.Normal);
+            normals.Sort((a, c) => a.position.y.CompareTo(c.position.y));
+            for (int g = 0; g < gens && normals.Count > 0; g++)
+            {
+                var b = normals[(int)((g + 0.5f) / gens * (normals.Count - 1))];
+                b.isGenerator = true; b.hp = b.maxHp = 2;
+                b.baseColor = new Color(0.25f, 0.95f, 1f);
+                if (b.go != null) b.go.GetComponent<MeshRenderer>().material.color = b.baseColor;
+                if (mech == 4) { b.anchorX = b.position.x; b.slideAmp = 1.6f; b.slideSpeed = 1.1f; }
+            }
+            foreach (var b in bList) if (b.type == BrickType.Steel) b.shielded = true;
+        }
+    }
+
+    // ?oiyotest=1: log the state every frame; "next" is where a careful player keeps the paddle
+    // (the predicted landing point of the lowest falling ball). Balls launch by themselves.
+    bool testLog; float testLaunch;
+    void TestTick()
+    {
+        if (!testLog) return;
+        if (AnyBallAttached() && !isVictory && !isGameOver) { testLaunch += Time.deltaTime; if (testLaunch > 0.6f) { testLaunch = 0f; LaunchAttachedBalls(); } }
+        string nx = "null";
+        Ball pick = null; float bestT = 99f;
+        foreach (var b in balls)
+        {
+            if (b.isAttached || b.velocity.y >= 0f) continue;
+            float tt = (b.position.y - paddlePos.y) / -b.velocity.y;
+            if (tt < bestT) { bestT = tt; pick = b; }
+        }
+        if (pick == null) foreach (var b in balls) if (!b.isAttached) { pick = b; bestT = 0f; break; }
+        if (pick != null)
+        {
+            float x = pick.position.x + pick.velocity.x * Mathf.Max(0f, bestT);
+            float lo = ArenaMinX + pick.radius, hi = ArenaMaxX - pick.radius, span = hi - lo;
+            float u = Mathf.Repeat(x - lo, 2f * span);
+            x = lo + (u > span ? 2f * span - u : u);
+            // meet it a little off-centre so it flies back toward the remaining bricks
+            float tx = 0f; int n = 0;
+            foreach (var br in bricks) if (br.isAlive && br.type != BrickType.Steel) { tx += br.position.x; n++; }
+            if (n > 0) x += Mathf.Clamp((x - tx / n) * 0.18f, -0.6f, 0.6f);
+            var sp = mainCam.WorldToScreenPoint(new Vector3(x, paddlePos.y, 0f));
+            nx = $"[{sp.x:F1},{Screen.height - sp.y:F1}]";
+        }
+        string st = isVictory ? "Victory" : isGameOver ? "GameOver" : "Playing";
+        int left = 0; foreach (var br in bricks) if (br.isAlive && br.type != BrickType.Steel) left++;
+        Debug.Log($"OIYOTEST {{\"s\":\"{st}\",\"stage\":{currentStageIndex + 1},\"lives\":{lives},\"left\":{left},\"score\":{score},\"next\":{nx},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+    }
+
+    float descendTimer;
+    private void UpdateMechanics()
+    {
+        if (isGameOver || isVictory || showStageSelect || paused) return;
+        bool gensAlive = false;
+        foreach (var b in bricks) if (b.isAlive && b.isGenerator) gensAlive = true;
+        float t = Time.time;
+        foreach (var b in bricks)
+        {
+            if (!b.isAlive) continue;
+            if (b.shielded && !gensAlive) { b.shielded = false; if (b.go != null) b.go.GetComponent<MeshRenderer>().material.color = b.baseColor; }
+            if (b.shielded && b.go != null) b.go.GetComponent<MeshRenderer>().material.color = Color.Lerp(b.baseColor, new Color(0.3f, 0.95f, 1f), 0.45f + 0.25f * Mathf.Sin(t * 5f));
+            if (b.slideAmp > 0f)
+            {
+                b.position.x = b.anchorX + Mathf.Sin(t * b.slideSpeed + b.slidePhase) * b.slideAmp;
+                if (b.go != null) b.go.transform.position = b.position;
+            }
+        }
+        var st = stages[currentStageIndex];
+        if (st.descendEvery > 0f && !AnyBallAttached())
+        {
+            descendTimer += Time.deltaTime;
+            if (descendTimer >= st.descendEvery)
+            {
+                descendTimer = 0f;
+                float lowest = 99f;
+                foreach (var b in bricks)
+                {
+                    if (!b.isAlive) continue;
+                    b.position.y -= 0.6f; if (b.go != null) b.go.transform.position = b.position;
+                    if (b.type != BrickType.Steel) lowest = Mathf.Min(lowest, b.position.y - b.size.y * 0.5f);
+                }
+                shakeTrauma = Mathf.Max(shakeTrauma, 0.25f);
+                PlayTone(130f, 0.18f);
+                if (lowest < paddlePos.y + 1.6f)
+                {
+                    isGameOver = true;
+                    endWhy = "The wall reached the paddle";
+                }
+            }
         }
     }
 
@@ -665,6 +800,7 @@ public class BrickBreakerPlayer : MonoBehaviour
             baseColor = color
         };
         if (customSize.HasValue) b.size = customSize.Value;
+        b.anchorX = pos.x;
 
         var go = ArtQuad("Brick_" + type);
         go.transform.position = pos;
@@ -688,6 +824,8 @@ public class BrickBreakerPlayer : MonoBehaviour
 
         // Cleanup Bricks, Balls, Powerups, Lasers
         ClearObjects();
+        descendTimer = 0f; paused = false; endWhy = "";
+        if (lives <= 0) lives = 3;
 
         // Spawn Stage Bricks
         var stageData = stages[currentStageIndex];
@@ -748,7 +886,11 @@ public class BrickBreakerPlayer : MonoBehaviour
     {
         // Run result for the embedding OIYO page (scripts/unity/oiyo-result).
         OiyoResult.TrackEnded("brick-breaker", isGameOver || isVictory, isVictory, score);
+        FitCamera();
+        TestTick();
+        if (paused) return;
         HandleInput();
+        UpdateMechanics();
         UpdatePaddle();
         UpdateLasers();
         UpdateBalls();
@@ -774,6 +916,8 @@ public class BrickBreakerPlayer : MonoBehaviour
     private void HandleInput()
     {
         if (isGameOver || isVictory || showStageSelect) return;
+        if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) { paused = true; return; }
+        if (OiyoArcade.OverUi(Input.mousePosition) && Input.touchCount == 0) return;
 
         // Mouse or Touch positioning
         if (OiyoPointerInput.GetMouseButton(0) || OiyoPointerInput.touchCount > 0)
@@ -1040,6 +1184,13 @@ public class BrickBreakerPlayer : MonoBehaviour
 
     private void DamageBrick(Brick br, int amount)
     {
+        if (br.shielded)
+        {
+            // shielded steel: a spark and nothing else until the generators fall
+            SpawnDebris(br.position, new Color(0.4f, 0.95f, 1f), 3);
+            PlayTone(1400f, 0.03f);
+            return;
+        }
         br.hp -= amount;
         br.flashTime = 0.08f;
         SpawnDebris(br.position, br.baseColor, 5);
@@ -1271,6 +1422,8 @@ public class BrickBreakerPlayer : MonoBehaviour
         if (!hasTargetRemaining)
         {
             isVictory = true;
+            starsWon = lives >= 3 ? 3 : lives == 2 ? 2 : 1;
+            OiyoArcade.Record("brick-breaker", currentStageIndex, starsWon, score, stages.Count);
             PlayTone(659.25f, 0.15f); // E5
             PlayTone(880.0f, 0.35f);  // A5 Victory Fanfare
             ShowToast(GetLocalizedText("STAGE CLEAR!", "스테이지 클리어!", "ステージクリア！", "¡ETAPA SUPERADA!"));
@@ -1300,194 +1453,66 @@ public class BrickBreakerPlayer : MonoBehaviour
         audioSource.PlayOneShot(clip);
     }
 
-    // --- OnGUI Real-Time Multi-Language HUD & Modals ---
+    // --- GUI (2026-11-30: OiyoArcade, laid out on a 400 x 640 scale so text stays readable on phones) ---
+    bool paused;
+    int starsWon;
+    string endWhy = "";
+    static readonly Color Accent = new Color(0.1f, 0.62f, 0.85f, 0.97f);
+    static readonly Color Dark = new Color(0.03f, 0.05f, 0.12f, 0.9f);
+
     private void OnGUI()
     {
-        OiyoUiFont.Apply();
-        DrawHUD();
-
-        if (toastTimer > 0f)
-        {
-            var toastStyle = new GUIStyle(GUI.skin.box);
-            toastStyle.fontSize = 20;
-            toastStyle.fontStyle = FontStyle.Bold;
-            toastStyle.normal.textColor = Color.yellow;
-            toastStyle.alignment = TextAnchor.MiddleCenter;
-            GUI.Box(new Rect(Screen.width * 0.5f - 220, 75, 440, 45), toastMessage, toastStyle);
-        }
-
+        OiyoArcade.Begin();
+        float w = OiyoArcade.W, h = OiyoArcade.H;
+        var stage = stages[currentStageIndex];
         if (showStageSelect)
         {
-            DrawStageSelectModal();
+            int pick = OiyoScreens.Stages(w, h, Dark, Accent, "brick-breaker", stages.Count, U("Choose a stage"), U("Back"), U("Stage"));
+            if (pick == -2) showStageSelect = false; else if (pick >= 0) { showStageSelect = false; lives = 3; StartStage(pick); }
+            return;
         }
-        else if (isVictory)
+        var bar = new Rect(8f, 8f, w - 16f, 62f);
+        OiyoArcade.Panel(bar, Dark);
+        OiyoArcade.Text(new Rect(20f, 13f, w - 120f, 22f), "<b>" + F("Stage {0}", currentStageIndex + 1) + " · " + GetLocalizedStageTitle(stage) + "</b>", 15, new Color(0.6f, 0.95f, 1f));
+        string comboTxt = combo > 1 ? $"   <color=#ffaa33>{F("Combo x{0}", combo)}</color>" : "";
+        string power = (laserTimer > 0f ? $"   <color=#ffe14d>{U("LASER")} {laserTimer:F0}s</color>" : "") + (widePaddleTimer > 0f ? $"   <color=#7dff9a>{U("WIDE")} {widePaddleTimer:F0}s</color>" : "");
+        OiyoArcade.Text(new Rect(20f, 37f, w - 120f, 24f), $"{U("Score")} <b>{score}</b>   <color=#ff6b6b>{"♥".Repeat(lives)}</color>{comboTxt}{power}", 15, Color.white);
+        if (OiyoArcade.Button(new Rect(w - 104f, 14f, 40f, 50f), "<b>≡</b>", OiyoScreens.Slate, 16)) showStageSelect = true;
+        if (OiyoArcade.Button(new Rect(w - 58f, 14f, 44f, 50f), "<b>II</b>", OiyoScreens.Slate, 16)) paused = !paused;
+        if (stage.descendEvery > 0f && !isGameOver && !isVictory)
+            OiyoArcade.Bar(new Rect(14f, 72f, w - 28f, 4f), descendTimer / stage.descendEvery, new Color(1f, 1f, 1f, 0.12f), new Color(1f, 0.45f, 0.35f));
+        if (toastTimer > 0f && !isVictory && !isGameOver)
+            OiyoArcade.Shadowed(new Rect(0f, 84f, w, 30f), toastMessage, 18, new Color(1f, 0.9f, 0.4f), TextAnchor.MiddleCenter);
+        if (AnyBallAttached() && !isVictory && !isGameOver && !paused)
+            OiyoScreens.Hint(w, h, Dark, GetLocalizedStageTitle(stage), GetLocalizedDesc(stage) + "\n" + U("Tap to launch"), 120f, 96f);
+        if (paused)
         {
-            DrawVictoryModal();
+            int p = OiyoScreens.Pause(w, h, Dark, Accent, U("Paused"), U("Resume"), U("Restart"), U("Stage list"));
+            if (p == 1) paused = false; else if (p == 2) { lives = 3; StartStage(currentStageIndex); } else if (p == 3) { paused = false; showStageSelect = true; }
         }
-        else if (isGameOver)
+        if (isVictory || isGameOver)
         {
-            DrawGameOverModal();
+            bool won = isVictory;
+            string detail = won ? $"<size=30>{OiyoArcade.StarString(starsWon)}</size>" : U(endWhy.Length > 0 ? endWhy : "All balls were lost");
+            string body = $"{U("Score")} <b>{score}</b>\n<size=14>{F("Max combo {0}", maxCombo)}</size>";
+            int r = OiyoScreens.Result(w, h, Dark, Accent, won, true, won ? U("Stage clear!") : U("Try again"), detail, body,
+                won && currentStageIndex < stages.Count - 1 ? U("Next stage") : null, won && currentStageIndex == stages.Count - 1 ? U("You cleared all 30 stages!") : null, U("Retry"), U("Stage list"));
+            if (r == 1) { lives = 3; StartStage(currentStageIndex + 1); }
+            else if (r == 2) { lives = 3; StartStage(currentStageIndex); }
+            else if (r == 3) { lives = 3; showStageSelect = true; isVictory = isGameOver = false; }
         }
     }
 
-    private void DrawHUD()
+    private string GetLocalizedDesc(StageData stage)
     {
-        GUILayout.BeginArea(new Rect(10, 10, Screen.width - 20, 60));
-        GUILayout.BeginHorizontal();
-
-        // Title and Stage
-        GUILayout.BeginVertical();
-        GUILayout.Label($"<b>BRICK BREAKER 3D</b> · {U("STAGE")} {currentStageIndex + 1}/{stages.Count}", GetLabelStyle(16, Color.cyan));
-        GUILayout.Label(GetLocalizedStageTitle(stages[currentStageIndex]), GetLabelStyle(12, Color.white));
-        GUILayout.EndVertical();
-
-        GUILayout.FlexibleSpace();
-
-        // Score, Combo, Lives
-        GUILayout.BeginVertical();
-        GUILayout.Label($"{GetLocalizedText("SCORE", "점수", "スコア", "PUNTOS")}: <b>{score}</b>", GetLabelStyle(14, Color.white));
-        string comboStr = combo > 1 ? $" <color=#ff8800>({combo}x {U("COMBO!")})</color>" : "";
-        GUILayout.Label($"{GetLocalizedText("LIVES", "생명", "ライフ", "VIDAS")}: {"♥".Repeat(lives)}{comboStr}", GetLabelStyle(13, Color.yellow));
-        GUILayout.EndVertical();
-
-        GUILayout.Space(15);
-
-        // Language Switcher & Controls
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button("🌐 KO", GetButtonStyle(currentLang == Language.KO))) currentLang = Language.KO;
-        if (GUILayout.Button("EN", GetButtonStyle(currentLang == Language.EN))) currentLang = Language.EN;
-        if (GUILayout.Button("JA", GetButtonStyle(currentLang == Language.JA))) currentLang = Language.JA;
-        if (GUILayout.Button("ES", GetButtonStyle(currentLang == Language.ES))) currentLang = Language.ES;
-
-        if (GUILayout.Button(soundEnabled ? GetLocalizedText("SOUND ON", "소리 켬", "サウンド オン", "SONIDO SÍ") : GetLocalizedText("SOUND OFF", "소리 끔", "サウンド オフ", "SONIDO NO"), GUILayout.Height(30))) soundEnabled = !soundEnabled;
-        if (GUILayout.Button(GetLocalizedText("STAGES", "스테이지", "ステージ", "ETAPAS"), GUILayout.Height(30))) showStageSelect = !showStageSelect;
-        GUILayout.EndHorizontal();
-
-        GUILayout.EndHorizontal();
-        GUILayout.EndArea();
-
-        // Laser & Wide Paddle indicators
-        if (laserTimer > 0f || widePaddleTimer > 0f)
+        switch (currentLang)
         {
-            GUILayout.BeginArea(new Rect(10, 75, 200, 50));
-            if (laserTimer > 0f) GUILayout.Label($"⚡ {U("LASER")}: {laserTimer:F1}s", GetLabelStyle(13, Color.yellow));
-            if (widePaddleTimer > 0f) GUILayout.Label($"↔ {U("WIDE")}: {widePaddleTimer:F1}s", GetLabelStyle(13, Color.green));
-            GUILayout.EndArea();
+            case Language.KO: return stage.descKo;
+            case Language.EN: return OiyoI18n.Ui(stage.descEn, OiyoArcade.Lang);
+            case Language.JA: return stage.descJa;
+            case Language.ES: return stage.descEs;
+            default: return stage.descKo;
         }
-    }
-
-    private void DrawStageSelectModal()
-    {
-        GUI.Box(new Rect(0, 0, Screen.width, Screen.height), "");
-        float w = Mathf.Min(650, Screen.width - 40);
-        float h = Mathf.Min(480, Screen.height - 40);
-        Rect rect = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-
-        GUI.Box(rect, $"<b>{GetLocalizedText("SELECT STAGE", "스테이지 선택", "ステージ選択", "SELECCIONAR ETAPA")} (1~{stages.Count})</b>");
-
-        GUILayout.BeginArea(new Rect(rect.x + 20, rect.y + 40, rect.width - 40, rect.height - 50));
-        GUILayout.Label(GetLocalizedText("Select from 30 distinct challenge formations.", "30개 고유 챌린지 스테이지 중 원하는 전장을 선택하세요.", "30のステージから挑戦したい戦場を選択してください。", "Selecciona entre 30 formaciones de desafío distintas."), GetLabelStyle(12, Color.gray));
-
-        GUILayout.Space(10);
-        int cols = 4;
-        float btnW = (rect.width - 40f - 24f - cols * 6f) / cols;
-        stageSelectScroll = GUILayout.BeginScrollView(stageSelectScroll, false, true);
-        for (int i = 0; i < stages.Count; i += cols)
-        {
-            GUILayout.BeginHorizontal();
-            for (int c = 0; c < cols; c++)
-            {
-                int sIdx = i + c;
-                if (sIdx < stages.Count)
-                {
-                    var st = stages[sIdx];
-                    string btnTxt = $"{U("Stage")} {sIdx + 1}\n{GetLocalizedStageTitle(st)}";
-                    if (GUILayout.Button(btnTxt, GUILayout.Width(btnW), GUILayout.Height(44)))
-                    {
-                        showStageSelect = false;
-                        StartStage(sIdx);
-                    }
-                }
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.Space(6);
-        }
-        GUILayout.EndScrollView();
-
-        GUILayout.FlexibleSpace();
-        if (GUILayout.Button(GetLocalizedText("Close", "닫기", "閉じる", "Cerrar"), GUILayout.Height(36)))
-        {
-            showStageSelect = false;
-        }
-        GUILayout.EndArea();
-    }
-
-    private void DrawVictoryModal()
-    {
-        float w = Mathf.Min(450, Screen.width - 40);
-        float h = 280;
-        Rect rect = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-
-        GUI.Box(rect, $"<b>🏆 {GetLocalizedText("STAGE CLEAR!", "스테이지 클리어!", "ステージクリア！", "¡ETAPA SUPERADA!")}</b>");
-
-        GUILayout.BeginArea(new Rect(rect.x + 20, rect.y + 40, rect.width - 40, rect.height - 50));
-        GUILayout.Label($"{GetLocalizedText("Stage", "스테이지", "ステージ", "Etapa")} {currentStageIndex + 1} {GetLocalizedStageTitle(stages[currentStageIndex])}", GetLabelStyle(15, Color.green));
-        GUILayout.Space(8);
-        GUILayout.Label($"{GetLocalizedText("Final Score", "최종 점수", "最終スコア", "Puntuación Final")}: <b>{score}</b>", GetLabelStyle(14, Color.white));
-        GUILayout.Label($"{GetLocalizedText("Max Combo", "최대 콤보", "最大コンボ", "Combo Máximo")}: <b>{maxCombo}x</b>", GetLabelStyle(14, Color.yellow));
-
-        GUILayout.Space(15);
-        GUILayout.BeginHorizontal();
-        if (currentStageIndex < stages.Count - 1)
-        {
-            if (GUILayout.Button(GetLocalizedText("Next Stage ▶", "다음 스테이지 ▶", "次のステージ ▶", "Siguiente Etapa ▶"), GUILayout.Height(44)))
-            {
-                StartStage(currentStageIndex + 1);
-            }
-        }
-        else
-        {
-            if (GUILayout.Button(GetLocalizedText("Grand Finale Completed! (Restart)", "전설 피날레 완료! (다시하기)", "グランドフィナーレ達成！（再挑戦）", "¡Gran Final Completado!"), GUILayout.Height(44)))
-            {
-                StartStage(0);
-            }
-        }
-        if (GUILayout.Button(GetLocalizedText("Retry", "다시 도전", "リトライ", "Reintentar"), GUILayout.Height(44)))
-        {
-            StartStage(currentStageIndex);
-        }
-        GUILayout.EndHorizontal();
-        GUILayout.EndArea();
-    }
-
-    private void DrawGameOverModal()
-    {
-        float w = Mathf.Min(420, Screen.width - 40);
-        float h = 260;
-        Rect rect = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-
-        GUI.Box(rect, $"<b>💀 {GetLocalizedText("GAME OVER", "게임 오버", "ゲームオーバー", "FIN DEL JUEGO")}</b>");
-
-        GUILayout.BeginArea(new Rect(rect.x + 20, rect.y + 40, rect.width - 40, rect.height - 50));
-        GUILayout.Label(GetLocalizedText("All balls were lost!", "모든 공을 놓쳤습니다!", "すべてのボールを落としました！", "¡Se perdieron todas las bolas!"), GetLabelStyle(14, Color.red));
-        GUILayout.Space(8);
-        GUILayout.Label($"{GetLocalizedText("Reached Score", "도달 점수", "スコア", "Puntuación")}: <b>{score}</b>", GetLabelStyle(14, Color.white));
-        GUILayout.Label($"{GetLocalizedText("Reached Stage", "도달 스테이지", "到達ステージ", "Etapa Alcanzada")}: Stage {currentStageIndex + 1}", GetLabelStyle(13, Color.yellow));
-
-        GUILayout.Space(15);
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button(GetLocalizedText("Retry", "다시 시도", "リトライ", "Reintentar"), GUILayout.Height(44)))
-        {
-            lives = 3;
-            StartStage(currentStageIndex);
-        }
-        if (GUILayout.Button(GetLocalizedText("Stage Select", "스테이지 선택", "ステージ選択", "Elegir Etapa"), GUILayout.Height(44)))
-        {
-            lives = 3;
-            showStageSelect = true;
-        }
-        GUILayout.EndHorizontal();
-        GUILayout.EndArea();
     }
 
     private string GetLocalizedStageTitle(StageData stage)
@@ -1495,7 +1520,7 @@ public class BrickBreakerPlayer : MonoBehaviour
         switch (currentLang)
         {
             case Language.KO: return stage.titleKo;
-            case Language.EN: return OiyoI18n.En(stage.titleEn);
+            case Language.EN: return OiyoI18n.Ui(stage.titleEn, OiyoArcade.Lang);
             case Language.JA: return stage.titleJa;
             case Language.ES: return stage.titleEs;
             default: return stage.titleKo;
@@ -1507,7 +1532,7 @@ public class BrickBreakerPlayer : MonoBehaviour
         switch (currentLang)
         {
             case Language.KO: return ko;
-            case Language.EN: return OiyoI18n.En(en);
+            case Language.EN: return OiyoI18n.Ui(en, OiyoArcade.Lang);
             case Language.JA: return ja;
             case Language.ES: return es;
             default: return ko;
