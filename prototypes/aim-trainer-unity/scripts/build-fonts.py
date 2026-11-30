@@ -6,7 +6,7 @@ from fontTools.ttLib import TTFont
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = ''.join(open(os.path.join(root, 'Assets/AimTrainer/Runtime', n), encoding='utf-8').read()
-              for n in ('AimTrainerPlayer.cs', 'OiyoI18nTable.cs') if os.path.exists(os.path.join(root, 'Assets/AimTrainer/Runtime', n)))
+              for n in ('AimTrainerPlayer.cs', 'OiyoI18nTable.cs', 'OiyoField.cs', 'OiyoArcade.cs') if os.path.exists(os.path.join(root, 'Assets/AimTrainer/Runtime', n)))
 out = os.path.join(root, 'Assets/AimTrainer/Resources/AT/Fonts')
 lits = re.findall(r'"((?:[^"\\]|\\.)*)"', src)
 base = set(chr(c) for c in range(32, 127)) | set("·…×—–’‘“”«»¡¿°")
