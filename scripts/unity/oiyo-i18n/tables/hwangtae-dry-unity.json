@@ -180,5 +180,278 @@
 "{0} veces en cada secadero",
 "每个晾架 {0}次",
 "{0} fois sur chaque séchoir"
+],
+"First winter": [
+"첫 겨울",
+"はじめての冬",
+"Primer invierno",
+"第一个冬天",
+"Premier hiver"
+],
+"Mild valley": [
+"포근한 골짜기",
+"穏やかな谷",
+"Valle templado",
+"温和的山谷",
+"Vallée douce"
+],
+"Cold snap": [
+"갑작스런 한파",
+"急な寒波",
+"Ola de frío",
+"骤然降温",
+"Coup de froid"
+],
+"Long frost": [
+"긴 서리",
+"長い霜",
+"Helada larga",
+"漫长霜冻",
+"Long gel"
+],
+"Changeable weeks": [
+"변덕스런 몇 주",
+"変わりやすい数週間",
+"Semanas cambiantes",
+"多变的几周",
+"Semaines changeantes"
+],
+"Yard final": [
+"덕장 결승",
+"干し場決勝",
+"Final del secadero",
+"晾场决赛",
+"Finale du séchoir"
+],
+"First snow": [
+"첫눈",
+"初雪",
+"Primera nevada",
+"初雪",
+"Première neige"
+],
+"Snowy nights": [
+"눈 오는 밤",
+"雪の夜",
+"Noches de nieve",
+"雪夜",
+"Nuits de neige"
+],
+"Wet flakes": [
+"젖은 눈송이",
+"湿った雪",
+"Copos húmedos",
+"湿雪",
+"Flocons mouillés"
+],
+"Heavy snowfall": [
+"폭설",
+"大雪",
+"Gran nevada",
+"大雪",
+"Fortes chutes de neige"
+],
+"Blizzard week": [
+"눈보라 주간",
+"吹雪の一週間",
+"Semana de ventisca",
+"暴风雪周",
+"Semaine de blizzard"
+],
+"Snow final": [
+"눈 결승",
+"雪の決勝",
+"Final nevada",
+"雪之决赛",
+"Finale de neige"
+],
+"North wind": [
+"북풍",
+"北風",
+"Viento del norte",
+"北风",
+"Vent du nord"
+],
+"Gusty pass": [
+"바람 센 고개",
+"風の峠",
+"Paso ventoso",
+"大风山口",
+"Col venteux"
+],
+"Biting wind": [
+"살을 에는 바람",
+"身を切る風",
+"Viento cortante",
+"刺骨寒风",
+"Vent mordant"
+],
+"Wind and frost": [
+"바람과 서리",
+"風と霜",
+"Viento y helada",
+"风与霜",
+"Vent et gel"
+],
+"Mountain gale": [
+"산바람 폭풍",
+"山の大風",
+"Vendaval de montaña",
+"山间狂风",
+"Tempête de montagne"
+],
+"Wind final": [
+"바람 결승",
+"風の決勝",
+"Final del viento",
+"风之决赛",
+"Finale du vent"
+],
+"Mat final": [
+"거적 결승",
+"むしろ決勝",
+"Final de esteras",
+"草帘决赛",
+"Finale des nattes"
+],
+"Snow and wind": [
+"눈과 바람",
+"雪と風",
+"Nieve y viento",
+"雪与风",
+"Neige et vent"
+],
+"Hard season": [
+"혹독한 계절",
+"厳しい季節",
+"Temporada dura",
+"严酷的季节",
+"Saison rude"
+],
+"Deep winter": [
+"한겨울",
+"真冬",
+"Pleno invierno",
+"隆冬",
+"Plein hiver"
+],
+"Grand drying": [
+"대덕장",
+"大干し場",
+"Gran secado",
+"大晾晒",
+"Grand séchage"
+],
+"The drying yard": [
+"덕장",
+"干し場",
+"El secadero",
+"晾晒场",
+"Le séchoir"
+],
+"Everything": [
+"모두 함께",
+"すべて",
+"Todo junto",
+"全部",
+"Tout ensemble"
+],
+"Cover racks for warm spells and hard frosts, open them for the rest.": [
+"포근할 때와 혹한일 때는 덕을 덮고, 나머지는 열어요.",
+"暖かい時と厳しい霜の時は覆い、それ以外は開けましょう。",
+"Cubre los secaderos en días templados y heladas duras; ábrelos el resto del tiempo.",
+"回暖和严寒时盖上晾架，其余时间打开。",
+"Couvrez les séchoirs pendant les redoux et les fortes gelées, ouvrez-les le reste du temps."
+],
+"On snowy nights the snow soaks open racks and starts to spoil the fish. Cover them before it falls.": [
+"눈 오는 밤에는 눈이 열린 덕을 적셔 명태가 상하기 시작해요. 내리기 전에 덮어요.",
+"雪の夜は雪が開いた干し場を濡らし、魚が傷み始めます。降る前に覆いましょう。",
+"En las noches de nieve, la nieve empapa los secaderos abiertos y empieza a estropear el pescado. Cúbrelos antes.",
+"雪夜里雪会浸湿敞开的晾架，鱼开始变质。下雪前盖好。",
+"Les nuits de neige, la neige détrempe les séchoirs ouverts et gâte le poisson. Couvrez-les avant."
+],
+"On north-wind days open racks feel the frost 1.7 times harder. Watch the forecast.": [
+"북풍 부는 날에는 열린 덕이 추위를 1.7배 세게 받아요. 예보를 봐요.",
+"北風の日は開いた干し場が1.7倍強く冷えます。予報を見ましょう。",
+"Los días de viento del norte, los secaderos abiertos sienten la helada 1,7 veces más. Mira el pronóstico.",
+"北风天敞开的晾架受冻1.7倍。看好预报。",
+"Les jours de vent du nord, les séchoirs ouverts ressentent le gel 1,7 fois plus. Surveillez la prévision."
+],
+"Snowing": [
+"눈 내림",
+"雪",
+"Nevando",
+"下雪",
+"Neige"
+],
+"Wet mats": [
+"젖은 거적",
+"濡れたむしろ",
+"Esteras mojadas",
+"湿草帘",
+"Nattes mouillées"
+],
+"Heavy straw": [
+"무거운 짚",
+"重いわら",
+"Paja pesada",
+"沉重的稻草",
+"Paille lourde"
+],
+"Slow hands": [
+"느린 손",
+"遅い手",
+"Manos lentas",
+"慢手",
+"Mains lentes"
+],
+"Soaked mats": [
+"흠뻑 젖은 거적",
+"びしょ濡れのむしろ",
+"Esteras empapadas",
+"湿透的草帘",
+"Nattes détrempées"
+],
+"Frozen mats": [
+"얼어붙은 거적",
+"凍ったむしろ",
+"Esteras heladas",
+"冻住的草帘",
+"Nattes gelées"
+],
+"Snow and heavy mats": [
+"눈과 무거운 거적",
+"雪と重いむしろ",
+"Nieve y esteras pesadas",
+"雪与沉重草帘",
+"Neige et nattes lourdes"
+],
+"Wind and heavy mats": [
+"바람과 무거운 거적",
+"風と重いむしろ",
+"Viento y esteras pesadas",
+"风与沉重草帘",
+"Vent et nattes lourdes"
+],
+"Heavy mats": [
+"무거운 거적",
+"重いむしろ",
+"Esteras pesadas",
+"沉重草帘",
+"Nattes lourdes"
+],
+"The mats are wet and heavy: a rack takes an hour and a half to cover or uncover. Act before the weather turns.": [
+"거적이 젖어 무거워요. 덮거나 걷는 데 한 시간 반이 걸려요. 날씨가 바뀌기 전에 움직여요.",
+"むしろが濡れて重く、覆うのも開けるのも1時間半かかります。天気が変わる前に動きましょう。",
+"Las esteras están mojadas y pesan: cubrir o descubrir un secadero lleva hora y media. Actúa antes de que cambie el tiempo.",
+"草帘又湿又重：盖上或掀开晾架要一个半小时。在天气变化前行动。",
+"Les nattes sont mouillées et lourdes : couvrir ou découvrir un séchoir prend une heure et demie. Agissez avant que le temps tourne."
+],
+"Snow, north wind and heavy mats together.": [
+"눈, 북풍, 무거운 거적이 함께 나와요.",
+"雪、北風、重いむしろがいっしょに。",
+"Nieve, viento del norte y esteras pesadas a la vez.",
+"雪、北风和沉重草帘一起来。",
+"Neige, vent du nord et nattes lourdes ensemble."
 ]
 }
