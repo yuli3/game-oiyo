@@ -5,11 +5,31 @@ using UnityEngine;
 public class ChaosKitchenPlayer : MonoBehaviour
 {
     // Page language for English UI text (scripts/unity/oiyo-i18n).
-    static string U(string en) => OiyoI18n.Ui(en, OiyoI18n.Page);
-    static string F(string en, params object[] args) => string.Format(OiyoI18n.Ui(en, OiyoI18n.Page), args);
+    static string U(string en) => OiyoI18n.Ui(en, OiyoArcade.Lang);
+    static string F(string en, params object[] args) => string.Format(U(en), args);
+    // 2026-11-30 rework: ten shifts that only raised the score target became 20 shifts in four
+    // chapters, each with a new rule: salads only (1-5), burgers on the stove (6-10), fire - a cooked
+    // patty left on the stove burns, sets the stove alight and spreads unless you bring the
+    // extinguisher (11-15) - and rush hour, when tickets come twice as fast and expire sooner (16-20).
+    // The kitchen fits the screen in portrait, and the HUD uses the shared OiyoArcade toolkit.
+    const string Slug = "chaos-kitchen";
+    enum Chapter { Salads, Burgers, Fire, Rush }
+    static Chapter Ch(int shift) => (Chapter)Mathf.Min(3, (shift - 1) / 5);
+    static readonly string[] ShiftNames =
+    {
+        "First Salads", "Chop Chop", "Two Boards", "Salad Bar", "Salad Exam",
+        "First Burger", "Grill and Chop", "Burger Lunch", "Two Stoves", "Burger Exam",
+        "Hot Stove", "Smoke Alarm", "Two Fires", "Keep It Cool", "Fire Exam",
+        "First Rush", "Lunch Rush", "Rush and Fire", "Dinner Rush", "Chaos Exam",
+    };
+    static string ChName(Chapter c) => c == Chapter.Salads ? "Salads" : c == Chapter.Burgers ? "Burgers" : c == Chapter.Fire ? "Fire" : "Rush hour";
+    static string ChRule(Chapter c) => c == Chapter.Salads ? "Tomato to the board, chop it, add a plate, serve on the belt."
+        : c == Chapter.Burgers ? "Raw patty on the stove; when it is cooked, plate it and serve."
+        : c == Chapter.Fire ? "A cooked patty left on the stove burns and catches fire. Grab the extinguisher before it spreads."
+        : "Tickets come twice as fast and expire sooner.";
     enum Mode { Title, Playing, GameOver }
     enum ItemKind { None, Tomato, ChoppedTomato, RawPatty, CookedPatty, BurntPatty, Bun, Plate, SaladDish, BurgerDish, Extinguisher }
-    enum StationKind { CrateTomato, CratePatty, CrateBun, CratePlate, ChoppingBoard, Stove, ServeBelt, Trash }
+    enum StationKind { CrateTomato, CratePatty, CrateBun, CratePlate, ChoppingBoard, Stove, ServeBelt, Trash, CrateExtinguisher }
 
     class Station
     {
@@ -66,13 +86,14 @@ public class ChaosKitchenPlayer : MonoBehaviour
     float _shakeTrauma;
 
     float _roundTime = 90f;
-    // 10 shifts: each needs a higher score, with faster orders and shorter timers.
-    const int FinalShift = 10;
+    const int FinalShift = 20;
     int _shift = 1;
     bool _shiftCleared;
     bool _victory;
-    int ShiftTarget => 300 + (_shift - 1) * 120;
-    float ShiftPace => Mathf.Max(0.64f, 1f - (_shift - 1) * 0.04f);
+    int ShiftTarget => new[] { 900, 1050, 1200, 1350, 1500, 1200, 1400, 1600, 1800, 2000, 1400, 1600, 1800, 2000, 2200, 2000, 2250, 2500, 2750, 3000 }[_shift - 1];
+    float ShiftPace => Mathf.Max(0.7f, 1f - ((_shift - 1) % 5) * 0.05f) * (Ch(_shift) == Chapter.Rush ? 0.8f : 1f);
+    int _starsWon;
+    bool _showStages, _paused;
     int _score;
     int _combo;
     int _servedCount;
@@ -166,6 +187,7 @@ public class ChaosKitchenPlayer : MonoBehaviour
         BuildSprites();
         BuildAudio();
         BuildKitchenWorld();
+        _shift = Mathf.Clamp(OiyoArcade.Unlocked(Slug), 1, FinalShift);
         ResetMatch(Mode.Title);
     }
 
@@ -258,6 +280,7 @@ public class ChaosKitchenPlayer : MonoBehaviour
         AddStation(StationKind.ChoppingBoard, new Vector2(-1.4f, 0.2f), ItemKind.None);
         AddStation(StationKind.Stove, new Vector2(1.4f, 0.2f), ItemKind.None);
         AddStation(StationKind.Stove, new Vector2(3.2f, 0.2f), ItemKind.None);
+        AddStation(StationKind.CrateExtinguisher, new Vector2(5.2f, 0.2f), ItemKind.None);
 
         // Bottom serving belt
         AddStation(StationKind.ServeBelt, new Vector2(0f, -2.9f), ItemKind.None);
@@ -299,9 +322,20 @@ public class ChaosKitchenPlayer : MonoBehaviour
             StationKind.ChoppingBoard => "st_board",
             StationKind.Stove => "st_stove",
             StationKind.ServeBelt => "st_belt",
+            StationKind.CrateExtinguisher => "st_crate_plate",
             _ => "st_trash"
         };
         sr.sprite = Art(stArt) ?? _sqSprite;
+        if (kind == StationKind.CrateExtinguisher)
+        {
+            // a plain crate with the extinguisher painted on top of it
+            var ex = new GameObject("ExtIcon").AddComponent<SpriteRenderer>();
+            ex.transform.SetParent(go.transform, false);
+            ex.transform.localScale = Vector3.one * 0.62f;
+            ex.sprite = Art("item_extinguisher") ?? _circleSprite;
+            ex.sortingOrder = 4;
+            sr.color = new Color(1f, 0.55f, 0.5f);
+        }
         sr.sortingOrder = 1;
         sr.color = Color.white;
 
@@ -377,7 +411,9 @@ public class ChaosKitchenPlayer : MonoBehaviour
             st.barRoot.SetActive(false);
         }
 
+        foreach (var st in _stations) if (st.kind == StationKind.CrateExtinguisher) st.go.SetActive(Ch(_shift) >= Chapter.Fire);
         _mode = startMode;
+        _paused = false; _starsWon = 0;
         _chefPos = new Vector2(0, -1.2f);
         _chefHand = ItemKind.None;
         _chefItemSr.enabled = false;
@@ -398,10 +434,17 @@ public class ChaosKitchenPlayer : MonoBehaviour
         ResetMatch(Mode.Playing);
     }
 
+    void StartShift(int shift)
+    {
+        _shift = Mathf.Clamp(shift, 1, FinalShift);
+        _victory = false; _shiftCleared = false; _showStages = false;
+        ResetMatch(Mode.Playing);
+    }
+
     void SpawnOrder()
     {
-        if (_orders.Count >= 4) return;
-        bool burger = UnityEngine.Random.value < 0.55f;
+        if (_orders.Count >= (Ch(_shift) == Chapter.Rush ? 5 : 4)) return;
+        bool burger = Ch(_shift) != Chapter.Salads && UnityEngine.Random.value < 0.55f;
         _orders.Add(new OrderTicket
         {
             label = burger ? U("BURGER (Patty->Stove + Bun + Plate)") : U("SALAD (Tomato->Chop + Plate)"),
@@ -419,21 +462,28 @@ public class ChaosKitchenPlayer : MonoBehaviour
         float dt = Mathf.Min(0.05f, Time.deltaTime);
         UpdateFx(dt);
 
-        if (_mode == Mode.Title || _mode == Mode.GameOver)
+        TestTick(dt);
+        if (_mode == Mode.Title || _mode == Mode.GameOver || _paused || _showStages)
         {
-            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+            if (!_showStages && !_paused && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)))
             {
                 StartNextShift();
             }
             UpdateCamera(dt);
             return;
         }
+        if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) { _paused = true; return; }
 
         _roundTime -= dt;
         if (_roundTime <= 0f)
         {
             _roundTime = 0f;
             _shiftCleared = _score >= ShiftTarget;
+            if (_shiftCleared)
+            {
+                _starsWon = _score >= ShiftTarget * 1.5f ? 3 : _score >= ShiftTarget * 1.2f ? 2 : 1;
+                OiyoArcade.Record(Slug, _shift - 1, _starsWon, _score, FinalShift);
+            }
             if (_shiftCleared && _shift >= FinalShift) _victory = true;
             _mode = Mode.GameOver;
             return;
@@ -443,7 +493,7 @@ public class ChaosKitchenPlayer : MonoBehaviour
         _orderSpawnCd -= dt;
         if (_orderSpawnCd <= 0f)
         {
-            _orderSpawnCd = Mathf.Max(5f, 9.5f - (_shift - 1) * 0.5f);
+            _orderSpawnCd = Mathf.Max(5f, 9.5f - ((_shift - 1) % 5) * 0.6f) * (Ch(_shift) == Chapter.Rush ? 0.5f : 1f);
             SpawnOrder();
         }
         for (int i = _orders.Count - 1; i >= 0; i--)
@@ -478,7 +528,8 @@ public class ChaosKitchenPlayer : MonoBehaviour
         float ix = Input.GetAxisRaw("Horizontal");
         float iy = Input.GetAxisRaw("Vertical");
 
-        if (OiyoPointerInput.GetMouseButton(0) && GUIUtility.hotControl == 0 && OiyoPointerInput.mousePosition.y < Screen.height - 68f)
+        if (_autoMove.sqrMagnitude > 0f) { ix = _autoMove.x; iy = _autoMove.y; }
+        else if (OiyoPointerInput.GetMouseButton(0) && !OiyoArcade.OverUi(OiyoPointerInput.mousePosition))
         {
             Vector3 wp = _cam.ScreenToWorldPoint(OiyoPointerInput.mousePosition);
             Vector2 d = new Vector2(wp.x - _chefPos.x, wp.y - _chefPos.y);
@@ -556,16 +607,32 @@ public class ChaosKitchenPlayer : MonoBehaviour
             else if (st.kind == StationKind.CratePatty) _chefHand = ItemKind.RawPatty;
             else if (st.kind == StationKind.CrateBun) _chefHand = ItemKind.Bun;
             else if (st.kind == StationKind.CratePlate) _chefHand = ItemKind.Plate;
-            else if (st.heldItem != ItemKind.None)
+            else if (st.kind == StationKind.CrateExtinguisher) _chefHand = ItemKind.Extinguisher;
+            else if (st.heldItem != ItemKind.None && !st.onFire)
             {
                 _chefHand = st.heldItem;
                 st.heldItem = ItemKind.None;
-                st.progress = 0f;
+                st.progress = 0f; st.fireTimer = 0f;
             }
             if (_chefHand != ItemKind.None) _sfx.PlayOneShot(_clipPick);
             return;
         }
 
+        // the extinguisher puts out a burning stove (and stays in your hand)
+        if (_chefHand == ItemKind.Extinguisher)
+        {
+            if (st.kind == StationKind.Stove && st.onFire)
+            {
+                st.onFire = false; st.fireTimer = 0f; st.heldItem = ItemKind.None; st.progress = 0f;
+                for (int k = 0; k < 14; k++) SpawnFx(st.pos, UnityEngine.Random.insideUnitCircle * 2.5f, 0.45f, 0.25f, Color.white);
+                _sfx.PlayOneShot(_clipThrow);
+                return;
+            }
+            if (st.kind == StationKind.CrateExtinguisher || st.kind == StationKind.Trash) { _chefHand = ItemKind.None; return; }
+            return;
+        }
+        // a burning stove takes nothing until the fire is out
+        if (st.kind == StationKind.Stove && st.onFire) return;
         // Trash discards anything
         if (st.kind == StationKind.Trash)
         {
@@ -726,13 +793,22 @@ public class ChaosKitchenPlayer : MonoBehaviour
                     _sfx.PlayOneShot(_clipServe);
                 }
             }
-            else if (st.kind == StationKind.Stove && st.heldItem == ItemKind.CookedPatty)
+            else if (st.kind == StationKind.Stove && st.onFire)
+            {
+                // an untended fire spreads to the other stove
+                st.fireTimer += dt;
+                if (UnityEngine.Random.value < 0.3f) SpawnFx(st.pos, Vector2.up * 2f + UnityEngine.Random.insideUnitCircle, 0.35f, 0.22f, new Color(1f, 0.45f, 0.1f, 0.9f));
+                if (st.fireTimer >= 8f)
+                    foreach (var other in _stations)
+                        if (other != st && other.kind == StationKind.Stove && !other.onFire) { other.onFire = true; other.fireTimer = 0f; other.heldItem = ItemKind.BurntPatty; _sfx.PlayOneShot(_clipAlarm); break; }
+            }
+            else if (st.kind == StationKind.Stove && st.heldItem == ItemKind.CookedPatty && Ch(_shift) >= Chapter.Fire)
             {
                 st.fireTimer += dt;
                 if (st.fireTimer >= 7.5f)
                 {
                     st.heldItem = ItemKind.BurntPatty;
-                    st.onFire = true;
+                    st.onFire = true; st.fireTimer = 0f;
                     _sfx.PlayOneShot(_clipAlarm);
                     _shakeTrauma = 0.25f;
                 }
@@ -804,9 +880,165 @@ public class ChaosKitchenPlayer : MonoBehaviour
 
     void UpdateCamera(float dt)
     {
+        // fit the 13.5 x 9 kitchen plus the HUD bands to the screen (portrait phones lost the sides)
+        _cam.orthographicSize = Mathf.Max(6.2f, 7.0f / Mathf.Max(0.3f, _cam.aspect));
         _shakeTrauma = Mathf.Max(0f, _shakeTrauma - dt * 2f);
         float sh = _shakeTrauma * _shakeTrauma * 0.25f;
         _cam.transform.position = new Vector3(UnityEngine.Random.Range(-sh, sh), UnityEngine.Random.Range(-sh, sh), -10f);
+    }
+
+    // ---------------- GUI (OiyoArcade, 400 x 640 layout) ----------------
+    static readonly Color Accent = new Color(0.9f, 0.45f, 0.15f, 0.97f);
+    static readonly Color Dark = new Color(0.1f, 0.07f, 0.05f, 0.9f);
+    static readonly Color Gold = new Color(1f, 0.8f, 0.3f);
+    Rect _interactR, _throwR;
+
+    string ShiftLine(int sh) => F("Shift {0}", sh) + " · " + U(ShiftNames[sh - 1]);
+
+    void OnGUI()
+    {
+        OiyoArcade.Begin();
+        float w = OiyoArcade.W, h = OiyoArcade.H;
+        var ch = Ch(_shift);
+        if (_showStages)
+        {
+            int pick = OiyoScreens.Stages(w, h, Dark, Accent, Slug, FinalShift, U("Choose a shift"), U("Back"), U("Shift"));
+            if (pick == -2) _showStages = false; else if (pick >= 0) StartShift(pick + 1);
+            return;
+        }
+        if (_mode == Mode.Title)
+        {
+            int m = OiyoScreens.Menu(w, h, Dark, Accent, Gold, U("Chaos Kitchen"), U(ChName(ch)) + " — " + U(ChRule(ch)),
+                ShiftLine(_shift) + " · " + F("Goal {0}", ShiftTarget), F("Play shift {0}", _shift), U("All 20 shifts") + $"  ★ {OiyoArcade.TotalStars(Slug, FinalShift)}");
+            if (m == 1) StartShift(_shift); else if (m == 2) _showStages = true;
+            return;
+        }
+        OiyoArcade.Panel(new Rect(8f, 8f, w - 16f, 62f), Dark);
+        OiyoArcade.Text(new Rect(20f, 13f, w - 80f, 22f), "<b>" + ShiftLine(_shift) + "</b>", 15, Gold);
+        OiyoArcade.Text(new Rect(20f, 37f, w - 80f, 22f), $"{F("Score {0}/{1}", _score, ShiftTarget)}   {F("{0}s", Mathf.CeilToInt(_roundTime))}   {F("Combo {0}", _combo)}", 15, Color.white);
+        if (OiyoArcade.Button(new Rect(w - 60f, 14f, 44f, 50f), "<b>II</b>", OiyoScreens.Slate, 16)) _paused = true;
+        // tickets
+        float tw = Mathf.Min(92f, (w - 16f - 4f * 4f) / 5f);
+        for (int i = 0; i < _orders.Count; i++)
+        {
+            var o = _orders[i];
+            var r = new Rect(8f + i * (tw + 4f), 76f, tw, 46f);
+            OiyoArcade.Panel(r, new Color(0.96f, 0.93f, 0.85f, 0.95f));
+            var tex = ItemSprite(o.targetDish)?.texture;
+            if (tex != null) GUI.DrawTexture(new Rect(r.x + 4f, r.y + 4f, 26f, 26f), tex);
+            OiyoArcade.Text(new Rect(r.x + 32f, r.y + 6f, r.width - 34f, 22f), "<b>" + (o.targetDish == ItemKind.BurgerDish ? U("Burger") : U("Salad")) + "</b>", 13, new Color(0.2f, 0.12f, 0.08f));
+            OiyoArcade.Bar(new Rect(r.x + 6f, r.y + 35f, r.width - 12f, 5f), o.timeLeft / o.maxTime, new Color(0f, 0f, 0f, 0.2f), o.timeLeft < 6f ? new Color(0.9f, 0.25f, 0.2f) : new Color(0.3f, 0.7f, 0.3f));
+        }
+        // touch buttons
+        float bw = (w - 16f - 8f) / 2f;
+        _interactR = new Rect(8f, h - 64f, bw * 1.2f, 56f);
+        _throwR = new Rect(_interactR.xMax + 8f, h - 64f, w - 16f - _interactR.width - 8f, 56f);
+        if (OiyoArcade.Button(_interactR, "<b>" + U("Use") + "</b>  <size=12>(Space)</size>", Accent, 18) && _mode == Mode.Playing && !_paused) InteractNearestStation();
+        if (OiyoArcade.Button(_throwR, U("Throw") + "  <size=12>(Q)</size>", OiyoScreens.Slate, 16) && _mode == Mode.Playing && !_paused) ThrowHeldItem();
+        if (_paused)
+        {
+            int p = OiyoScreens.Pause(w, h, Dark, Accent, U("Paused"), U("Resume"), U("Restart"), U("Shift list"));
+            if (p == 1) _paused = false; else if (p == 2) StartShift(_shift); else if (p == 3) { _paused = false; _showStages = true; }
+        }
+        if (_mode == Mode.GameOver)
+        {
+            bool won = _shiftCleared;
+            string detail = won ? $"<size=30>{OiyoArcade.StarString(_starsWon)}</size>" : F("Goal {0}", ShiftTarget);
+            string body = $"{F("Score {0}/{1}", _score, ShiftTarget)}\n<size=14>{F("{0} dishes served", _servedCount)}</size>";
+            if (won && _shift < FinalShift && Ch(_shift + 1) != ch) body += $"\n<size=14><color=#ffd54a>{F("Next: {0}", U(ChName(Ch(_shift + 1))))}</color></size>";
+            int r = OiyoScreens.Result(w, h, Dark, Accent, won, true, won ? U("Shift cleared!") : U("Try again"), detail, body,
+                won && _shift < FinalShift ? U("Next shift") : null, _victory ? U("You cleared all 20 shifts!") : null, U("Retry"), U("Shift list"));
+            if (r == 1) StartShift(_shift + 1); else if (r == 2) StartShift(_shift); else if (r == 3) _showStages = true;
+        }
+    }
+
+    // ---------------- automated play check ----------------
+    // ?oiyotest=1 logs the state each frame. With &oiyoauto=1 the kitchen plays itself the careful
+    // way (one ticket at a time, nearest free station, fires put out first); &oiyoauto=2 wanders at random.
+    Vector2 _autoMove;
+    int _auto = -1; bool _testLog; float _autoT, _wanderT; Vector2 _wander;
+    void TestTick(float dt)
+    {
+        if (_auto < 0)
+        {
+            string url = Application.absoluteURL ?? "";
+            _testLog = url.Contains("oiyotest=1");
+            _auto = !_testLog ? 0 : url.Contains("oiyoauto=2") ? 2 : url.Contains("oiyoauto=1") ? 1 : 0;
+            int ts = OiyoField.TestStage(FinalShift);
+            if (_testLog && ts >= 0) StartShift(ts + 1);
+        }
+        _autoMove = Vector2.zero;
+        if (_auto > 0 && _mode == Mode.Playing && !_paused) { if (_auto == 1) AutoCook(dt); else AutoWander(dt); }
+        if (_testLog)
+        {
+            string st = _mode == Mode.Title ? "Ready" : _mode == Mode.Playing ? "Playing" : _shiftCleared ? "Victory" : "GameOver";
+            Debug.Log($"OIYOTEST {{\"s\":\"{st}\",\"stage\":{_shift},\"score\":{_score},\"goal\":{ShiftTarget},\"served\":{_servedCount},\"t\":{_roundTime:F1},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+        }
+    }
+
+    void AutoWander(float dt)
+    {
+        _wanderT -= dt;
+        if (_wanderT <= 0f) { _wanderT = 0.6f; _wander = UnityEngine.Random.insideUnitCircle.normalized; if (UnityEngine.Random.value < 0.5f) InteractNearestStation(); }
+        _autoMove = _wander;
+    }
+
+    Station Nearest(StationKind k, System.Func<Station, bool> ok = null)
+    {
+        Station best = null; float bd = 99f;
+        foreach (var s in _stations) if (s.kind == k && s.go.activeSelf && (ok == null || ok(s))) { float d = Vector2.Distance(_chefPos, s.pos); if (d < bd) { bd = d; best = s; } }
+        return best;
+    }
+
+    void GoUse(Station target)
+    {
+        if (target == null) return;
+        var d = target.pos - _chefPos;
+        if (d.magnitude > 1.2f) { _autoMove = d.normalized; return; }
+        _autoT -= Time.deltaTime;
+        if (_autoT > 0f) return;
+        _autoT = 0.18f;
+        // make sure this station is the nearest one when we press "use"
+        if (FindNearestStation(1.85f) == target) InteractNearestStation(); else _autoMove = d.normalized;
+    }
+
+    void AutoCook(float dt)
+    {
+        // 1) fires first
+        var burning = Nearest(StationKind.Stove, s => s.onFire);
+        if (burning != null)
+        {
+            if (_chefHand == ItemKind.Extinguisher) { GoUse(burning); return; }
+            if (_chefHand != ItemKind.None) { GoUse(Nearest(StationKind.Trash)); return; }
+            GoUse(Nearest(StationKind.CrateExtinguisher)); return;
+        }
+        if (_chefHand == ItemKind.Extinguisher) { GoUse(Nearest(StationKind.CrateExtinguisher)); return; }
+        // 2) finished dishes go to the belt; plates/dishes on stations get picked up
+        if (_chefHand == ItemKind.SaladDish || _chefHand == ItemKind.BurgerDish) { GoUse(Nearest(StationKind.ServeBelt)); return; }
+        foreach (var s in _stations) if ((s.heldItem == ItemKind.SaladDish || s.heldItem == ItemKind.BurgerDish) && _chefHand == ItemKind.None) { GoUse(s); return; }
+        // cooked patty waiting on a stove: bring a plate to it
+        var cooked = Nearest(StationKind.Stove, s => s.heldItem == ItemKind.CookedPatty);
+        var chopped = Nearest(StationKind.ChoppingBoard, s => s.heldItem == ItemKind.ChoppedTomato);
+        if (_chefHand == ItemKind.Plate)
+        {
+            if (cooked != null) { GoUse(cooked); return; }
+            if (chopped != null) { GoUse(chopped); return; }
+        }
+        if (_chefHand == ItemKind.None && (cooked != null || chopped != null)) { GoUse(Nearest(StationKind.CratePlate)); return; }
+        // tomato on a board: stand there to chop it
+        var chopping = Nearest(StationKind.ChoppingBoard, s => s.heldItem == ItemKind.Tomato);
+        if (_chefHand == ItemKind.Tomato) { GoUse(Nearest(StationKind.ChoppingBoard, s => s.heldItem == ItemKind.None)); return; }
+        if (_chefHand == ItemKind.RawPatty) { GoUse(Nearest(StationKind.Stove, s => s.heldItem == ItemKind.None && !s.onFire)); return; }
+        if (_chefHand != ItemKind.None) { GoUse(Nearest(StationKind.Trash)); return; }
+        // 3) start the most urgent ticket that has nothing in progress
+        int salads = 0, burgers = 0;
+        foreach (var o in _orders) if (o.targetDish == ItemKind.SaladDish) salads++; else burgers++;
+        int saladWip = 0, burgerWip = 0;
+        foreach (var s in _stations) { if (s.heldItem == ItemKind.Tomato || s.heldItem == ItemKind.ChoppedTomato) saladWip++; if (s.heldItem == ItemKind.RawPatty || s.heldItem == ItemKind.CookedPatty) burgerWip++; }
+        if (chopping != null && saladWip >= salads) { _autoMove = (chopping.pos + new Vector2(0f, -0.9f) - _chefPos).magnitude > 0.3f ? (chopping.pos + new Vector2(0f, -0.9f) - _chefPos).normalized : Vector2.zero; return; }
+        if (burgers > burgerWip && Nearest(StationKind.Stove, s => s.heldItem == ItemKind.None && !s.onFire) != null) { GoUse(Nearest(StationKind.CratePatty)); return; }
+        if (salads > saladWip && Nearest(StationKind.ChoppingBoard, s => s.heldItem == ItemKind.None) != null) { GoUse(Nearest(StationKind.CrateTomato)); return; }
+        if (chopping != null) { _autoMove = (chopping.pos + new Vector2(0f, -0.9f) - _chefPos).magnitude > 0.3f ? (chopping.pos + new Vector2(0f, -0.9f) - _chefPos).normalized : Vector2.zero; }
     }
 
     void EnsureStyles()
@@ -822,50 +1054,4 @@ public class ChaosKitchenPlayer : MonoBehaviour
         _ticketStyle = new GUIStyle(GUI.skin.box) { fontSize = 12, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
     }
 
-    void OnGUI()
-    {
-        OiyoUiFont.Apply();
-        EnsureStyles();
-        float w = Screen.width;
-        float h = Screen.height;
-
-        if (_mode == Mode.Title)
-        {
-            GUI.Box(new Rect(w * 0.5f - 260, h * 0.5f - 145, 520, 290), "");
-            GUI.Label(new Rect(w * 0.5f - 240, h * 0.5f - 125, 480, 48), U("CHAOS KITCHEN"), _titleStyle);
-            GUI.Label(new Rect(w * 0.5f - 240, h * 0.5f - 68, 480, 96),
-                U("WASD / Drag: Run & Dash (Shift)\nSpace / E: Pick Up, Place, Plate & Serve on Bottom Belt\nQ / Right-Click: Throw Ingredients Across Kitchen!"),
-                _subStyle);
-            if (GUI.Button(new Rect(w * 0.5f - 110, h * 0.5f + 56, 220, 48), U("OPEN KITCHEN"), _btnStyle))
-            {
-                StartNextShift();
-            }
-            return;
-        }
-
-        // Top Order & Score Bar
-        GUI.Box(new Rect(10, 8, w - 20, 52), "");
-        GUI.Label(new Rect(22, 18, 560, 28), F("SHIFT {0}/{1} · TIME {2}s · SCORE {3}/{4} (x{5})", _shift, FinalShift, Mathf.CeilToInt(_roundTime), _score, ShiftTarget, _combo), _hudStyle);
-
-        for (int i = 0; i < _orders.Count; i++)
-        {
-            var o = _orders[i];
-            GUI.Box(new Rect(270 + i * 190, 12, 182, 42), $"{o.label.Split(' ')[0]} ({Mathf.CeilToInt(o.timeLeft)}s)", _ticketStyle);
-        }
-
-        // Mobile / Mouse friendly Interact & Throw buttons at bottom corners
-        if (GUI.Button(new Rect(14, h - 54, 150, 42), U("[Space] Interact"), _btnStyle)) InteractNearestStation();
-        if (GUI.Button(new Rect(174, h - 54, 140, 42), U("[Q] Throw"), _btnStyle)) ThrowHeldItem();
-
-        if (_mode == Mode.GameOver)
-        {
-            GUI.Box(new Rect(w * 0.5f - 200, h * 0.5f - 105, 400, 210), "");
-            GUI.Label(new Rect(w * 0.5f - 180, h * 0.5f - 85, 360, 46), _victory ? U("ALL SHIFTS CLEARED!") : (_shiftCleared ? F("SHIFT {0} CLEARED!", _shift) : U("SHIFT FAILED")), _titleStyle);
-            GUI.Label(new Rect(w * 0.5f - 180, h * 0.5f - 32, 360, 50), F("Dishes Served: {0}\nScore: {1} / Target {2}", _servedCount, _score, ShiftTarget), _subStyle);
-            if (GUI.Button(new Rect(w * 0.5f - 100, h * 0.5f + 36, 200, 44), _victory ? U("PLAY AGAIN") : (_shiftCleared ? U("NEXT SHIFT") : U("RETRY SHIFT")), _btnStyle))
-            {
-                StartNextShift();
-            }
-        }
-    }
 }
