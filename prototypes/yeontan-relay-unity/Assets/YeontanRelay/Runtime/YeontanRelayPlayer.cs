@@ -8,7 +8,9 @@ using UnityEngine;
 // the shed). After a catch each needs their grip time (their usual time × 0.5–1.6, varying catch to catch)
 // before passing — earlier and it breaks — and after a pass their rest time before catching again; held
 // longer than their strength allows, it breaks. The bottom one takes briquettes off the truck's pile. Fill the
-// shed before the truck leaves. The 30 lines are the web's own (YeontanRelayStages.cs).
+// shed before the truck leaves. The 30 lines are the web's own (YeontanRelayStages.cs) and run in five chapters of
+// six, each adding a rule: cracked briquettes (pass them within 0.45 s of the green light or they crumble), tiring
+// arms (every catch makes that volunteer rest longer and hold less), a shed door that opens and shuts, and all three.
 public class YeontanRelayPlayer : MonoBehaviour
 {
     const string Slug = "yeontan-relay";
@@ -28,7 +30,35 @@ public class YeontanRelayPlayer : MonoBehaviour
     bool[] holding;
     float[] heldSince, readyAt;
     int[] catches;
-    struct Fly { public int to; public float at; }
+    struct Fly { public int to; public float at; public bool cracked; }
+
+    // ---------------- Chapters ----------------
+    static readonly string[] Names =
+    {
+        "First delivery", "Steep alley", "Long line", "Busy morning", "Cold snap", "Relay final",
+        "Cracked load", "Handle with care", "Crumbly coal", "Quick hands", "Half cracked", "Fragile final",
+        "Tired arms", "Long day", "Heavy afternoon", "Aching backs", "Last strength", "Weary final",
+        "Shed door", "Windy door", "Short openings", "Door and stairs", "Slamming door", "Door final",
+        "Cracked and tired", "Door and cracks", "Tired at the door", "Neighbourhood rush", "Before the snow", "Grand delivery",
+    };
+    static string ChName(int c) => c == 0 ? "The relay" : c == 1 ? "Cracked briquettes" : c == 2 ? "Tiring arms" : c == 3 ? "Shed door" : "Everything";
+    static string ChRule(int c) => c == 0 ? "Pass on green. On red it slips; held too long, arms give out."
+        : c == 1 ? "Cracked briquettes (red rim) crumble unless passed within 0.45 s of the green light."
+        : c == 2 ? "Each catch tires a volunteer: they rest longer and can hold for less time."
+        : c == 3 ? "The top volunteer can only pass into the shed while its door is open."
+        : "Cracked briquettes, tiring arms and the shed door together.";
+    int Ch => Mathf.Min(4, stageIdx / 6);
+    bool Cracks => Ch == 1 || Ch == 4;
+    bool Tires => Ch == 2 || Ch == 4;
+    bool Door => Ch == 3 || Ch == 4;
+    const float CrackGrace = 0.45f, DoorOpen = 2.6f, DoorShut = 1.6f;
+    static readonly float[] NeedScale = { 1f, 0.95f, 0.85f, 0.85f, 0.75f };
+    int Need => Mathf.Max(1, Mathf.RoundToInt(st.need * NeedScale[Ch]));
+    bool DoorIsOpen(float at) => !Door || at % (DoorOpen + DoorShut) < DoorOpen;
+    bool[] cracked;
+    int truckCount;
+    float RestOf(int i) => Reset(i) * (Tires ? 1f + 0.12f * catches[i] : 1f);
+    float HoldOf(int i) => Hold(i) * (Tires ? Mathf.Max(0.5f, 1f - 0.05f * catches[i]) : 1f);
     readonly List<Fly> inFlight = new List<Fly>();
     bool over, won;
 
@@ -44,14 +74,14 @@ public class YeontanRelayPlayer : MonoBehaviour
     void NewAlley()
     {
         n = st.line.Length / 3;
-        holding = new bool[n]; heldSince = new float[n]; readyAt = new float[n]; catches = new int[n];
+        holding = new bool[n]; heldSince = new float[n]; readyAt = new float[n]; catches = new int[n]; cracked = new bool[n]; truckCount = 0;
         inFlight.Clear();
         t = 0f; pile = 0; unloaded = 0; delivered = 0; broken = 0; over = false; won = false;
     }
 
     bool CanReceive(int i)
     {
-        if (i >= n) return true;
+        if (i >= n) return DoorIsOpen(t + Flight);
         if (holding[i]) return false;
         foreach (var f in inFlight) if (f.to == i) return false;
         return readyAt[i] <= t + Flight;
@@ -61,19 +91,19 @@ public class YeontanRelayPlayer : MonoBehaviour
     string Pass(int i)
     {
         if (over || i < 0 || i >= n || !holding[i]) return null;
-        if (t < readyAt[i]) { holding[i] = false; broken++; readyAt[i] = t + Reset(i); return "fumbled"; }
+        if (t < readyAt[i]) { holding[i] = false; broken++; readyAt[i] = t + RestOf(i); return "fumbled"; }
         if (!CanReceive(i + 1)) return "blocked";
         holding[i] = false;
-        readyAt[i] = t + Reset(i);
-        inFlight.Add(new Fly { to = i + 1, at = t + Flight });
+        readyAt[i] = t + RestOf(i);
+        inFlight.Add(new Fly { to = i + 1, at = t + Flight, cracked = cracked[i] });
         return "passed";
     }
 
     int deliveredNow;
-    readonly List<int> droppedNow = new List<int>();
+    readonly List<int> droppedNow = new List<int>(), crumbledNow = new List<int>();
     bool Step(float dt)
     {
-        deliveredNow = 0; droppedNow.Clear();
+        deliveredNow = 0; droppedNow.Clear(); crumbledNow.Clear();
         if (over) return false;
         t += dt;
         while (unloaded < st.arrivals.Length && st.arrivals[unloaded] <= t) { unloaded++; pile++; }
@@ -82,18 +112,21 @@ public class YeontanRelayPlayer : MonoBehaviour
             var f = inFlight[k];
             if (t < f.at) continue;
             if (f.to >= n) { delivered++; deliveredNow++; }
-            else { holding[f.to] = true; heldSince[f.to] = f.at; readyAt[f.to] = f.at + GripTime(f.to, catches[f.to]++); }
+            else { holding[f.to] = true; cracked[f.to] = f.cracked; heldSince[f.to] = f.at; readyAt[f.to] = f.at + GripTime(f.to, catches[f.to]++); }
             inFlight.RemoveAt(k);
         }
         bool coming0 = false;
         foreach (var f in inFlight) if (f.to == 0) coming0 = true;
         if (pile > 0 && !holding[0] && !coming0 && t >= readyAt[0])
         {
-            pile--; holding[0] = true; heldSince[0] = t; readyAt[0] = t + GripTime(0, catches[0]++);
+            pile--; holding[0] = true; cracked[0] = Cracks && truckCount++ % 3 == 1; heldSince[0] = t; readyAt[0] = t + GripTime(0, catches[0]++);
         }
         for (int i = 0; i < n; i++)
-            if (holding[i] && t - heldSince[i] > Hold(i)) { holding[i] = false; broken++; readyAt[i] = t + Reset(i); droppedNow.Add(i); }
-        if (delivered >= st.need) { over = true; won = true; }
+        {
+            if (holding[i] && t - heldSince[i] > HoldOf(i)) { holding[i] = false; broken++; readyAt[i] = t + RestOf(i); droppedNow.Add(i); }
+            else if (holding[i] && cracked[i] && t > readyAt[i] + CrackGrace) { holding[i] = false; broken++; readyAt[i] = t + RestOf(i); crumbledNow.Add(i); }
+        }
+        if (delivered >= Need) { over = true; won = true; }
         else if (t >= st.time) over = true;
         return over;
     }
@@ -109,10 +142,10 @@ public class YeontanRelayPlayer : MonoBehaviour
     // ---------------- Scene ----------------
     OiyoField field;
     Camera cam;
-    Transform root;
+    Transform root, door;
     readonly List<Transform> people = new List<Transform>(), coals = new List<Transform>(), lights = new List<Transform>(), flying = new List<Transform>();
     readonly List<Renderer> lightR = new List<Renderer>();
-    Material personMat, stoneMat, coalMat, wallMat, truckMat, shedMat, redMat, greenMat, offMat;
+    Material crackMat, doorMat, personMat, stoneMat, coalMat, wallMat, truckMat, shedMat, redMat, greenMat, offMat;
     Bursts bursts;
     Synth synth;
     bool showStages;
@@ -141,6 +174,8 @@ public class YeontanRelayPlayer : MonoBehaviour
         redMat = OiyoArcade.Glow(new Color(0.98f, 0.32f, 0.32f));
         greenMat = OiyoArcade.Glow(new Color(0.25f, 0.75f, 0.34f));
         offMat = OiyoArcade.Glow(new Color(0.9f, 0.9f, 0.9f));
+        crackMat = OiyoArcade.Lit(new Color(0.55f, 0.12f, 0.08f), 0.3f);
+        doorMat = OiyoArcade.Lit(new Color(0.25f, 0.15f, 0.08f), 0.2f);
         stageIdx = Mathf.Clamp(OiyoArcade.Unlocked(Slug) - 1, 0, StageCount - 1);
         if (OiyoField.TestStage(StageCount) >= 0) stageIdx = OiyoField.TestStage(StageCount);
         LoadStage(stageIdx, false);
@@ -189,6 +224,13 @@ public class YeontanRelayPlayer : MonoBehaviour
         var shed = OiyoArcade.Prim(PrimitiveType.Cube, "Shed", shedMat, root);
         shed.transform.position = field.W(317f, 86f, 0f);
         shed.transform.localScale = new Vector3(OiyoField.U(70f), OiyoField.U(60f), 1f);
+        door = null;
+        if (Door)
+        {
+            door = OiyoArcade.Prim(PrimitiveType.Cube, "Door", doorMat, root).transform;
+            door.position = field.W(317f, 92f, -0.3f);
+            door.localScale = new Vector3(OiyoField.U(34f), OiyoField.U(40f), 0.2f);
+        }
         people.Clear(); coals.Clear(); lights.Clear(); lightR.Clear(); flying.Clear();
         for (int i = 0; i < n; i++)
         {
@@ -220,6 +262,7 @@ public class YeontanRelayPlayer : MonoBehaviour
             bool end = Step(dt);
             if (deliveredNow > 0) synth.Tone(523f, 0.1f, Wave.Triangle, 0.14f, 784f, 10f);
             foreach (int i in droppedNow) Broke(i, U("Arms gave out"));
+            foreach (int i in crumbledNow) Broke(i, U("The cracked briquette crumbled"));
             if (end) End();
         }
         msgT = Mathf.Max(0f, msgT - dt);
@@ -309,9 +352,11 @@ public class YeontanRelayPlayer : MonoBehaviour
     {
         if (root == null) return;
         field.Fit(80f, 10f, 4f);
+        if (door != null) door.gameObject.SetActive(!DoorIsOpen(t));
         for (int i = 0; i < n; i++)
         {
             coals[i].gameObject.SetActive(holding[i]);
+            coals[i].GetComponent<Renderer>().sharedMaterial = holding[i] && cracked[i] ? crackMat : coalMat;
             lightR[i].sharedMaterial = !holding[i] ? offMat : t >= readyAt[i] ? greenMat : redMat;
         }
         for (int k = 0; k < flying.Count; k++)
@@ -344,14 +389,14 @@ public class YeontanRelayPlayer : MonoBehaviour
             sb.Append('[').Append(holding[i] ? 1 : 0).Append(',').Append(holding[i] && t >= readyAt[i] ? 1 : 0).Append(',').Append(CanReceive(i + 1) ? 1 : 0).Append(',')
               .Append(readyAt[i].ToString("F3")).Append(',').Append(sp.x.ToString("F1")).Append(',').Append((Screen.height - sp.y).ToString("F1")).Append(']');
         }
-        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"t\":{t:F3},\"people\":[{sb}],\"delivered\":{delivered},\"broken\":{broken},\"pile\":{pile},\"need\":{st.need},\"time\":{st.time:F1},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"t\":{t:F3},\"people\":[{sb}],\"delivered\":{delivered},\"broken\":{broken},\"pile\":{pile},\"need\":{Need},\"time\":{st.time:F1},\"door\":{(DoorIsOpen(t) ? 1 : 0)},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
     }
 
     // ---------------- GUI ----------------
     static readonly Color Accent = new Color(0.91f, 0.35f, 0.05f, 0.97f);
     static readonly Color Dark = new Color(0.1f, 0.12f, 0.16f, 0.88f);
 
-    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + F("Goal {0}", YeontanRelayStages.All[i].need);
+    string StageTitle(int i) => F("Stage {0}", i + 1) + " · " + U(Names[i]);
 
     void OnGUI()
     {
@@ -366,7 +411,7 @@ public class YeontanRelayPlayer : MonoBehaviour
                 return;
             }
             int m = OiyoScreens.Menu(w, h, Dark, Accent, new Color(1f, 0.85f, 0.6f), U("Yeontan Relay"),
-                U("Pass coal briquettes hand to hand up the stairs. Tap someone with a green light to pass it up; on red it slips and breaks."),
+                U("Pass coal briquettes hand to hand up the stairs. Tap someone with a green light to pass it up; on red it slips and breaks.") + "\n" + U(ChName(stageIdx / 6)) + " — " + U(ChRule(stageIdx / 6)),
                 StageTitle(stageIdx), F("Play stage {0}", stageIdx + 1), U("All 30 stages") + $"  ★ {OiyoArcade.TotalStars(Slug, StageCount)}");
             if (m == 1) LoadStage(stageIdx); else if (m == 2) showStages = true;
             return;
@@ -374,7 +419,7 @@ public class YeontanRelayPlayer : MonoBehaviour
         var bar = new Rect(8f, 8f, w - 16f, 64f);
         OiyoArcade.Panel(bar, Dark);
         OiyoArcade.Text(new Rect(20f, 12f, w - 90f, 22f), "<b>" + F("Stage {0}", stageIdx + 1) + "</b>  " + F("{0}s left", Mathf.Max(0, Mathf.CeilToInt(st.time - t))), 15, new Color(1f, 0.85f, 0.6f));
-        OiyoArcade.Text(new Rect(20f, 36f, w - 90f, 24f), F("Shed {0}/{1}", delivered, st.need), 16, Color.white);
+        OiyoArcade.Text(new Rect(20f, 36f, w - 90f, 24f), F("Shed {0}/{1}", delivered, Need) + "   " + U(ChName(Ch)) + (Door ? "   " + (DoorIsOpen(t) ? U("Door open") : "<color=#ff7a6b>" + U("Door shut") + "</color>") : ""), 16, Color.white);
         if (OiyoArcade.Button(new Rect(w - 60f, 14f, 44f, 44f), "<b>II</b>", OiyoScreens.Slate, 18))
         {
             if (state == GameState.Playing) state = GameState.Paused;
@@ -388,7 +433,7 @@ public class YeontanRelayPlayer : MonoBehaviour
                 var g = OiyoArcade.ToGui(cam.WorldToScreenPoint(field.W(p.x, p.y + 24f, -0.6f)));
                 if (holding[i])
                 {
-                    float left = 1f - Mathf.Min(1f, (t - heldSince[i]) / Hold(i));
+                    float left = 1f - Mathf.Min(1f, (t - heldSince[i]) / HoldOf(i));
                     OiyoArcade.Bar(new Rect(g.x - 16f, g.y, 32f, 5f), left, new Color(0f, 0f, 0f, 0.4f), left > 0.35f ? new Color(0.98f, 0.69f, 0.02f) : new Color(0.98f, 0.32f, 0.32f));
                 }
                 var nl = OiyoArcade.ToGui(cam.WorldToScreenPoint(field.W(p.x - 24f, p.y, -0.6f)));
@@ -396,7 +441,7 @@ public class YeontanRelayPlayer : MonoBehaviour
             }
         if (msgT > 0f) OiyoArcade.Shadowed(new Rect(8f, 80f, w - 16f, 36f), msg, 20, msgC, TextAnchor.MiddleCenter);
         if (state == GameState.Ready)
-            OiyoScreens.Hint(w, h, Dark, U("Tap to start"), U("Hand to hand, pass on green."), 220f, 100f);
+            OiyoScreens.Hint(w, h, Dark, U(ChName(Ch)) + " · " + U("Tap to start"), U(ChRule(Ch)), 220f, 110f);
         if (state == GameState.Paused)
         {
             int p = OiyoScreens.Pause(w, h, Dark, Accent, U("Paused"), U("Resume"), U("Restart"), U("Stage list"));
@@ -405,7 +450,7 @@ public class YeontanRelayPlayer : MonoBehaviour
         if (state == GameState.Victory || state == GameState.GameOver)
         {
             bool w0 = state == GameState.Victory;
-            string detail = w0 ? $"<size=30>{OiyoArcade.StarString(starsWon)}</size>" : F("Shed {0}/{1}", delivered, st.need);
+            string detail = w0 ? $"<size=30>{OiyoArcade.StarString(starsWon)}</size>" : F("Shed {0}/{1}", delivered, Need);
             string body = $"<size=14>{F("{0} carried · {1} broken", delivered, broken)}</size>";
             int r = OiyoScreens.Result(w, h, Dark, Accent, w0, ResultLive, w0 ? U("The coal shed is full!") : U("The truck had to leave"), detail, body,
                 w0 && stageIdx < StageCount - 1 ? U("Next stage") : null, w0 && stageIdx == StageCount - 1 ? U("You cleared all 30 stages!") : null, U("Retry"), U("Stage list"));
