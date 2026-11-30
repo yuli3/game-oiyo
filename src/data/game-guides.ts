@@ -1,6 +1,7 @@
 // 게임별 가이드/유래/FAQ — SEO·AIEO 콘텐츠 레이어 (GameGuide.astro가 렌더+JSON-LD 발행).
 // 6로케일 필수. 항목이 없는 게임은 섹션이 렌더되지 않는다(점진 확충).
 import type { Locale } from "../lib/i18n";
+import { GUIDE_EXTRAS } from "./game-guides-extra";
 
 export interface GameGuide {
   origin: Record<Locale, string>;   // 유래·역사 1-2문장
@@ -8338,4 +8339,12 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
 // Alias pages that run the same game as an existing guide.
 for (const [alias, source] of [["five-dice", "yahtzee"], ["five-letter-guess", "wordle"], ["pocket-pet", "tamagotchi"]] as const) {
   if (!GAME_GUIDES[alias] && GAME_GUIDES[source]) GAME_GUIDES[alias] = GAME_GUIDES[source];
+}
+
+// 2026-11-30: 규칙이 없고 FAQ가 하나뿐이던 고전 게임 보강 (game-guides-extra.ts).
+for (const [slug, extra] of Object.entries(GUIDE_EXTRAS)) {
+  const guide = GAME_GUIDES[slug];
+  if (!guide) continue;
+  guide.rules ??= extra.rules;
+  guide.faqs = [...guide.faqs, ...extra.faqs];
 }
