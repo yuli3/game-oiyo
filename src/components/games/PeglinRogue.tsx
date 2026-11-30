@@ -69,6 +69,13 @@ interface PeglinRogueProps {
   locale?: string;
 }
 
+/** Enemy names are stored as "한국어 (English)"; show the half that fits the page. */
+function enemyLabel(name: string, ko: boolean): string {
+  const m = name.match(/^(.*?)\s*\((.+)\)$/);
+  if (!m) return name;
+  return ko ? m[1] : m[2];
+}
+
 export default function PeglinRogue({ locale = "ko" }: PeglinRogueProps) {
   const { isImmersive, containerRef, togglePortal } = useArcadePortal();
   const [copied, setCopied] = useState(false);
@@ -246,7 +253,7 @@ export default function PeglinRogue({ locale = "ko" }: PeglinRogueProps) {
       title: "Peg Dungeon",
       slug: "peg-dungeon",
       score: `Stage ${game.stage}`,
-      subtitle: `Hero HP: ${game.playerHp}/${game.maxPlayerHp} • VS ${game.enemy.name}`,
+      subtitle: `Hero HP: ${game.playerHp}/${game.maxPlayerHp} • VS ${enemyLabel(game.enemy.name, locale === "ko")}`,
     });
     const success = await copyShareCardToClipboard(canvas);
     if (success) {
@@ -341,7 +348,7 @@ export default function PeglinRogue({ locale = "ko" }: PeglinRogueProps) {
               {enemy.hp}/{enemy.maxHp}
             </span>
             <span>
-              {enemy.emoji} {enemy.name.split(" ")[0]}
+              {enemy.emoji} {enemyLabel(enemy.name, locale === "ko")}
             </span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-muted">

@@ -98,7 +98,7 @@ const UI_TEXT: Record<Locale, {
     tiltWarning: "警告: ティルト注意！",
     gameOver: "ゲームオーバー",
     finalScore: "最終スコア",
-    instructions: "スペースでボールを発射し、A/Dキーや画面タッチでフ리ッパーを操作してバンパーを狙いましょう！S-P-Aレーン全点灯でジャックポット！",
+    instructions: "スペースでボールを発射し、A/Dキーや画面タッチでフリッパーを操作してバンパーを狙いましょう！S-P-Aレーン全点灯でジャックポット！",
   },
   zh: {
     title: "太空弹珠台 3D",
