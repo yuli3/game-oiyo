@@ -13,6 +13,10 @@ using UnityEngine;
 // worth its value x (1 + size share x 0.5). The web's 30 species become 30 trips in catalog order:
 // each trip lands a few fish of its zone and ends with that trip's species, on a few baits.
 // Stars count the baits you did not waste.
+// 2026-11-30 trip rework: the trips only differed in the fish's numbers. They now come in five
+// chapters of six, each adding a condition: plain fishing (1-6), snags - the line catches on weed
+// now and then and you must let go until it frees (7-12), quick bites with a shorter hook window
+// (13-18), a thin line that strains faster (19-24), and all three, gentler, together (25-30).
 public class DotFishingPlayer : MonoBehaviour
 {
     const string Slug = "dot-fishing";
@@ -82,6 +86,26 @@ public class DotFishingPlayer : MonoBehaviour
     static readonly Dictionary<Rarity, float> Weight = new Dictionary<Rarity, float>
     { { Rarity.Common, 50f }, { Rarity.Uncommon, 30f }, { Rarity.Rare, 14f }, { Rarity.Epic, 5f }, { Rarity.Legendary, 0.9f }, { Rarity.Mythic, 0.1f } };
 
+    // ---------------- 2026-11-30 chapters ----------------
+    int Ch => Mathf.Min(4, stageIdx / 6);
+    bool Snags => Ch == 1 || Ch == 4;
+    static readonly string[] TripNames =
+    {
+        "First Cast", "Shallow Bay", "Calm Morning", "Rocky Shore", "Big Catch", "Shallows Exam",
+        "Weedy Reef", "Snag Alley", "Kelp Forest", "Tangled Coral", "Weed and Waves", "Snag Exam",
+        "Quick Bites", "Nervous Fish", "Blink and Miss", "Dusk Strikes", "Fast Hands", "Quick Exam",
+        "Thin Line", "Gentle Pull", "Straining Line", "Deep Fighters", "Hold Steady", "Line Exam",
+        "Abyss Gate", "Dark Weeds", "Glow Hunters", "Abyss Snags", "Leviathan Watch", "Cosmic Catch",
+    };
+    static string ChName(int c) => c == 0 ? "Plain fishing" : c == 1 ? "Snags" : c == 2 ? "Quick bites" : c == 3 ? "Thin line" : "Everything";
+    static string ChRule(int c) => c == 0 ? "Cast, hook the bite, then reel without letting the tension hit the top."
+        : c == 1 ? "Now and then the line snags on weed. Let go of the reel until it frees, or it snaps."
+        : c == 2 ? "Fish let go fast. Hook the bite the moment the bobber dips."
+        : c == 3 ? "A thin line strains faster. Reel in short pulls."
+        : "Snags, quick bites and a thin line together.";
+    float snagT, snagCd;
+    bool SnagNow => snagT > 0f;
+
     // ---------------- Trip ----------------
     int stageIdx;
     Species target;
@@ -123,6 +147,15 @@ public class DotFishingPlayer : MonoBehaviour
         foreach (var s in new[] { "small", "torpedo", "flat", "squid", "turtle", "ray", "eel", "shark", "sword", "angler", "jelly", "dragon", "round" })
             shapes[s] = Pixel("DF/fish_" + s);
         stageIdx = Mathf.Clamp(OiyoArcade.Unlocked(Slug) - 1, 0, StageCount - 1);
+        // ?oiyotest=1&oiyostage=N opens stage N for the automated play check
+        string url = Application.absoluteURL ?? "";
+        int qi = url.IndexOf("oiyostage=", System.StringComparison.Ordinal);
+        if (testLog && qi >= 0)
+        {
+            int n = 0, k = qi + 10;
+            while (k < url.Length && char.IsDigit(url[k])) n = n * 10 + (url[k++] - '0');
+            if (n >= 1) stageIdx = Mathf.Clamp(n - 1, 0, StageCount - 1);
+        }
         LoadStage(stageIdx, false);
     }
 
@@ -144,7 +177,8 @@ public class DotFishingPlayer : MonoBehaviour
         quota = 2 + stageIdx / 10;
         baitMax = quota + 2; baitLeft = baitMax;
         landed = snaps = wasted = gold = newInBook = 0;
-        biteWindow = Mathf.Lerp(2.5f, 1.3f, stageIdx / 29f);
+        biteWindow = Mathf.Lerp(2.5f, 1.3f, stageIdx / 29f) * (Ch == 2 ? 0.55f : Ch == 4 ? 0.75f : 1f);
+        snagT = 0f; snagCd = 3f;
         rng = new System.Random(19930711 + stageIdx * 7919);
         phase = Phase.Idle; phaseT = 0f; msgT = 0f; hooked = null; lastCatch = null;
         tension = 0f; distance = 100f; reelHeld = false;
@@ -419,7 +453,13 @@ public class DotFishingPlayer : MonoBehaviour
     // stepReelingTick from the web
     void Reel(float dt)
     {
-        float dur = RodDurability[rod], pull = RodPull[rod];
+        float dur = RodDurability[rod] * (Ch == 3 ? 0.72f : Ch == 4 ? 0.85f : 1f), pull = RodPull[rod];
+        if (Snags)
+        {
+            if (snagT > 0f) snagT -= dt;
+            else if ((snagCd -= dt) <= 0f) { snagT = 0.9f; snagCd = 2.8f + (float)rng.NextDouble() * 2.2f; Toast(U("Snag! Let go of the reel")); synth.Tone(160f, 0.15f, Wave.Square, 0.1f, 120f, 8f); }
+            if (snagT > 0f && reelHeld) tension += 75f * dt;
+        }
         struggleTimer -= dt;
         if (struggleTimer <= 0f)
         {
@@ -583,7 +623,7 @@ public class DotFishingPlayer : MonoBehaviour
     string TestState()
     {
         var sea = cam.WorldToScreenPoint(new Vector3(0f, -5f, 0f));
-        return $"{{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"phase\":\"{phase}\",\"score\":{gold},\"tension\":{tension:F0},\"dist\":{distance:F0},\"strug\":{(struggling ? 1 : 0)},\"reel\":{(reelHeld ? 1 : 0)},\"bait\":{baitLeft},\"landed\":{landed},\"quota\":{quota},\"wasted\":{wasted},\"sea\":[{sea.x:F0},{sea.y:F0}],\"sw\":{Screen.width},\"sh\":{Screen.height}}}";
+        return $"{{\"s\":\"{state}\",\"stage\":{stageIdx + 1},\"phase\":\"{phase}\",\"score\":{gold},\"tension\":{tension:F0},\"snag\":{(SnagNow ? 1 : 0)},\"dist\":{distance:F0},\"strug\":{(struggling ? 1 : 0)},\"reel\":{(reelHeld ? 1 : 0)},\"bait\":{baitLeft},\"landed\":{landed},\"quota\":{quota},\"wasted\":{wasted},\"sea\":[{sea.x:F0},{sea.y:F0}],\"sw\":{Screen.width},\"sh\":{Screen.height}}}";
     }
 
     // ---------------- GUI ----------------
@@ -594,12 +634,13 @@ public class DotFishingPlayer : MonoBehaviour
     static readonly Color Sea = new Color(0.2f, 0.62f, 0.85f, 0.97f);
 
     static readonly string[] ZoneNames = { "Shallow Coast", "Coral Reef", "Deep Sea", "Abyssal Trench" };
-    string StageTitle(int i) => F("Trip {0}", i + 1) + " · " + U(ZoneNames[(int)Catalog[i].zone]);
+    string StageTitle(int i) => F("Trip {0}", i + 1) + " · " + U(TripNames[i]);
     int BookCount() { int n = 0; foreach (var s in Catalog) if (PlayerPrefs.GetInt(Slug + ".book." + s.id, 0) > 0) n++; return n; }
 
     void OnGUI()
     {
         OiyoArcade.Begin();
+        if (state == GameState.Playing && SnagNow) OiyoArcade.Shadowed(new Rect(0f, OiyoArcade.H * 0.42f, OiyoArcade.W, 34f), U("Snag! Let go of the reel"), 22, new Color(1f, 0.55f, 0.45f), TextAnchor.MiddleCenter);
         float w = OiyoArcade.W, h = OiyoArcade.H;
         if (state == GameState.Menu) { DrawMenu(w, h); return; }
         var bar = new Rect(8f, 8f, w - 16f, 78f);
@@ -672,7 +713,7 @@ public class DotFishingPlayer : MonoBehaviour
         var card = new Rect(w * 0.5f - cw * 0.5f, h * 0.5f - 175f, cw, 350f);
         OiyoArcade.Panel(card, Dark);
         OiyoArcade.Shadowed(new Rect(card.x, card.y + 18f, cw, 40f), U("Dot Fishing"), 30, new Color(0.7f, 0.92f, 1f), TextAnchor.MiddleCenter);
-        OiyoArcade.Text(new Rect(card.x + 20f, card.y + 62f, cw - 40f, 46f), U("Cast, hook the bite and win the tug of war: 30 trips from the shallows to the abyss."), 15, new Color(1f, 1f, 1f, 0.88f), TextAnchor.MiddleCenter);
+        OiyoArcade.Text(new Rect(card.x + 20f, card.y + 62f, cw - 40f, 46f), "<b>" + U(ChName(Ch)) + "</b> — " + U(ChRule(Ch)), 14, new Color(1f, 1f, 1f, 0.88f), TextAnchor.MiddleCenter);
         OiyoArcade.Text(new Rect(card.x, card.y + 108f, cw, 24f), StageTitle(stageIdx) + " · " + Catalog[stageIdx].Name, 15, Gold, TextAnchor.MiddleCenter);
         OiyoArcade.Text(new Rect(card.x, card.y + 130f, cw, 20f), F("Fish book {0}/30", BookCount()), 13, new Color(0.7f, 0.9f, 1f), TextAnchor.MiddleCenter);
         if (OiyoArcade.Button(new Rect(card.x + 24f, card.y + 154f, cw - 48f, 58f), "<b>▶ " + F("Start trip {0}", stageIdx + 1) + "</b>", Accent, 21)) LoadStage(stageIdx);

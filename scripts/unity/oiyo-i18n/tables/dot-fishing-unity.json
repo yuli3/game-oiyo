@@ -362,5 +362,292 @@
 "Caña de fibra de vidrio",
 "玻璃纤维鱼竿",
 "Canne en fibre de verre"
+],
+"Snag! Let go of the reel": [
+"걸렸어요! 릴에서 손을 떼세요",
+"引っかかった！リールを離して",
+"¡Enganchado! Suelta el carrete",
+"挂住了！松开卷线器",
+"Accroché ! Lâchez le moulinet"
+],
+"Plain fishing": [
+"기본 낚시",
+"ふつうの釣り",
+"Pesca sencilla",
+"普通钓鱼",
+"Pêche simple"
+],
+"Snags": [
+"걸림",
+"根掛かり",
+"Enganches",
+"挂底",
+"Accrocs"
+],
+"Quick bites": [
+"재빠른 입질",
+"素早いアタリ",
+"Picadas rápidas",
+"快速咬钩",
+"Touches rapides"
+],
+"Thin line": [
+"가는 줄",
+"細い糸",
+"Sedal fino",
+"细线",
+"Fil fin"
+],
+"Everything": [
+"모두 함께",
+"すべて",
+"Todo junto",
+"全部一起",
+"Tout ensemble"
+],
+"Cast, hook the bite, then reel without letting the tension hit the top.": [
+"던지고, 입질에 챔질하고, 장력이 끝까지 차지 않게 감아요.",
+"投げて、アタリで合わせ、張力が上限に達しないよう巻きます。",
+"Lanza, clava la picada y recoge sin que la tensión llegue al tope.",
+"抛竿、咬钩时提竿，收线时别让张力顶满。",
+"Lancez, ferrez la touche, puis moulinez sans que la tension n'atteigne le haut."
+],
+"Now and then the line snags on weed. Let go of the reel until it frees, or it snaps.": [
+"가끔 줄이 수초에 걸려요. 풀릴 때까지 릴에서 손을 떼지 않으면 끊어져요.",
+"時々糸が藻に掛かります。外れるまでリールを離さないと切れます。",
+"A veces el sedal se engancha en algas. Suelta el carrete hasta que se libere o se romperá.",
+"线偶尔会挂到水草，松开卷线器直到脱开，否则会断。",
+"Parfois la ligne s'accroche aux algues. Lâchez le moulinet jusqu'à ce qu'elle se libère, sinon elle casse."
+],
+"Fish let go fast. Hook the bite the moment the bobber dips.": [
+"물고기가 금방 놓아요. 찌가 잠기는 순간 챔질하세요.",
+"魚はすぐ離します。ウキが沈んだ瞬間に合わせましょう。",
+"Los peces sueltan rápido. Clava en cuanto se hunda el flotador.",
+"鱼很快松口，浮漂一沉就提竿。",
+"Les poissons lâchent vite. Ferrez dès que le flotteur plonge."
+],
+"A thin line strains faster. Reel in short pulls.": [
+"가는 줄은 빨리 팽팽해져요. 짧게 끊어 감으세요.",
+"細い糸はすぐ張ります。短く区切って巻きましょう。",
+"Un sedal fino se tensa antes. Recoge a tirones cortos.",
+"细线更容易绷紧，分几次短收。",
+"Un fil fin se tend plus vite. Moulinez par petites tractions."
+],
+"Snags, quick bites and a thin line together.": [
+"걸림, 재빠른 입질, 가는 줄이 함께 나와요.",
+"根掛かり・素早いアタリ・細い糸が一緒に。",
+"Enganches, picadas rápidas y sedal fino juntos.",
+"挂底、快速咬钩和细线一起出现。",
+"Accrocs, touches rapides et fil fin ensemble."
+],
+"First Cast": [
+"첫 던지기",
+"最初の一投",
+"Primer lance",
+"第一竿",
+"Premier lancer"
+],
+"Shallow Bay": [
+"얕은 만",
+"浅い入り江",
+"Bahía poco profunda",
+"浅湾",
+"Baie peu profonde"
+],
+"Calm Morning": [
+"잔잔한 아침",
+"穏やかな朝",
+"Mañana tranquila",
+"平静的早晨",
+"Matin calme"
+],
+"Rocky Shore": [
+"바위 해안",
+"岩の浜",
+"Costa rocosa",
+"礁石海岸",
+"Côte rocheuse"
+],
+"Big Catch": [
+"큰 고기",
+"大物",
+"Gran captura",
+"大鱼",
+"Belle prise"
+],
+"Shallows Exam": [
+"얕은 바다 시험",
+"浅瀬の試験",
+"Examen de bajíos",
+"浅海考核",
+"Examen des hauts-fonds"
+],
+"Weedy Reef": [
+"수초 암초",
+"藻の岩礁",
+"Arrecife con algas",
+"水草礁",
+"Récif herbeux"
+],
+"Snag Alley": [
+"걸림 골목",
+"根掛かり通り",
+"Callejón de enganches",
+"挂底巷",
+"Allée des accrocs"
+],
+"Kelp Forest": [
+"다시마 숲",
+"昆布の森",
+"Bosque de algas",
+"海带林",
+"Forêt de varech"
+],
+"Tangled Coral": [
+"엉킨 산호",
+"絡む珊瑚",
+"Coral enredado",
+"缠绕的珊瑚",
+"Corail emmêlé"
+],
+"Weed and Waves": [
+"수초와 파도",
+"藻と波",
+"Algas y olas",
+"水草与浪",
+"Algues et vagues"
+],
+"Snag Exam": [
+"걸림 시험",
+"根掛かりの試験",
+"Examen de enganches",
+"挂底考核",
+"Examen des accrocs"
+],
+"Quick Bites": [
+"재빠른 입질",
+"素早いアタリ",
+"Picadas rápidas",
+"快速咬钩",
+"Touches rapides"
+],
+"Nervous Fish": [
+"예민한 물고기",
+"神経質な魚",
+"Peces nerviosos",
+"敏感的鱼",
+"Poissons nerveux"
+],
+"Blink and Miss": [
+"눈 깜짝할 새",
+"瞬きの間",
+"En un parpadeo",
+"一眨眼",
+"En un clin d'œil"
+],
+"Dusk Strikes": [
+"해 질 녘 입질",
+"夕暮れのアタリ",
+"Picadas al anochecer",
+"黄昏咬钩",
+"Touches du soir"
+],
+"Fast Hands": [
+"빠른 손",
+"速い手",
+"Manos rápidas",
+"快手",
+"Mains rapides"
+],
+"Quick Exam": [
+"재빠른 입질 시험",
+"素早いアタリの試験",
+"Examen rápido",
+"快速考核",
+"Examen éclair"
+],
+"Thin Line": [
+"가는 줄",
+"細い糸",
+"Sedal fino",
+"细线",
+"Fil fin"
+],
+"Gentle Pull": [
+"살살 당기기",
+"そっと引く",
+"Tirón suave",
+"轻轻拉",
+"Traction douce"
+],
+"Straining Line": [
+"팽팽한 줄",
+"張り詰めた糸",
+"Sedal tenso",
+"绷紧的线",
+"Fil tendu"
+],
+"Deep Fighters": [
+"깊은 바다 싸움꾼",
+"深海の暴れん坊",
+"Luchadores profundos",
+"深海斗士",
+"Combattants des profondeurs"
+],
+"Hold Steady": [
+"버티기",
+"耐える",
+"Aguanta firme",
+"稳住",
+"Tenez bon"
+],
+"Line Exam": [
+"줄 시험",
+"糸の試験",
+"Examen de sedal",
+"钓线考核",
+"Examen du fil"
+],
+"Abyss Gate": [
+"심연의 문",
+"深淵の門",
+"Puerta del abismo",
+"深渊之门",
+"Porte des abysses"
+],
+"Dark Weeds": [
+"어두운 수초",
+"暗い藻",
+"Algas oscuras",
+"黑暗水草",
+"Algues sombres"
+],
+"Glow Hunters": [
+"빛 사냥꾼",
+"光の狩人",
+"Cazadores de luz",
+"发光猎手",
+"Chasseurs de lumière"
+],
+"Abyss Snags": [
+"심연의 걸림",
+"深淵の根掛かり",
+"Enganches abisales",
+"深渊挂底",
+"Accrocs abyssaux"
+],
+"Leviathan Watch": [
+"리바이어던 감시",
+"リヴァイアサン見張り",
+"Vigía del leviatán",
+"利维坦守望",
+"Guet du léviathan"
+],
+"Cosmic Catch": [
+"우주의 대어",
+"宇宙の大物",
+"Captura cósmica",
+"宇宙大鱼",
+"Prise cosmique"
 ]
 }
