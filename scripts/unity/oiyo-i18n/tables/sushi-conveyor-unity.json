@@ -1,65 +1,989 @@
 {
-  "_order": ["ko", "ja", "es", "zh", "fr"],
-  "Prep: 1 Rice → 2-6 Fish → Space/Click Belt to Launch!": ["준비: 1 밥 → 2-6 생선 → Space/벨트 클릭으로 출발!", "準備: 1 シャリ → 2-6 ネタ → Space/ベルトをクリックで流す！", "Prepara: 1 arroz → 2-6 pescado → ¡Espacio/clic en la cinta para lanzar!", "准备：1 米饭 → 2-6 鱼 → 空格/点击传送带发出！", "Prépa : 1 riz → 2-6 poisson → Espace/clic sur le tapis pour envoyer !"],
-  "Too many Angry Diners walked out!": ["화난 손님이 너무 많이 떠났습니다!", "怒った客が帰りすぎた！", "¡Se fueron demasiados clientes enfadados!", "太多生气的客人离开了！", "Trop de clients fâchés sont partis !"],
-  "Shift time expired!": ["영업 시간이 끝났습니다!", "営業時間終了！", "¡Se acabó el turno!", "营业时间到了！", "Le service est terminé !"],
-  "Close Stages": ["스테이지 닫기", "ステージを閉じる", "Cerrar niveles", "关闭关卡", "Fermer les niveaux"],
-  "30 Stages Map": ["30 스테이지 지도", "30 ステージマップ", "Mapa de 30 niveles", "30 关地图", "Carte des 30 niveaux"],
-  "SELECT SUSHI BAR STAGE (STAGES 1 - 30)": ["초밥집 스테이지 선택 (1 - 30)", "寿司屋ステージを選択 (1 - 30)", "ELIGE NIVEL DE LA BARRA DE SUSHI (1 - 30)", "选择寿司店关卡 (1 - 30)", "CHOISISSEZ UN NIVEAU DU BAR À SUSHI (1 - 30)"],
-  "1: Rice": ["1: 밥", "1: シャリ", "1: Arroz", "1: 米饭", "1: Riz"],
-  "2: Salmon": ["2: 연어", "2: サーモン", "2: Salmón", "2: 三文鱼", "2: Saumon"],
-  "3: Tuna": ["3: 참치", "3: マグロ", "3: Atún", "3: 金枪鱼", "3: Thon"],
-  "4: Tamago": ["4: 달걀", "4: 玉子", "4: Tamago", "4: 玉子烧", "4: Tamago"],
-  "5: Ebi": ["5: 새우", "5: エビ", "5: Ebi", "5: 虾", "5: Ebi"],
-  "6: Ikura": ["6: 연어알", "6: イクラ", "6: Ikura", "6: 鲑鱼籽", "6: Ikura"],
-  "LAUNCH (Space)": ["출발 (Space)", "流す (Space)", "LANZAR (Espacio)", "发出 (空格)", "ENVOYER (Espace)"],
-  "Trash (X)": ["버리기 (X)", "捨てる (X)", "Tirar (X)", "丢弃 (X)", "Jeter (X)"],
-  "Retry Shift (R)": ["영업 다시 (R)", "営業をやり直す (R)", "Repetir turno (R)", "重来 (R)", "Recommencer (R)"],
-  "Stage 1: Morning Prep": ["스테이지 1: 아침 준비", "ステージ 1: 朝の仕込み", "Nivel 1: Preparación matinal", "第 1 关：早间备料", "Niveau 1 : Mise en place du matin"],
-  "Stage 2: Lunch Opening": ["스테이지 2: 점심 개점", "ステージ 2: ランチ開店", "Nivel 2: Apertura del almuerzo", "第 2 关：午市开张", "Niveau 2 : Ouverture du midi"],
-  "Stage 3: Golden Roe Rush": ["스테이지 3: 황금 알 러시", "ステージ 3: 黄金イクララッシュ", "Nivel 3: Fiebre de huevas doradas", "第 3 关：金色鱼籽狂潮", "Niveau 3 : Ruée des œufs dorés"],
-  "Stage 4: VIP Critic Visit": ["스테이지 4: VIP 평론가 방문", "ステージ 4: VIP評論家来店", "Nivel 4: Visita del crítico VIP", "第 4 关：VIP 评论家来访", "Niveau 4 : Visite du critique VIP"],
-  "Stage 5: Express Belt": ["스테이지 5: 급행 벨트", "ステージ 5: 特急ベルト", "Nivel 5: Cinta exprés", "第 5 关：特快传送带", "Niveau 5 : Tapis express"],
-  "Stage 6: Ebi Special": ["스테이지 6: 새우 특선", "ステージ 6: エビ特選", "Nivel 6: Especial de ebi", "第 6 关：鲜虾特供", "Niveau 6 : Spécial ebi"],
-  "Stage 7: Full Counter": ["스테이지 7: 만석 카운터", "ステージ 7: 満席カウンター", "Nivel 7: Barra llena", "第 7 关：满座吧台", "Niveau 7 : Comptoir complet"],
-  "Stage 8: Wasabi Fever": ["스테이지 8: 와사비 열풍", "ステージ 8: わさびフィーバー", "Nivel 8: Fiebre del wasabi", "第 8 关：芥末狂热", "Niveau 8 : Fièvre du wasabi"],
-  "Stage 9: Ginza Night Shift": ["스테이지 9: 긴자 야간 영업", "ステージ 9: 銀座の夜営業", "Nivel 9: Turno de noche en Ginza", "第 9 关：银座夜班", "Niveau 9 : Service de nuit à Ginza"],
-  "Stage 10: Omakase Rush": ["스테이지 10: 오마카세 러시", "ステージ 10: おまかせラッシュ", "Nivel 10: Avalancha omakase", "第 10 关：主厨精选高峰", "Niveau 10 : Ruée omakase"],
-  "Stage 11: Michelin Audit": ["스테이지 11: 미슐랭 심사", "ステージ 11: ミシュラン審査", "Nivel 11: Auditoría Michelin", "第 11 关：米其林评审", "Niveau 11 : Inspection Michelin"],
-  "Stage 12: Grand Itamae": ["스테이지 12: 최고의 이타마에", "ステージ 12: 至高の板前", "Nivel 12: Gran itamae", "第 12 关：传奇寿司师傅", "Niveau 12 : Grand itamae"],
-  "Stage 13: Tsukiji Dawn Run": ["스테이지 13: 쓰키지 새벽 장보기", "ステージ 13: 築地の夜明け仕入れ", "Nivel 13: Madrugada en Tsukiji", "第 13 关：筑地黎明采购", "Niveau 13 : Aube au marché de Tsukiji"],
-  "Stage 14: Rainy Day Rush": ["스테이지 14: 비 오는 날 러시", "ステージ 14: 雨の日ラッシュ", "Nivel 14: Avalancha en día de lluvia", "第 14 关：雨天高峰", "Niveau 14 : Ruée un jour de pluie"],
-  "Stage 15: Sakura Festival": ["스테이지 15: 벚꽃 축제", "ステージ 15: 桜まつり", "Nivel 15: Festival del cerezo", "第 15 关：樱花祭", "Niveau 15 : Fête des cerisiers"],
-  "Stage 16: Double Belt Drill": ["스테이지 16: 이중 벨트 훈련", "ステージ 16: ダブルベルト特訓", "Nivel 16: Ejercicio de doble cinta", "第 16 关：双传送带特训", "Niveau 16 : Entraînement double tapis"],
-  "Stage 17: Tourist Bus Arrival": ["스테이지 17: 관광버스 도착", "ステージ 17: 観光バス到着", "Nivel 17: Llega el autobús turístico", "第 17 关：旅游大巴到店", "Niveau 17 : Arrivée du car de touristes"],
-  "Stage 18: Critic's Table": ["스테이지 18: 평론가의 테이블", "ステージ 18: 評論家のテーブル", "Nivel 18: La mesa del crítico", "第 18 关：评论家之席", "Niveau 18 : La table du critique"],
-  "Stage 19: Late Train Crowd": ["스테이지 19: 막차 손님 행렬", "ステージ 19: 終電前の行列", "Nivel 19: Multitud del último tren", "第 19 关：末班车人潮", "Niveau 19 : Foule du dernier train"],
-  "Stage 20: Omakase Marathon": ["스테이지 20: 오마카세 마라톤", "ステージ 20: おまかせマラソン", "Nivel 20: Maratón omakase", "第 20 关：主厨精选马拉松", "Niveau 20 : Marathon omakase"],
-  "Stage 21: Summer Fireworks": ["스테이지 21: 여름 불꽃놀이", "ステージ 21: 夏の花火大会", "Nivel 21: Fuegos artificiales de verano", "第 21 关：夏日烟火", "Niveau 21 : Feux d'artifice d'été"],
-  "Stage 22: Food Blogger Week": ["스테이지 22: 푸드 블로거 주간", "ステージ 22: グルメブロガー週間", "Nivel 22: Semana de blogueros gastronómicos", "第 22 关：美食博主周", "Niveau 22 : Semaine des blogueurs culinaires"],
-  "Stage 23: Typhoon Night": ["스테이지 23: 태풍 치는 밤", "ステージ 23: 台風の夜", "Nivel 23: Noche de tifón", "第 23 关：台风之夜", "Niveau 23 : Nuit de typhon"],
-  "Stage 24: Sumo Banquet": ["스테이지 24: 스모 연회", "ステージ 24: 相撲の宴", "Nivel 24: Banquete de sumo", "第 24 关：相扑宴会", "Niveau 24 : Banquet de sumo"],
-  "Stage 25: All-VIP Counter": ["스테이지 25: 전석 VIP 카운터", "ステージ 25: 全席VIPカウンター", "Nivel 25: Barra solo VIP", "第 25 关：全员 VIP 吧台", "Niveau 25 : Comptoir 100 % VIP"],
-  "Stage 26: Year-End Party": ["스테이지 26: 송년회", "ステージ 26: 忘年会", "Nivel 26: Fiesta de fin de año", "第 26 关：年终聚会", "Niveau 26 : Fête de fin d'année"],
-  "Stage 27: New Year Feast": ["스테이지 27: 새해 잔치", "ステージ 27: 新年の祝宴", "Nivel 27: Banquete de Año Nuevo", "第 27 关：新年盛宴", "Niveau 27 : Festin du Nouvel An"],
-  "Stage 28: Three-Star Inspection": ["스테이지 28: 3스타 심사", "ステージ 28: 三つ星審査", "Nivel 28: Inspección de tres estrellas", "第 28 关：三星评审", "Niveau 28 : Inspection trois étoiles"],
-  "Stage 29: Itamae Championship": ["스테이지 29: 이타마에 선수권", "ステージ 29: 板前選手権", "Nivel 29: Campeonato de itamae", "第 29 关：寿司师傅锦标赛", "Niveau 29 : Championnat des itamae"],
-  "Stage 30: Legendary Sushi Master": ["스테이지 30: 전설의 초밥 장인", "ステージ 30: 伝説の寿司職人", "Nivel 30: Maestro legendario del sushi", "第 30 关：传奇寿司大师", "Niveau 30 : Maître sushi légendaire"],
-  "Stage {0}/30 ({1}): Goal ¥{2}": ["스테이지 {0}/30 ({1}): 목표 ¥{2}", "ステージ {0}/30 ({1}): 目標 ¥{2}", "Nivel {0}/30 ({1}): meta ¥{2}", "第 {0}/30 关 ({1})：目标 ¥{2}", "Niveau {0}/30 ({1}) : objectif ¥{2}"],
-  "Place Rice (1) on the board first!": ["먼저 도마에 밥(1)을 올리세요!", "まずシャリ (1) を置こう！", "¡Pon primero el arroz (1)!", "先在案板上放米饭 (1)！", "Posez d'abord le riz (1) !"],
-  "Topping already added! Press Space to launch onto belt.": ["이미 재료를 올렸습니다! Space로 벨트에 보내세요.", "ネタはもう乗っている！Space でベルトへ。", "¡Ya tiene ingrediente! Pulsa Espacio para lanzarlo.", "已经加了配料！按空格送上传送带。", "Garniture déjà ajoutée ! Espace pour envoyer."],
-  "Assemble Rice + Fish before launching onto conveyor!": ["벨트에 보내기 전에 밥 + 생선을 올리세요!", "流す前にシャリ + ネタを揃えよう！", "¡Monta arroz + pescado antes de lanzar!", "发出前先组合米饭 + 鱼！", "Assemblez riz + poisson avant d'envoyer !"],
-  "STAGE {0} CLEARED! ¥{1} earned!": ["스테이지 {0} 클리어! ¥{1} 벌었다!", "ステージ {0} クリア！¥{1} 獲得！", "¡NIVEL {0} SUPERADO! ¥{1} ganados", "第 {0} 关通过！赚到 ¥{1}！", "NIVEAU {0} RÉUSSI ! ¥{1} gagnés !"],
-  "Wrong order! Seat {0} wants {1}.": ["주문이 틀렸어요! {0}번 자리는 {1}을(를) 원해요.", "注文違い！{0} 番席は {1} が欲しい。", "¡Pedido equivocado! El asiento {0} quiere {1}.", "点错了！{0} 号座位要 {1}。", "Mauvaise commande ! La place {0} veut {1}."],
-  "Served Seat {0}! +¥{1} (Streak x{2})": ["{0}번 자리 서빙! +¥{1} (연속 x{2})", "{0} 番席に提供！+¥{1} (連続 x{2})", "¡Asiento {0} servido! +¥{1} (racha x{2})", "{0} 号座位上菜！+¥{1} (连击 x{2})", "Place {0} servie ! +¥{1} (série x{2})"],
-  "Seat {0} walked out! ({1}/{2})": ["{0}번 자리 손님이 떠났다! ({1}/{2})", "{0} 番席の客が帰った！({1}/{2})", "¡El asiento {0} se fue! ({1}/{2})", "{0} 号座位的客人走了！({1}/{2})", "La place {0} est partie ! ({1}/{2})"],
-  "{0}\nGoal ¥{1}": ["{0}\n목표 ¥{1}", "{0}\n目標 ¥{1}", "{0}\nMeta ¥{1}", "{0}\n目标 ¥{1}", "{0}\nObjectif ¥{1}"],
-  "Next: Stage {0}": ["다음: 스테이지 {0}", "次: ステージ {0}", "Siguiente: nivel {0}", "下一关：第 {0} 关", "Suivant : niveau {0}"],
-  "SUSHI CONVEYOR UNITY  |  STAGE {0}/{1} ({2})  |  ¥{3} / ¥{4}": ["회전초밥  |  스테이지 {0}/{1} ({2})  |  ¥{3} / ¥{4}", "回転寿司  |  ステージ {0}/{1} ({2})  |  ¥{3} / ¥{4}", "SUSHI EN CINTA  |  NIVEL {0}/{1} ({2})  |  ¥{3} / ¥{4}", "回转寿司  |  第 {0}/{1} 关 ({2})  |  ¥{3} / ¥{4}", "SUSHI SUR TAPIS  |  NIVEAU {0}/{1} ({2})  |  ¥{3} / ¥{4}"],
-  "Sales: ¥{0} / ¥{1} • Stage {2}/{3}": ["매출: ¥{0} / ¥{1} • 스테이지 {2}/{3}", "売上: ¥{0} / ¥{1} • ステージ {2}/{3}", "Ventas: ¥{0} / ¥{1} • Nivel {2}/{3}", "销售额：¥{0} / ¥{1} • 第 {2}/{3} 关", "Ventes : ¥{0} / ¥{1} • Niveau {2}/{3}"],
-  "Time Left: {0}s  •  Streak: x{1}  •  Missed: {2}/{3}  •  Board: {4} {5}": ["남은 시간: {0}초  •  연속: x{1}  •  놓친 손님: {2}/{3}  •  도마: {4} {5}", "残り: {0}秒  •  連続: x{1}  •  逃した客: {2}/{3}  •  まな板: {4} {5}", "Tiempo: {0}s  •  Racha: x{1}  •  Perdidos: {2}/{3}  •  Tabla: {4} {5}", "剩余时间：{0} 秒  •  连击：x{1}  •  流失：{2}/{3}  •  案板：{4} {5}", "Temps : {0}s  •  Série : x{1}  •  Ratés : {2}/{3}  •  Planche : {4} {5}"],
-  "Rice✓": ["밥✓", "シャリ✓", "Arroz✓", "米饭✓", "Riz✓"],
-  "Empty": ["비어 있음", "空", "Vacía", "空", "Vide"],
-  "STAGE {0} SERVICE CLEARED!": ["스테이지 {0} 영업 성공!", "ステージ {0} 営業クリア！", "¡SERVICIO DEL NIVEL {0} SUPERADO!", "第 {0} 关营业成功！", "SERVICE DU NIVEAU {0} RÉUSSI !"],
-  "STAGE {0} SERVICE FAILED": ["스테이지 {0} 영업 실패", "ステージ {0} 営業失敗", "SERVICIO DEL NIVEL {0} FALLIDO", "第 {0} 关营业失败", "SERVICE DU NIVEAU {0} ÉCHOUÉ"]
+"Prep: 1 Rice → 2-6 Fish → Space/Click Belt to Launch!": [
+"준비: 1 밥 → 2-6 생선 → Space/벨트 클릭으로 출발!",
+"準備: 1 シャリ → 2-6 ネタ → Space/ベルトをクリックで流す！",
+"Prepara: 1 arroz → 2-6 pescado → ¡Espacio/clic en la cinta para lanzar!",
+"准备：1 米饭 → 2-6 鱼 → 空格/点击传送带发出！",
+"Prépa : 1 riz → 2-6 poisson → Espace/clic sur le tapis pour envoyer !"
+],
+"Too many Angry Diners walked out!": [
+"화난 손님이 너무 많이 떠났습니다!",
+"怒った客が帰りすぎた！",
+"¡Se fueron demasiados clientes enfadados!",
+"太多生气的客人离开了！",
+"Trop de clients fâchés sont partis !"
+],
+"Shift time expired!": [
+"영업 시간이 끝났습니다!",
+"営業時間終了！",
+"¡Se acabó el turno!",
+"营业时间到了！",
+"Le service est terminé !"
+],
+"Close Stages": [
+"스테이지 닫기",
+"ステージを閉じる",
+"Cerrar niveles",
+"关闭关卡",
+"Fermer les niveaux"
+],
+"30 Stages Map": [
+"30 스테이지 지도",
+"30 ステージマップ",
+"Mapa de 30 niveles",
+"30 关地图",
+"Carte des 30 niveaux"
+],
+"SELECT SUSHI BAR STAGE (STAGES 1 - 30)": [
+"초밥집 스테이지 선택 (1 - 30)",
+"寿司屋ステージを選択 (1 - 30)",
+"ELIGE NIVEL DE LA BARRA DE SUSHI (1 - 30)",
+"选择寿司店关卡 (1 - 30)",
+"CHOISISSEZ UN NIVEAU DU BAR À SUSHI (1 - 30)"
+],
+"1: Rice": [
+"1: 밥",
+"1: シャリ",
+"1: Arroz",
+"1: 米饭",
+"1: Riz"
+],
+"2: Salmon": [
+"2: 연어",
+"2: サーモン",
+"2: Salmón",
+"2: 三文鱼",
+"2: Saumon"
+],
+"3: Tuna": [
+"3: 참치",
+"3: マグロ",
+"3: Atún",
+"3: 金枪鱼",
+"3: Thon"
+],
+"4: Tamago": [
+"4: 달걀",
+"4: 玉子",
+"4: Tamago",
+"4: 玉子烧",
+"4: Tamago"
+],
+"5: Ebi": [
+"5: 새우",
+"5: エビ",
+"5: Ebi",
+"5: 虾",
+"5: Ebi"
+],
+"6: Ikura": [
+"6: 연어알",
+"6: イクラ",
+"6: Ikura",
+"6: 鲑鱼籽",
+"6: Ikura"
+],
+"LAUNCH (Space)": [
+"출발 (Space)",
+"流す (Space)",
+"LANZAR (Espacio)",
+"发出 (空格)",
+"ENVOYER (Espace)"
+],
+"Trash (X)": [
+"버리기 (X)",
+"捨てる (X)",
+"Tirar (X)",
+"丢弃 (X)",
+"Jeter (X)"
+],
+"Retry Shift (R)": [
+"영업 다시 (R)",
+"営業をやり直す (R)",
+"Repetir turno (R)",
+"重来 (R)",
+"Recommencer (R)"
+],
+"Stage 1: Morning Prep": [
+"스테이지 1: 아침 준비",
+"ステージ 1: 朝の仕込み",
+"Nivel 1: Preparación matinal",
+"第 1 关：早间备料",
+"Niveau 1 : Mise en place du matin"
+],
+"Stage 2: Lunch Opening": [
+"스테이지 2: 점심 개점",
+"ステージ 2: ランチ開店",
+"Nivel 2: Apertura del almuerzo",
+"第 2 关：午市开张",
+"Niveau 2 : Ouverture du midi"
+],
+"Stage 3: Golden Roe Rush": [
+"스테이지 3: 황금 알 러시",
+"ステージ 3: 黄金イクララッシュ",
+"Nivel 3: Fiebre de huevas doradas",
+"第 3 关：金色鱼籽狂潮",
+"Niveau 3 : Ruée des œufs dorés"
+],
+"Stage 4: VIP Critic Visit": [
+"스테이지 4: VIP 평론가 방문",
+"ステージ 4: VIP評論家来店",
+"Nivel 4: Visita del crítico VIP",
+"第 4 关：VIP 评论家来访",
+"Niveau 4 : Visite du critique VIP"
+],
+"Stage 5: Express Belt": [
+"스테이지 5: 급행 벨트",
+"ステージ 5: 特急ベルト",
+"Nivel 5: Cinta exprés",
+"第 5 关：特快传送带",
+"Niveau 5 : Tapis express"
+],
+"Stage 6: Ebi Special": [
+"스테이지 6: 새우 특선",
+"ステージ 6: エビ特選",
+"Nivel 6: Especial de ebi",
+"第 6 关：鲜虾特供",
+"Niveau 6 : Spécial ebi"
+],
+"Stage 7: Full Counter": [
+"스테이지 7: 만석 카운터",
+"ステージ 7: 満席カウンター",
+"Nivel 7: Barra llena",
+"第 7 关：满座吧台",
+"Niveau 7 : Comptoir complet"
+],
+"Stage 8: Wasabi Fever": [
+"스테이지 8: 와사비 열풍",
+"ステージ 8: わさびフィーバー",
+"Nivel 8: Fiebre del wasabi",
+"第 8 关：芥末狂热",
+"Niveau 8 : Fièvre du wasabi"
+],
+"Stage 9: Ginza Night Shift": [
+"스테이지 9: 긴자 야간 영업",
+"ステージ 9: 銀座の夜営業",
+"Nivel 9: Turno de noche en Ginza",
+"第 9 关：银座夜班",
+"Niveau 9 : Service de nuit à Ginza"
+],
+"Stage 10: Omakase Rush": [
+"스테이지 10: 오마카세 러시",
+"ステージ 10: おまかせラッシュ",
+"Nivel 10: Avalancha omakase",
+"第 10 关：主厨精选高峰",
+"Niveau 10 : Ruée omakase"
+],
+"Stage 11: Michelin Audit": [
+"스테이지 11: 미슐랭 심사",
+"ステージ 11: ミシュラン審査",
+"Nivel 11: Auditoría Michelin",
+"第 11 关：米其林评审",
+"Niveau 11 : Inspection Michelin"
+],
+"Stage 12: Grand Itamae": [
+"스테이지 12: 최고의 이타마에",
+"ステージ 12: 至高の板前",
+"Nivel 12: Gran itamae",
+"第 12 关：传奇寿司师傅",
+"Niveau 12 : Grand itamae"
+],
+"Stage 13: Tsukiji Dawn Run": [
+"스테이지 13: 쓰키지 새벽 장보기",
+"ステージ 13: 築地の夜明け仕入れ",
+"Nivel 13: Madrugada en Tsukiji",
+"第 13 关：筑地黎明采购",
+"Niveau 13 : Aube au marché de Tsukiji"
+],
+"Stage 14: Rainy Day Rush": [
+"스테이지 14: 비 오는 날 러시",
+"ステージ 14: 雨の日ラッシュ",
+"Nivel 14: Avalancha en día de lluvia",
+"第 14 关：雨天高峰",
+"Niveau 14 : Ruée un jour de pluie"
+],
+"Stage 15: Sakura Festival": [
+"스테이지 15: 벚꽃 축제",
+"ステージ 15: 桜まつり",
+"Nivel 15: Festival del cerezo",
+"第 15 关：樱花祭",
+"Niveau 15 : Fête des cerisiers"
+],
+"Stage 16: Double Belt Drill": [
+"스테이지 16: 이중 벨트 훈련",
+"ステージ 16: ダブルベルト特訓",
+"Nivel 16: Ejercicio de doble cinta",
+"第 16 关：双传送带特训",
+"Niveau 16 : Entraînement double tapis"
+],
+"Stage 17: Tourist Bus Arrival": [
+"스테이지 17: 관광버스 도착",
+"ステージ 17: 観光バス到着",
+"Nivel 17: Llega el autobús turístico",
+"第 17 关：旅游大巴到店",
+"Niveau 17 : Arrivée du car de touristes"
+],
+"Stage 18: Critic's Table": [
+"스테이지 18: 평론가의 테이블",
+"ステージ 18: 評論家のテーブル",
+"Nivel 18: La mesa del crítico",
+"第 18 关：评论家之席",
+"Niveau 18 : La table du critique"
+],
+"Stage 19: Late Train Crowd": [
+"스테이지 19: 막차 손님 행렬",
+"ステージ 19: 終電前の行列",
+"Nivel 19: Multitud del último tren",
+"第 19 关：末班车人潮",
+"Niveau 19 : Foule du dernier train"
+],
+"Stage 20: Omakase Marathon": [
+"스테이지 20: 오마카세 마라톤",
+"ステージ 20: おまかせマラソン",
+"Nivel 20: Maratón omakase",
+"第 20 关：主厨精选马拉松",
+"Niveau 20 : Marathon omakase"
+],
+"Stage 21: Summer Fireworks": [
+"스테이지 21: 여름 불꽃놀이",
+"ステージ 21: 夏の花火大会",
+"Nivel 21: Fuegos artificiales de verano",
+"第 21 关：夏日烟火",
+"Niveau 21 : Feux d'artifice d'été"
+],
+"Stage 22: Food Blogger Week": [
+"스테이지 22: 푸드 블로거 주간",
+"ステージ 22: グルメブロガー週間",
+"Nivel 22: Semana de blogueros gastronómicos",
+"第 22 关：美食博主周",
+"Niveau 22 : Semaine des blogueurs culinaires"
+],
+"Stage 23: Typhoon Night": [
+"스테이지 23: 태풍 치는 밤",
+"ステージ 23: 台風の夜",
+"Nivel 23: Noche de tifón",
+"第 23 关：台风之夜",
+"Niveau 23 : Nuit de typhon"
+],
+"Stage 24: Sumo Banquet": [
+"스테이지 24: 스모 연회",
+"ステージ 24: 相撲の宴",
+"Nivel 24: Banquete de sumo",
+"第 24 关：相扑宴会",
+"Niveau 24 : Banquet de sumo"
+],
+"Stage 25: All-VIP Counter": [
+"스테이지 25: 전석 VIP 카운터",
+"ステージ 25: 全席VIPカウンター",
+"Nivel 25: Barra solo VIP",
+"第 25 关：全员 VIP 吧台",
+"Niveau 25 : Comptoir 100 % VIP"
+],
+"Stage 26: Year-End Party": [
+"스테이지 26: 송년회",
+"ステージ 26: 忘年会",
+"Nivel 26: Fiesta de fin de año",
+"第 26 关：年终聚会",
+"Niveau 26 : Fête de fin d'année"
+],
+"Stage 27: New Year Feast": [
+"스테이지 27: 새해 잔치",
+"ステージ 27: 新年の祝宴",
+"Nivel 27: Banquete de Año Nuevo",
+"第 27 关：新年盛宴",
+"Niveau 27 : Festin du Nouvel An"
+],
+"Stage 28: Three-Star Inspection": [
+"스테이지 28: 3스타 심사",
+"ステージ 28: 三つ星審査",
+"Nivel 28: Inspección de tres estrellas",
+"第 28 关：三星评审",
+"Niveau 28 : Inspection trois étoiles"
+],
+"Stage 29: Itamae Championship": [
+"스테이지 29: 이타마에 선수권",
+"ステージ 29: 板前選手権",
+"Nivel 29: Campeonato de itamae",
+"第 29 关：寿司师傅锦标赛",
+"Niveau 29 : Championnat des itamae"
+],
+"Stage 30: Legendary Sushi Master": [
+"스테이지 30: 전설의 초밥 장인",
+"ステージ 30: 伝説の寿司職人",
+"Nivel 30: Maestro legendario del sushi",
+"第 30 关：传奇寿司大师",
+"Niveau 30 : Maître sushi légendaire"
+],
+"Stage {0}/30 ({1}): Goal ¥{2}": [
+"스테이지 {0}/30 ({1}): 목표 ¥{2}",
+"ステージ {0}/30 ({1}): 目標 ¥{2}",
+"Nivel {0}/30 ({1}): meta ¥{2}",
+"第 {0}/30 关 ({1})：目标 ¥{2}",
+"Niveau {0}/30 ({1}) : objectif ¥{2}"
+],
+"Place Rice (1) on the board first!": [
+"먼저 도마에 밥(1)을 올리세요!",
+"まずシャリ (1) を置こう！",
+"¡Pon primero el arroz (1)!",
+"先在案板上放米饭 (1)！",
+"Posez d'abord le riz (1) !"
+],
+"Topping already added! Press Space to launch onto belt.": [
+"이미 재료를 올렸습니다! Space로 벨트에 보내세요.",
+"ネタはもう乗っている！Space でベルトへ。",
+"¡Ya tiene ingrediente! Pulsa Espacio para lanzarlo.",
+"已经加了配料！按空格送上传送带。",
+"Garniture déjà ajoutée ! Espace pour envoyer."
+],
+"Assemble Rice + Fish before launching onto conveyor!": [
+"벨트에 보내기 전에 밥 + 생선을 올리세요!",
+"流す前にシャリ + ネタを揃えよう！",
+"¡Monta arroz + pescado antes de lanzar!",
+"发出前先组合米饭 + 鱼！",
+"Assemblez riz + poisson avant d'envoyer !"
+],
+"STAGE {0} CLEARED! ¥{1} earned!": [
+"스테이지 {0} 클리어! ¥{1} 벌었다!",
+"ステージ {0} クリア！¥{1} 獲得！",
+"¡NIVEL {0} SUPERADO! ¥{1} ganados",
+"第 {0} 关通过！赚到 ¥{1}！",
+"NIVEAU {0} RÉUSSI ! ¥{1} gagnés !"
+],
+"Wrong order! Seat {0} wants {1}.": [
+"주문이 틀렸어요! {0}번 자리는 {1}을(를) 원해요.",
+"注文違い！{0} 番席は {1} が欲しい。",
+"¡Pedido equivocado! El asiento {0} quiere {1}.",
+"点错了！{0} 号座位要 {1}。",
+"Mauvaise commande ! La place {0} veut {1}."
+],
+"Served Seat {0}! +¥{1} (Streak x{2})": [
+"{0}번 자리 서빙! +¥{1} (연속 x{2})",
+"{0} 番席に提供！+¥{1} (連続 x{2})",
+"¡Asiento {0} servido! +¥{1} (racha x{2})",
+"{0} 号座位上菜！+¥{1} (连击 x{2})",
+"Place {0} servie ! +¥{1} (série x{2})"
+],
+"Seat {0} walked out! ({1}/{2})": [
+"{0}번 자리 손님이 떠났다! ({1}/{2})",
+"{0} 番席の客が帰った！({1}/{2})",
+"¡El asiento {0} se fue! ({1}/{2})",
+"{0} 号座位的客人走了！({1}/{2})",
+"La place {0} est partie ! ({1}/{2})"
+],
+"{0}\nGoal ¥{1}": [
+"{0}\n목표 ¥{1}",
+"{0}\n目標 ¥{1}",
+"{0}\nMeta ¥{1}",
+"{0}\n目标 ¥{1}",
+"{0}\nObjectif ¥{1}"
+],
+"Next: Stage {0}": [
+"다음: 스테이지 {0}",
+"次: ステージ {0}",
+"Siguiente: nivel {0}",
+"下一关：第 {0} 关",
+"Suivant : niveau {0}"
+],
+"SUSHI CONVEYOR UNITY  |  STAGE {0}/{1} ({2})  |  ¥{3} / ¥{4}": [
+"회전초밥  |  스테이지 {0}/{1} ({2})  |  ¥{3} / ¥{4}",
+"回転寿司  |  ステージ {0}/{1} ({2})  |  ¥{3} / ¥{4}",
+"SUSHI EN CINTA  |  NIVEL {0}/{1} ({2})  |  ¥{3} / ¥{4}",
+"回转寿司  |  第 {0}/{1} 关 ({2})  |  ¥{3} / ¥{4}",
+"SUSHI SUR TAPIS  |  NIVEAU {0}/{1} ({2})  |  ¥{3} / ¥{4}"
+],
+"Sales: ¥{0} / ¥{1} • Stage {2}/{3}": [
+"매출: ¥{0} / ¥{1} • 스테이지 {2}/{3}",
+"売上: ¥{0} / ¥{1} • ステージ {2}/{3}",
+"Ventas: ¥{0} / ¥{1} • Nivel {2}/{3}",
+"销售额：¥{0} / ¥{1} • 第 {2}/{3} 关",
+"Ventes : ¥{0} / ¥{1} • Niveau {2}/{3}"
+],
+"Time Left: {0}s  •  Streak: x{1}  •  Missed: {2}/{3}  •  Board: {4} {5}": [
+"남은 시간: {0}초  •  연속: x{1}  •  놓친 손님: {2}/{3}  •  도마: {4} {5}",
+"残り: {0}秒  •  連続: x{1}  •  逃した客: {2}/{3}  •  まな板: {4} {5}",
+"Tiempo: {0}s  •  Racha: x{1}  •  Perdidos: {2}/{3}  •  Tabla: {4} {5}",
+"剩余时间：{0} 秒  •  连击：x{1}  •  流失：{2}/{3}  •  案板：{4} {5}",
+"Temps : {0}s  •  Série : x{1}  •  Ratés : {2}/{3}  •  Planche : {4} {5}"
+],
+"Rice✓": [
+"밥✓",
+"シャリ✓",
+"Arroz✓",
+"米饭✓",
+"Riz✓"
+],
+"Empty": [
+"비어 있음",
+"空",
+"Vacía",
+"空",
+"Vide"
+],
+"STAGE {0} SERVICE CLEARED!": [
+"스테이지 {0} 영업 성공!",
+"ステージ {0} 営業クリア！",
+"¡SERVICIO DEL NIVEL {0} SUPERADO!",
+"第 {0} 关营业成功！",
+"SERVICE DU NIVEAU {0} RÉUSSI !"
+],
+"STAGE {0} SERVICE FAILED": [
+"스테이지 {0} 영업 실패",
+"ステージ {0} 営業失敗",
+"SERVICIO DEL NIVEL {0} FALLIDO",
+"第 {0} 关营业失败",
+"SERVICE DU NIVEAU {0} ÉCHOUÉ"
+],
+"+¥{0}": [
+"+¥{0}",
+"+¥{0}",
+"+¥{0}",
+"+¥{0}",
+"+¥{0}"
+],
+"All 30 stages": [
+"30단계 전체",
+"全30面",
+"Los 30 niveles",
+"全部 30 关",
+"Les 30 niveaux"
+],
+"Back": [
+"뒤로",
+"戻る",
+"Atrás",
+"返回",
+"Retour"
+],
+"Board empty": [
+"도마가 비었어요",
+"まな板は空です",
+"Tabla vacía",
+"砧板是空的",
+"Planche vide"
+],
+"Choose a stage": [
+"단계를 골라요",
+"ステージを選ぶ",
+"Elige un nivel",
+"选择关卡",
+"Choisissez un niveau"
+],
+"Goal ¥{0}": [
+"목표 ¥{0}",
+"目標 ¥{0}",
+"Meta ¥{0}",
+"目标 ¥{0}",
+"Objectif ¥{0}"
+],
+"Launch": [
+"올리기",
+"流す",
+"Lanzar",
+"放上传送带",
+"Envoyer"
+],
+"Launch this one first.": [
+"이것부터 올리세요.",
+"先にこれを流しましょう。",
+"Lanza este primero.",
+"先把这盘放上去。",
+"Envoyez d'abord celui-ci."
+],
+"Missed {0}/{1}": [
+"놓침 {0}/{1}",
+"逃した客 {0}/{1}",
+"Perdidos {0}/{1}",
+"流失 {0}/{1}",
+"Ratés {0}/{1}"
+],
+"Next stage": [
+"다음 단계",
+"次の面",
+"Siguiente nivel",
+"下一关",
+"Niveau suivant"
+],
+"Next: {0}": [
+"다음: {0}",
+"次: {0}",
+"Siguiente: {0}",
+"下一项：{0}",
+"Suivant : {0}"
+],
+"Paused": [
+"일시 정지",
+"一時停止",
+"En pausa",
+"已暂停",
+"Pause"
+],
+"Play stage {0}": [
+"{0}단계 시작",
+"{0}面をプレイ",
+"Jugar nivel {0}",
+"开始第 {0} 关",
+"Jouer le niveau {0}"
+],
+"Restart": [
+"다시 시작",
+"やり直す",
+"Reiniciar",
+"重新开始",
+"Recommencer"
+],
+"Resume": [
+"계속하기",
+"再開",
+"Continuar",
+"继续",
+"Reprendre"
+],
+"Retry": [
+"다시 하기",
+"もう一度",
+"Reintentar",
+"重试",
+"Réessayer"
+],
+"Rice": [
+"밥",
+"シャリ",
+"Arroz",
+"米饭",
+"Riz"
+],
+"Rice and fish first, then launch.": [
+"밥과 생선을 먼저 올린 뒤에 보내요.",
+"シャリとネタを乗せてから流しましょう。",
+"Primero arroz y pescado, luego lanza.",
+"先放米饭和鱼，再放上传送带。",
+"Riz et poisson d'abord, puis envoyez."
+],
+"Rice first!": [
+"밥부터 올려요!",
+"まずシャリを！",
+"¡Primero el arroz!",
+"先放米饭！",
+"Le riz d'abord !"
+],
+"Rush hour!": [
+"손님이 몰려와요!",
+"ラッシュアワー！",
+"¡Hora punta!",
+"高峰时段！",
+"Coup de feu !"
+],
+"Seat {0} wants another!": [
+"{0}번 손님이 하나 더 원해요!",
+"{0}番席がもう一皿！",
+"¡El asiento {0} quiere otro!",
+"{0} 号座位还要一盘！",
+"La place {0} en veut un autre !"
+],
+"Shift cleared!": [
+"영업 성공!",
+"営業成功！",
+"¡Turno superado!",
+"营业成功！",
+"Service réussi !"
+],
+"Stage": [
+"단계",
+"面",
+"Nivel",
+"关卡",
+"Niveau"
+],
+"Stage list": [
+"단계 목록",
+"ステージ一覧",
+"Lista de niveles",
+"关卡列表",
+"Liste des niveaux"
+],
+"Stage {0}": [
+"{0}단계",
+"{0}面",
+"Nivel {0}",
+"第 {0} 关",
+"Niveau {0}"
+],
+"Sushi Conveyor": [
+"회전초밥",
+"回転寿司",
+"Sushi en cinta",
+"回转寿司",
+"Sushi tournant"
+],
+"The shift is over": [
+"영업 시간이 끝났어요",
+"営業時間が終わりました",
+"Se acabó el turno",
+"营业时间结束了",
+"Le service est terminé"
+],
+"Too many diners walked out": [
+"손님이 너무 많이 떠났어요",
+"お客さんが帰りすぎました",
+"Se fueron demasiados clientes",
+"离开的客人太多了",
+"Trop de clients sont partis"
+],
+"Trash": [
+"버리기",
+"捨てる",
+"Tirar",
+"丢掉",
+"Jeter"
+],
+"Try again": [
+"다시 도전해요",
+"もう一度挑戦",
+"Inténtalo de nuevo",
+"再试一次",
+"Réessayez"
+],
+"Wasabi": [
+"와사비",
+"わさび",
+"Wasabi",
+"芥末",
+"Wasabi"
+],
+"You cleared all 30 stages!": [
+"30단계를 모두 클리어했어요!",
+"全30面をクリアしました！",
+"¡Superaste los 30 niveles!",
+"你通关了全部 30 关！",
+"Vous avez terminé les 30 niveaux !"
+],
+"{0} dishes served": [
+"{0}접시 냈어요",
+"{0}皿提供",
+"{0} platos servidos",
+"上了 {0} 盘",
+"{0} assiettes servies"
+],
+"{0}s": [
+"{0}초",
+"{0}秒",
+"{0} s",
+"{0} 秒",
+"{0} s"
+],
+"Plain orders": [
+"기본 주문",
+"通常の注文",
+"Pedidos simples",
+"普通订单",
+"Commandes simples"
+],
+"VIP diners": [
+"VIP 손님",
+"VIP客",
+"Clientes VIP",
+"VIP 客人",
+"Clients VIP"
+],
+"Wasabi orders": [
+"와사비 주문",
+"わさびの注文",
+"Pedidos con wasabi",
+"芥末订单",
+"Commandes wasabi"
+],
+"Two dishes": [
+"두 접시",
+"2皿",
+"Dos platos",
+"两盘",
+"Deux assiettes"
+],
+"Rush hour": [
+"몰려드는 시간",
+"ラッシュアワー",
+"Hora punta",
+"高峰时段",
+"Coup de feu"
+],
+"Rice, then the fish the diner wants, then launch it on the belt.": [
+"밥, 손님이 원하는 생선 순서로 올린 뒤 벨트에 보내요.",
+"シャリ、お客さんの欲しいネタの順に乗せてベルトに流します。",
+"Arroz, luego el pescado que quiere el cliente, y lánzalo a la cinta.",
+"先放米饭，再放客人要的鱼，然后放上传送带。",
+"Le riz, puis le poisson demandé, puis envoyez sur le tapis."
+],
+"Gold seats are VIPs: they pay double but wait less.": [
+"금색 자리는 VIP예요. 두 배를 내지만 덜 기다려요.",
+"金色の席はVIP。2倍払いますが待ってくれません。",
+"Los asientos dorados son VIP: pagan el doble pero esperan menos.",
+"金色座位是 VIP：付双倍钱，但等得更短。",
+"Les places dorées sont VIP : elles paient double mais attendent moins."
+],
+"Green mark: the order wants wasabi. No mark: no wasabi. It must match.": [
+"초록 점은 와사비를 넣으라는 뜻, 빈 점은 빼라는 뜻이에요. 똑같이 맞춰야 해요.",
+"緑の印はわさびあり、白丸はわさび抜き。一致させましょう。",
+"Marca verde: con wasabi. Sin marca: sin wasabi. Debe coincidir.",
+"绿点：要芥末。空点：不要芥末。必须一致。",
+"Marque verte : avec wasabi. Sans marque : sans wasabi. Il faut que ça corresponde."
+],
+"Some diners want two dishes in a row before they leave happy.": [
+"두 접시를 연달아 먹어야 만족하는 손님도 있어요.",
+"2皿続けて食べないと満足しないお客さんもいます。",
+"Algunos clientes quieren dos platos seguidos antes de irse contentos.",
+"有些客人要连吃两盘才满意离开。",
+"Certains clients veulent deux assiettes d'affilée avant de partir contents."
+],
+"Every 20 seconds the belt speeds up and everyone orders at once.": [
+"20초마다 벨트가 빨라지고 모두 한꺼번에 주문해요.",
+"20秒ごとにベルトが速くなり、全員が一斉に注文します。",
+"Cada 20 s la cinta acelera y todos piden a la vez.",
+"每 20 秒传送带加速，所有人同时点单。",
+"Toutes les 20 s le tapis accélère et tout le monde commande."
+],
+"Morning Prep": [
+"아침 준비",
+"朝の仕込み",
+"Preparación matinal",
+"早晨备料",
+"Mise en place"
+],
+"Lunch Opening": [
+"점심 오픈",
+"ランチ開店",
+"Apertura del almuerzo",
+"午市开张",
+"Ouverture du midi"
+],
+"Third Topping": [
+"세 번째 생선",
+"3つ目のネタ",
+"Tercer ingrediente",
+"第三种鱼",
+"Troisième poisson"
+],
+"Full Counter": [
+"꽉 찬 카운터",
+"満席のカウンター",
+"Barra llena",
+"满座",
+"Comptoir plein"
+],
+"Ikura Day": [
+"연어알 데이",
+"いくらの日",
+"Día de ikura",
+"鲑鱼子日",
+"Jour d'ikura"
+],
+"Plain Exam": [
+"기본 시험",
+"基本の試験",
+"Examen básico",
+"基础考核",
+"Examen de base"
+],
+"First VIP": [
+"첫 VIP",
+"最初のVIP",
+"Primer VIP",
+"第一位 VIP",
+"Premier VIP"
+],
+"VIP Corner": [
+"VIP 자리",
+"VIP席",
+"Rincón VIP",
+"VIP 角",
+"Coin VIP"
+],
+"Two VIPs": [
+"VIP 두 명",
+"VIP 2人",
+"Dos VIP",
+"两位 VIP",
+"Deux VIP"
+],
+"Impatient Critics": [
+"급한 평론가",
+"せっかちな評論家",
+"Críticos impacientes",
+"急躁的评论家",
+"Critiques pressés"
+],
+"VIP Lunch Rush": [
+"VIP 점심 러시",
+"VIPランチラッシュ",
+"Almuerzo VIP",
+"VIP 午市",
+"Coup de feu VIP"
+],
+"VIP Exam": [
+"VIP 시험",
+"VIPの試験",
+"Examen VIP",
+"VIP 考核",
+"Examen VIP"
+],
+"Wasabi Please": [
+"와사비 주세요",
+"わさび入りで",
+"Con wasabi, por favor",
+"请加芥末",
+"Avec wasabi"
+],
+"Hold the Wasabi": [
+"와사비 빼 주세요",
+"わさび抜きで",
+"Sin wasabi",
+"不要芥末",
+"Sans wasabi"
+],
+"Mixed Wasabi": [
+"섞인 주문",
+"混ざった注文",
+"Pedidos mezclados",
+"混合订单",
+"Commandes mêlées"
+],
+"Wasabi for VIPs": [
+"VIP의 와사비",
+"VIPのわさび",
+"Wasabi para VIP",
+"VIP 的芥末",
+"Wasabi pour VIP"
+],
+"Sharp Eyes": [
+"날카로운 눈",
+"鋭い目",
+"Ojo atento",
+"眼尖",
+"Œil vif"
+],
+"Wasabi Exam": [
+"와사비 시험",
+"わさびの試験",
+"Examen de wasabi",
+"芥末考核",
+"Examen wasabi"
+],
+"Seconds": [
+"한 접시 더",
+"おかわり",
+"Repetir",
+"再来一盘",
+"Encore une"
+],
+"Hungry Regulars": [
+"배고픈 단골",
+"腹ぺこの常連",
+"Clientes hambrientos",
+"饥饿的熟客",
+"Habitués affamés"
+],
+"Two by Two": [
+"둘씩 둘씩",
+"2つずつ",
+"De dos en dos",
+"两两一组",
+"Deux par deux"
+],
+"Doubles and Wasabi": [
+"두 접시와 와사비",
+"2皿とわさび",
+"Dobles y wasabi",
+"两盘与芥末",
+"Doubles et wasabi"
+],
+"Big Appetites": [
+"대식가",
+"大食い",
+"Grandes apetitos",
+"大胃王",
+"Gros appétits"
+],
+"Doubles Exam": [
+"두 접시 시험",
+"2皿の試験",
+"Examen de dobles",
+"两盘考核",
+"Examen des doubles"
+],
+"First Rush": [
+"첫 러시",
+"最初のラッシュ",
+"Primera hora punta",
+"第一次高峰",
+"Premier coup de feu"
+],
+"Lunch Rush": [
+"점심 러시",
+"ランチラッシュ",
+"Hora punta de almuerzo",
+"午间高峰",
+"Coup de feu du midi"
+],
+"Rush and Wasabi": [
+"러시와 와사비",
+"ラッシュとわさび",
+"Prisa y wasabi",
+"高峰与芥末",
+"Coup de feu et wasabi"
+],
+"Double Rush": [
+"두 번의 러시",
+"二度のラッシュ",
+"Doble prisa",
+"双重高峰",
+"Double coup de feu"
+],
+"Year-End Party": [
+"송년회",
+"忘年会",
+"Cena de fin de año",
+"年终聚会",
+"Fête de fin d'année"
+],
+"Legendary Counter": [
+"전설의 카운터",
+"伝説のカウンター",
+"Barra legendaria",
+"传奇吧台",
+"Comptoir légendaire"
+],
+"Salmon": [
+"연어",
+"サーモン",
+"Salmón",
+"三文鱼",
+"Saumon"
+],
+"Tuna": [
+"참치",
+"マグロ",
+"Atún",
+"金枪鱼",
+"Thon"
+],
+"Tamago": [
+"계란",
+"玉子",
+"Tamago",
+"玉子烧",
+"Tamago"
+],
+"Ebi": [
+"새우",
+"エビ",
+"Gamba",
+"虾",
+"Crevette"
+],
+"Ikura": [
+"연어알",
+"いくら",
+"Ikura",
+"鲑鱼子",
+"Ikura"
+]
 }
