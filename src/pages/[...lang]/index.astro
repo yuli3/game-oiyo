@@ -15,22 +15,22 @@ export async function getStaticPaths() {
 const { locale } = Astro.props as { locale: Locale };
 
 const meta: Record<Locale, { title: string; description: string }> = {
-  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 311종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 311종." },
-  en: { title: "OIYO Arcade — 311 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 311 free games you can play instantly in your browser." },
-  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム311種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム311種。" },
-  zh: { title: "OIYO 街机 — 无需安装的311款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，311款游戏无需安装即可畅玩。" },
-  fr: { title: "OIYO Arcade — 311 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 311 jeux gratuits dans le navigateur." },
-  es: { title: "OIYO Arcade — 311 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 311 juegos gratuitos en el navegador." },
+  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 312종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 312종." },
+  en: { title: "OIYO Arcade — 312 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 312 free games you can play instantly in your browser." },
+  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム312種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム312種。" },
+  zh: { title: "OIYO 街机 — 无需安装的312款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，312款游戏无需安装即可畅玩。" },
+  fr: { title: "OIYO Arcade — 312 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 312 jeux gratuits dans le navigateur." },
+  es: { title: "OIYO Arcade — 312 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 312 juegos gratuitos en el navegador." },
 };
 const m = meta[locale] ?? meta.en;
 
 const hero: Record<Locale, { eyebrow: string; title: string; sub: string }> = {
-  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 311종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
-  en: { eyebrow: "🎮 OIYO Arcade", title: "311 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
-  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム311種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
-  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的311款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
-  fr: { eyebrow: "🎮 OIYO Arcade", title: "311 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
-  es: { eyebrow: "🎮 OIYO Arcade", title: "311 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
+  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 312종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
+  en: { eyebrow: "🎮 OIYO Arcade", title: "312 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
+  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム312種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
+  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的312款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
+  fr: { eyebrow: "🎮 OIYO Arcade", title: "312 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
+  es: { eyebrow: "🎮 OIYO Arcade", title: "312 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
 };
 const h = hero[locale] ?? hero.en;
 
@@ -349,6 +349,7 @@ const GAMES: Game[] = [
   { slug: "stretch-bridge", emoji: "🐹", cat: "arcade", name: { ko: "쭉쭉 다리", en: "Stretch Bridge", ja: "のびのび橋", zh: "伸缩桥", fr: "Pont extensible", es: "Puente estirable" } },
   { slug: "swarm-sweeper", emoji: "💥", cat: "arcade", name: { ko: "와르르 슈터", en: "Swarm Sweeper", ja: "ワラワラシューター", zh: "横扫射手", fr: "Balayeur d'essaims", es: "Barrido de enjambres" } },
   { slug: "long-short-arena", emoji: "📈", cat: "arcade", name: { ko: "롱숏 아레나", en: "Long Short Arena", ja: "ロングショート・アリーナ", zh: "多空竞技场", fr: "Long Short Arena", es: "Long Short Arena" } },
+  { slug: "market-oracle", emoji: "🔮", cat: "luck", name: { ko: "내일 장 예측", en: "Market Oracle", ja: "あしたの相場予想", zh: "明日行情预测", fr: "Oracle du marché", es: "Oráculo del mercado" } },
   { slug: "lawn-glide", emoji: "🌿", cat: "puzzle", name: { ko: "잔디 미끄럼", en: "Lawn Glide", ja: "芝刈りすべり", zh: "草坪滑行", fr: "Tonte glissée", es: "Césped deslizante" } },
   { slug: "fizz-fill", emoji: "🥤", cat: "arcade", name: { ko: "탄산 가득", en: "Fizz Fill", ja: "シュワっと満タン", zh: "汽水满杯", fr: "Plein de bulles", es: "Lleno de burbujas" } },
   { slug: "cog-clock", emoji: "⚙️", cat: "puzzle", name: { ko: "톱니 시계", en: "Cog Clock", ja: "歯車どけい", zh: "齿轮时钟", fr: "L'horloge à engrenages", es: "El reloj de engranajes" } },
@@ -428,6 +429,18 @@ const newReleasesLabel: Record<Locale, { sectionTitle: string; badge: string; su
 const newReleaseLabels = newReleasesLabel[locale] ?? newReleasesLabel.en;
 
 const NEW_RELEASES_CONFIG: Array<{ slug: string; tag: Record<Locale, string>; desc: Record<Locale, string> }> = [
+  {
+    slug: "market-oracle",
+    tag: { ko: "매일 자정 공개되는 예측 리그", en: "A daily prediction league", ja: "毎日0時に結果が出る予想リーグ", zh: "每天零点揭晓的预测联赛", fr: "Une ligue de pronostics quotidienne", es: "Una liga diaria de predicciones" },
+    desc: {
+      ko: "내일 가상 시장, 오를까 내릴까? 종가까지 맞혀 시즌 순위에 도전",
+      en: "Will tomorrow's simulated market close up? Call it, guess the close, climb the season",
+      ja: "明日の仮想相場は上がる？下がる？終値も当ててシーズン順位へ",
+      zh: "明天的虚拟行情是涨是跌？再猜收盘价，冲击赛季排行",
+      fr: "Le marché simulé de demain finira-t-il en hausse ? Pronostiquez, visez la clôture",
+      es: "¿Cerrará al alza el mercado simulado de mañana? Predice, adivina el cierre",
+    },
+  },
   {
     slug: "swarm-sweeper",
     tag: { ko: "적 떼를 쓸어버리는 슈팅", en: "A swarm-sweeping shooter", ja: "群れをなぎはらうシューティング", zh: "横扫敌群的射击游戏", fr: "Un shoot'em up qui balaie les essaims", es: "Un shooter que barre enjambres" },

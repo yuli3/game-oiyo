@@ -3,6 +3,7 @@
 import type { Locale } from "../lib/i18n";
 import { GUIDE_EXTRAS } from "./game-guides-extra";
 import { RELEASE_GUIDES } from "./game-guides-releases";
+import { MARKET_GUIDES } from "./game-guides-market";
 
 export interface GameGuide {
   origin: Record<Locale, string>;   // 유래·역사 1-2문장
@@ -8372,5 +8373,10 @@ for (const [slug, extra] of Object.entries(GUIDE_EXTRAS)) {
 
 // 2026-11-30: PrototypeGameShell로 도는 오리지널 8종 가이드 (game-guides-releases.ts).
 for (const [slug, guide] of Object.entries(RELEASE_GUIDES)) {
+  if (!GAME_GUIDES[slug]) GAME_GUIDES[slug] = guide;
+}
+
+// 2026-12-01: 가상 시장 게임 묶음 가이드 (game-guides-market.ts).
+for (const [slug, guide] of Object.entries(MARKET_GUIDES)) {
   if (!GAME_GUIDES[slug]) GAME_GUIDES[slug] = guide;
 }
