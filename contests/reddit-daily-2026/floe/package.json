@@ -1,0 +1,23 @@
+{
+  "name": "floe-daily",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Floe: a daily ice-sliding puzzle for Reddit (Devvit Web).",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "mock": "node build.mjs && MOCK_CROWD=1 node dev/mock.mjs",
+    "dev": "devvit playtest",
+    "upload": "node build.mjs && devvit upload"
+  },
+  "devDependencies": {
+    "@devvit/web": "0.15.6",
+    "@types/express": "^5.0.0",
+    "devvit": "0.15.6",
+    "esbuild": "^0.25.0",
+    "express": "^5.1.0",
+    "typescript": "^5.6.0"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "floe-daily",
+  "post": {
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": { "entry": "index.html", "height": "tall" }
+    }
+  },
+  "server": { "dir": "dist/server", "entry": "index.cjs" },
+  "permissions": {
+    "redis": true,
+    "reddit": { "enable": true, "scope": "user" }
+  },
+  "triggers": { "onAppInstall": "/internal/on-app-install" },
+  "menu": {
+    "items": [
+      {
+        "label": "Post today's Floe",
+        "description": "Creates today's daily Floe post if it is not up yet",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-daily"
+      }
+    ]
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-floe": { "endpoint": "/internal/cron/daily", "cron": "0 0 * * *" }
+    }
+  },
+  "scripts": { "build": "node build.mjs" }
+}
