@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SwarmSweeper from "../../components/games/SwarmSweeper";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "와르르 슈터 — 수백 마리 적 떼를 한 손으로 쓸어버리는 무료 탄막 슈팅 게임 30단계",
+    description: "총은 알아서 쏘고 손가락으로 밀기만 하면 돼요. 쏟아지는 슬라임·돌·벌 떼를 쓸어 담고, 레벨마다 레이저·회전 칼날·유도 미사일·연쇄 번개를 골라 점점 화려해져요. 보스를 쓰러뜨리면 남은 적이 한꺼번에 와르르! 코인으로 영구 강화할수록 더 쉽게 깨는 6장 30단계.",
+  },
+  en: {
+    title: "Swarm Sweeper — Free bullet-heaven shooter: sweep away swarms of hundreds with one thumb (30 stages)",
+    description: "Your ship fires on its own; just slide your finger. Sweep up pouring swarms of slimes, rocks and bees, and pick lasers, orbit blades, homing missiles and chain lightning at every level until the screen is all fireworks. Beat the boss and every foe left goes up at once. Coins buy permanent upgrades, so every run gets easier: 6 chapters, 30 stages.",
+  },
+  ja: {
+    title: "ワラワラシューター — 何百もの敵の群れを片手でなぎはらう無料弾幕シューティング30面",
+    description: "弾は自動で発射、指でなぞるだけ。押し寄せるスライム・岩・ハチの群れをなぎはらい、レベルごとにレーザー・回転ブレード・ホーミングミサイル・連鎖イナズマを選んでどんどん派手に。ボスをたおせば残った敵がいっせいにドカン！コインで永久強化するほどかんたんになる6章30ステージ。",
+  },
+  zh: {
+    title: "横扫射手 — 单手横扫成百上千敌群的免费弹幕射击游戏30关",
+    description: "飞船自动射击，只要滑动手指。横扫蜂拥而来的史莱姆、石头和蜜蜂，每次升级选择激光、旋转飞刃、追踪导弹和连锁闪电，越打越华丽。打倒头目，剩下的敌人一起爆炸！用金币永久强化，越玩越轻松，6章30关。",
+  },
+  fr: {
+    title: "Balayeur d'essaims — Shoot'em up gratuit : balayez des essaims de centaines d'ennemis d'un pouce (30 niveaux)",
+    description: "Votre vaisseau tire tout seul : glissez simplement le doigt. Balayez des essaims de slimes, de rochers et d'abeilles, et choisissez lasers, lames orbitales, missiles guidés et éclairs en chaîne à chaque niveau jusqu'au feu d'artifice. Battez le boss et tous les ennemis restants explosent d'un coup. Les pièces achètent des améliorations permanentes : 6 chapitres, 30 niveaux.",
+  },
+  es: {
+    title: "Barrido de enjambres — Shooter gratis: barre enjambres de cientos de enemigos con un pulgar (30 niveles)",
+    description: "Tu nave dispara sola: solo desliza el dedo. Barre oleadas de limos, rocas y abejas, y elige láseres, cuchillas orbitales, misiles guiados y rayos en cadena en cada nivel hasta llenar la pantalla de fuegos artificiales. Derrota al jefe y todos los enemigos restantes estallan a la vez. Las monedas compran mejoras permanentes: 6 capítulos, 30 niveles.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["swarm-sweeper"]}>
+  <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4 sm:py-6">
+    <SwarmSweeper client:load locale={locale} />
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="swarm-sweeper" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>
