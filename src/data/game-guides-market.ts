@@ -131,4 +131,57 @@ export const MARKET_GUIDES: Record<string, GameGuide> = {
       },
     ],
   },
+  "fund-tycoon": {
+    origin: {
+      ko: "화면을 눌러 숫자를 키우고, 번 것으로 자동 수익원을 사서 더 큰 숫자를 만드는 방치형 게임은 2010년대 초 웹 게임에서 시작해 하나의 장르가 됐어요. 투자회사 키우기는 그 재미를 자산운용사 이야기로 옮긴 OIYO 오리지널이에요. 60초마다 바뀌는 시장과 속보가 변주를 주고, 회사 이름과 부서는 모두 지어낸 것이라 실제 돈과는 아무 관계가 없어요.",
+      en: "Idle games, where you tap to raise a number and spend it on things that raise the number for you, began as web games in the early 2010s and became a genre of their own. Fund Tycoon is an OIYO original that tells that story with an asset manager. A market that turns every 60 seconds and the odd news flash keep it moving, and every firm and desk is invented, with no link to real money.",
+      ja: "画面を押して数字を増やし、稼いだ分で自動の収益源を買ってさらに大きな数字を作る放置ゲームは、2010年代初めのウェブゲームから始まり、ひとつのジャンルになりました。「運用会社そだて」はその楽しさを資産運用会社の物語に置き換えたOIYOオリジナルです。60秒ごとに変わる相場と速報が変化をつけ、会社名も部署もすべて架空で、実際のお金とは関係ありません。",
+      zh: "点屏幕让数字变大，再用赚到的钱买自动赚钱的东西，让数字更大——放置游戏在 2010 年代初从网页游戏起步，后来成了一个独立类型。《投资公司养成》是把这种乐趣搬到资管公司故事里的 OIYO 原创作品。每 60 秒变化一次的市场和不时出现的快讯带来变化，公司和部门全是虚构的，与真钱无关。",
+      fr: "Les jeux incrémentaux, où l'on touche l'écran pour faire grimper un nombre puis où l'on achète de quoi le faire grimper tout seul, sont nés comme jeux web au début des années 2010 et sont devenus un genre. Fund Tycoon est un jeu original OIYO qui raconte cette histoire avec une société de gestion. Un marché qui change toutes les 60 secondes et quelques flashs info rythment la partie ; société et desks sont inventés, sans lien avec de l'argent réel.",
+      es: "Los juegos incrementales, en los que tocas para subir un número y lo gastas en cosas que lo suben por ti, nacieron como juegos web a principios de la década de 2010 y se convirtieron en un género. Fund Tycoon es un juego original de OIYO que cuenta esa historia con una gestora de fondos. Un mercado que cambia cada 60 segundos y alguna noticia de última hora le dan ritmo; la gestora y las mesas son inventadas, sin relación con dinero real.",
+    },
+    how: {
+      ko: "큰 '거래 체결' 버튼을 눌러 첫 자금을 모으고, '부서'에서 인턴 리서치부터 사서 초당 수익을 만들어요. 부서는 살수록 값이 15%씩 오르고, 같은 부서를 10·25·50·100·150·200개 모으면 그 부서 수익이 2배가 돼요. 화면 위의 시장 표시가 강세장이면 수익이 1.5배, 약세장이면 줄어들어요. '속보!' 버튼이 뜨면 12초 안에 눌러 목돈을 받으세요. '업그레이드'에서 단말·헤지·야간 운용·속보 알림을 사면 더 빨라져요.",
+      en: "Tap the big Make a trade button for your first cash, then buy Intern research under Desks to start earning every second. Each desk costs 15% more than the last, and owning 10, 25, 50, 100, 150 and 200 of one doubles that desk's income. When the market line at the top says bull, income is ×1.5; in a bear it drops. When the News flash button appears, tap it within 12 seconds for a lump sum. Upgrades for the terminal, hedging, the night desk and news alerts speed everything up.",
+      ja: "大きな「約定する」ボタンを押して最初の資金をため、「部署」でインターン調査から買って毎秒の収益を作ります。部署は買うたびに15%ずつ高くなり、同じ部署を10・25・50・100・150・200個そろえるとその部署の収益が2倍になります。画面上の相場表示が強気なら収益1.5倍、弱気なら減ります。「速報！」ボタンが出たら12秒以内にタップしてまとまった収益を受け取りましょう。「アップグレード」で端末・ヘッジ・夜間運用・速報アラートを買うとさらに速くなります。",
+      zh: "先点大大的“成交”按钮攒到第一笔资金，再在“部门”里从实习研究员买起，开始每秒赚钱。部门每买一个贵 15%，同一部门攒到 10、25、50、100、150、200 个时该部门收益翻倍。上方的市场显示为牛市时收益 1.5 倍，熊市时减少。出现“快讯！”按钮时在 12 秒内点击领取一大笔收益。在“升级”里购买交易终端、对冲、夜间运营和快讯提醒会更快。",
+      fr: "Touchez le gros bouton Conclure une transaction pour vos premiers fonds, puis achetez Stagiaires analystes dans Desks pour gagner chaque seconde. Chaque desk coûte 15 % de plus que le précédent, et en posséder 10, 25, 50, 100, 150 et 200 double le revenu de ce desk. Quand la ligne de marché en haut indique haussier, le revenu est ×1,5 ; en marché baissier il diminue. Quand le bouton Flash info apparaît, touchez-le dans les 12 secondes pour une somme d'un coup. Les améliorations (terminal, couverture, desk de nuit, alertes info) accélèrent tout.",
+      es: "Toca el gran botón Cerrar una operación para tu primer dinero y compra Becarios de análisis en Mesas para ganar cada segundo. Cada mesa cuesta un 15 % más que la anterior, y tener 10, 25, 50, 100, 150 y 200 de una duplica el ingreso de esa mesa. Cuando la línea de mercado de arriba dice alcista, el ingreso es ×1,5; en bajista disminuye. Cuando aparezca el botón de noticia de última hora, tócalo en 12 segundos para cobrar de golpe. Las mejoras de terminal, cobertura, mesa nocturna y alertas lo aceleran todo.",
+    },
+    faqs: [
+      {
+        q: { ko: "창을 닫아도 수익이 쌓이나요?", en: "Does income build up while the page is closed?", ja: "ページを閉じても収益はたまりますか？", zh: "关掉页面还会累积收益吗？", fr: "Les revenus s'accumulent-ils page fermée ?", es: "¿Se acumulan ingresos con la página cerrada?" },
+        a: {
+          ko: "네. 처음에는 자리를 비운 동안 수익의 25%를 최대 4시간까지 벌어요. '야간 운용' 업그레이드를 사면 50%·8시간, 75%·12시간, 100%·16시간으로 늘어나요. 다시 들어오면 그동안 번 금액을 알려 줘요. 진행 상황은 이 기기의 브라우저에만 저장되므로, 브라우저 데이터를 지우거나 다른 기기에서 열면 이어지지 않아요.",
+          en: "Yes. At first you earn 25% of income for up to 4 hours while away. The Night desk upgrades raise that to 50% for 8 hours, 75% for 12 and 100% for 16. When you come back the game tells you what was earned. Progress is saved only in this device's browser, so clearing browser data or opening the game on another device starts fresh.",
+          ja: "はい。最初は離れている間、収益の25%を最大4時間まで稼ぎます。「夜間運用」のアップグレードを買うと50%・8時間、75%・12時間、100%・16時間に伸びます。戻ってくるとその間に稼いだ額を知らせます。進行状況はこの端末のブラウザにだけ保存されるので、ブラウザのデータを消したり別の端末で開いたりすると引き継がれません。",
+          zh: "会。一开始离开期间能赚取 25% 的收益，最长 4 小时。购买“夜间运营”升级后会提高到 50%·8 小时、75%·12 小时、100%·16 小时。回来时会告诉你这段时间赚了多少。进度只保存在这台设备的浏览器里，清除浏览器数据或换设备打开就不会延续。",
+          fr: "Oui. Au début vous gagnez 25 % du revenu pendant 4 heures au plus en votre absence. Les améliorations Desk de nuit portent cela à 50 % sur 8 heures, 75 % sur 12 et 100 % sur 16. À votre retour, le jeu indique ce qui a été gagné. La progression n'est enregistrée que dans le navigateur de cet appareil : effacer ses données ou jouer sur un autre appareil repart de zéro.",
+          es: "Sí. Al principio ganas el 25 % del ingreso durante 4 horas como máximo mientras no estás. Las mejoras de Mesa nocturna lo suben al 50 % durante 8 horas, 75 % durante 12 y 100 % durante 16. Al volver, el juego te dice cuánto se ganó. El progreso se guarda solo en el navegador de este dispositivo, así que borrar sus datos o abrir el juego en otro dispositivo empieza de cero.",
+        },
+      },
+      {
+        q: { ko: "재상장은 언제 하는 게 좋나요?", en: "When should I relist?", ja: "再上場はいつするのがいい？", zh: "什么时候重新上市比较好？", fr: "Quand faut-il réintroduire en bourse ?", es: "¿Cuándo conviene volver a salir a bolsa?" },
+        a: {
+          ko: "재상장은 10단계부터 할 수 있고, 지금 회사가 번 금액이 클수록 평판을 많이 받아요. 평판 1마다 모든 수익이 2%씩 영구히 늘어나요. 재상장하면 자금·부서·업그레이드는 사라지고 평판과 누적 수익 기록만 남아요. 다음 단계까지 너무 오래 걸린다고 느껴질 때 하면 다시 올라오는 속도가 훨씬 빨라져요. 버튼은 두 번 눌러야 진행돼요.",
+          en: "You can relist from stage 10, and the more the current firm has earned, the more reputation you get. Each reputation point raises all income by 2% for good. Relisting wipes cash, desks and upgrades and keeps only reputation and your lifetime totals. Do it when the next stage starts to feel too far away: the climb back is much faster. The button needs two taps.",
+          ja: "再上場はステージ10からでき、いまの会社が稼いだ額が大きいほど評判を多くもらえます。評判1ごとにすべての収益が2%ずつ永久に増えます。再上場すると資金・部署・アップグレードは消え、評判と累計の記録だけが残ります。次のステージまでが遠すぎると感じたときに行うと、登り直す速さがぐっと上がります。ボタンは2回押して実行します。",
+          zh: "从第 10 阶段起可以重新上市，当前公司赚得越多，获得的声望越多。每点声望让所有收益永久增加 2%。重新上市后资金、部门和升级都会清空，只留下声望和累计记录。当你觉得离下一阶段太远时去做，重新爬升会快得多。按钮要点两次才会执行。",
+          fr: "La réintroduction est possible dès le niveau 10, et plus la société actuelle a gagné, plus vous obtenez de réputation. Chaque point augmente tous les revenus de 2 % pour de bon. Réintroduire efface trésorerie, desks et améliorations et ne garde que la réputation et les totaux cumulés. Faites-le quand le niveau suivant paraît trop loin : la remontée est bien plus rapide. Le bouton demande deux pressions.",
+          es: "Puedes volver a salir a bolsa desde el nivel 10, y cuanto más haya ganado la gestora actual, más reputación recibes. Cada punto sube todos los ingresos un 2 % para siempre. Al hacerlo se borran caja, mesas y mejoras, y solo quedan la reputación y los totales acumulados. Hazlo cuando el siguiente nivel empiece a parecer demasiado lejos: la subida de vuelta es mucho más rápida. El botón pide dos toques.",
+        },
+      },
+      {
+        q: { ko: "실제 돈이 드나요? 투자 공부가 되나요?", en: "Does it cost real money? Does it teach investing?", ja: "実際のお金はかかりますか？投資の勉強になりますか？", zh: "要花真钱吗？能学到投资吗？", fr: "Faut-il de l'argent réel ? Apprend-on à investir ?", es: "¿Cuesta dinero real? ¿Enseña a invertir?" },
+        a: {
+          ko: "돈이 전혀 들지 않고, 결제·광고 보상·경품도 없어요. 게임 속 금액은 숫자를 키우는 재미를 위한 가상 머니예요. 강세장·약세장·헤지 같은 말이 나오지만 실제 시장이나 실제 회사를 흉내 낸 것이 아니고, 투자 방법을 알려 주는 게임도 아니에요. 가볍게 숫자가 불어나는 재미로 즐겨 주세요.",
+          en: "It costs nothing: no purchases, no rewarded ads, no prizes. The amounts are play money that exists for the fun of watching a number grow. Words like bull market, bear market and hedging appear, but the game does not model a real market or a real company and does not teach how to invest. Enjoy it for the growing numbers.",
+          ja: "お金は一切かからず、課金・広告報酬・景品もありません。ゲーム内の金額は数字を増やす楽しさのための仮想マネーです。強気相場・弱気相場・ヘッジといった言葉は出ますが、実際の市場や会社を再現したものではなく、投資の方法を教えるゲームでもありません。数字が増える楽しさを気軽に味わってください。",
+          zh: "完全不花钱，没有内购、没有看广告领奖励，也没有奖品。游戏里的金额只是为了享受数字变大的乐趣的虚拟货币。虽然会出现牛市、熊市、对冲这些词，但并没有模拟真实市场或真实公司，也不是教人投资的游戏。请轻松享受数字增长的乐趣。",
+          fr: "Cela ne coûte rien : pas d'achats, pas de publicités récompensées, pas de lots. Les montants sont de l'argent fictif, là pour le plaisir de voir un nombre grandir. On y croise des mots comme marché haussier, baissier ou couverture, mais le jeu ne reproduit ni un vrai marché ni une vraie société et n'apprend pas à investir. Profitez simplement des nombres qui montent.",
+          es: "No cuesta nada: sin compras, sin anuncios con recompensa, sin premios. Las cantidades son dinero ficticio para disfrutar viendo crecer un número. Aparecen palabras como mercado alcista, bajista o cobertura, pero el juego no reproduce un mercado ni una empresa reales y no enseña a invertir. Disfrútalo por los números que crecen.",
+        },
+      },
+    ],
+  },
 };

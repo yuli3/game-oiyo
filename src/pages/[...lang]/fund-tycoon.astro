@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import FundTycoon from "../../components/games/FundTycoon";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "투자회사 키우기 — 옥탑방 1인 운용사를 세계 1위로 키우는 무료 방치형 게임",
+    description: "거래를 체결해 첫 자금을 모으고 부서를 늘려 초당 수익을 키워요. 60초마다 바뀌는 시장과 속보, 20단계 성장, 재상장으로 쌓는 평판까지. 가상 머니라 실제 돈·결제·경품이 없고 이 기기에만 저장돼요.",
+  },
+  en: {
+    title: "Fund Tycoon — Free idle game: grow a rooftop fund shop into the world's number one",
+    description: "Tap trades for your first cash and add desks to raise income per second. A market that turns every 60 seconds, news flashes, 20 stages of growth and relisting for reputation. Play money only: no real money, purchases or prizes, saved on this device.",
+  },
+  ja: {
+    title: "運用会社そだて — 屋根部屋のひとり運用会社を世界一に育てる無料放置ゲーム",
+    description: "約定して最初の資金をため、部署を増やして毎秒の収益を伸ばします。60秒ごとに変わる相場と速報、20ステージの成長、再上場で積む評判。仮想マネーで実際のお金・課金・景品はなく、この端末にだけ保存されます。",
+  },
+  zh: {
+    title: "投资公司养成 — 把阁楼里的一人资管做到世界第一的免费放置游戏",
+    description: "成交攒下第一笔资金，增设部门提高每秒收益。每60秒变化的市场、快讯、20个成长阶段，还有重新上市积累声望。虚拟货币，没有真钱、内购和奖品，进度只保存在本设备。",
+  },
+  fr: {
+    title: "Fund Tycoon — Jeu incrémental gratuit : faites d'une société sous les toits le numéro un mondial",
+    description: "Concluez des transactions pour vos premiers fonds et ajoutez des desks pour augmenter le revenu par seconde. Un marché qui change toutes les 60 secondes, des flashs info, 20 niveaux et la réintroduction en bourse pour la réputation. Argent fictif : ni argent réel, ni achats, ni lots.",
+  },
+  es: {
+    title: "Fund Tycoon — Juego idle gratis: convierte una gestora de azotea en la número uno del mundo",
+    description: "Cierra operaciones para tu primer dinero y añade mesas para subir el ingreso por segundo. Un mercado que cambia cada 60 segundos, noticias de última hora, 20 niveles y nuevas salidas a bolsa para ganar reputación. Dinero ficticio: sin dinero real, compras ni premios.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["fund-tycoon"]}>
+  <div class="mx-auto max-w-7xl px-0 py-2 sm:px-4 sm:py-6">
+    <FundTycoon client:load locale={locale} />
+    <div class="mx-auto max-w-3xl px-4 mt-8">
+      <GameGuide slug="fund-tycoon" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>
