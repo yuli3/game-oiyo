@@ -1,11 +1,12 @@
-// GET  /api/market-board?day=YYYY-MM-DD — the top 50 of that day's Long Short Arena market.
-// POST /api/market-board                — submit a finished run: { day, name, pid, actions }.
+// GET  /api/market-board?day=YYYY-MM-DD           — the top 50 of that day's Long Short Arena market.
+// GET  /api/market-board?mode=free&week=YYYY-MM-DD — the week's best returns on random charts (week = KST Monday).
+// POST /api/market-board — submit a finished run: { day, name, pid, actions } or { mode: "free", week, seed, name, pid, actions }.
 //
 // The score is never read from the request: the server rebuilds the day's market and
 // replays the action log. Rules, nickname filter and the KV write ceiling live in
 // src/lib/games/long-short-board.ts. Uses the SHARE_KV binding; without it both verbs
 // answer 503 and the game shows only the player's own result.
-import { readBoard, submitRun, type BoardKv } from "../../src/lib/games/long-short-board";
+import { kstWeek, readBoard, submitRun, type BoardKv } from "../../src/lib/games/long-short-board";
 import { kstDay } from "../../src/lib/games/long-short";
 import { forbiddenOrigin, isSameOriginWrite } from "../../src/lib/cloud-state/same-origin";
 
@@ -21,10 +22,12 @@ function json(body: unknown, status: number, extra: Record<string, string> = {})
 }
 
 export async function onRequestGet(context: PagesContext): Promise<Response> {
-  const day = new URL(context.request.url).searchParams.get("day") ?? kstDay();
-  const result = await readBoard(context.env.SHARE_KV, day);
+  const params = new URL(context.request.url).searchParams;
+  const free = params.get("mode") === "free";
+  const day = free ? (params.get("week") ?? kstWeek()) : (params.get("day") ?? kstDay());
+  const result = await readBoard(context.env.SHARE_KV, day, free);
   if (!result.ok) return json({ error: result.error }, result.error === "kv_unbound" ? 503 : 400);
-  return json({ day, entries: result.entries }, 200, { "cache-control": "public, max-age=20, stale-while-revalidate=60" });
+  return json({ mode: free ? "free" : "daily", day, entries: result.entries }, 200, { "cache-control": "public, max-age=20, stale-while-revalidate=60" });
 }
 
 export async function onRequestPost(context: PagesContext): Promise<Response> {

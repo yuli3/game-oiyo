@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Maximize2, Minimize2, Pause, Play, RotateCcw, Trophy, Volume2, VolumeX } from "lucide-react";
+import { Maximize2, Minimize2, Pause, Play, RotateCcw, Shuffle, Trophy, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -11,21 +11,22 @@ import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from 
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import {
   ASSETS, ASSET_IDS, FRACTIONS, HISTORY, LS_SLUG, LS_STAGES, STAGE_COUNT, TICKS,
-  act, advance, blockReason, buildMarket, dailyScenario, equity, eventsAt, kstDay, newRun, optionAsk, optionBid,
-  packOpen, priceAt, returnBp, starsFor, type AssetId, type Market, type Run,
+  act, advance, blockReason, buildMarket, dailyScenario, equity, eventsAt, kstDay, movingAverage, newRun, newSeed, optionAsk, optionBid,
+  packOpen, priceAt, randomScenario, returnBp, starsFor, visiblePatterns, type AssetId, type Market, type Run,
 } from "../../lib/games/long-short";
-import { checkNickname, type PublicEntry } from "../../lib/games/long-short-board";
-import { LS_COPY, type LsLocale } from "../../lib/games/long-short-text";
+import { checkNickname, kstWeek, type PublicEntry } from "../../lib/games/long-short-board";
+import { LS_COPY, LS_PRO, type LsLocale } from "../../lib/games/long-short-text";
 import type { Locale } from "../../lib/i18n";
 
 const MUTE_KEY = "oiyo:long-short:muted";
 const PID_KEY = "oiyo:long-short:pid";
 const NAME_KEY = "oiyo:long-short:name";
 const dailyBestKey = (day: string) => `oiyo:long-short:daily:${day}`;
+const weekBestKey = (week: string) => `oiyo:long-short:free:${week}`;
 const SPEEDS = [1, 2, 4] as const;
 const BASE_MS = 1100;
 const CW = 360;
-const CH = 230;
+const CH = 270;
 const VISIBLE = 44;
 
 function fill(text: string, ...args: Array<string | number>): string {
@@ -76,17 +77,21 @@ function pct(bp: number): string {
   return `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
 }
 
-type Mode = "daily" | "stage";
+type Mode = "free" | "daily" | "stage";
 type Phase = "ready" | "live" | "paused" | "done";
 type Note = { t: number; text: string; kind: "news" | "alert" };
 
 export default function LongShortArena({ locale: pageLocale }: { locale?: string }) {
   const locale = normalizeGameLocale(pageLocale) as LsLocale;
   const c = LS_COPY[locale] ?? LS_COPY.en;
+  const pro = LS_PRO[locale] ?? LS_PRO.en;
   const pal = palette(locale);
   const { isImmersive, containerRef, togglePortal } = useArcadePortal({ locale: locale as Locale });
 
-  const [mode, setMode] = useState<Mode>("daily");
+  const [mode, setMode] = useState<Mode>("free");
+  const [seed, setSeed] = useState(0);
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [week, setWeek] = useState(() => kstWeek());
   const [stage, setStage] = useState(0);
   const [cleared, setCleared] = useState<number[]>([]);
   const [day, setDay] = useState(() => kstDay());
@@ -112,17 +117,19 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
   const rerender = useCallback(() => setVersion((v) => v + 1), []);
 
   // keyed so that picking a stage while on the daily market doesn't throw the open run away
-  const marketKey = mode === "daily" ? `daily:${day}` : `stage:${stage}`;
-  const market: Market = useMemo(
-    () => buildMarket(marketKey.startsWith("daily:") ? dailyScenario(marketKey.slice(6)) : LS_STAGES[Number(marketKey.slice(6))].scenario),
-    [marketKey],
-  );
+  const marketKey = mode === "daily" ? `daily:${day}` : mode === "free" ? `free:${seed}` : `stage:${stage}`;
+  const market: Market = useMemo(() => {
+    const [kind, value] = marketKey.split(":");
+    if (kind === "daily") return buildMarket(dailyScenario(value));
+    if (kind === "free") return buildMarket(randomScenario(Number(value)));
+    return buildMarket(LS_STAGES[Number(value)].scenario);
+  }, [marketKey]);
   const run = runRef.current;
   const finished = phase === "done" && !!run;
   const finalBp = run ? returnBp(run) : 0;
   const spec = LS_STAGES[stage];
 
-  useRunRecord(LS_SLUG, finished, run ? Math.round(equity(run) / 10_000) : 0, "score", mode === "daily" ? `daily-${day}` : `stage-${stage + 1}`);
+  useRunRecord(LS_SLUG, finished, run ? Math.round(equity(run) / 10_000) : 0, "score", mode === "daily" ? `daily-${day}` : mode === "free" ? "free" : `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
     cues.current?.play(cue);
@@ -159,18 +166,21 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
     cues.current = createCuePlayer({ cues: RETRO_8BIT_CUES, muted: mu });
     haptics.current = createHaptics({ enabled: readHapticsEnabled() });
     setNick(store(NAME_KEY) ?? "");
+    setSeed(newSeed());
     return () => cues.current?.close();
   }, []);
 
+  const bestKey = mode === "daily" ? dailyBestKey(day) : mode === "free" ? weekBestKey(week) : null;
   useEffect(() => {
-    if (mode !== "daily") return;
-    const saved = Number(store(dailyBestKey(day)));
-    setBest(Number.isFinite(saved) && store(dailyBestKey(day)) !== null ? saved : null);
-  }, [mode, day]);
+    if (!bestKey) return;
+    const raw = store(bestKey);
+    setBest(raw !== null && Number.isFinite(Number(raw)) ? Number(raw) : null);
+  }, [bestKey]);
 
   const loadBoard = useCallback(async () => {
+    if (mode === "stage") return;
     try {
-      const res = await fetch(`/api/market-board?day=${day}`);
+      const res = await fetch(mode === "free" ? `/api/market-board?mode=free&week=${week}` : `/api/market-board?day=${day}`);
       if (!res.ok) throw new Error(String(res.status));
       const body = (await res.json()) as { entries?: PublicEntry[] };
       setBoard(Array.isArray(body.entries) ? body.entries : []);
@@ -178,11 +188,12 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
     } catch {
       setBoardDown(true);
     }
-  }, [day]);
+  }, [day, week, mode]);
 
   useEffect(() => {
-    if (mode === "daily") void loadBoard();
-  }, [mode, loadBoard]);
+    setBoard(null);
+    void loadBoard();
+  }, [loadBoard]);
 
   // the clock: one candle per tick while live
   useEffect(() => {
@@ -213,9 +224,10 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
             sfx("win");
           } else sfx("lose");
         } else {
-          const prev = Number(store(dailyBestKey(day)));
-          if (store(dailyBestKey(day)) === null || bp > prev) {
-            store(dailyBestKey(day), String(bp));
+          const key = mode === "free" ? weekBestKey(week) : dailyBestKey(day);
+          const prev = store(key);
+          if (prev === null || bp > Number(prev)) {
+            store(key, String(bp));
             setBest(bp);
           }
           sfx(bp > 0 ? "win" : "lose");
@@ -224,7 +236,7 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
       rerender();
     }, BASE_MS / speed);
     return () => window.clearInterval(id);
-  }, [phase, speed, locale, mode, stage, day, pushNote, rerender, sfx]);
+  }, [phase, speed, locale, mode, stage, day, week, pushNote, rerender, sfx]);
 
   useEffect(() => {
     if (!flash) return;
@@ -270,7 +282,9 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
     const left = 6;
     const right = CW - 58;
     const top = 8;
-    const bottom = CH - 18;
+    const bottom = CH - 62; // price panel; volume sits below it
+    const volTop = CH - 54;
+    const volBottom = CH - 16;
     const y = (v: number) => bottom - ((v - lo) / (hi - lo)) * (bottom - top);
     const step = (right - left) / VISIBLE;
 
@@ -306,9 +320,20 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
       if (idx < 0 || idx >= shown.length) continue;
       ctx.fillStyle = "#f59f00";
       ctx.beginPath();
-      ctx.arc(left + idx * step + step / 2, bottom + 8, 3, 0, Math.PI * 2);
+      ctx.arc(left + idx * step + step / 2, CH - 7, 3, 0, Math.PI * 2);
       ctx.fill();
     }
+    // volume bars, scaled to the visible window
+    const vMax = Math.max(1, ...shown.map((k) => k.v));
+    ctx.globalAlpha = 0.55;
+    shown.forEach((k, i) => {
+      const h = (k.v / vMax) * (volBottom - volTop);
+      ctx.fillStyle = k.c >= k.o ? pal.up : pal.down;
+      ctx.fillRect(left + i * step + step * 0.18, volBottom - h, step * 0.64, h);
+    });
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = dark ? "#8b949e" : "#868e96";
+    ctx.fillText(pro.volume, right + 4, volTop + 9);
     // candles
     shown.forEach((k, i) => {
       const x = left + i * step;
@@ -323,6 +348,33 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
       const bodyH = Math.max(1, Math.abs(y(k.o) - y(k.c)));
       ctx.fillRect(x + step * 0.18, bodyTop, step * 0.64, bodyH);
     });
+    // 5 and 20 candle moving averages
+    const mas: Array<[number, string]> = [[5, "#f08c00"], [20, "#7048e8"]];
+    for (const [n, color] of mas) {
+      const ma = movingAverage(all.slice(0, end + 1), n).slice(start);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      let pen = false;
+      ma.forEach((v, i) => {
+        if (v === null || v < lo || v > hi) {
+          pen = false;
+          return;
+        }
+        const xx = left + i * step + step / 2;
+        if (pen) ctx.lineTo(xx, y(v));
+        else ctx.moveTo(xx, y(v));
+        pen = true;
+      });
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+    ctx.font = "9px system-ui, sans-serif";
+    ctx.fillStyle = "#f08c00";
+    ctx.fillText("MA5", left + 2, top + 8);
+    ctx.fillStyle = "#7048e8";
+    ctx.fillText("MA20", left + 26, top + 8);
+    ctx.font = "10px system-ui, sans-serif";
     const line = (v: number, color: string, label: string, dash: number[]) => {
       if (v < lo || v > hi) return;
       const yy = Math.round(y(v)) + 0.5;
@@ -372,6 +424,24 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
   const switchMode = (m: Mode) => {
     setMode(m);
     setDay(kstDay());
+    setWeek(kstWeek());
+  };
+
+  /** Free mode deals a new chart; the other modes replay theirs. */
+  const again = () => {
+    if (mode === "free") {
+      setChallenge(null);
+      setSeed(newSeed());
+    } else reset();
+  };
+
+  const tryChart = (e: PublicEntry) => {
+    if (e.seed === undefined) return;
+    setMode("free");
+    setWeek(kstWeek());
+    setChallenge(e.name);
+    setSeed(e.seed);
+    containerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const sendScore = async () => {
@@ -388,7 +458,9 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
       const res = await fetch("/api/market-board", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ day, name: checked.name, pid: playerId(), actions: r.actions }),
+        body: JSON.stringify(mode === "free"
+          ? { mode: "free", week, seed, name: checked.name, pid: playerId(), actions: r.actions }
+          : { day, name: checked.name, pid: playerId(), actions: r.actions }),
       });
       const body = (await res.json().catch(() => ({}))) as { error?: string; rank?: number | null; entries?: PublicEntry[] };
       if (!res.ok) {
@@ -419,6 +491,8 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
   const whyText = (w: ReturnType<typeof blockReason>) => (w === "busy" ? c.why.busy : w === "cash" ? c.why.cash : w === "late" ? c.why.late : w === "full" ? c.why.full : null);
   const tone = (v: number) => (v > 0 ? pal.upText : v < 0 ? pal.downText : "text-muted-foreground");
   const stars = mode === "stage" ? starsFor(finalBp, spec.goalBp) : 0;
+  const revealed = finished ? visiblePatterns(run.market.scenario) : [];
+  const boardTitle = mode === "free" ? pro.boardFree : pro.boardDaily;
 
   return (
     <div
@@ -426,27 +500,27 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
       data-game={LS_SLUG}
       className={isImmersive ? "arcade-shell fixed inset-0 z-50 flex h-dvh w-screen flex-col gap-2 overflow-y-auto overscroll-none bg-background p-3" : "mx-auto w-full max-w-xl space-y-2"}
     >
-      <div className="grid grid-cols-2 gap-1 rounded-lg border border-border p-1" role="tablist">
-        {(["daily", "stage"] as const).map((m) => (
-          <Button key={m} role="tab" aria-selected={mode === m} variant={mode === m ? "default" : "ghost"} className="min-h-11" onClick={() => switchMode(m)}>
-            {m === "daily" ? <Trophy className="size-4" /> : null}
-            <span>{m === "daily" ? c.modeDaily : c.modeStage}</span>
+      <div className="grid grid-cols-3 gap-1 rounded-lg border border-border p-1" role="tablist">
+        {(["free", "daily", "stage"] as const).map((m) => (
+          <Button key={m} role="tab" aria-selected={mode === m} variant={mode === m ? "default" : "ghost"} className="h-auto min-h-11" onClick={() => switchMode(m)}>
+            {m === "free" ? <Shuffle className="size-4" /> : m === "daily" ? <Trophy className="size-4" /> : null}
+            <span className="whitespace-normal text-xs leading-tight sm:text-sm">{m === "free" ? pro.modeFree : m === "daily" ? c.modeDaily : c.modeStage}</span>
           </Button>
         ))}
       </div>
 
       <div className="flex min-h-16 flex-wrap content-start items-center gap-1.5">
-        <Badge variant="secondary">{mode === "daily" ? fill(c.day, day) : `${stage + 1}. ${c.stageNames[stage]}`}</Badge>
+        <Badge variant="secondary">{mode === "daily" ? fill(c.day, day) : mode === "free" ? `${pro.modeFree} #${seed.toString(36).toUpperCase()}` : `${stage + 1}. ${c.stageNames[stage]}`}</Badge>
         <Badge variant="outline">{fill(c.candle, run.t, TICKS)}</Badge>
         <Badge variant="outline">
           <span>{c.equity} {money(locale, eq)}</span>
         </Badge>
         <Badge variant="outline"><span className={tone(bpNow)}>{pct(bpNow)}</span></Badge>
         {mode === "stage" ? <Badge variant="outline">{fill(c.goal, pct(spec.goalBp))}</Badge> : null}
-        {mode === "daily" && best !== null ? <Badge variant="outline">{fill(c.myBest, pct(best))}</Badge> : null}
+        {mode !== "stage" && best !== null ? <Badge variant="outline">{fill(mode === "free" ? pro.myBestWeek : c.myBest, pct(best))}</Badge> : null}
         <div className="ml-auto flex shrink-0 gap-1">
-          <Button variant="ghost" size="icon" className="size-11" onClick={reset} aria-label={c.again}>
-            <RotateCcw className="size-5" />
+          <Button variant="ghost" size="icon" className="size-11" onClick={again} aria-label={mode === "free" ? pro.newChart : c.again}>
+            {mode === "free" ? <Shuffle className="size-5" /> : <RotateCcw className="size-5" />}
           </Button>
           <Button variant="ghost" size="icon" className="size-11" onClick={toggleMute} aria-label={muted ? c.unmute : c.mute}>
             {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
@@ -458,6 +532,7 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
       </div>
 
       {mode === "stage" ? <p className="text-sm text-muted-foreground">{c.stageHints[stage]}</p> : null}
+      {mode === "free" && challenge ? <p className="text-sm text-muted-foreground">{fill(pro.challengeOn, challenge)}</p> : null}
 
       <div className="grid grid-cols-3 gap-1" role="tablist">
         {ASSET_IDS.map((id) => {
@@ -497,9 +572,9 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
               </>
             ) : null}
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" className="min-h-12" onClick={reset}>
-                <RotateCcw className="size-4" />
-                <span>{c.again}</span>
+              <Button variant="outline" className="min-h-12" onClick={again}>
+                {mode === "free" ? <Shuffle className="size-4" /> : <RotateCcw className="size-4" />}
+                <span>{mode === "free" ? pro.newChart : c.again}</span>
               </Button>
               {mode === "stage" ? (
                 <Button className="min-h-12" disabled={stars < 1} onClick={() => setStage(stage >= STAGE_COUNT - 1 ? 0 : stage + 1)}>
@@ -508,7 +583,7 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
               ) : (
                 <Button className="min-h-12" onClick={() => document.getElementById("ls-board")?.scrollIntoView({ behavior: "smooth" })}>
                   <Trophy className="size-4" />
-                  <span>{c.board}</span>
+                  <span>{boardTitle}</span>
                 </Button>
               )}
             </div>
@@ -623,11 +698,23 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
         ))}
       </section>
 
-      {mode === "daily" ? (
-        <section id="ls-board" className="space-y-2 rounded-lg border border-border p-2" aria-label={c.board}>
-          <div className="flex items-center justify-between">
-            <p className="font-semibold">{c.board}</p>
-            <Badge variant="outline">{day}</Badge>
+      {finished && revealed.length > 0 ? (
+        <section className="space-y-1 rounded-lg border border-border p-2" aria-label={pro.patternsTitle}>
+          <p className="text-xs font-semibold">{pro.patternsTitle}</p>
+          {revealed.map((p) => (
+            <p key={`${p.asset}-${p.from}`} className="text-xs">
+              <span className="text-muted-foreground">{ASSETS[p.asset].ticker}</span> {pro.patternNames[p.kind]}{" "}
+              <span className="text-muted-foreground">D{p.from >= 0 ? "+" : ""}{p.from}~D+{p.to}</span>
+            </p>
+          ))}
+        </section>
+      ) : null}
+
+      {mode !== "stage" ? (
+        <section id="ls-board" className="space-y-2 rounded-lg border border-border p-2" aria-label={boardTitle}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-semibold">{boardTitle}</p>
+            <Badge variant="outline">{mode === "free" ? fill(pro.week, week) : day}</Badge>
           </div>
           {finished ? (
             <div className="space-y-1">
@@ -656,7 +743,13 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
                 <li key={`${e.name}-${e.tag}`} className="flex items-center justify-between gap-2 rounded px-1 text-sm odd:bg-muted">
                   <span className="w-7 text-right font-mono text-xs text-muted-foreground">{i + 1}</span>
                   <span className="flex-1 truncate">{e.name}<span className="text-xs text-muted-foreground">#{e.tag}</span></span>
+                  {e.n !== undefined ? <span className="hidden text-xs text-muted-foreground sm:inline">{fill(pro.trades, e.n)}</span> : null}
                   <span className={`font-mono ${tone(e.bp)}`}>{pct(e.bp)}</span>
+                  {mode === "free" && e.seed !== undefined ? (
+                    <Button variant="ghost" className="min-h-11" onClick={() => tryChart(e)} aria-label={`${pro.challenge}: ${e.name}`}>
+                      <span className="text-xs">{pro.challenge}</span>
+                    </Button>
+                  ) : null}
                 </li>
               ))}
             </ol>
@@ -671,6 +764,7 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
         </details>
       )}
 
+      {mode === "free" ? <p className="text-xs text-muted-foreground">{pro.freeHelp}</p> : null}
       <p className="text-xs text-muted-foreground">{c.help}</p>
       <p className="rounded-md border border-border p-2 text-xs text-muted-foreground">{c.disclaimer}</p>
     </div>

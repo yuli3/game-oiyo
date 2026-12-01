@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  BOARD_DAILY_WRITES, BOARD_SIZE, acceptedDays, boardKey, checkNickname, parseBoard, placeEntry, playerTag, readBoard, submitRun, type BoardEntry, type BoardKv,
+  BOARD_DAILY_WRITES, BOARD_SIZE, acceptedDays, boardKey, checkNickname, kstWeek, parseBoard, placeEntry, playerTag, readBoard, submitRun, type BoardEntry, type BoardKv,
 } from "./long-short-board";
-import { buildMarket, dailyScenario, packOpen, replay, type Action } from "./long-short";
+import { buildMarket, dailyScenario, packOpen, randomScenario, replay, type Action } from "./long-short";
 
 function memoryKv(): BoardKv & { data: Map<string, string>; writes: number } {
   const data = new Map<string, string>();
@@ -107,5 +107,33 @@ describe("submitRun", () => {
     kv.data.set(boardKey(DAY), JSON.stringify([{ pid: PID, name: "개미", bp: 5, at: 1 }]));
     expect(await readBoard(kv, DAY)).toMatchObject({ ok: true, entries: [{ name: "개미", bp: 5 }] });
     expect(await readBoard(kv, "../etc")).toMatchObject({ ok: false, error: "bad_day" });
+  });
+});
+
+describe("free mode weekly board", () => {
+  const WEEK = "2026-11-30"; // Monday of NOW's KST week
+  const SEED = 123456789;
+  it("counts weeks from Monday in Korea", () => {
+    expect(kstWeek(NOW)).toBe(WEEK);
+    expect(kstWeek(new Date("2026-11-29T16:00:00Z"))).toBe(WEEK); // Mon 01:00 KST
+    expect(kstWeek(new Date("2026-11-29T14:00:00Z"))).toBe("2026-11-23"); // Sun 23:00 KST
+  });
+  it("replays the run on the chart the seed builds, and keeps the seed so others can try it", async () => {
+    const kv = memoryKv();
+    const r = await submitRun(kv, { mode: "free", week: WEEK, seed: SEED, name: "랜덤왕", pid: PID, actions: LONG, bp: 99999 }, NOW);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.bp).toBe(replay(buildMarket(randomScenario(SEED)), LONG).bp);
+    expect(r.entries[0]).toMatchObject({ name: "랜덤왕", seed: SEED, n: 2 });
+    expect(await readBoard(kv, WEEK, true)).toMatchObject({ ok: true, entries: [{ seed: SEED }] });
+    expect(await readBoard(kv, DAY)).toMatchObject({ ok: true, entries: [] });
+  });
+  it("refuses other weeks and bad seeds", async () => {
+    const kv = memoryKv();
+    expect(await submitRun(kv, { mode: "free", week: "2026-11-23", seed: SEED, name: "개미", pid: PID, actions: LONG }, NOW)).toMatchObject({ ok: false, error: "bad_day" });
+    for (const seed of [-1, 1.5, 2 ** 32, "7", null]) {
+      expect(await submitRun(kv, { mode: "free", week: WEEK, seed, name: "개미", pid: PID, actions: LONG }, NOW)).toMatchObject({ ok: false, error: "bad_seed" });
+    }
+    expect(kv.writes).toBe(0);
   });
 });

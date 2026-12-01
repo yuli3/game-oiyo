@@ -1,4 +1,4 @@
-import type { AssetId, EventKind } from "./long-short";
+import type { AssetId, EventKind, PatternKind } from "./long-short";
 
 export type LsLocale = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -300,5 +300,87 @@ export const LS_COPY: Record<LsLocale, LsCopy> = {
       "Unos suben y otros bajan. Juega los dos.",
       "El día en que todo se rompe, y el rebote después.",
     ],
+  },
+};
+
+/** Copy for the free (random chart) mode, the weekly return board and the chart patterns. */
+export type LsProCopy = {
+  modeFree: string; newChart: string; boardFree: string; boardDaily: string; week: string; trades: string;
+  challenge: string; challengeOn: string; patternsTitle: string; volume: string; myBestWeek: string; freeHelp: string;
+  patternNames: Record<PatternKind, string>;
+};
+
+export const LS_PRO: Record<LsLocale, LsProCopy> = {
+  ko: {
+    modeFree: "실전 랜덤", newChart: "새 차트", boardFree: "이번 주 수익률 랭킹 TOP 50", boardDaily: "오늘의 수익률 랭킹 TOP 50", week: "{0} 주간", trades: "{0}회 거래",
+    challenge: "이 차트 도전", challengeOn: "{0}님이 겨룬 차트로 도전 중", patternsTitle: "이번 차트에 숨어 있던 패턴", volume: "거래량", myBestWeek: "이번 주 내 최고 {0}",
+    freeHelp: "실전 랜덤은 매번 새로운 차트가 나와요. 박스권, 돌파, 쌍바닥, 헤드앤숄더, 세력 펌핑처럼 실제 차트에서 자주 보이는 패턴 21가지가 무작위로 이어지고, 거래량과 이동평균선(5·20)이 함께 움직여요. 장이 끝나면 어떤 패턴이었는지 알려 드려요. 가장 높은 수익률이 이번 주 랭킹에 올라가요.",
+    patternNames: {
+      uptrend: "계단식 상승", downtrend: "계단식 하락", range: "박스권", breakout: "박스권 상단 돌파", breakdown: "박스권 하단 이탈",
+      double_bottom: "쌍바닥", double_top: "쌍봉", head_shoulders: "헤드앤숄더", inv_head_shoulders: "역헤드앤숄더",
+      v_rebound: "V자 반등", spike_top: "역V자 급락", cup_handle: "컵앤핸들", pump_dump: "급등 후 급락(펌프앤덤프)", dead_cat: "데드캣 바운스",
+      gap_fill: "갭 상승 후 갭 메우기", gap_down_fill: "갭 하락 후 갭 메우기", triangle_up: "삼각수렴 상방 돌파", triangle_down: "삼각수렴 하방 이탈",
+      bull_flag: "상승 깃발형", bear_flag: "하락 깃발형", capitulation: "투매 후 반등",
+    },
+  },
+  en: {
+    modeFree: "Random market", newChart: "New chart", boardFree: "This week's top 50 returns", boardDaily: "Today's top 50 returns", week: "Week of {0}", trades: "{0} trades",
+    challenge: "Try this chart", challengeOn: "Trading the chart {0} played", patternsTitle: "Patterns hidden in this chart", volume: "Volume", myBestWeek: "My best this week {0}",
+    freeHelp: "Random market deals a new chart every run. 21 patterns you see on real charts, such as ranges, breakouts, double bottoms, head and shoulders and pump-and-dumps, are chained at random, with volume and 5/20 moving averages moving along. When the market closes you see which patterns they were. Your best return goes on this week's board.",
+    patternNames: {
+      uptrend: "Staircase uptrend", downtrend: "Staircase downtrend", range: "Trading range", breakout: "Range breakout", breakdown: "Range breakdown",
+      double_bottom: "Double bottom", double_top: "Double top", head_shoulders: "Head and shoulders", inv_head_shoulders: "Inverse head and shoulders",
+      v_rebound: "V-shaped rebound", spike_top: "Spike top", cup_handle: "Cup and handle", pump_dump: "Pump and dump", dead_cat: "Dead cat bounce",
+      gap_fill: "Gap up, then fill", gap_down_fill: "Gap down, then fill", triangle_up: "Triangle, upside break", triangle_down: "Triangle, downside break",
+      bull_flag: "Bull flag", bear_flag: "Bear flag", capitulation: "Capitulation and bounce",
+    },
+  },
+  ja: {
+    modeFree: "ランダム相場", newChart: "新しいチャート", boardFree: "今週の収益率ランキングTOP50", boardDaily: "今日の収益率ランキングTOP50", week: "{0}の週", trades: "取引{0}回",
+    challenge: "このチャートに挑戦", challengeOn: "{0}さんのチャートで挑戦中", patternsTitle: "このチャートに隠れていたパターン", volume: "出来高", myBestWeek: "今週の自己ベスト {0}",
+    freeHelp: "ランダム相場は毎回新しいチャートです。ボックス、ブレイクアウト、ダブルボトム、三尊、仕手の急騰急落など、実際のチャートでよく見る21のパターンがランダムにつながり、出来高と移動平均線(5・20)も動きます。取引終了後にどのパターンだったかを表示します。最高収益率が今週のランキングに載ります。",
+    patternNames: {
+      uptrend: "階段状の上昇", downtrend: "階段状の下落", range: "ボックス相場", breakout: "ボックス上放れ", breakdown: "ボックス下放れ",
+      double_bottom: "ダブルボトム", double_top: "ダブルトップ", head_shoulders: "三尊天井", inv_head_shoulders: "逆三尊",
+      v_rebound: "V字回復", spike_top: "逆V字の急落", cup_handle: "カップウィズハンドル", pump_dump: "急騰後の急落", dead_cat: "デッドキャットバウンス",
+      gap_fill: "窓開け上昇と窓埋め", gap_down_fill: "窓開け下落と窓埋め", triangle_up: "三角保ち合い上放れ", triangle_down: "三角保ち合い下放れ",
+      bull_flag: "上昇フラッグ", bear_flag: "下落フラッグ", capitulation: "セリングクライマックス後の反発",
+    },
+  },
+  zh: {
+    modeFree: "随机行情", newChart: "新图表", boardFree: "本周收益率排行 TOP 50", boardDaily: "今日收益率排行 TOP 50", week: "{0} 当周", trades: "交易 {0} 次",
+    challenge: "挑战这张图", challengeOn: "正在挑战 {0} 的图表", patternsTitle: "这张图里藏着的形态", volume: "成交量", myBestWeek: "本周我的最佳 {0}",
+    freeHelp: "随机行情每局都是新图表。箱体、突破、双底、头肩顶、拉高出货等真实图表常见的 21 种形态随机衔接，成交量和 5/20 均线也会随之变化。收盘后会告诉你出现了哪些形态。最高收益率会进入本周排行。",
+    patternNames: {
+      uptrend: "阶梯式上涨", downtrend: "阶梯式下跌", range: "箱体震荡", breakout: "向上突破箱体", breakdown: "向下跌破箱体",
+      double_bottom: "双底", double_top: "双顶", head_shoulders: "头肩顶", inv_head_shoulders: "头肩底",
+      v_rebound: "V 形反转", spike_top: "倒 V 急跌", cup_handle: "杯柄形态", pump_dump: "拉高出货", dead_cat: "死猫反弹",
+      gap_fill: "跳空高开后回补", gap_down_fill: "跳空低开后回补", triangle_up: "三角收敛向上突破", triangle_down: "三角收敛向下突破",
+      bull_flag: "上升旗形", bear_flag: "下降旗形", capitulation: "恐慌抛售后反弹",
+    },
+  },
+  fr: {
+    modeFree: "Marché aléatoire", newChart: "Nouveau graphique", boardFree: "Top 50 des rendements de la semaine", boardDaily: "Top 50 des rendements du jour", week: "Semaine du {0}", trades: "{0} ordres",
+    challenge: "Tenter ce graphique", challengeOn: "Sur le graphique joué par {0}", patternsTitle: "Figures cachées dans ce graphique", volume: "Volume", myBestWeek: "Mon record de la semaine {0}",
+    freeHelp: "Le marché aléatoire donne un nouveau graphique à chaque partie. 21 figures qu'on voit sur de vrais graphiques (range, cassure, double creux, tête-épaules, pump and dump…) s'enchaînent au hasard, avec le volume et les moyennes mobiles 5/20. À la clôture, vous voyez quelles figures c'étaient. Votre meilleur rendement entre au classement de la semaine.",
+    patternNames: {
+      uptrend: "Hausse en escalier", downtrend: "Baisse en escalier", range: "Range", breakout: "Cassure haussière du range", breakdown: "Cassure baissière du range",
+      double_bottom: "Double creux", double_top: "Double sommet", head_shoulders: "Tête-épaules", inv_head_shoulders: "Tête-épaules inversée",
+      v_rebound: "Rebond en V", spike_top: "Pic puis chute", cup_handle: "Tasse avec anse", pump_dump: "Pump and dump", dead_cat: "Rebond du chat mort",
+      gap_fill: "Gap haussier comblé", gap_down_fill: "Gap baissier comblé", triangle_up: "Triangle, sortie par le haut", triangle_down: "Triangle, sortie par le bas",
+      bull_flag: "Drapeau haussier", bear_flag: "Drapeau baissier", capitulation: "Capitulation et rebond",
+    },
+  },
+  es: {
+    modeFree: "Mercado aleatorio", newChart: "Gráfico nuevo", boardFree: "Top 50 de rentabilidad de la semana", boardDaily: "Top 50 de rentabilidad de hoy", week: "Semana del {0}", trades: "{0} operaciones",
+    challenge: "Probar este gráfico", challengeOn: "Jugando el gráfico de {0}", patternsTitle: "Patrones escondidos en este gráfico", volume: "Volumen", myBestWeek: "Mi mejor de la semana {0}",
+    freeHelp: "El mercado aleatorio reparte un gráfico nuevo en cada partida. 21 patrones de gráficos reales (rangos, rupturas, doble suelo, hombro-cabeza-hombro, pump and dump…) se encadenan al azar, con volumen y medias móviles de 5 y 20. Al cierre verás qué patrones eran. Tu mejor rentabilidad entra en el ranking semanal.",
+    patternNames: {
+      uptrend: "Subida escalonada", downtrend: "Bajada escalonada", range: "Rango lateral", breakout: "Ruptura alcista del rango", breakdown: "Ruptura bajista del rango",
+      double_bottom: "Doble suelo", double_top: "Doble techo", head_shoulders: "Hombro-cabeza-hombro", inv_head_shoulders: "HCH invertido",
+      v_rebound: "Rebote en V", spike_top: "Pico y desplome", cup_handle: "Taza con asa", pump_dump: "Pump and dump", dead_cat: "Rebote del gato muerto",
+      gap_fill: "Hueco alcista cerrado", gap_down_fill: "Hueco bajista cerrado", triangle_up: "Triángulo, salida al alza", triangle_down: "Triángulo, salida a la baja",
+      bull_flag: "Bandera alcista", bear_flag: "Bandera bajista", capitulation: "Capitulación y rebote",
+    },
   },
 };
