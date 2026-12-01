@@ -1,0 +1,17 @@
+{
+  "slug": "fund-tycoon",
+  "after": "etf-forge",
+  "emoji": "🏦",
+  "cat": "arcade",
+  "name": { "ko": "투자회사 키우기", "en": "Fund Tycoon", "ja": "運用会社そだて", "zh": "投资公司养成", "fr": "Fund Tycoon", "es": "Fund Tycoon" },
+  "tag": { "ko": "옥탑방에서 세계 1위 운용사까지", "en": "From a rooftop desk to world number one", "ja": "屋根部屋から世界一の運用会社へ", "zh": "从阁楼做到世界第一资管", "fr": "D'un bureau sous les toits au numéro un mondial", "es": "De una azotea al número uno del mundo" },
+  "desc": {
+    "ko": "거래를 체결하고 부서를 늘려 1인 운용사를 20단계까지 키우는 방치형 게임",
+    "en": "Tap trades, add desks and grow a one-person fund shop through 20 stages in this idle game",
+    "ja": "約定して部署を増やし、ひとり運用会社を20ステージまで育てる放置ゲーム",
+    "zh": "成交、增设部门，把一人资管公司养到第20阶段的放置游戏",
+    "fr": "Concluez des transactions, ajoutez des desks et faites grandir votre société sur 20 niveaux",
+    "es": "Cierra operaciones, añade mesas y haz crecer tu gestora por 20 niveles en este juego idle"
+  },
+  "related": ["etf-forge", "market-oracle", "long-short-arena", "slot-rogue"]
+}
