@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import EtfForge from "../../components/games/EtfForge";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "나만의 ETF 만들기 — 가상 종목 12개로 ETF를 짜서 겨루는 무료 포트폴리오 게임",
+    description: "시황 브리핑을 읽고 가상 종목 12개의 비중을 정해 나만의 ETF를 만들어요. 미션 10단계로 연습하고, 주간 리그에 상장해 누적 수익률 순위를 겨뤄요. 가상 수익률이라 실제 돈·경품이 없고, 시세는 시뮬레이션이에요.",
+  },
+  en: {
+    title: "ETF Forge — Free portfolio game: build an ETF from 12 invented assets and climb the league",
+    description: "Read the market briefing, set the weights of 12 invented assets and build your own ETF. Practise over 10 missions, then list it on the weekly league and compete on compounded return. Virtual returns only, no real money or prizes, simulated prices.",
+  },
+  ja: {
+    title: "じぶんETFづくり — 架空の12銘柄でETFを組んで競う無料ポートフォリオゲーム",
+    description: "市況ブリーフィングを読み、架空の12銘柄の比率を決めて自分だけのETFを作ります。ミッション10段階で練習し、週間リーグに上場して累積リターンを競います。仮想のリターンで実際のお金・景品はなく、相場はシミュレーションです。",
+  },
+  zh: {
+    title: "打造我的ETF — 用12个虚构标的配置ETF一较高下的免费组合游戏",
+    description: "读行情简报，给12个虚构标的定权重，配出你自己的ETF。先用10关任务练手，再到周联赛上市比拼累计收益率。收益为虚拟数字，没有真钱和奖品，行情为模拟。",
+  },
+  fr: {
+    title: "Atelier ETF — Jeu de portefeuille gratuit : composez un ETF avec 12 actifs inventés et grimpez dans la ligue",
+    description: "Lisez le briefing de marché, fixez les poids de 12 actifs inventés et créez votre ETF. Entraînez-vous sur 10 missions, puis cotez-le dans la ligue hebdo et visez le meilleur rendement composé. Rendements virtuels, sans argent réel ni lots, cours simulés.",
+  },
+  es: {
+    title: "Taller de ETF — Juego de cartera gratis: compón un ETF con 12 activos inventados y sube en la liga",
+    description: "Lee el informe de mercado, fija los pesos de 12 activos inventados y crea tu propio ETF. Practica en 10 misiones y luego sácalo a la liga semanal para competir por rentabilidad compuesta. Rentabilidad virtual, sin dinero real ni premios, precios simulados.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["etf-forge"]}>
+  <div class="mx-auto max-w-7xl px-0 py-2 sm:px-4 sm:py-6">
+    <EtfForge client:load locale={locale} />
+    <div class="mx-auto max-w-3xl px-4 mt-8">
+      <GameGuide slug="etf-forge" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>
