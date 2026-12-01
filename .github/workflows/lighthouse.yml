@@ -15,7 +15,9 @@ jobs:
   lighthouse:
     name: Lighthouse audit (representative pages)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 11-30~12-01 runs took 11-14m (checkout ~2m, build ~2m, lighthouse ~9m);
+    # 15m started cancelling healthy runs on 12-02. Leave headroom.
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
