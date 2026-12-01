@@ -15,22 +15,22 @@ export async function getStaticPaths() {
 const { locale } = Astro.props as { locale: Locale };
 
 const meta: Record<Locale, { title: string; description: string }> = {
-  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 314종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 314종." },
-  en: { title: "OIYO Arcade — 314 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 314 free games you can play instantly in your browser." },
-  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム314種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム314種。" },
-  zh: { title: "OIYO 街机 — 无需安装的314款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，314款游戏无需安装即可畅玩。" },
-  fr: { title: "OIYO Arcade — 314 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 314 jeux gratuits dans le navigateur." },
-  es: { title: "OIYO Arcade — 314 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 314 juegos gratuitos en el navegador." },
+  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 315종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 315종." },
+  en: { title: "OIYO Arcade — 315 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 315 free games you can play instantly in your browser." },
+  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム315種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム315種。" },
+  zh: { title: "OIYO 街机 — 无需安装的315款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，315款游戏无需安装即可畅玩。" },
+  fr: { title: "OIYO Arcade — 315 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 315 jeux gratuits dans le navigateur." },
+  es: { title: "OIYO Arcade — 315 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 315 juegos gratuitos en el navegador." },
 };
 const m = meta[locale] ?? meta.en;
 
 const hero: Record<Locale, { eyebrow: string; title: string; sub: string }> = {
-  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 314종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
-  en: { eyebrow: "🎮 OIYO Arcade", title: "314 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
-  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム314種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
-  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的314款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
-  fr: { eyebrow: "🎮 OIYO Arcade", title: "314 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
-  es: { eyebrow: "🎮 OIYO Arcade", title: "314 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
+  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 315종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
+  en: { eyebrow: "🎮 OIYO Arcade", title: "315 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
+  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム315種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
+  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的315款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
+  fr: { eyebrow: "🎮 OIYO Arcade", title: "315 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
+  es: { eyebrow: "🎮 OIYO Arcade", title: "315 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
 };
 const h = hero[locale] ?? hero.en;
 
@@ -352,6 +352,7 @@ const GAMES: Game[] = [
   { slug: "market-oracle", emoji: "🔮", cat: "luck", name: { ko: "내일 장 예측", en: "Market Oracle", ja: "あしたの相場予想", zh: "明日行情预测", fr: "Oracle du marché", es: "Oráculo del mercado" } },
   { slug: "etf-forge", emoji: "🧺", cat: "puzzle", name: { ko: "나만의 ETF 만들기", en: "ETF Forge", ja: "じぶんETFづくり", zh: "打造我的ETF", fr: "Atelier ETF", es: "Taller de ETF" } },
   { slug: "fund-tycoon", emoji: "🏦", cat: "arcade", name: { ko: "투자회사 키우기", en: "Fund Tycoon", ja: "運用会社そだて", zh: "投资公司养成", fr: "Fund Tycoon", es: "Fund Tycoon" } },
+  { slug: "market-lounge", emoji: "🥂", cat: "arcade", name: { ko: "투자 클럽 라운지", en: "Market Lounge", ja: "投資クラブラウンジ", zh: "投资俱乐部休息室", fr: "Market Lounge", es: "Market Lounge" } },
   { slug: "lawn-glide", emoji: "🌿", cat: "puzzle", name: { ko: "잔디 미끄럼", en: "Lawn Glide", ja: "芝刈りすべり", zh: "草坪滑行", fr: "Tonte glissée", es: "Césped deslizante" } },
   { slug: "fizz-fill", emoji: "🥤", cat: "arcade", name: { ko: "탄산 가득", en: "Fizz Fill", ja: "シュワっと満タン", zh: "汽水满杯", fr: "Plein de bulles", es: "Lleno de burbujas" } },
   { slug: "cog-clock", emoji: "⚙️", cat: "puzzle", name: { ko: "톱니 시계", en: "Cog Clock", ja: "歯車どけい", zh: "齿轮时钟", fr: "L'horloge à engrenages", es: "El reloj de engranajes" } },
@@ -431,6 +432,18 @@ const newReleasesLabel: Record<Locale, { sectionTitle: string; badge: string; su
 const newReleaseLabels = newReleasesLabel[locale] ?? newReleasesLabel.en;
 
 const NEW_RELEASES_CONFIG: Array<{ slug: string; tag: Record<Locale, string>; desc: Record<Locale, string> }> = [
+  {
+    slug: "market-lounge",
+    tag: { ko: "네 가지 투자 게임이 모이는 클럽하우스", en: "The clubhouse of the four market games", ja: "4つの投資ゲームが集まるクラブハウス", zh: "四款投资游戏的俱乐部会所", fr: "Le club-house des quatre jeux de marché", es: "El club de los cuatro juegos de mercado" },
+    desc: {
+      ko: "롱숏·예측 리그·ETF·운용사 게임 순위를 한눈에 보고 10단계 회원 등급을 올리는 라운지",
+      en: "See the boards of all four market games in one place and climb ten membership tiers",
+      ja: "4つの投資ゲームのランキングをまとめて見て、10段階の会員ランクを上げるラウンジ",
+      zh: "一处看完四款投资游戏的排行榜，并提升十级会员等级的休息室",
+      fr: "Tous les classements des quatre jeux de marché au même endroit, et dix rangs de membre à gravir",
+      es: "Todas las clasificaciones de los cuatro juegos de mercado en un lugar y diez rangos de socio",
+    },
+  },
   {
     slug: "fund-tycoon",
     tag: { ko: "옥탑방에서 세계 1위 운용사까지", en: "From a rooftop desk to world number one", ja: "屋根部屋から世界一の運用会社へ", zh: "从阁楼做到世界第一资管", fr: "D'un bureau sous les toits au numéro un mondial", es: "De una azotea al número uno del mundo" },

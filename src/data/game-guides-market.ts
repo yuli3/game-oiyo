@@ -184,4 +184,57 @@ export const MARKET_GUIDES: Record<string, GameGuide> = {
       },
     ],
   },
+  "market-lounge": {
+    origin: {
+      ko: "증권사 객장이나 투자 동호회 모임방처럼, 같은 취미를 가진 사람들이 모여 서로의 성적을 구경하는 공간은 오래전부터 있었어요. 투자 클럽 라운지는 OIYO의 네 가지 가상 투자 게임(롱숏 아레나, 내일 장 예측, 나만의 ETF 만들기, 투자회사 키우기)을 한곳에 모은 OIYO 오리지널 클럽하우스예요. 모든 종목과 시세는 지어낸 것이고 실제 돈과는 관계가 없어요.",
+      en: "Brokerage floors and investment club rooms have long been places where people with the same hobby gather and look at each other's results. Market Lounge is an OIYO original clubhouse that brings together OIYO's four play-money market games: Long Short Arena, Market Oracle, ETF Forge and Fund Tycoon. Every asset and price is invented and has no link to real money.",
+      ja: "証券会社の店頭や投資サークルの部屋のように、同じ趣味の人が集まってお互いの成績を眺める場所は昔からありました。投資クラブラウンジは、OIYOの4つの仮想投資ゲーム（ロングショート・アリーナ、あしたの相場予想、じぶんETFづくり、運用会社そだて）をひとつに集めたOIYOオリジナルのクラブハウスです。銘柄も相場もすべて架空で、実際のお金とは関係ありません。",
+      zh: "像证券营业厅或投资社团的活动室那样，同好聚在一起互相看成绩的地方由来已久。投资俱乐部休息室是 OIYO 原创的会所，把 OIYO 的四款虚拟投资游戏（多空竞技场、明日行情预测、打造我的ETF、投资公司养成）聚在一处。所有标的和行情都是虚构的，与真钱无关。",
+      fr: "Les salles de courtage et les clubs d'investissement ont toujours été des lieux où l'on se retrouve entre passionnés pour comparer ses résultats. Market Lounge est un club-house original OIYO qui réunit les quatre jeux de marché à argent fictif d'OIYO : Long Short Arena, Oracle du marché, Atelier ETF et Fund Tycoon. Tous les actifs et les cours sont inventés et sans lien avec de l'argent réel.",
+      es: "Las salas de bolsa y los clubes de inversión siempre han sido lugares donde la gente con la misma afición se reúne y compara resultados. Market Lounge es un club original de OIYO que reúne los cuatro juegos de mercado con dinero ficticio de OIYO: Long Short Arena, Oráculo del mercado, Taller de ETF y Fund Tycoon. Todos los activos y precios son inventados y no tienen relación con dinero real.",
+    },
+    how: {
+      ko: "맨 위 회원 카드에 내 등급과 점수가 보여요. 점수는 이 기기에서 네 게임을 한 기록으로 계산돼요. 롱숏 아레나와 내일 장 예측은 참가할 때마다, 이기면 더 많이 쌓이고, ETF 미션 별 하나마다 25점, 운용사 단계가 하나 오를 때마다 15점, 라운지에 연속으로 들른 날마다 10점(최대 30일)이에요. 10단계 등급은 0점에서 시작해 3,200점에서 가장 높은 등급이 돼요. 아래 네 개의 테이블에서는 각 게임의 오늘·이번 주 상위 5명과 어제 시세 예측에서 다수가 맞았는지를 볼 수 있고, '입장' 버튼으로 바로 게임에 들어가요.",
+      en: "The member card at the top shows your tier and points. Points are worked out from what you have done in the four games on this device. Long Short Arena and Market Oracle add points for every entry and more for a win, each ETF mission star is 25 points, each Fund Tycoon stage climbed is 15 points, and each day in a row you visit the lounge is 10 points (up to 30 days). The ten tiers start at 0 points and the top tier opens at 3,200. The four tables below show each game's top five for today and this week, plus whether the crowd called yesterday's moves, and the Enter button takes you straight into a game.",
+      ja: "いちばん上の会員カードにランクとポイントが出ます。ポイントはこの端末で4つのゲームを遊んだ記録から計算します。ロングショート・アリーナとあしたの相場予想は参加するたびに、勝てばさらに多く加算され、ETFミッションの星1つで25点、運用会社のステージが1つ上がるごとに15点、ラウンジに連続で来た日ごとに10点（最大30日）です。10段階のランクは0点から始まり、3,200点で最高ランクになります。下の4つのテーブルでは各ゲームの今日・今週の上位5人と、昨日の予想でみんなが当たったかを見られ、「入場」ボタンですぐゲームに入れます。",
+      zh: "最上方的会员卡显示你的等级和积分。积分根据你在这台设备上玩四款游戏的记录计算。多空竞技场和明日行情预测每次参加都加分，获胜加得更多；ETF 任务每颗星 25 分，资管公司每升一阶段 15 分，连续来休息室的每一天 10 分（最多 30 天）。十级会员从 0 分开始，3,200 分达到最高级。下面四张桌子可以看到各游戏今天和本周的前五名，以及昨天的预测中多数人是否猜对，点“入场”即可直接进入游戏。",
+      fr: "La carte de membre en haut affiche votre rang et vos points. Les points sont calculés à partir de ce que vous avez fait dans les quatre jeux sur cet appareil. Long Short Arena et Oracle du marché rapportent des points à chaque participation et davantage en cas de victoire, chaque étoile de mission ETF vaut 25 points, chaque niveau gravi dans Fund Tycoon 15 points, et chaque jour de visite consécutif 10 points (30 jours au plus). Les dix rangs commencent à 0 point et le plus haut s'ouvre à 3 200. Les quatre tables montrent le top cinq du jour et de la semaine de chaque jeu, et si la foule avait vu juste hier ; le bouton Entrer mène directement au jeu.",
+      es: "La tarjeta de socio de arriba muestra tu rango y tus puntos. Los puntos se calculan con lo que has hecho en los cuatro juegos en este dispositivo. Long Short Arena y Oráculo del mercado suman puntos por cada participación y más por ganar, cada estrella de misión ETF vale 25 puntos, cada nivel subido en Fund Tycoon 15 puntos y cada día seguido que visitas el club 10 puntos (hasta 30 días). Los diez rangos empiezan en 0 puntos y el más alto se abre con 3.200. Las cuatro mesas muestran los cinco mejores de hoy y de la semana de cada juego y si la mayoría acertó ayer; el botón Entrar te lleva directo al juego.",
+    },
+    faqs: [
+      {
+        q: { ko: "등급이 오르면 무엇을 받나요?", en: "What do I get for a higher tier?", ja: "ランクが上がると何がもらえますか？", zh: "等级提升能得到什么？", fr: "Que rapporte un rang plus élevé ?", es: "¿Qué recibo por un rango más alto?" },
+        a: {
+          ko: "받는 것은 없어요. 등급은 네 게임을 얼마나 즐겼는지 보여 주는 표시일 뿐이고, 경품·현금·포인트 교환이 전혀 없어요. 결제도 없고 광고를 보면 점수를 주는 일도 없어요.",
+          en: "Nothing. A tier is only a marker of how much you have played the four games. There are no prizes, no cash and nothing to redeem, no purchases and no points for watching ads.",
+          ja: "何ももらえません。ランクは4つのゲームをどれだけ楽しんだかを示す目印で、景品・現金・ポイント交換は一切ありません。課金も、広告を見るとポイントがもらえる仕組みもありません。",
+          zh: "什么都没有。等级只是显示你玩了多少这四款游戏的标记，没有奖品、现金，也不能兑换任何东西；没有内购，也没有看广告得积分。",
+          fr: "Rien. Un rang indique seulement combien vous avez joué aux quatre jeux. Il n'y a ni lots, ni argent, ni échange de points, ni achats, ni points contre des publicités.",
+          es: "Nada. El rango solo indica cuánto has jugado a los cuatro juegos. No hay premios, dinero ni canjes, ni compras, ni puntos por ver anuncios.",
+        },
+      },
+      {
+        q: { ko: "다른 기기에서 열면 점수가 왜 0인가요?", en: "Why are my points zero on another device?", ja: "別の端末で開くとポイントが0なのはなぜ？", zh: "为什么换设备后积分是 0？", fr: "Pourquoi mes points sont-ils à zéro sur un autre appareil ?", es: "¿Por qué mis puntos están a cero en otro dispositivo?" },
+        a: {
+          ko: "회원 점수는 서버가 아니라 이 기기의 브라우저에 저장된 게임 기록으로 계산해요. 가입이나 로그인이 없고 닉네임 말고는 아무 정보도 모으지 않기 때문이에요. 그래서 브라우저 데이터를 지우거나 다른 기기에서 열면 처음부터 시작해요. 공개 순위표의 기록은 그대로 남아 있어요.",
+          en: "Membership points are worked out from the game records saved in this device's browser, not on a server. There is no sign-up or login and nothing is collected except a nickname. So clearing browser data or opening the lounge on another device starts from zero. Your entries on the public boards stay where they are.",
+          ja: "会員ポイントはサーバーではなく、この端末のブラウザに保存されたゲーム記録から計算します。登録やログインがなく、ニックネーム以外の情報を集めないためです。そのためブラウザのデータを消したり別の端末で開くと最初からになります。公開ランキングの記録はそのまま残ります。",
+          zh: "会员积分不是在服务器上，而是根据保存在这台设备浏览器里的游戏记录计算的。因为没有注册和登录，除了昵称不收集任何信息。所以清除浏览器数据或换设备打开会从头开始。公开排行榜上的记录仍然保留。",
+          fr: "Les points de membre sont calculés à partir des résultats enregistrés dans le navigateur de cet appareil, pas sur un serveur. Il n'y a ni inscription ni connexion, et rien n'est collecté hormis un pseudo. Effacer les données du navigateur ou ouvrir le lounge ailleurs repart donc de zéro. Vos lignes dans les classements publics restent en place.",
+          es: "Los puntos de socio se calculan con los registros guardados en el navegador de este dispositivo, no en un servidor. No hay registro ni inicio de sesión y solo se recoge un apodo. Por eso, borrar los datos del navegador o abrir el club en otro dispositivo empieza de cero. Tus entradas en las clasificaciones públicas siguen ahí.",
+        },
+      },
+      {
+        q: { ko: "여기 순위를 보고 실제 투자를 해도 되나요?", en: "Can I use these boards for real investing?", ja: "ここのランキングを実際の投資に使えますか？", zh: "可以参考这里的排行做真实投资吗？", fr: "Puis-je m'appuyer sur ces classements pour investir ?", es: "¿Puedo usar estas clasificaciones para invertir de verdad?" },
+        a: {
+          ko: "안 돼요. 라운지에 나오는 종목, 시세, 수익률은 모두 게임을 위해 만든 가상의 숫자예요. 실제 시장과 관계가 없고 투자 권유나 조언이 아니에요. '다수가 맞혔다'는 표시도 게임 속 가상 시세에 대한 이야기일 뿐이에요.",
+          en: "No. Every asset, price and return in the lounge is an invented number made for the games. None of it relates to real markets and none of it is investment advice. The line about whether the crowd was right is about the games' made-up prices only.",
+          ja: "使えません。ラウンジに出る銘柄・相場・収益率はすべてゲームのために作った架空の数字です。実際の市場とは関係がなく、投資の勧誘や助言ではありません。「多数派が当たった」という表示も、ゲーム内の架空の相場についての話です。",
+          zh: "不可以。休息室里出现的标的、行情和收益率都是为游戏编造的虚拟数字，与真实市场无关，也不是投资建议。“多数人猜对了”的提示说的也只是游戏里的虚拟行情。",
+          fr: "Non. Tous les actifs, cours et rendements du lounge sont des chiffres inventés pour les jeux. Rien de tout cela ne concerne les marchés réels ni ne constitue un conseil en investissement. La ligne indiquant si la foule avait raison ne parle que des cours fictifs des jeux.",
+          es: "No. Todos los activos, precios y rentabilidades del club son números inventados para los juegos. Nada de ello tiene relación con los mercados reales ni es asesoramiento de inversión. La línea sobre si la mayoría acertó habla solo de los precios ficticios de los juegos.",
+        },
+      },
+    ],
+  },
 };
