@@ -59,9 +59,89 @@ export type Scenario = {
   /** Regime changes at a candle, e.g. a down-trend that turns. */
   shifts?: Array<{ t: number; asset: AssetId; drift: number; volMult?: number }>;
   events: MarketEvent[];
+  /** Chart patterns the price is pulled along (random markets). Absent on the ten stages. */
+  patterns?: PatternRun[];
 };
 
-export type Candle = { o: number; h: number; l: number; c: number };
+/** v is traded volume, in arbitrary units: only its height against its neighbours matters. */
+export type Candle = { o: number; h: number; l: number; c: number; v: number };
+
+// ---------- chart patterns ----------
+
+/**
+ * The shapes traders look for on real charts. Each is a path of [u, level] points
+ * (u = 0..1 through the pattern, level in units of the pattern's size), with a volume
+ * profile and a noise multiplier. buildMarket pulls the price toward the path while
+ * the usual random walk keeps it noisy, so no two runs of a shape look alike.
+ */
+export type PatternKind =
+  | "uptrend" | "downtrend" | "range" | "breakout" | "breakdown"
+  | "double_bottom" | "double_top" | "head_shoulders" | "inv_head_shoulders"
+  | "v_rebound" | "spike_top" | "cup_handle" | "pump_dump" | "dead_cat"
+  | "gap_fill" | "gap_down_fill" | "triangle_up" | "triangle_down" | "bull_flag" | "bear_flag" | "capitulation";
+
+export type PatternRun = { asset: AssetId; kind: PatternKind; from: number; len: number; amp: number };
+
+type Shape = { path: Array<[number, number]>; volume?: Array<[number, number]>; noise?: Array<[number, number]>; gapAt?: number };
+
+const flip = (sh: Shape): Shape => ({ ...sh, path: sh.path.map(([u, y]) => [u, -y] as [number, number]) });
+
+const UPTREND: Shape = { path: [[0, 0], [0.22, 0.35], [0.32, 0.27], [0.55, 0.65], [0.66, 0.57], [0.88, 0.95], [1, 1]], noise: [[0, 0.8], [1, 0.8]] };
+const RANGE: Shape = { path: [[0, 0], [0.12, 0.5], [0.27, -0.45], [0.42, 0.5], [0.57, -0.45], [0.72, 0.5], [0.87, -0.45], [1, 0]], volume: [[0, 0.8], [1, 0.7]], noise: [[0, 0.6], [1, 0.6]] };
+const BREAKOUT: Shape = {
+  path: [[0, 0], [0.12, 0.3], [0.25, -0.2], [0.38, 0.3], [0.5, -0.18], [0.62, 0.3], [0.68, 0.22], [0.78, 0.95], [1, 1.15]],
+  volume: [[0, 0.8], [0.62, 0.6], [0.72, 2.6], [0.85, 1.6], [1, 1]], noise: [[0, 0.6], [0.66, 0.6], [0.72, 1.2], [1, 1]],
+};
+const DOUBLE_BOTTOM: Shape = { path: [[0, 0], [0.2, -0.8], [0.38, -0.3], [0.58, -0.8], [0.8, -0.15], [1, 0.4]], volume: [[0, 1.2], [0.2, 1.6], [0.58, 1], [0.85, 1.8], [1, 1.2]] };
+const HEAD_SHOULDERS: Shape = {
+  path: [[0, 0], [0.14, 0.5], [0.27, 0.12], [0.44, 1], [0.6, 0.12], [0.74, 0.48], [0.87, 0.08], [1, -0.55]],
+  volume: [[0, 1.2], [0.44, 1.1], [0.74, 0.7], [0.92, 1.8], [1, 1.4]],
+};
+const V_REBOUND: Shape = { path: [[0, 0], [0.42, -1], [0.48, -1.05], [1, -0.05]], volume: [[0, 1], [0.45, 2.2], [1, 1.2]] };
+const CUP_HANDLE: Shape = {
+  path: [[0, 0], [0.15, -0.45], [0.33, -0.75], [0.52, -0.45], [0.68, 0], [0.77, -0.2], [0.87, -0.12], [1, 0.45]],
+  volume: [[0, 1], [0.33, 0.6], [0.68, 1.1], [0.8, 0.6], [0.92, 2], [1, 1.4]],
+};
+const PUMP_DUMP: Shape = {
+  path: [[0, 0], [0.28, 0.08], [0.42, 0.75], [0.52, 1.25], [0.6, 0.45], [0.75, 0.05], [1, -0.15]],
+  volume: [[0, 0.7], [0.3, 0.9], [0.45, 3], [0.55, 3.2], [0.65, 2.2], [1, 0.9]], noise: [[0, 0.7], [0.42, 1.4], [0.65, 1.3], [1, 0.9]],
+};
+const DEAD_CAT: Shape = { path: [[0, 0], [0.28, -1], [0.44, -0.6], [0.58, -0.66], [1, -1.3]], volume: [[0, 1.4], [0.28, 2.4], [0.44, 0.9], [1, 1.3]] };
+const GAP_FILL: Shape = { path: [[0, 0], [0.08, 0.02], [0.1, 0.75], [0.3, 0.85], [0.7, 0.15], [1, 0]], volume: [[0, 0.8], [0.1, 3], [0.3, 1.2], [1, 0.9]], gapAt: 0.1 };
+const TRIANGLE: Shape = {
+  path: [[0, 0], [0.1, 0.6], [0.2, -0.5], [0.3, 0.45], [0.4, -0.35], [0.5, 0.3], [0.6, -0.2], [0.68, 0.12], [0.75, -0.04], [0.86, 0.75], [1, 1]],
+  volume: [[0, 1.2], [0.72, 0.45], [0.8, 2.4], [1, 1.3]], noise: [[0, 1], [0.72, 0.35], [0.8, 1.1], [1, 1]],
+};
+const BULL_FLAG: Shape = {
+  path: [[0, 0], [0.25, 0.85], [0.34, 0.76], [0.44, 0.68], [0.54, 0.72], [0.64, 0.62], [0.72, 0.66], [1, 1.45]],
+  volume: [[0, 1.6], [0.25, 2.2], [0.35, 0.7], [0.7, 0.5], [0.8, 2], [1, 1.3]], noise: [[0, 1], [0.3, 0.55], [0.72, 0.55], [0.8, 1], [1, 1]],
+};
+const CAPITULATION: Shape = { path: [[0, 0], [0.3, -0.3], [0.44, -0.5], [0.5, -1.1], [0.56, -0.8], [1, -0.3]], volume: [[0, 0.9], [0.44, 1.3], [0.5, 3.4], [0.6, 1.8], [1, 1]] };
+
+export const PATTERNS: Record<PatternKind, Shape> = {
+  uptrend: UPTREND, downtrend: flip(UPTREND), range: RANGE, breakout: BREAKOUT, breakdown: flip(BREAKOUT),
+  double_bottom: DOUBLE_BOTTOM, double_top: flip(DOUBLE_BOTTOM), head_shoulders: HEAD_SHOULDERS, inv_head_shoulders: flip(HEAD_SHOULDERS),
+  v_rebound: V_REBOUND, spike_top: flip(V_REBOUND), cup_handle: CUP_HANDLE, pump_dump: PUMP_DUMP, dead_cat: DEAD_CAT,
+  gap_fill: GAP_FILL, gap_down_fill: flip(GAP_FILL), triangle_up: TRIANGLE, triangle_down: flip(TRIANGLE),
+  bull_flag: BULL_FLAG, bear_flag: flip(BULL_FLAG), capitulation: CAPITULATION,
+};
+export const PATTERN_KINDS = Object.keys(PATTERNS) as PatternKind[];
+
+function along(points: Array<[number, number]> | undefined, u: number, fallback: number): number {
+  if (!points || points.length === 0) return fallback;
+  if (u <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i++) {
+    const [u1, y1] = points[i];
+    if (u <= u1) {
+      const [u0, y0] = points[i - 1];
+      return y0 + ((y1 - y0) * (u - u0)) / (u1 - u0 || 1);
+    }
+  }
+  return points[points.length - 1][1];
+}
+
+/** How hard the price is pulled toward the pattern path per candle. */
+const PULL = 0.32;
 export type Market = { scenario: Scenario; candles: Record<AssetId, Candle[]> };
 
 // ---------- deterministic helpers ----------
@@ -115,6 +195,9 @@ export function buildMarket(scenario: Scenario): Market {
     coin: { ...scenario.regimes.coin },
   };
   const candles: Record<AssetId, Candle[]> = { chip: [], ev: [], coin: [] };
+  const patterns = scenario.patterns ?? [];
+  const anchors = new Map<number, number>();
+  const BASE_VOLUME: Record<AssetId, number> = { chip: 1_200_000, ev: 2_400_000, coin: 900 };
 
   for (let k = 0; k < total; k++) {
     const t = k - (HISTORY - 1); // trading time of this candle's close; history candles are t <= 0
@@ -122,10 +205,17 @@ export function buildMarket(scenario: Scenario): Market {
       if (s.t === t) regime[s.asset] = { drift: s.drift, volMult: s.volMult ?? regime[s.asset].volMult };
     }
     const open: Record<AssetId, Candle> = {
-      chip: { o: price.chip, h: price.chip, l: price.chip, c: price.chip },
-      ev: { o: price.ev, h: price.ev, l: price.ev, c: price.ev },
-      coin: { o: price.coin, h: price.coin, l: price.coin, c: price.coin },
+      chip: { o: price.chip, h: price.chip, l: price.chip, c: price.chip, v: 0 },
+      ev: { o: price.ev, h: price.ev, l: price.ev, c: price.ev, v: 0 },
+      coin: { o: price.coin, h: price.coin, l: price.coin, c: price.coin, v: 0 },
     };
+    const active: Record<AssetId, number> = { chip: -1, ev: -1, coin: -1 };
+    for (let pi = 0; pi < patterns.length; pi++) {
+      const p = patterns[pi];
+      if (t - p.from >= 0 && t - p.from < p.len) active[p.asset] = pi;
+    }
+    const heatSum: Record<AssetId, number> = { chip: 0, ev: 0, coin: 0 };
+    const news: Record<AssetId, boolean> = { chip: false, ev: false, coin: false };
     for (let s = 0; s < SUB; s++) {
       const zm = gauss(rand);
       for (const id of ASSET_IDS) {
@@ -133,15 +223,37 @@ export function buildMarket(scenario: Scenario): Market {
         const zi = gauss(rand);
         const tail = rand() < spec.tailRate ? 2.5 : 1;
         const z = (spec.beta * zm + Math.sqrt(1 - spec.beta * spec.beta) * zi) * tail;
-        const sigma = (spec.vol * regime[id].volMult * heat[id]) / Math.sqrt(SUB);
+        const pi = active[id];
+        const pat = pi >= 0 ? patterns[pi] : null;
+        const shape = pat ? PATTERNS[pat.kind] : null;
+        const u = pat ? (t - pat.from + (s + 1) / SUB) / pat.len : 0;
+        const calm = shape ? along(shape.noise, u, 0.75) * 0.8 : 1;
+        const sigma = (spec.vol * regime[id].volMult * heat[id] * calm) / Math.sqrt(SUB);
         let r = regime[id].drift / SUB + sigma * z;
+        let jumped = 0;
         if (s === 0) {
           for (const e of scenario.events) {
-            if (e.t === t && (e.asset === id || e.asset === "all") && e.jump !== 0) r += e.jump;
+            if (e.t === t && (e.asset === id || e.asset === "all")) {
+              news[id] = true;
+              if (e.jump !== 0) {
+                r += e.jump;
+                jumped += e.jump;
+              }
+            }
           }
+        }
+        if (pat && shape) {
+          if (!anchors.has(pi)) anchors.set(pi, price[id]);
+          // news moves the whole pattern, so the shape carries on from the new level
+          if (jumped !== 0) anchors.set(pi, (anchors.get(pi) as number) * (1 + jumped));
+          const target = (anchors.get(pi) as number) * Math.exp(pat.amp * along(shape.path, u, 0));
+          const gap = shape.gapAt !== undefined && u >= shape.gapAt && u - 1 / (SUB * pat.len) < shape.gapAt;
+          const pull = Math.log(target / price[id]);
+          r += gap ? pull : (PULL / SUB) * pull;
         }
         // volatility clusters: big moves make the next ones bigger for a while
         heat[id] = Math.min(2.2, Math.max(0.6, 0.85 * heat[id] + 0.15 * (0.6 + Math.abs(z) * 0.5)));
+        heatSum[id] += heat[id];
         const next = Math.max(spec.base * 0.02, Math.round(price[id] * (1 + Math.max(-0.6, Math.min(0.8, r)))));
         price[id] = next;
         const cdl = open[id];
@@ -150,7 +262,17 @@ export function buildMarket(scenario: Scenario): Market {
         cdl.c = next;
       }
     }
-    for (const id of ASSET_IDS) candles[id].push(open[id]);
+    for (const id of ASSET_IDS) {
+      const cdl = open[id];
+      const pi = active[id];
+      const u = pi >= 0 ? (t - patterns[pi].from + 0.5) / patterns[pi].len : 0;
+      const profile = pi >= 0 ? along(PATTERNS[patterns[pi].kind].volume, u, 1) : 1;
+      const range = (cdl.h - cdl.l) / cdl.o;
+      const body = Math.abs(cdl.c / cdl.o - 1);
+      const move = (range * 0.5 + body) / ASSETS[id].vol;
+      cdl.v = Math.round(BASE_VOLUME[id] * (0.45 + 0.35 * (heatSum[id] / SUB)) * (0.6 + 0.4 * move) * profile * (news[id] ? 2.2 : 1));
+      candles[id].push(cdl);
+    }
   }
   return { scenario, candles };
 }
@@ -461,7 +583,15 @@ const DAILY_KINDS: Array<{ kind: EventKind; sign: 1 | -1 | 0; size: number; coin
   { kind: "rumor", sign: 0, size: 0.05 },
 ];
 
+/** From this KST day on, the daily market is a pattern market like the free mode. */
+export const PATTERN_DAILY_FROM = "2026-12-02";
+
 export function dailyScenario(day: string): Scenario {
+  if (day >= PATTERN_DAILY_FROM) return randomScenario(hashString(`oiyo-long-short:v2:${day}`));
+  return legacyDailyScenario(day);
+}
+
+function legacyDailyScenario(day: string): Scenario {
   const seed = hashString(`oiyo-long-short:${day}`);
   const rand = mulberry32(seed ^ 0x9e3779b9);
   const drift = () => (rand() - 0.5) * 0.008;
@@ -499,4 +629,112 @@ export function dailyScenario(day: string): Scenario {
   }
   events.sort((a, b) => a.t - b.t);
   return { seed, regimes, shifts, events };
+}
+
+// ---------- pattern markets (free mode and the daily market from 12-02) ----------
+
+export const SEED_MAX = 0xffffffff;
+export const isSeed = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= SEED_MAX;
+
+/** Size of a pattern, as a log move, for each asset: coins draw bigger shapes. */
+const PATTERN_AMP: Record<AssetId, number> = { chip: 0.09, ev: 0.13, coin: 0.18 };
+
+/** The headline a pattern's sharp turn comes with, so the news feed explains the chart. */
+const PATTERN_NEWS: Partial<Record<PatternKind, { at: number; up: EventKind }>> = {
+  gap_fill: { at: 0.1, up: "supply_deal" },
+  gap_down_fill: { at: 0.1, up: "recall" },
+  pump_dump: { at: 0.38, up: "rumor" },
+  breakout: { at: 0.7, up: "etf_flow" },
+  breakdown: { at: 0.7, up: "regulation" },
+  capitulation: { at: 0.46, up: "rumor" },
+};
+
+/**
+ * A market made of chained chart patterns plus random headlines. Pure in its seed, so
+ * the server can rebuild exactly the chart a player saw.
+ */
+export function randomScenario(seed: number): Scenario {
+  const rand = mulberry32((seed ^ 0x51ed270b) >>> 0);
+  const regimes = {
+    chip: { drift: (rand() - 0.5) * 0.002, volMult: 0.85 + rand() * 0.4 },
+    ev: { drift: (rand() - 0.5) * 0.002, volMult: 0.85 + rand() * 0.4 },
+    coin: { drift: (rand() - 0.5) * 0.002, volMult: 0.85 + rand() * 0.4 },
+  };
+  const patterns: PatternRun[] = [];
+  const events: MarketEvent[] = [];
+  const busy = new Set<number>();
+  for (const asset of ASSET_IDS) {
+    let t = -(HISTORY - 4) + Math.floor(rand() * 4);
+    let last: PatternKind | null = null;
+    while (t < TICKS - 6) {
+      let kind = PATTERN_KINDS[Math.floor(rand() * PATTERN_KINDS.length)];
+      if (kind === last) kind = PATTERN_KINDS[(PATTERN_KINDS.indexOf(kind) + 1 + Math.floor(rand() * 5)) % PATTERN_KINDS.length];
+      const len = 14 + Math.floor(rand() * (asset === "coin" ? 14 : 18));
+      const amp = PATTERN_AMP[asset] * (0.7 + rand() * 0.6);
+      patterns.push({ asset, kind, from: t, len, amp });
+      const hook = PATTERN_NEWS[kind];
+      const at = hook ? t + Math.round(hook.at * len) : -1;
+      if (hook && at >= 1 && at < TICKS && !busy.has(at)) {
+        busy.add(at);
+        const kind2: EventKind = asset === "coin" && hook.up === "supply_deal" ? "etf_flow" : asset === "coin" && hook.up === "recall" ? "hack" : hook.up;
+        events.push({ t: at, asset, kind: kind2, jump: 0 });
+      }
+      last = kind;
+      t += len + Math.floor(rand() * 5);
+    }
+  }
+  // a few headlines with real jumps on top, as in the first daily markets
+  const count = 2 + Math.floor(rand() * 3);
+  for (let i = 0; i < count; i++) {
+    let t = 8 + Math.floor(rand() * (TICKS - 14));
+    let guard = 0;
+    while ((busy.has(t) || busy.has(t - 1) || busy.has(t + 1) || busy.has(t - 2)) && guard++ < 40) t = 8 + ((t - 8 + 3) % (TICKS - 14));
+    busy.add(t);
+    const pick = DAILY_KINDS[Math.floor(rand() * DAILY_KINDS.length)];
+    let asset: AssetId;
+    if (pick.coinOnly) asset = "coin";
+    else if (pick.stockOnly) asset = rand() < 0.5 ? "chip" : "ev";
+    else asset = ASSET_IDS[Math.floor(rand() * 3)];
+    const sign = pick.sign === 0 ? (rand() < 0.5 ? -1 : 1) : pick.sign;
+    const jump = sign * pick.size * (0.6 + rand() * 0.5);
+    if ((pick.kind === "earnings_beat" || pick.kind === "earnings_miss") && t > 3) {
+      busy.add(t - 2);
+      events.push({ t: t - 2, asset, kind: "earnings_soon", jump: 0 });
+    }
+    events.push({ t, asset, kind: pick.kind, jump });
+  }
+  if (rand() < 0.4) {
+    const t = 12 + Math.floor(rand() * 38);
+    const sign = rand() < 0.5 ? -1 : 1;
+    events.push({ t: t - 2, asset: "all", kind: "rate_soon", jump: 0 });
+    events.push({ t, asset: "all", kind: sign > 0 ? "rate_cut" : "rate_hike", jump: sign * 0.04 });
+  }
+  events.sort((a, b) => a.t - b.t);
+  return { seed, regimes, events, patterns };
+}
+
+/** The patterns a finished player saw, clipped to the visible chart. */
+export function visiblePatterns(scenario: Scenario): Array<{ asset: AssetId; kind: PatternKind; from: number; to: number }> {
+  return (scenario.patterns ?? [])
+    .map((p) => ({ asset: p.asset, kind: p.kind, from: Math.max(p.from, 1 - HISTORY), to: Math.min(p.from + p.len - 1, TICKS) }))
+    .filter((p) => p.to - p.from >= 6 && p.to >= 1);
+}
+
+/** Simple moving average of closes ending at each candle index (null until there are n). */
+export function movingAverage(candles: Candle[], n: number): Array<number | null> {
+  const out: Array<number | null> = [];
+  let sum = 0;
+  for (let i = 0; i < candles.length; i++) {
+    sum += candles[i].c;
+    if (i >= n) sum -= candles[i - n].c;
+    out.push(i >= n - 1 ? sum / n : null);
+  }
+  return out;
+}
+
+/** A fresh seed for a free-mode run (browser only). */
+export function newSeed(): number {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return a[0];
 }

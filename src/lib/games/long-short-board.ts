@@ -17,15 +17,16 @@
  * the board has its own ceiling of BOARD_DAILY_WRITES. Past the ceiling, reads keep
  * working and the player keeps their local best.
  */
-import { buildMarket, dailyScenario, isDayKey, kstDay, parseActions, replay } from "./long-short";
+import { buildMarket, dailyScenario, isDayKey, isSeed, kstDay, parseActions, randomScenario, replay } from "./long-short";
 
 export const BOARD_SIZE = 50;
 export const BOARD_DAILY_WRITES = 160;
 export const BOARD_TTL_SECONDS = 45 * 24 * 60 * 60;
 const COUNTER_TTL_SECONDS = 2 * 24 * 60 * 60;
 
-export type BoardEntry = { pid: string; name: string; bp: number; at: number };
-export type PublicEntry = { name: string; tag: string; bp: number; at: number };
+/** n = trades in the run; seed = the free-mode chart, so others can try the same one. */
+export type BoardEntry = { pid: string; name: string; bp: number; at: number; n?: number; seed?: number };
+export type PublicEntry = { name: string; tag: string; bp: number; at: number; n?: number; seed?: number };
 
 export type BoardKv = {
   get(key: string): Promise<string | null>;
@@ -34,6 +35,16 @@ export type BoardKv = {
 
 export const boardKey = (day: string) => `ls:board:v1:${day}`;
 export const boardWritesKey = (utcDay: string) => `ls:writes:v1:${utcDay}`;
+/** Free mode (a fresh random chart every run) ranks best return over a KST Monday-to-Sunday week. */
+export const freeBoardKey = (week: string) => `ls:free:v1:${week}`;
+
+/** The KST Monday that starts the week holding this moment, as YYYY-MM-DD. */
+export function kstWeek(now: Date = new Date()): string {
+  const day = kstDay(now);
+  const d = new Date(`${day}T00:00:00Z`);
+  const back = (d.getUTCDay() + 6) % 7;
+  return new Date(d.getTime() - back * 24 * 3600_000).toISOString().slice(0, 10);
+}
 
 // ---------- nicknames ----------
 
@@ -100,7 +111,9 @@ export function parseBoard(raw: string | null): BoardEntry[] {
       .filter((e): e is BoardEntry => !!e && typeof e === "object"
         && typeof (e as BoardEntry).pid === "string" && PID_PATTERN.test((e as BoardEntry).pid)
         && typeof (e as BoardEntry).name === "string" && checkNickname((e as BoardEntry).name).ok
-        && Number.isInteger((e as BoardEntry).bp) && Number.isFinite((e as BoardEntry).at))
+        && Number.isInteger((e as BoardEntry).bp) && Number.isFinite((e as BoardEntry).at)
+        && ((e as BoardEntry).n === undefined || Number.isInteger((e as BoardEntry).n))
+        && ((e as BoardEntry).seed === undefined || isSeed((e as BoardEntry).seed)))
       .slice(0, BOARD_SIZE);
   } catch {
     return [];
@@ -112,7 +125,7 @@ export function sortBoard(list: BoardEntry[]): BoardEntry[] {
 }
 
 export function toPublic(list: BoardEntry[]): PublicEntry[] {
-  return list.map((e) => ({ name: e.name, tag: playerTag(e.pid), bp: e.bp, at: e.at }));
+  return list.map((e) => ({ name: e.name, tag: playerTag(e.pid), bp: e.bp, at: e.at, ...(e.n !== undefined ? { n: e.n } : {}), ...(e.seed !== undefined ? { seed: e.seed } : {}) }));
 }
 
 /** Inserts or improves one player's entry. Returns null when the board would not change. */
@@ -129,7 +142,7 @@ export function placeEntry(list: BoardEntry[], entry: BoardEntry): BoardEntry[] 
   return next;
 }
 
-export type SubmitError = "kv_unbound" | "invalid_payload" | "bad_name" | "bad_day" | "budget_exhausted" | "budget_unavailable";
+export type SubmitError = "kv_unbound" | "invalid_payload" | "bad_name" | "bad_day" | "bad_seed" | "budget_exhausted" | "budget_unavailable";
 export type SubmitResult =
   | { ok: true; bp: number; rank: number | null; changed: boolean; entries: PublicEntry[] }
   | { ok: false; error: SubmitError; detail?: string };
@@ -138,21 +151,31 @@ export function acceptedDays(now: Date): string[] {
   return [kstDay(now), kstDay(new Date(now.getTime() - 24 * 3600_000))];
 }
 
+/** A run that started before the week turned over still counts for the week it was played in. */
+export function acceptedWeeks(now: Date): string[] {
+  return [...new Set([kstWeek(now), kstWeek(new Date(now.getTime() - 30 * 60_000))])];
+}
+
 export async function submitRun(kv: BoardKv | undefined, input: unknown, now: Date = new Date()): Promise<SubmitResult> {
   if (!kv) return { ok: false, error: "kv_unbound" };
   if (!input || typeof input !== "object") return { ok: false, error: "invalid_payload" };
-  const { day, name, pid, actions } = input as Record<string, unknown>;
-  if (typeof day !== "string" || !isDayKey(day) || !acceptedDays(now).includes(day)) return { ok: false, error: "bad_day" };
+  const { mode, day, week, seed, name, pid, actions } = input as Record<string, unknown>;
+  const free = mode === "free";
+  if (free) {
+    if (typeof week !== "string" || !isDayKey(week) || !acceptedWeeks(now).includes(week)) return { ok: false, error: "bad_day" };
+    if (!isSeed(seed)) return { ok: false, error: "bad_seed" };
+  } else if (typeof day !== "string" || !isDayKey(day) || !acceptedDays(now).includes(day)) return { ok: false, error: "bad_day" };
   if (typeof pid !== "string" || !PID_PATTERN.test(pid)) return { ok: false, error: "invalid_payload", detail: "pid" };
   const named = checkNickname(name);
   if (!named.ok) return { ok: false, error: "bad_name", detail: named.reason };
   const parsed = parseActions(actions);
   if (!parsed) return { ok: false, error: "invalid_payload", detail: "actions" };
 
-  const { bp } = replay(buildMarket(dailyScenario(day)), parsed);
-  const key = boardKey(day);
+  const scenario = free ? randomScenario(seed as number) : dailyScenario(day as string);
+  const { bp, trades } = replay(buildMarket(scenario), parsed);
+  const key = free ? freeBoardKey(week as string) : boardKey(day as string);
   const list = sortBoard(parseBoard(await kv.get(key)));
-  const next = placeEntry(list, { pid, name: named.name, bp, at: now.getTime() });
+  const next = placeEntry(list, { pid, name: named.name, bp, at: now.getTime(), n: trades, ...(free ? { seed: seed as number } : {}) });
   if (!next) {
     const idx = list.findIndex((e) => e.pid === pid);
     return { ok: true, bp, rank: idx >= 0 ? idx + 1 : null, changed: false, entries: toPublic(list) };
@@ -178,8 +201,8 @@ export async function submitRun(kv: BoardKv | undefined, input: unknown, now: Da
   return { ok: true, bp, rank: idx >= 0 ? idx + 1 : null, changed: true, entries: toPublic(next) };
 }
 
-export async function readBoard(kv: BoardKv | undefined, day: string): Promise<{ ok: true; entries: PublicEntry[] } | { ok: false; error: "kv_unbound" | "bad_day" }> {
+export async function readBoard(kv: BoardKv | undefined, day: string, free = false): Promise<{ ok: true; entries: PublicEntry[] } | { ok: false; error: "kv_unbound" | "bad_day" }> {
   if (!kv) return { ok: false, error: "kv_unbound" };
   if (!isDayKey(day)) return { ok: false, error: "bad_day" };
-  return { ok: true, entries: toPublic(sortBoard(parseBoard(await kv.get(boardKey(day))))) };
+  return { ok: true, entries: toPublic(sortBoard(parseBoard(await kv.get(free ? freeBoardKey(day) : boardKey(day))))) };
 }
