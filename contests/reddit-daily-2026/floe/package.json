@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/floe-check.mjs",
     "mock": "node build.mjs && MOCK_CROWD=1 node dev/mock.mjs",
     "dev": "devvit playtest",
     "upload": "node build.mjs && devvit upload"
