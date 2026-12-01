@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import MarketOracle from "../../components/games/MarketOracle";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "내일 장 예측 — 가상 시장의 내일 등락과 종가를 맞히는 무료 예측 리그",
+    description: "장 시작 전 차트와 내일 일정을 보고 세 종목이 오를지 내릴지, 종가가 얼마일지 예측해요. 자정에 결과가 공개되고 주간 시즌 랭킹이 매겨져요. 가상 포인트라 실제 돈·경품이 없고, 시세는 시뮬레이션이에요.",
+  },
+  en: {
+    title: "Market Oracle — Free prediction league: call tomorrow's simulated market and its close",
+    description: "Read the pre-market chart and tomorrow's calendar, then call up or down for three assets and guess the closing price. Results are revealed at midnight KST and a weekly season board ranks everyone. Virtual points only, no real money or prizes, simulated prices.",
+  },
+  ja: {
+    title: "あしたの相場予想 — 仮想市場の明日の上げ下げと終値を当てる無料予想リーグ",
+    description: "寄り付き前のチャートと明日の予定を見て、3銘柄が上がるか下がるか、終値はいくらかを予想。韓国時間の午前0時に結果が公開され、週間シーズンランキングが決まります。仮想ポイントで実際のお金・景品はなく、相場はシミュレーションです。",
+  },
+  zh: {
+    title: "明日行情预测 — 猜虚拟市场明天涨跌和收盘价的免费预测联赛",
+    description: "看开盘前图表和明日日程，预测三个标的收涨还是收跌，再猜收盘价。韩国时间零点公布结果，并有每周赛季排行。只有虚拟积分，没有真钱和奖品，行情为模拟。",
+  },
+  fr: {
+    title: "Oracle du marché — Ligue de pronostics gratuite : devinez la séance simulée de demain et sa clôture",
+    description: "Lisez le graphique avant l'ouverture et l'agenda du lendemain, puis pronostiquez hausse ou baisse pour trois actifs et devinez le cours de clôture. Résultats à minuit (heure coréenne) et classement hebdomadaire. Points virtuels, sans argent réel ni lots, cours simulés.",
+  },
+  es: {
+    title: "Oráculo del mercado — Liga de predicciones gratis: acierta la sesión simulada de mañana y su cierre",
+    description: "Mira el gráfico antes de la apertura y la agenda de mañana, predice si tres activos suben o bajan y adivina el precio de cierre. Resultados a medianoche (hora de Corea) y clasificación semanal. Puntos virtuales, sin dinero real ni premios, precios simulados.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["market-oracle"]}>
+  <div class="mx-auto max-w-7xl px-0 py-2 sm:px-4 sm:py-6">
+    <MarketOracle client:load locale={locale} />
+    <div class="mx-auto max-w-3xl px-4 mt-8">
+      <GameGuide slug="market-oracle" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>

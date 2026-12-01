@@ -1,0 +1,17 @@
+{
+  "slug": "market-oracle",
+  "after": "long-short-arena",
+  "emoji": "🔮",
+  "cat": "luck",
+  "name": { "ko": "내일 장 예측", "en": "Market Oracle", "ja": "あしたの相場予想", "zh": "明日行情预测", "fr": "Oracle du marché", "es": "Oráculo del mercado" },
+  "tag": { "ko": "매일 자정 공개되는 예측 리그", "en": "A daily prediction league", "ja": "毎日0時に結果が出る予想リーグ", "zh": "每天零点揭晓的预测联赛", "fr": "Une ligue de pronostics quotidienne", "es": "Una liga diaria de predicciones" },
+  "desc": {
+    "ko": "내일 가상 시장, 오를까 내릴까? 종가까지 맞혀 시즌 순위에 도전",
+    "en": "Will tomorrow's simulated market close up? Call it, guess the close, climb the season",
+    "ja": "明日の仮想相場は上がる？下がる？終値も当ててシーズン順位へ",
+    "zh": "明天的虚拟行情是涨是跌？再猜收盘价，冲击赛季排行",
+    "fr": "Le marché simulé de demain finira-t-il en hausse ? Pronostiquez, visez la clôture",
+    "es": "¿Cerrará al alza el mercado simulado de mañana? Predice, adivina el cierre"
+  },
+  "related": ["long-short-arena", "blackjack", "slot-rogue", "alley-appraiser"]
+}
