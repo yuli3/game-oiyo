@@ -1,0 +1,17 @@
+{
+  "slug": "etf-forge",
+  "after": "market-oracle",
+  "emoji": "🧺",
+  "cat": "puzzle",
+  "name": { "ko": "나만의 ETF 만들기", "en": "ETF Forge", "ja": "じぶんETFづくり", "zh": "打造我的ETF", "fr": "Atelier ETF", "es": "Taller de ETF" },
+  "tag": { "ko": "시황을 읽고 짜는 가상 ETF", "en": "Build a virtual ETF for the regime", "ja": "市況を読んで組む仮想ETF", "zh": "读懂行情配置虚拟ETF", "fr": "Composez un ETF virtuel selon le marché", "es": "Compón un ETF virtual según el mercado" },
+  "desc": {
+    "ko": "가상 종목 12개로 나만의 ETF를 짜서 미션 10단계와 주간 수익률 리그에 도전",
+    "en": "Mix 12 invented assets into your own ETF, clear 10 missions and climb the weekly league",
+    "ja": "架空の12銘柄で自分のETFを組み、ミッション10段階と週間リーグに挑戦",
+    "zh": "用12个虚构标的配出自己的ETF，挑战10关任务和周收益联赛",
+    "fr": "Mélangez 12 actifs inventés en ETF, réussissez 10 missions et grimpez dans la ligue",
+    "es": "Mezcla 12 activos inventados en tu ETF, supera 10 misiones y sube en la liga semanal"
+  },
+  "related": ["market-oracle", "long-short-arena", "alley-appraiser", "slot-rogue"]
+}

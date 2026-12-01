@@ -67,4 +67,68 @@ export const MARKET_GUIDES: Record<string, GameGuide> = {
       },
     ],
   },
+  "etf-forge": {
+    origin: {
+      ko: "ETF는 여러 자산을 한 바구니에 담아 주식처럼 거래하는 펀드로, 1990년대 초 북미 거래소에 처음 상장된 뒤 전 세계로 퍼졌어요. 나만의 ETF 만들기는 '내가 운용사라면 어떻게 담을까'라는 상상을 게임으로 옮긴 OIYO 오리지널이에요. 종목 12개는 모두 지어낸 이름이고 시세는 게임 안에서 만든 시뮬레이션이라, 실제 돈과 경품 없이 구성의 재미만 즐겨요.",
+      en: "An ETF is a fund that holds a basket of assets and trades like a stock; the first ones listed on North American exchanges in the early 1990s and the idea spread worldwide. ETF Forge is an OIYO original that turns the daydream of running your own fund into a game. All twelve assets are invented and the prices are a simulation made inside the game, so it is only about the fun of building a mix, with no real money and no prizes.",
+      ja: "ETFは複数の資産をひとつのかごに入れ、株のように売買できるファンドです。1990年代初めに北米の取引所で初めて上場し、世界に広がりました。「じぶんETFづくり」は「自分が運用会社ならどう組むか」という想像をゲームにしたOIYOオリジナルです。12銘柄はすべて架空で、相場はゲーム内のシミュレーション。実際のお金や景品はなく、組み合わせる楽しさだけを味わえます。",
+      zh: "ETF 是把多种资产装进一个篮子、像股票一样交易的基金，1990 年代初首次在北美交易所上市，随后传遍全球。《打造我的ETF》是把“如果我是基金公司会怎么配”的想象做成游戏的 OIYO 原创作品。12 个标的全是虚构的，行情是游戏里生成的模拟数据，没有真钱也没有奖品，只享受配置的乐趣。",
+      fr: "Un ETF est un fonds qui détient un panier d'actifs et se négocie comme une action ; les premiers ont été cotés en Amérique du Nord au début des années 1990, puis l'idée s'est répandue partout. Atelier ETF est un jeu original OIYO qui transforme en jeu l'envie de gérer son propre fonds. Les douze actifs sont inventés et les cours sont une simulation créée dans le jeu : seul compte le plaisir de composer, sans argent réel ni lots.",
+      es: "Un ETF es un fondo que reúne una cesta de activos y cotiza como una acción; los primeros salieron a bolsa en Norteamérica a principios de los años 90 y la idea se extendió por el mundo. Taller de ETF es un juego original de OIYO que convierte en juego la fantasía de gestionar tu propio fondo. Los doce activos son inventados y los precios son una simulación creada dentro del juego: solo cuenta la diversión de componer, sin dinero real ni premios.",
+    },
+    how: {
+      ko: "종목 옆의 −/+ 버튼으로 비중을 5%씩 조절해 합계 100%를 맞춰요. 한 종목은 최대 40%, 종목 수는 3~8개예요. '미션 10단계'에서는 시황 브리핑을 읽고 구성을 짠 뒤 '30일 운용 시작'을 눌러요. 목표 수익률을 넘기면 별을 받고 다음 단계가 열려요. '주간 리그'에서는 내일 적용되는 시황과 발표 예정 종목을 보고 ETF 이름과 닉네임을 적어 상장해요. 다음 날 0시(한국 시간)부터 수익률이 쌓이고, 구성은 하루에 한 번 바꿀 수 있어요.",
+      en: "Use the −/+ buttons beside each asset to move its weight in 5% steps until the total is 100%. One asset can be at most 40% and you hold 3 to 8 assets. In 10 missions, read the briefing, build the mix and press Run 30 days; beat the return goal to earn stars and unlock the next stage. In the Weekly league, check tomorrow's regime and which assets have announcements, type an ETF name and a nickname, and list it. Returns build up from the next midnight (Korea time), and you can change the mix once a day.",
+      ja: "各銘柄の横の−/+ボタンで比率を5%ずつ動かし、合計を100%にします。1銘柄は最大40%、銘柄数は3〜8つです。「ミッション10段階」では市況ブリーフィングを読んで構成を組み、「30日運用スタート」を押します。目標リターンを超えると星がもらえ、次のステージが開きます。「週間リーグ」では明日からの市況と発表予定の銘柄を確かめ、ETF名とニックネームを入れて上場します。翌日0時（韓国時間）からリターンが積み上がり、構成は1日1回変えられます。",
+      zh: "用每个标的旁边的 −/+ 按钮以 5% 为一档调整权重，让合计等于 100%。单个标的最多 40%，持有 3~8 个。在“任务 10 关”里先读行情简报、配好组合，再点“开始运作 30 天”；超过目标收益率就能得星并解锁下一关。在“周联赛”里先看明天起的行情和有公告的标的，填好 ETF 名称和昵称后上市。从次日零点（韩国时间）起累计收益，组合每天可以改一次。",
+      fr: "Utilisez les boutons −/+ à côté de chaque actif pour déplacer son poids par pas de 5 % jusqu'à un total de 100 %. Un actif pèse 40 % au maximum et vous en détenez 3 à 8. Dans 10 missions, lisez le briefing, composez le mélange et appuyez sur Lancer 30 jours ; dépassez l'objectif de rendement pour gagner des étoiles et débloquer le niveau suivant. Dans la Ligue hebdo, regardez le régime de demain et les actifs avec annonce, saisissez un nom d'ETF et un pseudo, puis cotez-le. Les rendements s'accumulent dès le minuit suivant (heure coréenne) et le mélange se change une fois par jour.",
+      es: "Usa los botones −/+ junto a cada activo para mover su peso en pasos del 5 % hasta sumar 100 %. Un activo puede pesar como máximo el 40 % y llevas de 3 a 8. En 10 misiones, lee el informe, compón la mezcla y pulsa Operar 30 días; supera el objetivo de rentabilidad para ganar estrellas y desbloquear el siguiente nivel. En la Liga semanal, mira el régimen de mañana y qué activos tienen anuncios, escribe un nombre de ETF y un apodo, y sácalo a bolsa. La rentabilidad se acumula desde la siguiente medianoche (hora de Corea) y la mezcla se cambia una vez al día.",
+    },
+    faqs: [
+      {
+        q: { ko: "주간 리그 순위는 어떻게 매기나요?", en: "How is the weekly league ranked?", ja: "週間リーグの順位はどう決まりますか？", zh: "周联赛怎么排名？", fr: "Comment la ligue hebdo est-elle classée ?", es: "¿Cómo se clasifica la liga semanal?" },
+        a: {
+          ko: "월요일부터 일요일(한국 시간)까지 ETF가 운용된 날의 수익률을 복리로 곱한 누적 수익률 순이에요. 구성을 바꾸면 바꾼 비중의 0.1%가 비용으로 빠져요. 주중에 상장하면 상장 다음 날부터의 수익률만 반영돼요. 손대지 않은 ETF는 다음 주까지 한 번 그대로 이어지고, 그 뒤에는 다시 상장해야 해요.",
+          en: "By the compounded return over the days the ETF was live from Monday to Sunday (Korea time). Changing the mix costs 0.1% of the weight you move. An ETF listed midweek only counts returns from the day after listing. An ETF you leave alone carries into the next week once; after that it has to be listed again.",
+          ja: "月曜から日曜（韓国時間）まで、ETFが運用された日のリターンを複利で掛け合わせた累積リターンの順です。構成を変えると入れ替えた比率の0.1%が費用として引かれます。週の途中で上場した場合は上場翌日からのリターンだけが反映されます。手を付けなかったETFは翌週まで1回そのまま引き継がれ、その後は再上場が必要です。",
+          zh: "按周一到周日（韩国时间）ETF 运作期间每天收益复利相乘得到的累计收益率排名。调整组合会扣除所调整权重的 0.1% 作为成本。周中上市的 ETF 只计算上市次日起的收益。没有改动的 ETF 会原样顺延到下一周一次，之后需要重新上市。",
+          fr: "Selon le rendement composé des jours où l'ETF a été en ligne, du lundi au dimanche (heure coréenne). Changer le mélange coûte 0,1 % du poids déplacé. Un ETF coté en cours de semaine ne compte que les rendements à partir du lendemain. Un ETF laissé tel quel est reconduit une fois la semaine suivante ; ensuite il faut le coter à nouveau.",
+          es: "Por la rentabilidad compuesta de los días en que el ETF estuvo en vivo, de lunes a domingo (hora de Corea). Cambiar la mezcla cuesta el 0,1 % del peso que mueves. Un ETF listado a mitad de semana solo cuenta la rentabilidad desde el día siguiente. Un ETF que no tocas pasa una vez a la semana siguiente; después hay que volver a listarlo.",
+        },
+      },
+      {
+        q: { ko: "시황 브리핑은 믿어도 되나요?", en: "Can the market briefing be trusted?", ja: "市況ブリーフィングは信じていいですか？", zh: "行情简报可信吗？", fr: "Peut-on se fier au briefing ?", es: "¿Se puede confiar en el informe de mercado?" },
+        a: {
+          ko: "브리핑은 그 기간에 어떤 종목이 유리한 쪽으로 기울어 있는지를 사실대로 알려 줘요. 다만 하루하루의 움직임에는 큰 우연이 섞여 있어서, 유리한 종목도 며칠씩 빠질 수 있어요. 미션은 30일이라 브리핑을 따르면 대체로 통하고, 리그는 한 주라 운의 몫이 더 커요. 내일 수익률은 서버만 아는 값으로 만들어져 누구도 미리 알 수 없어요.",
+          en: "The briefing truthfully says which assets the period is tilted toward. Each single day still carries a lot of chance, so even a favoured asset can fall for days. Missions last 30 days, so following the briefing usually works; the league is one week, so luck weighs more. Tomorrow's returns are built from a value only the server holds, so nobody can know them early.",
+          ja: "ブリーフィングは、その期間にどの銘柄が有利な方向へ傾いているかを正直に伝えます。ただし1日ごとの動きには大きな偶然が混ざるので、有利な銘柄でも数日下がることがあります。ミッションは30日なのでブリーフィングに従えばおおむね通用し、リーグは1週間なので運の比重が大きくなります。明日のリターンはサーバーだけが知る値から作られ、誰も先に知ることはできません。",
+          zh: "简报会如实告诉你这段时间哪些标的更占优势。但每一天的走势里都有很大的偶然成分，占优的标的也可能连跌几天。任务是 30 天，照着简报配置大体有效；联赛只有一周，运气的成分更大。明天的收益由只有服务器知道的数值生成，谁都无法提前知道。",
+          fr: "Le briefing dit honnêtement vers quels actifs la période penche. Chaque journée garde pourtant une grande part de hasard : même un actif favorisé peut baisser plusieurs jours. Les missions durent 30 jours, donc suivre le briefing marche le plus souvent ; la ligue dure une semaine, donc la chance pèse davantage. Les rendements de demain viennent d'une valeur connue du seul serveur : personne ne peut les connaître à l'avance.",
+          es: "El informe dice con honestidad hacia qué activos se inclina el periodo. Aun así, cada día lleva mucho azar, y hasta un activo favorecido puede caer varios días. Las misiones duran 30 días, así que seguir el informe suele funcionar; la liga dura una semana, así que la suerte pesa más. La rentabilidad de mañana sale de un valor que solo conoce el servidor: nadie puede saberla antes.",
+        },
+      },
+      {
+        q: { ko: "돈이나 경품이 걸려 있나요? 실제 ETF인가요?", en: "Is there money or a prize? Are these real ETFs?", ja: "お金や景品はかかっていますか？実在のETFですか？", zh: "有钱或奖品吗？是真实的 ETF 吗？", fr: "Y a-t-il de l'argent ou un lot ? Sont-ce de vrais ETF ?", es: "¿Hay dinero o premios? ¿Son ETF reales?" },
+        a: {
+          ko: "아니에요. 수익률은 순위를 매기는 가상 숫자일 뿐 돈으로 바꿀 수 없고 경품도 없어요. 한빛반도체부터 가상 비트코인까지 12개 종목은 모두 지어낸 것이고, 시세는 게임 안의 시뮬레이션이라 실제 주식·채권·금·코인 가격과 무관해요. 투자 권유도 아니에요. 받는 정보는 닉네임과 ETF 이름뿐이에요.",
+          en: "No. Returns are virtual numbers for the ranking, with no cash value and no prizes. All twelve assets, from Hanbit Semiconductor to Virtual Bitcoin, are invented, and the prices are a simulation inside the game with no link to real stock, bond, gold or coin prices. It is not investment advice. Only a nickname and an ETF name are collected.",
+          ja: "いいえ。リターンは順位を決めるための仮想の数字で、換金できず景品もありません。ハンビット半導体から仮想ビットコインまで12銘柄はすべて架空で、相場はゲーム内のシミュレーションであり、実際の株・債券・金・コインの価格とは無関係です。投資の勧誘でもありません。受け取る情報はニックネームとETF名だけです。",
+          zh: "没有。收益率只是用来排名的虚拟数字，不能兑换现金，也没有奖品。从韩光半导体到虚拟比特币，12 个标的全是虚构的，行情是游戏里的模拟，与真实的股票、债券、黄金、加密货币价格无关，也不构成投资建议。收集的信息只有昵称和 ETF 名称。",
+          fr: "Non. Les rendements sont des chiffres virtuels pour le classement, sans valeur monétaire ni lots. Les douze actifs, de Hanbit Semi-conducteurs à Bitcoin virtuel, sont inventés, et les cours sont une simulation interne au jeu, sans lien avec les cours réels des actions, obligations, de l'or ou des cryptos. Ce n'est pas un conseil en investissement. Seuls un pseudo et un nom d'ETF sont collectés.",
+          es: "No. La rentabilidad es un número virtual para la clasificación, sin valor en dinero ni premios. Los doce activos, de Hanbit Semiconductores a Bitcoin virtual, son inventados, y los precios son una simulación dentro del juego sin relación con precios reales de acciones, bonos, oro o cripto. No es asesoramiento de inversión. Solo se recogen un apodo y un nombre de ETF.",
+        },
+      },
+      {
+        q: { ko: "미션에서 별 3개는 어떻게 받나요?", en: "How do I get three stars in a mission?", ja: "ミッションで星3つを取るには？", zh: "任务里怎么拿三星？", fr: "Comment obtenir trois étoiles en mission ?", es: "¿Cómo consigo tres estrellas en una misión?" },
+        a: {
+          ko: "단계마다 별 1·2·3개 기준 수익률이 브리핑 아래에 적혀 있어요. 낙폭 제한이 있는 단계는 30일 중 한 번이라도 고점 대비 그만큼 넘게 빠지면 수익률이 높아도 실패예요. 운용이 끝나면 종목별 30일 수익률이 공개되니, 어떤 종목이 그 시황에서 강했는지 보고 비중을 다시 짜 보세요. 같은 단계의 시장은 매번 똑같아요.",
+          en: "Each stage lists the return needed for one, two and three stars under its briefing. On stages with a drawdown cap, falling further than the cap from a peak at any point in the 30 days fails the run even with a high return. After a run each asset's 30-day return is revealed, so see which ones were strong in that regime and rebuild. A stage's market is the same every time.",
+          ja: "各ステージのブリーフィングの下に、星1・2・3に必要なリターンが書かれています。下落幅の制限があるステージでは、30日のうち一度でも高値からそれ以上下がるとリターンが高くても失敗です。運用が終わると銘柄ごとの30日リターンが公開されるので、その市況で強かった銘柄を見て比率を組み直しましょう。同じステージの相場は毎回同じです。",
+          zh: "每一关的简报下面都写着一星、二星、三星所需的收益率。有回撤上限的关卡，30 天里只要有一次从高点回落超过上限，即使收益率很高也算失败。运作结束后会公布每个标的的 30 天收益率，可以看看哪些标的在这种行情里更强，再重新配置。同一关的行情每次都一样。",
+          fr: "Chaque niveau indique sous son briefing le rendement requis pour une, deux et trois étoiles. Dans les niveaux avec repli plafonné, reculer plus que le plafond depuis un sommet à un moment des 30 jours fait échouer la partie même avec un bon rendement. Après une partie, le rendement sur 30 jours de chaque actif est révélé : voyez lesquels étaient forts dans ce régime et recomposez. Le marché d'un niveau est toujours le même.",
+          es: "Cada nivel indica bajo su informe la rentabilidad necesaria para una, dos y tres estrellas. En los niveles con caída máxima, caer más que el tope desde un máximo en cualquier momento de los 30 días hace fallar la partida aunque la rentabilidad sea alta. Tras cada partida se revela la rentabilidad a 30 días de cada activo: mira cuáles fueron fuertes en ese régimen y recompón. El mercado de un nivel es siempre el mismo.",
+        },
+      },
+    ],
+  },
 };
