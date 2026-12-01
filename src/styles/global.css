@@ -327,6 +327,13 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
   }
 }
 
+/* 세로로 긴 캔버스 게임(와르르 슈터 등)이 몰입 모드에서 위 툴바 한 줄만 남기고 화면 높이를 채운다. 폭은 비율대로. */
+.arcade-fit-height {
+  height: calc(100dvh - 6rem);
+  width: auto;
+  max-width: 100%;
+}
+
 .touch-none button, .touch-none [role="button"], [data-game-control], .game-control-btn {
   touch-action: none !important;
   -webkit-touch-callout: none !important;
