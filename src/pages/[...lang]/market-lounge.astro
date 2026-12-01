@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import MarketLounge from "../../components/games/MarketLounge";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "투자 클럽 라운지 — 네 가지 가상 투자 게임 순위를 한눈에 보는 클럽하우스",
+    description: "롱숏 아레나, 내일 장 예측, 나만의 ETF 만들기, 투자회사 키우기의 오늘·이번 주 순위를 한곳에서 보고 10단계 회원 등급을 올려요. 가상 머니와 지어낸 시세라 실제 돈·결제·경품이 없고 투자 조언이 아니에요.",
+  },
+  en: {
+    title: "Market Lounge — The clubhouse for four play-money market games and their leaderboards",
+    description: "See today's and this week's boards for Long Short Arena, Market Oracle, ETF Forge and Fund Tycoon in one place and climb ten membership tiers. Play money and invented prices only: no real money, purchases or prizes, and not investment advice.",
+  },
+  ja: {
+    title: "投資クラブラウンジ — 4つの仮想投資ゲームのランキングが集まるクラブハウス",
+    description: "ロングショート・アリーナ、あしたの相場予想、じぶんETFづくり、運用会社そだての今日・今週のランキングをまとめて見て、10段階の会員ランクを上げましょう。仮想マネーと架空の相場で、実際のお金・課金・景品はなく、投資助言でもありません。",
+  },
+  zh: {
+    title: "投资俱乐部休息室 — 汇集四款虚拟投资游戏排行榜的会所",
+    description: "一处看完多空竞技场、明日行情预测、打造我的ETF、投资公司养成的今日与本周排行，并提升十级会员等级。虚拟货币与虚构行情，没有真钱、内购和奖品，也不是投资建议。",
+  },
+  fr: {
+    title: "Market Lounge — Le club-house de quatre jeux de marché à argent fictif et de leurs classements",
+    description: "Retrouvez les classements du jour et de la semaine de Long Short Arena, Oracle du marché, Atelier ETF et Fund Tycoon au même endroit et gravissez dix rangs de membre. Argent fictif et cours inventés : ni argent réel, ni achats, ni lots, ni conseil en investissement.",
+  },
+  es: {
+    title: "Market Lounge — El club de cuatro juegos de mercado con dinero ficticio y sus clasificaciones",
+    description: "Consulta las clasificaciones de hoy y de la semana de Long Short Arena, Oráculo del mercado, Taller de ETF y Fund Tycoon en un solo lugar y sube diez rangos de socio. Dinero ficticio y precios inventados: sin dinero real, compras ni premios, y no es asesoramiento de inversión.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["market-lounge"]}>
+  <div class="mx-auto max-w-7xl px-0 py-2 sm:px-4 sm:py-6">
+    <MarketLounge client:load locale={locale} />
+    <div class="mx-auto max-w-3xl px-4 mt-8">
+      <GameGuide slug="market-lounge" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>
