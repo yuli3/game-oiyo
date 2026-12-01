@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PeakSki from "../../components/games/PeakSki";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "진짜 산 스키 — 실제 몽블랑·발왕산 지형을 3D로 내려오는 무료 스키 게임",
+    description: "몽블랑 정상 4,721m에서 3,000m를 떨어지는 북벽, 빙하 위 발레 블랑슈, 눈꽃 숲 사이 평창 발왕산까지. 실제 고도 자료로 만든 산에서 기문을 통과하고 점프대를 넘어 가장 빠른 기록을 세워 보세요. 설치 없이 브라우저에서 바로 타요.",
+  },
+  en: {
+    title: "Real Peak Ski — Free 3D ski game on the real terrain of Mont Blanc and Balwangsan",
+    description: "Drop 3,000 m down the north face from Mont Blanc's 4,721 m summit, cruise the Vallée Blanche glacier, or race through frosted forest at Balwangsan in Pyeongchang. The mountains are built from real elevation data: thread the gates, hit the jumps and set your fastest time, right in the browser.",
+  },
+  ja: {
+    title: "リアル山スキー — 本物のモンブランと発旺山の地形を滑る無料3Dスキーゲーム",
+    description: "モンブラン山頂4,721mから3,000mを落ちる北壁、氷河のヴァレ・ブランシュ、樹氷の森を抜ける平昌・発旺山。実際の標高データで作った山で旗門を抜け、ジャンプ台を越えて最速タイムを目指しましょう。インストール不要、ブラウザですぐ滑れます。",
+  },
+  zh: {
+    title: "真实雪山滑雪 — 在真实的勃朗峰与发旺山地形上滑行的免费3D滑雪游戏",
+    description: "从勃朗峰4,721米峰顶直落3,000米的北壁、冰川上的白色山谷、穿过雾凇森林的平昌发旺山。山峰由真实高程数据生成：穿过旗门、飞越跳台，刷新你的最快成绩。无需安装，浏览器里直接滑。",
+  },
+  fr: {
+    title: "Ski Vrais Sommets — Jeu de ski 3D gratuit sur le vrai relief du Mont Blanc et du Balwangsan",
+    description: "Plongez de 3 000 m par la face nord depuis le sommet du Mont Blanc (4 721 m), glissez sur le glacier de la Vallée Blanche ou filez dans la forêt givrée du Balwangsan à Pyeongchang. Les montagnes sont construites à partir de vraies données d'altitude : passez les portes, prenez les tremplins et signez votre meilleur temps, directement dans le navigateur.",
+  },
+  es: {
+    title: "Esquí Cumbres Reales — Juego de esquí 3D gratis sobre el relieve real del Mont Blanc y el Balwangsan",
+    description: "Lánzate 3.000 m por la cara norte desde la cima del Mont Blanc (4.721 m), recorre el glaciar de la Vallée Blanche o corre entre bosque helado en el Balwangsan de Pyeongchang. Las montañas están hechas con datos reales de altitud: pasa las puertas, salta los trampolines y marca tu mejor tiempo, directamente en el navegador.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["peak-ski"]}>
+  <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4 sm:py-6">
+    <PeakSki client:load locale={locale} />
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="peak-ski" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>
