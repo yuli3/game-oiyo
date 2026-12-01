@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import LongShortArena from "../../components/games/LongShortArena";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "롱숏 아레나 — 가상 1,000만 원으로 롱·숏·옵션을 겨루는 무료 모의투자 게임",
+    description: "주식·코인 차트를 보고 롱이나 숏, 레버리지, 콜·풋 옵션으로 승부해요. 속보 하나에 차트가 출렁이고 강제 청산도 있어요. 매일 같은 차트로 겨루는 오늘의 순위전과 연습 10단계. 가상 머니라 실제 돈·경품 없음.",
+  },
+  en: {
+    title: "Long Short Arena — Free trading game: go long, short or buy options with 10M play money",
+    description: "Read stock and coin charts, then go long or short with leverage, or buy calls and puts. Breaking news shakes the chart and liquidations are real in-game. A daily ranked market everyone plays plus 10 practice stages. Play money only, no real money or prizes.",
+  },
+  ja: {
+    title: "ロングショート・アリーナ — 仮想1,000万ウォンでロング・ショート・オプションを競う無料トレードゲーム",
+    description: "株とコインのチャートを見て、ロングかショート、レバレッジ、コール・プットで勝負。速報ひとつでチャートが揺れ、強制決済もあります。毎日同じチャートで競う今日のランキング戦と練習10ステージ。仮想マネーで実際のお金・景品はありません。",
+  },
+  zh: {
+    title: "多空竞技场 — 用1,000万虚拟韩元做多、做空、买期权的免费模拟交易游戏",
+    description: "看股票和加密货币K线，用做多或做空、杠杆、看涨看跌期权一决高下。一条快讯就能让K线剧烈波动，还会强制平仓。每天同一张图比拼的今日排行赛和10个练习关卡。虚拟货币，没有真钱和奖品。",
+  },
+  fr: {
+    title: "Long Short Arena — Jeu de trading gratuit : long, short ou options avec 10 M en argent fictif",
+    description: "Lisez les graphiques d'actions et de crypto, puis allez long ou short avec levier, ou achetez des calls et des puts. Les flashs info secouent le graphique et la liquidation existe. Un marché classé du jour pour tous et 10 niveaux d'entraînement. Argent fictif, sans argent réel ni lots.",
+  },
+  es: {
+    title: "Long Short Arena — Juego de trading gratis: largo, corto u opciones con 10 M de dinero ficticio",
+    description: "Lee gráficos de acciones y cripto y ve largo o corto con apalancamiento, o compra calls y puts. Las noticias de última hora sacuden el gráfico y hay liquidaciones. Un mercado diario con clasificación para todos y 10 niveles de práctica. Dinero ficticio, sin dinero real ni premios.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["long-short-arena"]}>
+  <div class="mx-auto max-w-7xl px-0 py-2 sm:px-4 sm:py-6">
+    <LongShortArena client:load locale={locale} />
+    <div class="mx-auto max-w-3xl px-4 mt-8">
+      <GameGuide slug="long-short-arena" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>
