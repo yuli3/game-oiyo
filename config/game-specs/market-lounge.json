@@ -1,0 +1,17 @@
+{
+  "slug": "market-lounge",
+  "after": "fund-tycoon",
+  "emoji": "🥂",
+  "cat": "arcade",
+  "name": { "ko": "투자 클럽 라운지", "en": "Market Lounge", "ja": "投資クラブラウンジ", "zh": "投资俱乐部休息室", "fr": "Market Lounge", "es": "Market Lounge" },
+  "tag": { "ko": "네 가지 투자 게임이 모이는 클럽하우스", "en": "The clubhouse of the four market games", "ja": "4つの投資ゲームが集まるクラブハウス", "zh": "四款投资游戏的俱乐部会所", "fr": "Le club-house des quatre jeux de marché", "es": "El club de los cuatro juegos de mercado" },
+  "desc": {
+    "ko": "롱숏·예측 리그·ETF·운용사 게임 순위를 한눈에 보고 10단계 회원 등급을 올리는 라운지",
+    "en": "See the boards of all four market games in one place and climb ten membership tiers",
+    "ja": "4つの投資ゲームのランキングをまとめて見て、10段階の会員ランクを上げるラウンジ",
+    "zh": "一处看完四款投资游戏的排行榜，并提升十级会员等级的休息室",
+    "fr": "Tous les classements des quatre jeux de marché au même endroit, et dix rangs de membre à gravir",
+    "es": "Todas las clasificaciones de los cuatro juegos de mercado en un lugar y diez rangos de socio"
+  },
+  "related": ["long-short-arena", "market-oracle", "etf-forge", "fund-tycoon"]
+}
