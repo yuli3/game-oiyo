@@ -50,6 +50,8 @@ public class SubwayRunnerPlayer : MonoBehaviour
         public float targetDistance;
         public float baseSpeed;
         public Action<List<TrackItem>, Transform> generateTrack;
+        /** 0 = hand-made 1-12; 1 rain (a lane change lands 0.2 s late), 2 night (obstacles show only within 38 m), 3 switched tracks (left and right swap for 4 s of every 10). */
+        public int chapter;
     }
 
     // World & Lane Constants
@@ -107,6 +109,19 @@ public class SubwayRunnerPlayer : MonoBehaviour
         CreateSubwayTrackVisuals();
         CreatePlayerVisuals();
         StartStage(0);
+        string url = Application.absoluteURL ?? "";
+        testLog = url.Contains("oiyotest=1");
+        if (testLog)
+        {
+            int qi = url.IndexOf("oiyostage=", StringComparison.Ordinal);
+            if (qi >= 0)
+            {
+                int n = 0, k = qi + 10;
+                while (k < url.Length && char.IsDigit(url[k])) n = n * 10 + (url[k++] - '0');
+                if (n >= 1) StartStage(n - 1);
+            }
+            autoMode = url.Contains("oiyoauto=1") ? 1 : url.Contains("oiyoauto=2") ? 2 : 0;
+        }
     }
 
     private void InitCamera()
@@ -420,51 +435,61 @@ public class SubwayRunnerPlayer : MonoBehaviour
         AddAdvancedStages();
     }
 
-    // Stages 13-30 keep climbing from stage 12: faster base speed, longer runs, obstacles
-    // closer together and fewer power-ups. Every fifth stage the trains move.
+    // Stages 13-30 (2026-12-02): three chapters of six with a rule each, instead of one formula with names that
+    // promised rain or snow the track never had. Rain: a lane change lands 0.2 s after the tap. Night: obstacles appear
+    // only within 38 m. Switched tracks: left and right swap for 4 s out of every 10, with a warning. The sixth stage of
+    // each chapter has moving trains.
     private void AddAdvancedStages()
     {
         string[][] titles = new string[][]
         {
-            new[] { "Busan Harbor Line", "부산 항구선", "釜山ハーバーライン", "Línea del Puerto de Busan" },
             new[] { "Rainy Platform Dash", "빗속 승강장 대시", "雨のホームダッシュ", "Andén Bajo la Lluvia" },
-            new[] { "Freight Yard Maze", "화물 조차장 미로", "貨物ヤード迷路", "Laberinto de Carga" },
-            new[] { "Osaka Loop Express", "오사카 순환 급행", "大阪環状急行", "Expreso Circular de Osaka" },
-            new[] { "Neon Underpass", "네온 지하차도", "ネオン地下道", "Paso Subterráneo Neón" },
+            new[] { "Wet Rails", "젖은 선로", "濡れたレール", "Rieles Mojados" },
+            new[] { "Puddle Junction", "웅덩이 분기점", "水たまりの分岐", "Cruce de Charcos" },
             new[] { "Storm Viaduct", "폭풍 고가교", "嵐の高架橋", "Viaducto Tormentoso" },
-            new[] { "Maglev Corridor", "자기부상 회랑", "リニア回廊", "Corredor Maglev" },
+            new[] { "Flooded Underpass", "물에 잠긴 지하차도", "冠水した地下道", "Paso Inundado" },
             new[] { "Boss: Twin Enforcers", "보스: 쌍둥이 집행자", "ボス：双子の執行者", "Jefe: Ejecutores Gemelos" },
             new[] { "Midnight Express", "한밤의 특급", "真夜中の特急", "Expreso de Medianoche" },
-            new[] { "Snowline Tunnel", "설선 터널", "雪線トンネル", "Túnel Nevado" },
-            new[] { "Overclock Rails", "오버클럭 레일", "オーバークロック・レール", "Rieles Overclock" },
-            new[] { "Crossfire Junction", "교차 분기점", "クロスファイア分岐", "Cruce de Fuego" },
-            new[] { "Sky Rail Gauntlet", "스카이레일 건틀릿", "スカイレール試練", "Desafío Aéreo" },
+            new[] { "Blackout Tunnel", "정전된 터널", "停電トンネル", "Túnel sin Luz" },
+            new[] { "Last Lamp", "마지막 가로등", "最後の街灯", "Última Farola" },
+            new[] { "Dark Freight Yard", "어두운 화물 조차장", "暗い貨物ヤード", "Patio de Carga Oscuro" },
+            new[] { "Night Crossing", "한밤의 건널목", "夜の踏切", "Cruce Nocturno" },
             new[] { "Boss: Iron Serpent", "보스: 강철 뱀", "ボス：鋼鉄の大蛇", "Jefe: Serpiente de Hierro" },
-            new[] { "Quantum Metro", "퀀텀 메트로", "量子メトロ", "Metro Cuántico" },
-            new[] { "Light Speed Line", "광속 노선", "光速ライン", "Línea Luz" },
+            new[] { "Mirror Line", "거울 노선", "鏡の路線", "Línea Espejo" },
+            new[] { "Switched Tracks", "바뀐 선로", "入れ替わる線路", "Vías Cambiadas" },
+            new[] { "Backwards Junction", "거꾸로 분기점", "逆さまの分岐", "Cruce al Revés" },
+            new[] { "Crossfire Switch", "교차 전환기", "交差ポイント", "Cambio Cruzado" },
             new[] { "Last Train Home", "막차의 질주", "終電ダッシュ", "Último Tren" },
             new[] { "Legend of the Rails", "선로의 전설", "レールの伝説", "Leyenda de los Rieles" },
         };
+        string[] ruleEn = { "", "a lane change lands a moment late", "obstacles appear only up close", "left and right swap now and then" };
+        string[] ruleKo = { "", "차선 변경이 한 박자 늦게 먹혀요", "장애물이 가까이 와야 보여요", "가끔 왼쪽과 오른쪽이 뒤바뀌어요" };
+        string[] ruleJa = { "", "車線変更が少し遅れて効く", "障害物は近づくまで見えない", "ときどき左右が入れ替わる" };
+        string[] ruleEs = { "", "el cambio de carril llega un instante tarde", "los obstáculos solo se ven de cerca", "izquierda y derecha se intercambian a ratos" };
         for (int k = 1; k <= titles.Length; k++)
         {
             int n = 12 + k;
-            float dist = 2800f + k * 120f;                 // 2920 .. 4960 m
-            float speed = 26f + k * 0.34f;                 // 26.3 .. 32.1
-            float step = 18f - k * (2f / 18f);             // 17.9 .. 16 m between rows
-            float train = 0.42f + k * 0.006f;
-            float low = 0.25f + k * 0.0025f;
-            float high = 0.25f + k * 0.0025f;              // obstacle chance 0.93 .. 1.03 (capped by roll)
-            float power = 0.25f - k * 0.007f;              // 0.24 .. 0.12
-            bool moving = n % 5 == 0 || k > 9;
+            int ch = (k - 1) / 6 + 1;
+            int stp = (k - 1) % 6;
+            float dist = 2200f + stp * 160f + ch * 150f;
+            float speed = 24f + stp * 0.5f + ch * 0.8f;
+            float step = 18f - stp * 0.2f;
+            float train = 0.38f + stp * 0.01f;
+            float low = 0.24f + stp * 0.004f;
+            float high = 0.24f + stp * 0.004f;
+            float power = 0.22f - stp * 0.01f;
+            bool moving = stp == 5;
+            int c = ch;
             var tt = titles[k - 1];
             stages.Add(new StageData
             {
                 id = n,
+                chapter = ch,
                 titleEn = tt[0], titleKo = tt[1], titleJa = tt[2], titleEs = tt[3],
-                descEn = string.Format("Stage {0}: run {1:0} m at {2:0.0} m/s.", n, dist, speed),
-                descKo = string.Format("{0}단계: {2:0.0} m/s로 {1:0} m 달리기.", n, dist, speed),
-                descJa = string.Format("ステージ{0}：{2:0.0} m/sで{1:0} m走破。", n, dist, speed),
-                descEs = string.Format("Etapa {0}: corre {1:0} m a {2:0.0} m/s.", n, dist, speed),
+                descEn = string.Format("Stage {0}: run {1:0} m at {2:0.0} m/s.", n, dist, speed) + " " + ruleEn[c],
+                descKo = string.Format("{0}단계: {2:0.0} m/s로 {1:0} m 달리기.", n, dist, speed) + " " + ruleKo[c],
+                descJa = string.Format("ステージ{0}：{2:0.0} m/sで{1:0} m走破。", n, dist, speed) + " " + ruleJa[c],
+                descEs = string.Format("Etapa {0}: corre {1:0} m a {2:0.0} m/s.", n, dist, speed) + " " + ruleEs[c],
                 targetDistance = dist, baseSpeed = speed,
                 generateTrack = (list, parent) => GenerateTrackLayout(list, parent, dist, train, low, high, power, moving, step)
             });
@@ -478,6 +503,7 @@ public class SubwayRunnerPlayer : MonoBehaviour
         currentDistance = 0f;
         forwardSpeed = st.baseSpeed;
         currentLane = 1;
+        pendingLane = 1; pendingLaneT = 0f; swapClock = 0f; tracksSwapped = false;
         playerPos = new Vector3(LaneX[1], 0.45f, 0f);
         verticalVelocity = 0f;
         isGrounded = true;
@@ -662,9 +688,20 @@ public class SubwayRunnerPlayer : MonoBehaviour
     {
         // Run result for the embedding OIYO page (scripts/unity/oiyo-result).
         OiyoResult.TrackEnded("subway-runner", isGameOver || isVictory, isVictory, score);
+        TestTick();
         if (isGameOver || isVictory || showStageSelect) return;
 
         HandleInput();
+        // rain: a pending lane change lands
+        if (pendingLaneT > 0f) { pendingLaneT -= Time.deltaTime; if (pendingLaneT <= 0f && pendingLane != currentLane) { currentLane = pendingLane; PlayTone(440f, 0.05f); } }
+        // switched tracks: left and right swap for 4 s of every 10, with a toast as it starts
+        if (stages[currentStageIndex].chapter == 3)
+        {
+            swapClock += Time.deltaTime;
+            bool now = swapClock % 10f >= 6f;
+            if (now && !tracksSwapped) ShowToast(GetLocalizedText("Tracks switched: left is right!", "선로가 바뀌었어요: 왼쪽이 오른쪽!", "線路が入れ替わった：左が右！", "¡Vías cambiadas: izquierda es derecha!"));
+            tracksSwapped = now;
+        }
         UpdatePlayerPhysics();
         UpdateTrackItems();
         ScrollTunnel();
@@ -699,6 +736,7 @@ public class SubwayRunnerPlayer : MonoBehaviour
 
     private void HandleInput()
     {
+        if (autoMode != 0) AutoPlay();
         // Lane Switching (A/D or Left/Right Arrow)
         if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow))
         {
@@ -733,8 +771,87 @@ public class SubwayRunnerPlayer : MonoBehaviour
         }
     }
 
+    private int pendingLane = 1;
+    private float pendingLaneT, swapClock;
+    private bool tracksSwapped;
+    private bool testLog;
+    private int autoMode;
+    private float testT, autoT;
+
+    // ?oiyotest=1 logs the run; &oiyostage=N opens stage N; &oiyoauto=1 runs a careful runner, &oiyoauto=2 taps at random
+    private void TestTick()
+    {
+        if (!testLog || (testT -= Time.deltaTime) > 0f) return;
+        testT = 0.05f;
+        var st = stages[currentStageIndex];
+        string s = isVictory ? "Victory" : isGameOver ? "GameOver" : "Playing";
+        Debug.Log($"OIYOTEST {{\"s\":\"{s}\",\"stage\":{currentStageIndex + 1},\"chapter\":{st.chapter},\"dist\":{currentDistance:F0},\"target\":{st.targetDistance:F0},\"lives\":{lives},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+    }
+
+    // nearest obstacle ahead in a lane (m), and its type
+    private float AheadIn(int lane, out ObstacleType type)
+    {
+        float best = 999f; type = ObstacleType.Coin;
+        foreach (var it in items)
+        {
+            if (it.isCollected || it.lane != lane || it.type > ObstacleType.TrainCar) continue;
+            float relZ = it.zDistance - currentDistance;
+            float back = it.type == ObstacleType.TrainCar ? 4.8f : 0.75f;
+            if (relZ + back < -0.2f) continue;
+            float d = relZ - (it.type == ObstacleType.TrainCar ? 4.8f : 0f);
+            if (d < best) { best = d; type = it.type; }
+        }
+        return best;
+    }
+
+    private void AutoPlay()
+    {
+        if (autoMode == 2)
+        {
+            autoT -= Time.deltaTime;
+            if (autoT > 0f) return;
+            autoT = UnityEngine.Random.Range(0.3f, 0.9f);
+            int r = UnityEngine.Random.Range(0, 4);
+            if (r == 0) ShiftLane(-1); else if (r == 1) ShiftLane(1); else if (r == 2 && isGrounded) { verticalVelocity = 11.5f; isGrounded = false; }
+            return;
+        }
+        var st = stages[currentStageIndex];
+        float sight = st.chapter == 2 ? 38f : 70f;
+        ObstacleType tHere;
+        int lane = pendingLaneT > 0f ? pendingLane : currentLane;
+        float here = AheadIn(lane, out tHere);
+        if (here > sight) here = 999f;
+        // pick the lane whose next obstacle is farthest; trains count as solid, hurdles and barriers can be passed
+        int bestLane = lane; float bestRoom = here;
+        for (int d = -1; d <= 1; d += 2)
+        {
+            int l = lane + d;
+            if (l < 0 || l > 2) continue;
+            ObstacleType tl;
+            float room = AheadIn(l, out tl);
+            if (room > sight) room = 999f;
+            if (room > bestRoom + 6f) { bestRoom = room; bestLane = l; }
+        }
+        bool trainClose = tHere == ObstacleType.TrainCar && here < 30f;
+        if (bestLane != lane && (trainClose || here < 22f) && pendingLaneT <= 0f)
+        {
+            int dir = bestLane > lane ? 1 : -1;
+            if (st.chapter == 3 && tracksSwapped) dir = -dir; // ShiftLane swaps it back
+            ShiftLane(dir);
+            return;
+        }
+        float v = forwardSpeed;
+        if (tHere == ObstacleType.LowHurdle && here < v * 0.32f && here > 0f && isGrounded) { verticalVelocity = 11.5f; isGrounded = false; isSliding = false; }
+        if (tHere == ObstacleType.HighBarrier && here < v * 0.22f && here > -0.5f && !isSliding) { isSliding = true; slideTimer = 0.65f; }
+    }
+
     private void ShiftLane(int dir)
     {
+        var chs = stages[currentStageIndex];
+        if (chs.chapter == 3 && tracksSwapped) dir = -dir;
+        // rain: the step lands 0.2 s after the tap
+        if (chs.chapter == 1 && pendingLaneT <= 0f) { pendingLane = Mathf.Clamp(currentLane + dir, 0, 2); pendingLaneT = 0.2f; return; }
+        if (chs.chapter == 1) return;
         int nextLane = Mathf.Clamp(currentLane + dir, 0, 2);
         if (nextLane != currentLane)
         {
@@ -807,6 +924,9 @@ public class SubwayRunnerPlayer : MonoBehaviour
 
             float relZ = item.zDistance - currentDistance;
 
+            // night: obstacles come out of the dark only within 38 m
+            if (item.go != null && stages[currentStageIndex].chapter == 2 && item.type <= ObstacleType.TrainCar)
+                item.go.SetActive(relZ < 38f);
             if (item.go != null)
             {
                 float y = item.yHeight > 0f ? item.yHeight : (item.type == ObstacleType.TrainCar ? 1.4f : 0.45f);
@@ -1028,8 +1148,14 @@ public class SubwayRunnerPlayer : MonoBehaviour
     }
 
     // --- OnGUI Real-Time Multi-Language HUD & Modals ---
-    private void OnGUI()
+    static float GuiScale() => Mathf.Max(1f, Mathf.Min(Screen.width / 420f, Screen.height / 700f));
+    static float GuiW => Screen.width / GuiScale();
+    static float GuiH => Screen.height / GuiScale();
+
+    void OnGUI()
     {
+        // phones render at the device pixel ratio: scale the GUI so its text is at least 12 CSS px on a 375 px screen
+        GUI.matrix = Matrix4x4.Scale(new Vector3(GuiScale(), GuiScale(), 1f));
         OiyoUiFont.Apply();
         DrawHUD();
         DrawMobileControls();
@@ -1041,7 +1167,7 @@ public class SubwayRunnerPlayer : MonoBehaviour
             toastStyle.fontStyle = FontStyle.Bold;
             toastStyle.normal.textColor = Color.yellow;
             toastStyle.alignment = TextAnchor.MiddleCenter;
-            GUI.Box(new Rect(Screen.width * 0.5f - 220, 75, 440, 45), toastMessage, toastStyle);
+            GUI.Box(new Rect(GuiW * 0.5f - Mathf.Min(220f, GuiW * 0.5f - 8f), 75, Mathf.Min(440f, GuiW - 16f), 45), toastMessage, toastStyle);
         }
 
         if (showStageSelect)
@@ -1060,8 +1186,10 @@ public class SubwayRunnerPlayer : MonoBehaviour
 
     private void DrawHUD()
     {
-        GUILayout.BeginArea(new Rect(10, 10, Screen.width - 20, 65));
-        GUILayout.BeginHorizontal();
+        // a phone gets the HUD in rows; the language buttons stay on wide screens (the page already sets the language)
+        bool narrow = GuiW < 600f;
+        GUILayout.BeginArea(new Rect(10, 10, GuiW - 20, narrow ? 150 : 65));
+        if (narrow) GUILayout.BeginVertical(); else GUILayout.BeginHorizontal();
 
         // Title and Stage
         GUILayout.BeginVertical();
@@ -1076,37 +1204,37 @@ public class SubwayRunnerPlayer : MonoBehaviour
         GUILayout.BeginVertical();
         GUILayout.Label($"{GetLocalizedText("DISTANCE", "질주 거리", "距離", "DISTANCIA")}: <b>{(int)currentDistance}m / {(int)st.targetDistance}m</b>", GetLabelStyle(13, Color.white));
         string multStr = multiplierTimer > 0f ? " <color=#ffaa00>(2X!)</color>" : "";
-        GUILayout.Label($"🪙 <b>{coins}</b>{multStr} · {GetLocalizedText("SCORE", "점수", "スコア", "PUNTOS")}: <b>{score}</b> · {"♥".Repeat(lives)}", GetLabelStyle(13, Color.yellow));
+        GUILayout.Label($"● <b>{coins}</b>{multStr} · {GetLocalizedText("SCORE", "점수", "スコア", "PUNTOS")}: <b>{score}</b> · {"♥".Repeat(lives)}", GetLabelStyle(13, Color.yellow));
         GUILayout.EndVertical();
 
-        GUILayout.Space(15);
+        if (!narrow) GUILayout.Space(15);
 
         // Language Buttons & Sound
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("🌐 KO", GetButtonStyle(currentLang == Language.KO))) currentLang = Language.KO;
-        if (GUILayout.Button("EN", GetButtonStyle(currentLang == Language.EN))) currentLang = Language.EN;
-        if (GUILayout.Button("JA", GetButtonStyle(currentLang == Language.JA))) currentLang = Language.JA;
-        if (GUILayout.Button("ES", GetButtonStyle(currentLang == Language.ES))) currentLang = Language.ES;
+        if (!narrow && GUILayout.Button("KO", GetButtonStyle(currentLang == Language.KO))) currentLang = Language.KO;
+        if (!narrow && GUILayout.Button("EN", GetButtonStyle(currentLang == Language.EN))) currentLang = Language.EN;
+        if (!narrow && GUILayout.Button("JA", GetButtonStyle(currentLang == Language.JA))) currentLang = Language.JA;
+        if (!narrow && GUILayout.Button("ES", GetButtonStyle(currentLang == Language.ES))) currentLang = Language.ES;
 
         if (GUILayout.Button(soundEnabled ? GetLocalizedText("SOUND ON", "소리 켬", "サウンド オン", "SONIDO SÍ") : GetLocalizedText("SOUND OFF", "소리 끔", "サウンド オフ", "SONIDO NO"), GUILayout.Height(30))) soundEnabled = !soundEnabled;
         if (GUILayout.Button(GetLocalizedText("STAGES", "스테이지", "ステージ", "ETAPAS"), GUILayout.Height(30))) showStageSelect = !showStageSelect;
         GUILayout.EndHorizontal();
 
-        GUILayout.EndHorizontal();
+        if (narrow) GUILayout.EndVertical(); else GUILayout.EndHorizontal();
         GUILayout.EndArea();
 
         // Active Powerups HUD
         if (magnetTimer > 0f || jetpackTimer > 0f || multiplierTimer > 0f)
         {
-            GUILayout.BeginArea(new Rect(10, 80, 200, 60));
-            if (magnetTimer > 0f) GUILayout.Label($"🧲 {U("MAGNET")}: {magnetTimer:F1}s", GetLabelStyle(13, Color.red));
-            if (jetpackTimer > 0f) GUILayout.Label($"🚀 {U("JETPACK")}: {jetpackTimer:F1}s", GetLabelStyle(13, Color.cyan));
+            GUILayout.BeginArea(new Rect(10, narrow ? 165 : 80, 220, 70));
+            if (magnetTimer > 0f) GUILayout.Label($"◎ {U("MAGNET")}: {magnetTimer:F1}s", GetLabelStyle(13, Color.red));
+            if (jetpackTimer > 0f) GUILayout.Label($"▲ {U("JETPACK")}: {jetpackTimer:F1}s", GetLabelStyle(13, Color.cyan));
             if (multiplierTimer > 0f) GUILayout.Label($"★ {U("2X BOOST")}: {multiplierTimer:F1}s", GetLabelStyle(13, Color.yellow));
             GUILayout.EndArea();
         }
 
         // Control Guidance
-        GUI.Label(new Rect(10, Screen.height - 35, Screen.width - 20, 25),
+        GUI.Label(new Rect(10, GuiH - 35, GuiW - 20, 25),
             GetLocalizedText(
                 "Controls: [A/D or ◀/▶: Lane] [W/▲/Space: Jump] [S/▼: Slide]", "조작: [A/D 또는 ◀/▶: 차선 이동] [W/▲/Space: 점프] [S/▼: 슬라이드]",
                 "操作: [A/D または ◀/▶: 車線変更] [W/▲/Space: ジャンプ] [S/▼: スライド]",
@@ -1117,13 +1245,13 @@ public class SubwayRunnerPlayer : MonoBehaviour
     private void DrawMobileControls()
     {
         float h = 55;
-        float y = Screen.height - h - 45;
+        float y = GuiH - h - 45;
         float w = 70;
 
         if (GUI.Button(new Rect(20, y, w, h), "◀ " + U("LEFT"))) ShiftLane(-1);
         if (GUI.Button(new Rect(100, y, w, h), U("RIGHT") + " ▶")) ShiftLane(1);
 
-        float rX = Screen.width - w * 2 - 40;
+        float rX = GuiW - w * 2 - 40;
         if (GUI.Button(new Rect(rX, y, w, h), "▲ " + U("JUMP")))
         {
             if (isGrounded && jetpackTimer <= 0f)
@@ -1147,10 +1275,10 @@ public class SubwayRunnerPlayer : MonoBehaviour
 
     private void DrawStageSelectModal()
     {
-        GUI.Box(new Rect(0, 0, Screen.width, Screen.height), "");
-        float w = Mathf.Min(650, Screen.width - 40);
-        float h = Mathf.Min(480, Screen.height - 40);
-        Rect rect = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
+        GUI.Box(new Rect(0, 0, GuiW, GuiH), "");
+        float w = Mathf.Min(650, GuiW - 40);
+        float h = Mathf.Min(480, GuiH - 40);
+        Rect rect = new Rect((GuiW - w) * 0.5f, (GuiH - h) * 0.5f, w, h);
 
         GUI.Box(rect, $"<b>{GetLocalizedText("SELECT STAGE", "스테이지 선택", "ステージ選択", "SELECCIONAR ETAPA")} (1~{stages.Count})</b>");
 
@@ -1193,9 +1321,9 @@ public class SubwayRunnerPlayer : MonoBehaviour
 
     private void DrawVictoryModal()
     {
-        float w = Mathf.Min(450, Screen.width - 40);
+        float w = Mathf.Min(450, GuiW - 40);
         float h = 280;
-        Rect rect = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
+        Rect rect = new Rect((GuiW - w) * 0.5f, (GuiH - h) * 0.5f, w, h);
 
         GUI.Box(rect, $"<b>🏆 {GetLocalizedText("STAGE CLEAR!", "스테이지 클리어!", "ステージクリア！", "¡ETAPA SUPERADA!")}</b>");
 
@@ -1231,9 +1359,9 @@ public class SubwayRunnerPlayer : MonoBehaviour
 
     private void DrawGameOverModal()
     {
-        float w = Mathf.Min(420, Screen.width - 40);
+        float w = Mathf.Min(420, GuiW - 40);
         float h = 260;
-        Rect rect = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
+        Rect rect = new Rect((GuiW - w) * 0.5f, (GuiH - h) * 0.5f, w, h);
 
         GUI.Box(rect, $"<b>💀 {GetLocalizedText("GAME OVER", "게임 오버", "ゲームオーバー", "FIN DEL JUEGO")}</b>");
 
