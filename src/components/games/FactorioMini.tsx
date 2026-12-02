@@ -24,6 +24,7 @@ import { useArcadePortal } from "../../lib/games/arcade-portal";
 import { celebrate } from "../../lib/games/celebration";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { FACTORIO_MINI_SPRITES } from "../../lib/games/sprites";
+import { useSnapshotRestore, useSnapshotSaver } from "../../lib/games/game-snapshot";
 
 function TiltFactorioButton({
   children,
@@ -326,6 +327,7 @@ export default function FactorioMini({ locale = "ko" }: Props) {
   }, []);
 
   const [uiStageIdx, setUiStageIdx] = useState(0);
+  useSnapshotSaver("belt-factory", 1, uiStageIdx, (stage) => ({ stage }));
   const [uiRp, setUiRp] = useState(0);
   const [uiTargetRp, setUiTargetRp] = useState(STAGES[0].targetRp);
   const [uiDelivered, setUiDelivered] = useState(0);
@@ -432,6 +434,11 @@ export default function FactorioMini({ locale = "ko" }: Props) {
     },
     [syncUi]
   );
+
+  // come back to the stage you were on (after mount: the first render matches the server's)
+  useSnapshotRestore("belt-factory", 1, (d): d is { stage: number } => typeof d === "object" && d !== null && Number.isInteger((d as { stage: unknown }).stage), (saved) => {
+    if (saved.stage > 0 && saved.stage < STAGES.length) loadStage(saved.stage);
+  });
 
   const handleSelectTool = useCallback(
     (tool: BuildingType) => {

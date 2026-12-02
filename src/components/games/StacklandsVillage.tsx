@@ -33,6 +33,12 @@ import type { Locale } from "../../lib/i18n";
 import { Maximize2, Minimize2, Share2, Check } from "lucide-react";
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
+import { useSnapshotRestore, useSnapshotSaver } from "../../lib/games/game-snapshot";
+
+function isVillageSnapshot(d: unknown): d is StacklandsVillageState {
+  const s = d as StacklandsVillageState | null;
+  return !!s && typeof s.moon === "number" && Array.isArray(s.cards) && typeof s.coins === "number" && s.status === "playing";
+}
 function TiltVillageButton({
   children,
   onClick,
@@ -125,6 +131,9 @@ export default function StacklandsVillage({ locale = "en" }: Props) {
   const [state, setState] = useState<StacklandsVillageState>(() =>
     createInitialStacklandsState(20261031)
   );
+  useSnapshotRestore("card-village", 1, isVillageSnapshot, setState);
+  // the village survives a refresh while the run is going; a finished run starts fresh next time
+  useSnapshotSaver("card-village", 1, state, (s) => (s.status === "playing" ? s : null));
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
   const celebratedRef = useRef(false);
