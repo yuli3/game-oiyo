@@ -25,6 +25,16 @@ import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { cheeseCopy, type CheeseCopy } from './cheese-factory-copy';
+import { loadSnapshot, useSnapshotSaver } from '../../lib/games/game-snapshot';
+
+interface CheeseSnapshot {
+  cash: number; milkInventory: number; maxMilkCapacity: number; targetCellarTemp: number; techLevel: number;
+  selectedVariety: CheeseFactoryGameState['selectedVariety']; totalCheesesShipped: number; totalRevenueEarned: number; purchased: string[];
+}
+function isCheeseSnapshot(d: unknown): d is CheeseSnapshot {
+  const s = d as CheeseSnapshot | null;
+  return !!s && [s.cash, s.milkInventory, s.maxMilkCapacity, s.targetCellarTemp, s.techLevel, s.totalCheesesShipped, s.totalRevenueEarned].every((n) => typeof n === 'number' && Number.isFinite(n)) && typeof s.selectedVariety === 'string' && Array.isArray(s.purchased);
+}
 
 function TiltCheeseVarietyButton({
   vKey,
@@ -66,9 +76,35 @@ export default function CheeseFactory({ locale = 'en' }: { locale?: string }) {
   const t = cheeseCopy(locale);
   const stationNamesRef = useRef(t.stations);
   stationNamesRef.current = t.stations;
-  const [gameState, setGameState] = useState<CheeseFactoryGameState>(() =>
-    createCheeseFactoryGame(300)
-  );
+  const [gameState, setGameState] = useState<CheeseFactoryGameState>(() => {
+    const game = createCheeseFactoryGame(300);
+    const saved = loadSnapshot('cheese-factory', 1, isCheeseSnapshot);
+    if (!saved) return game;
+    // the economy comes back; cheeses that were on the belt start over
+    return {
+      ...game,
+      cash: saved.cash,
+      milkInventory: saved.milkInventory,
+      maxMilkCapacity: saved.maxMilkCapacity,
+      targetCellarTemp: saved.targetCellarTemp,
+      techLevel: saved.techLevel,
+      selectedVariety: saved.selectedVariety,
+      totalCheesesShipped: saved.totalCheesesShipped,
+      totalRevenueEarned: saved.totalRevenueEarned,
+      upgrades: game.upgrades.map((u) => ({ ...u, purchased: saved.purchased.includes(u.id) })),
+    };
+  });
+  useSnapshotSaver('cheese-factory', 1, gameState, (s): CheeseSnapshot => ({
+    cash: s.cash,
+    milkInventory: s.milkInventory,
+    maxMilkCapacity: s.maxMilkCapacity,
+    targetCellarTemp: s.targetCellarTemp,
+    techLevel: s.techLevel,
+    selectedVariety: s.selectedVariety,
+    totalCheesesShipped: s.totalCheesesShipped,
+    totalRevenueEarned: s.totalRevenueEarned,
+    purchased: s.upgrades.filter((u) => u.purchased).map((u) => u.id),
+  }));
   const [highScore, setHighScore] = useState(() => loadHighScore('cheese-factory', 300));
   const stateRef = useRef(gameState);
   stateRef.current = gameState;

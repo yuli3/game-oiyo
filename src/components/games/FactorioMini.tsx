@@ -24,6 +24,7 @@ import { useArcadePortal } from "../../lib/games/arcade-portal";
 import { celebrate } from "../../lib/games/celebration";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { FACTORIO_MINI_SPRITES } from "../../lib/games/sprites";
+import { loadSnapshot, useSnapshotSaver } from "../../lib/games/game-snapshot";
 
 function TiltFactorioButton({
   children,
@@ -304,6 +305,12 @@ export default function FactorioMini({ locale = "ko" }: Props) {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef<FactorioState>(createFactorioState(0));
+  const restoredRef = useRef(false);
+  if (!restoredRef.current) {
+    restoredRef.current = true;
+    const saved = loadSnapshot("belt-factory", 1, (d): d is { stage: number } => typeof d === "object" && d !== null && Number.isInteger((d as { stage: unknown }).stage));
+    if (saved && saved.stage > 0 && saved.stage < STAGES.length) stateRef.current = createFactorioState(saved.stage);
+  }
   const popupsRef = useRef<FloatingPopup[]>([]);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const isPointerDownRef = useRef(false);
@@ -325,7 +332,8 @@ export default function FactorioMini({ locale = "ko" }: Props) {
     load("trophy", FACTORIO_MINI_SPRITES.trophy);
   }, []);
 
-  const [uiStageIdx, setUiStageIdx] = useState(0);
+  const [uiStageIdx, setUiStageIdx] = useState(() => stateRef.current.stageIndex);
+  useSnapshotSaver("belt-factory", 1, uiStageIdx, (stage) => ({ stage }));
   const [uiRp, setUiRp] = useState(0);
   const [uiTargetRp, setUiTargetRp] = useState(STAGES[0].targetRp);
   const [uiDelivered, setUiDelivered] = useState(0);
