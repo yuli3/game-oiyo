@@ -4,6 +4,7 @@
 // A game may replace any cue or add its own; the player only owns timing, pitch
 // lift for combos, small pitch variation, and mute. 2026-10-23
 import { createTonePlayer, type TonePlayer } from "./tone";
+import { CUE_JUICE, fireJuice } from "./juice-auto";
 export type { TonePlayer };
 
 /** [delay ms, frequency Hz, duration s, volume 0..1] */
@@ -86,6 +87,8 @@ export interface CuePlayer<Name extends string> {
 }
 
 export interface CuePlayerOptions<Name extends string> {
+  /** false opts this player out of the default hit-stop and shake (juice-auto.ts). */
+  juice?: boolean;
   cues: CueTable<Name>;
   muted?: boolean;
   player?: TonePlayer;
@@ -106,6 +109,9 @@ export function createCuePlayer<Name extends string>(options: CuePlayerOptions<N
 
   return {
     play(name, { step = 1 } = {}) {
+      // default hit-stop and shake for the shared events (juice-auto.ts); a muted game still gets them
+      const juice = CUE_JUICE[name as string];
+      if (juice && options.juice !== false && typeof window !== "undefined") fireJuice(juice);
       if (muted) return;
       const notes = cues[name];
       if (!notes) return;

@@ -7,6 +7,7 @@
 
 import { useCallback, useRef } from "react";
 import { createBurstField, type BurstField, type BurstPresetName, type Particle } from "./juice";
+import { fireJuice } from "./juice-auto";
 
 export interface CelebrateOptions {
   preset: BurstPresetName;
@@ -232,6 +233,7 @@ function run(target: HTMLElement, stage: Stage) {
 /** Celebrates on top of `target`. Safe to call during SSR or with a null target: it does nothing. */
 export function celebrate(target: HTMLElement | null | undefined, options: CelebrateOptions): void {
   if (!target || typeof window === "undefined" || typeof document === "undefined" || !target.isConnected) return;
+  fireJuice("clear", target);
   const reduced = prefersReducedMotion();
   if (reduced && !options.label) return;
   const rect = target.getBoundingClientRect();
