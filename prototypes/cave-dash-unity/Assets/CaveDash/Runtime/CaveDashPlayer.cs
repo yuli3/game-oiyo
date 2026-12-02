@@ -42,6 +42,8 @@ public class CaveDashPlayer : MonoBehaviour
         public bool hasMovingLasers;
         public bool hasFallingDebris;
         public bool isBoss;
+        /** 0 = hand-made stages 1-12; 1 ice (slow thrust response), 2 dark (headlight only), 3 collapse (the gap closes as you fly). */
+        public int chapter;
         public Color ambientColor;
         public Color caveColor;
         public Color crystalColor;
@@ -308,6 +310,73 @@ public class CaveDashPlayer : MonoBehaviour
         bestScore = PlayerPrefs.GetInt("CaveDash_BestScore", 0);
         AddAdvancedStages();
         ResetToStage(0);
+        // ?oiyotest=1 logs the run for the automated play check; &oiyostage=N opens stage N; &oiyoauto=1 flies the
+        // careful autopilot, &oiyoauto=2 taps at random
+        string url = Application.absoluteURL ?? "";
+        testLog = url.Contains("oiyotest=1");
+        if (testLog)
+        {
+            int qi = url.IndexOf("oiyostage=", StringComparison.Ordinal);
+            if (qi >= 0)
+            {
+                int n = 0, k = qi + 10;
+                while (k < url.Length && char.IsDigit(url[k])) n = n * 10 + (url[k++] - '0');
+                if (n >= 1) ResetToStage(n - 1);
+            }
+            autoMode = url.Contains("oiyoauto=1") ? 1 : url.Contains("oiyoauto=2") ? 2 : 0;
+        }
+    }
+
+    private bool testLog;
+    private int autoMode;
+    private float testT, autoRandT;
+    private bool autoRandOn;
+
+    // the careful pilot: aim for the middle of the passage a moment ahead, dodging round a laser in the way
+    private bool AutoThrust(float dt)
+    {
+        if (autoMode == 2)
+        {
+            autoRandT -= dt;
+            if (autoRandT <= 0f) { autoRandT = UnityEngine.Random.Range(0.08f, 0.5f); autoRandOn = UnityEngine.Random.value < 0.5f; }
+            return autoRandOn;
+        }
+        var stg = stages[currentStageIndex];
+        float look = stg.baseSpeed * 0.18f;
+        float target = shipPos.y;
+        for (int i = 0; i < caveSegments.Count; i++)
+            if (caveSegments[i].x >= shipPos.x + look) { target = (caveSegments[i].topY + caveSegments[i].bottomY) * 0.5f; break; }
+        foreach (var l in lasers)
+        {
+            float ahead = l.x - shipPos.x;
+            if (ahead < -0.5f || ahead > 7f) continue;
+            float lo = l.currentY - l.height * 0.5f - 0.9f, hi = l.currentY + l.height * 0.5f + 0.9f;
+            if (target > lo && target < hi) target = (target - lo < hi - target) ? lo - 0.3f : hi + 0.3f;
+        }
+        // falling rocks: be where the rock will not be when we pass under it
+        float lo2 = float.MinValue, hi2 = float.MaxValue;
+        for (int i = 0; i < caveSegments.Count; i++)
+            if (caveSegments[i].x >= shipPos.x + look) { lo2 = caveSegments[i].bottomY + 0.8f; hi2 = caveSegments[i].topY - 0.8f; break; }
+        foreach (var d in debris)
+        {
+            float ahead = d.x - shipPos.x;
+            if (ahead < -0.6f || ahead > 8f) continue;
+            float tt = Mathf.Max(0f, ahead) / Mathf.Max(1f, stg.baseSpeed);
+            float dy = d.falling || ahead < 18f ? d.y - d.fallSpeed * tt - 15f * tt * tt : d.y;
+            if (Mathf.Abs(dy - target) < 2.2f) target = dy > (lo2 + hi2) * 0.5f ? dy - 2.4f : dy + 2.4f;
+        }
+        if (lo2 < hi2) target = Mathf.Clamp(target, lo2, hi2);
+        float lead = stages[currentStageIndex].chapter == 1 ? 0.3f : 0.12f;
+        float pred = shipPos.y + velocityY * lead;
+        return gravityInverted ? pred > target : pred < target;
+    }
+
+    private void TestTick(float dt)
+    {
+        if (!testLog || (testT -= dt) > 0f) return;
+        testT = 0.05f;
+        var stg = stages[currentStageIndex];
+        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{currentStageIndex + 1},\"chapter\":{stg.chapter},\"dist\":{shipDistance:F1},\"target\":{stg.targetDistance:F0},\"y\":{shipPos.y:F2},\"shields\":{shields},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
     }
 
     // ---- Painted art (scripts/make_art.py -> Resources/CD/Art) ----
@@ -324,6 +393,30 @@ public class CaveDashPlayer : MonoBehaviour
             artTex[name] = t;
         }
         return t;
+    }
+
+    private GameObject darkVeil;
+    // A camera-sized black quad with a soft clear circle ahead of the ship: in the dark chapter you see only what the
+    // headlight reaches (clear for about 2.4 m round a point 3.5 m ahead, black by 5 m).
+    private void EnsureDarkVeil()
+    {
+        if (darkVeil != null) return;
+        const int S = 128;
+        var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+        var px = new Color32[S * S];
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float dx = (x + 0.5f) / S - 0.5f, dy = (y + 0.5f) / S - 0.5f;
+                float r = Mathf.Sqrt(dx * dx + dy * dy) / 0.5f;
+                float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.2f, 0.42f, r));
+                px[y * S + x] = new Color32(2, 2, 6, (byte)(a * 250));
+            }
+        tex.SetPixels32(px); tex.Apply(false);
+        var mat = new Material(Shader.Find("Sprites/Default")) { mainTexture = tex, color = Color.white };
+        darkVeil = ArtQuad("DarkVeil", null, mat);
+        darkVeil.transform.localScale = new Vector3(24f, 24f, 1f);
+        darkVeil.SetActive(false);
     }
 
     private static Material ArtMat(string tex, bool blended = false)
@@ -505,6 +598,9 @@ public class CaveDashPlayer : MonoBehaviour
         rockBtmMat.color = CaveTint(stg.caveColor);
         backdropMat.color = Color.Lerp(Color.white, CaveTint(stg.caveColor), 0.7f);
         RenderSettings.ambientLight = stg.ambientColor;
+        // dark chapter: a black veil with a hole round the ship's headlight
+        EnsureDarkVeil();
+        darkVeil.SetActive(stg.chapter == 2);
 
         shipPos = new Vector3(0f, 0f, 0f);
         velocityY = 0f;
@@ -557,6 +653,8 @@ public class CaveDashPlayer : MonoBehaviour
         var stg = stages[currentStageIndex];
         float centerY = Mathf.Sin(x * stg.waveFreq) * stg.waveAmp + Mathf.Cos(x * 0.025f) * (stg.waveAmp * 0.6f);
         float gap = stg.caveGap;
+        // collapse chapter: the passage closes to 78% of its width by the end of the run
+        if (stg.chapter == 3 && !isEndless) gap *= Mathf.Lerp(1f, 0.78f, Mathf.Clamp01(x / Mathf.Max(1f, stg.targetDistance)));
 
         // In later stages or high distance, narrow the gap slightly
         if (isEndless)
@@ -644,8 +742,10 @@ public class CaveDashPlayer : MonoBehaviour
             camShake = Mathf.Max(0, camShake - dt * 2.5f);
         }
 
+        TestTick(dt);
         if (state == GameState.Ready)
         {
+            if (autoMode != 0) state = GameState.Playing;
             if (Input.GetKeyDown(KeyCode.Space) || OiyoPointerInput.GetMouseButtonDown(0))
             {
                 state = GameState.Playing;
@@ -661,6 +761,7 @@ public class CaveDashPlayer : MonoBehaviour
         }
 
         UpdateVisuals();
+        if (darkVeil != null && darkVeil.activeSelf) darkVeil.transform.position = new Vector3(shipPos.x + 3.5f, shipPos.y, -1.2f);
     }
 
     private void UpdateFlight(float dt)
@@ -670,6 +771,7 @@ public class CaveDashPlayer : MonoBehaviour
         // Controls: Space, Left Click, or Touch
         bool thrustInput = Input.GetKey(KeyCode.Space) || OiyoPointerInput.GetMouseButton(0);
         if (OiyoPointerInput.touchCount > 0) thrustInput = true;
+        if (autoMode != 0) thrustInput = AutoThrust(dt);
 
         isThrusting = thrustInput && energy > 0f;
 
@@ -697,6 +799,9 @@ public class CaveDashPlayer : MonoBehaviour
             windForce = Mathf.Sin(Time.time * 3.5f + shipPos.x * 0.1f) * 8.5f;
         }
 
+        // ice chapter: thrust and gravity bite at 55%, so the ship drifts and overshoots
+        float grip = stg.chapter == 1 ? 0.55f : 1f;
+        thrust *= grip; gravity *= grip;
         if (isThrusting)
         {
             velocityY += (thrust + windForce) * dt;
@@ -1073,8 +1178,12 @@ public class CaveDashPlayer : MonoBehaviour
     void OnGUI()
     {
         OiyoUiFont.Apply();
-        int w = Screen.width;
-        int h = Screen.height;
+        // phones render at the device pixel ratio: scale the GUI so the text is at least 12 CSS px on a 375 px screen
+        float gs = Mathf.Max(1f, Mathf.Min(Screen.width / 420f, Screen.height / 700f));
+        GUI.matrix = Matrix4x4.Scale(new Vector3(gs, gs, 1f));
+        int w = Mathf.RoundToInt(Screen.width / gs);
+        int h = Mathf.RoundToInt(Screen.height / gs);
+        bool narrow = w < 600;
 
         GUI.skin.label.fontSize = 14;
         GUI.skin.button.fontSize = 14;
@@ -1084,24 +1193,24 @@ public class CaveDashPlayer : MonoBehaviour
         GUILayout.BeginHorizontal();
 
         GUI.color = Color.white;
-        GUILayout.Label($"<b>CAVE DASH 3D</b>", GUILayout.Width(130));
+        if (!narrow) GUILayout.Label($"<b>CAVE DASH 3D</b>", GUILayout.Width(130));
 
         // Language Buttons
         GUI.color = lang == CaveLanguage.KO ? Color.cyan : Color.white;
-        if (GUILayout.Button("KO", GUILayout.Width(45), GUILayout.Height(28))) lang = CaveLanguage.KO;
+        if (GUILayout.Button("KO", GUILayout.Width(narrow ? 40 : 45), GUILayout.Height(narrow ? 34 : 28))) lang = CaveLanguage.KO;
         GUI.color = lang == CaveLanguage.EN ? Color.cyan : Color.white;
-        if (GUILayout.Button(OiyoI18n.ForEnglish.ToUpperInvariant(), GUILayout.Width(45), GUILayout.Height(28))) lang = CaveLanguage.EN;
+        if (GUILayout.Button(OiyoI18n.ForEnglish.ToUpperInvariant(), GUILayout.Width(narrow ? 40 : 45), GUILayout.Height(narrow ? 34 : 28))) lang = CaveLanguage.EN;
         GUI.color = lang == CaveLanguage.JA ? Color.cyan : Color.white;
-        if (GUILayout.Button("JA", GUILayout.Width(45), GUILayout.Height(28))) lang = CaveLanguage.JA;
+        if (GUILayout.Button("JA", GUILayout.Width(narrow ? 40 : 45), GUILayout.Height(narrow ? 34 : 28))) lang = CaveLanguage.JA;
         GUI.color = lang == CaveLanguage.ES ? Color.cyan : Color.white;
-        if (GUILayout.Button("ES", GUILayout.Width(45), GUILayout.Height(28))) lang = CaveLanguage.ES;
+        if (GUILayout.Button("ES", GUILayout.Width(narrow ? 40 : 45), GUILayout.Height(narrow ? 34 : 28))) lang = CaveLanguage.ES;
 
         GUILayout.FlexibleSpace();
 
         // Stage Select Button
         GUI.color = showStageSelect ? Color.yellow : Color.white;
         string stagesLabel = GetText("스테이지 선택", "Stages", "ステージ選択", "Etapas");
-        if (GUILayout.Button(stagesLabel, GUILayout.Width(110), GUILayout.Height(28)))
+        if (GUILayout.Button(stagesLabel, GUILayout.Width(narrow ? 96 : 110), GUILayout.Height(narrow ? 34 : 28)))
         {
             showStageSelect = !showStageSelect;
         }
@@ -1109,7 +1218,7 @@ public class CaveDashPlayer : MonoBehaviour
         // Endless Toggle
         GUI.color = isEndless ? Color.green : Color.white;
         string endlessLabel = GetText("무한 모드", "Endless", "エンドレス", "Infinito");
-        if (GUILayout.Button(endlessLabel, GUILayout.Width(95), GUILayout.Height(28)))
+        if (GUILayout.Button(endlessLabel, GUILayout.Width(narrow ? 88 : 95), GUILayout.Height(narrow ? 34 : 28)))
         {
             isEndless = !isEndless;
             ResetToStage(currentStageIndex);
@@ -1187,9 +1296,9 @@ public class CaveDashPlayer : MonoBehaviour
     private void RenderReadyModal(int w, int h)
     {
         var stg = stages[currentStageIndex];
-        float mw = 420;
-        float mh = 260;
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
+        float mw = Mathf.Min(420, w - 20);
+        float mh = Mathf.Min(330, h - 40);
+        Rect r = new Rect((w - mw) * 0.5f, Mathf.Max((h - mh) * 0.5f, w < 600 ? Mathf.Min(250f, h - mh - 10f) : 0f), mw, mh);
         GUI.Box(r, "");
 
         GUILayout.BeginArea(new Rect(r.x + 20, r.y + 15, r.width - 40, r.height - 30));
@@ -1223,9 +1332,9 @@ public class CaveDashPlayer : MonoBehaviour
     private void RenderStageClearModal(int w, int h)
     {
         var stg = stages[currentStageIndex];
-        float mw = 420;
-        float mh = 260;
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
+        float mw = Mathf.Min(420, w - 20);
+        float mh = Mathf.Min(330, h - 40);
+        Rect r = new Rect((w - mw) * 0.5f, Mathf.Max((h - mh) * 0.5f, w < 600 ? Mathf.Min(250f, h - mh - 10f) : 0f), mw, mh);
         GUI.Box(r, "");
 
         GUILayout.BeginArea(new Rect(r.x + 20, r.y + 15, r.width - 40, r.height - 30));
@@ -1253,9 +1362,9 @@ public class CaveDashPlayer : MonoBehaviour
 
     private void RenderGameOverModal(int w, int h)
     {
-        float mw = 420;
-        float mh = 260;
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
+        float mw = Mathf.Min(420, w - 20);
+        float mh = Mathf.Min(330, h - 40);
+        Rect r = new Rect((w - mw) * 0.5f, Mathf.Max((h - mh) * 0.5f, w < 600 ? Mathf.Min(250f, h - mh - 10f) : 0f), mw, mh);
         GUI.Box(r, "");
 
         GUILayout.BeginArea(new Rect(r.x + 20, r.y + 15, r.width - 40, r.height - 30));
@@ -1291,9 +1400,9 @@ public class CaveDashPlayer : MonoBehaviour
 
     private void RenderAllClearedModal(int w, int h)
     {
-        float mw = 460;
-        float mh = 290;
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
+        float mw = Mathf.Min(460, w - 20);
+        float mh = Mathf.Min(360, h - 40);
+        Rect r = new Rect((w - mw) * 0.5f, Mathf.Max((h - mh) * 0.5f, w < 600 ? Mathf.Min(250f, h - mh - 10f) : 0f), mw, mh);
         GUI.Box(r, "");
 
         GUILayout.BeginArea(new Rect(r.x + 20, r.y + 15, r.width - 40, r.height - 30));
@@ -1328,7 +1437,7 @@ public class CaveDashPlayer : MonoBehaviour
     {
         float mw = Mathf.Min(680, w - 30);
         float mh = Mathf.Min(480, h - 30);
-        Rect r = new Rect((w - mw) * 0.5f, (h - mh) * 0.5f, mw, mh);
+        Rect r = new Rect((w - mw) * 0.5f, Mathf.Max((h - mh) * 0.5f, w < 600 ? Mathf.Min(250f, h - mh - 10f) : 0f), mw, mh);
         GUI.Box(r, "");
 
         GUILayout.BeginArea(new Rect(r.x + 15, r.y + 15, r.width - 30, r.height - 30));
@@ -1359,7 +1468,7 @@ public class CaveDashPlayer : MonoBehaviour
                     var stg = stages[idx];
                     GUI.color = idx == currentStageIndex ? Color.cyan : Color.white;
 
-                    string btnText = $"<b>{U("Stage")} {stg.id}</b>\n<size=11>{GetStageName(stg)}</size>";
+                    string btnText = $"<b>{U("Stage")} {stg.id}</b>\n<size=12>{GetStageName(stg)}</size>";
                     if (GUILayout.Button(btnText, GUILayout.Height(64), GUILayout.Width(btnW)))
                     {
                         showStageSelect = false;
@@ -1381,60 +1490,69 @@ public class CaveDashPlayer : MonoBehaviour
 
     // Stages 13-30 keep climbing from stage 12: longer runs, faster flight, a slightly narrower
     // and wavier cave, and stacked hazards. Every fifth stage is a Wyrm chase with a wider cave.
+    // Stages 13-30 (2026-12-02): three chapters of six, each with a rule of its own instead of the earlier rotation of
+    // the same four hazards. Ice caverns: thrust and gravity bite at 55% (the ship drifts and overshoots). Dark
+    // caverns: no cave light, only the headlight. Collapse: the passage narrows to 78% of its width by the end of the
+    // run. Each chapter ends in a wyrm boss; hazards from stages 1-12 return, one more per stage.
     private void AddAdvancedStages()
     {
         if (stages.Length > 12) return;
         string[][] names = new string[][]
         {
-            new[] { "Sapphire Sinkhole", "사파이어 싱크홀", "サファイアの陥没穴", "Sima de Zafiro" },
-            new[] { "Howling Chimney", "울부짖는 굴뚝", "咆哮の煙突洞", "Chimenea Aullante" },
-            new[] { "Boss: Wyrm Ambush", "보스: 지룡의 매복", "ボス：地龍の待ち伏せ", "Jefe: Emboscada del Gusano" },
-            new[] { "Flipside Galleries", "뒤집힌 회랑", "反転する回廊", "Galerías Invertidas" },
-            new[] { "Ember Lattice", "불씨 격자", "残り火の格子", "Celosía de Brasas" },
-            new[] { "Collapsing Halls", "무너지는 대전당", "崩れゆく大広間", "Salones Derrumbados" },
-            new[] { "Storm Laser Array", "폭풍 레이저 배열", "嵐のレーザー列", "Matriz Láser Tormenta" },
-            new[] { "Boss: Twin-Coil Wyrm", "보스: 쌍둥이 똬리 지룡", "ボス：双巻きの地龍", "Jefe: Gusano de Doble Espiral" },
-            new[] { "Frozen Geode", "얼어붙은 정동", "凍てつく晶洞", "Geoda Helada" },
-            new[] { "Inverted Rapids", "역류 급류", "逆流の急流", "Rápidos Invertidos" },
-            new[] { "Obsidian Needle Run", "흑요석 바늘길", "黒曜石の針路", "Paso de Agujas de Obsidiana" },
-            new[] { "Echoing Catacombs", "메아리 지하묘지", "こだまする地下墓所", "Catacumbas del Eco" },
-            new[] { "Boss: Molten Wyrm", "보스: 용암 지룡", "ボス：溶岩の地龍", "Jefe: Gusano Fundido" },
-            new[] { "Gale Fault Line", "강풍 단층선", "強風の断層線", "Falla de Vendaval" },
-            new[] { "Prism Overload", "프리즘 과부하", "プリズム過負荷", "Sobrecarga Prismática" },
-            new[] { "Mantle Breach", "맨틀 균열", "マントルの裂け目", "Brecha del Manto" },
-            new[] { "Singularity Shaft", "특이점 수직굴", "特異点の縦穴", "Pozo de Singularidad" },
+            new[] { "Frost Mouth", "서리 동굴 입구", "霜の洞口", "Boca de Escarcha" },
+            new[] { "Slippery Drift", "미끄러운 비행", "すべる飛行", "Deriva Resbaladiza" },
+            new[] { "Icicle Wind", "고드름 돌풍", "つららの突風", "Viento de Carámbanos" },
+            new[] { "Frozen Lasers", "얼어붙은 레이저", "凍てつくレーザー", "Láseres Helados" },
+            new[] { "Glacier Flip", "빙하 중력 역전", "氷河の重力反転", "Giro del Glaciar" },
+            new[] { "Boss: Ice Wyrm", "보스: 얼음 지룡", "ボス：氷の地龍", "Jefe: Gusano de Hielo" },
+            new[] { "Lights Out", "불 꺼진 동굴", "消灯の洞窟", "Apagón" },
+            new[] { "Headlight Only", "헤드라이트뿐", "ヘッドライトだけ", "Solo el Faro" },
+            new[] { "Blind Wind", "보이지 않는 바람", "見えない風", "Viento a Ciegas" },
+            new[] { "Dark Lasers", "어둠 속 레이저", "闇のレーザー", "Láseres en la Oscuridad" },
+            new[] { "Falling in the Dark", "어둠 속 낙석", "闇の落石", "Derrumbe a Oscuras" },
+            new[] { "Boss: Shadow Wyrm", "보스: 그림자 지룡", "ボス：影の地龍", "Jefe: Gusano de Sombra" },
+            new[] { "First Tremor", "첫 진동", "最初の揺れ", "Primer Temblor" },
+            new[] { "Closing Walls", "좁아지는 벽", "迫る壁", "Paredes que se Cierran" },
+            new[] { "Crumbling Lasers", "무너지는 레이저 통로", "崩れるレーザー路", "Láseres que se Derrumban" },
+            new[] { "Upside-Down Collapse", "뒤집힌 붕괴", "逆さまの崩落", "Derrumbe Invertido" },
+            new[] { "Last Air Pocket", "마지막 공기 주머니", "最後の空気だまり", "Última Bolsa de Aire" },
             new[] { "Boss: Wyrm of the Core", "보스: 핵의 지룡", "ボス：核の地龍", "Jefe: Gusano del Núcleo" },
         };
         var list = new List<StageData>(stages);
         for (int k = 1; k <= names.Length; k++)
         {
             int n = 12 + k;
-            bool boss = n % 5 == 0;
-            int m = k % 4; // rotate hazard sets between bosses
+            int ch = (k - 1) / 6 + 1;
+            int step = (k - 1) % 6;                  // 0..5 inside the chapter
+            bool boss = step == 5;
             var src = stages[(k - 1) % 12];
             float t = k / 18f;
             var stg = new StageData
             {
                 id = n,
+                chapter = ch,
                 nameEn = names[k - 1][0], nameKo = names[k - 1][1], nameJa = names[k - 1][2], nameEs = names[k - 1][3],
-                targetDistance = 3300f + k * 150f,              // 3450 .. 6000 m
-                baseSpeed = 29f + k * 0.28f,                    // 29.3 .. 34.0
-                caveGap = (boss ? 5.6f : 4.6f) - k * 0.025f,    // 4.58 .. 4.15 (boss +1.0)
-                waveAmp = 3.8f + k * 0.012f,                     // 3.8 .. 4.0
-                waveFreq = 0.1f + k * 0.0003f,
-                hasWind = boss ? k >= 13 : (m == 1 || m == 3 || k >= 14),
-                hasGravityFlip = boss ? k >= 8 : (m == 0 || m == 3 || k >= 15),
-                hasMovingLasers = boss ? k >= 3 : (m != 0 || k >= 10),
-                hasFallingDebris = boss ? k >= 18 : (m == 0 || m == 2 || k >= 12),
+                targetDistance = 2400f + step * 260f + ch * 200f,
+                baseSpeed = 22f + step * 0.8f + ch * 1.2f,
+                caveGap = (boss ? 6.0f : 5.4f) - step * 0.08f,
+                waveAmp = 2.6f + step * 0.15f,
+                waveFreq = 0.07f + step * 0.004f,
+                // the chapter's own rule plus one returning hazard per stage
+                hasWind = step == 2 || (ch == 3 && step >= 3),
+                hasMovingLasers = step == 3 || (ch >= 2 && step >= 4),
+                hasGravityFlip = step == 4 || (ch == 3 && step == 3),
+                hasFallingDebris = (ch == 2 && step == 4) || (ch == 3 && step >= 4),
                 isBoss = boss,
                 ambientColor = src.ambientColor,
-                caveColor = Color.Lerp(src.caveColor, new Color(0.55f, 0.18f, 0.2f), t * 0.4f),
-                crystalColor = src.crystalColor
+                caveColor = src.caveColor,
+                crystalColor = src.crystalColor,
             };
+            if (ch == 1) { stg.caveColor = new Color(0.55f, 0.75f, 0.9f); stg.crystalColor = new Color(0.75f, 0.95f, 1f); stg.ambientColor = new Color(0.25f, 0.35f, 0.5f); }
+            if (ch == 2) { stg.caveColor = new Color(0.12f, 0.12f, 0.16f); stg.crystalColor = new Color(0.4f, 0.9f, 1f); stg.ambientColor = new Color(0.02f, 0.02f, 0.03f); }
+            if (ch == 3) { stg.caveColor = Color.Lerp(src.caveColor, new Color(0.55f, 0.2f, 0.12f), 0.6f); stg.crystalColor = new Color(1f, 0.55f, 0.2f); }
             if (boss)
             {
-                stg.ambientColor = new Color(0.45f, 0.08f, 0.08f);
-                stg.caveColor = new Color(0.6f, 0.15f, 0.12f);
+                stg.ambientColor = ch == 2 ? new Color(0.06f, 0.01f, 0.01f) : new Color(0.45f, 0.08f, 0.08f);
                 stg.crystalColor = new Color(1f, 0.25f + t * 0.4f, 0.2f);
             }
             stg.descEn = AdvancedDesc(stg, "Fly {0} m at {1:0.0} m/s through a {2:0.0} m gap.", "en");
@@ -1450,6 +1568,9 @@ public class CaveDashPlayer : MonoBehaviour
     {
         // English text goes through the zh/fr table at stage-build time, like the hand-made stages do.
         var parts = new List<string>();
+        if (s.chapter == 1) parts.Add(Hz(code, "ice: thrust responds slowly", "얼음: 추진이 느리게 먹혀요", "氷：推進の効きが遅い", "hielo: el impulso responde lento"));
+        if (s.chapter == 2) parts.Add(Hz(code, "darkness: only your headlight", "어둠: 헤드라이트만 보여요", "闇：見えるのはヘッドライトだけ", "oscuridad: solo tu faro"));
+        if (s.chapter == 3) parts.Add(Hz(code, "collapse: the passage narrows", "붕괴: 통로가 점점 좁아져요", "崩落：通路がだんだん狭まる", "derrumbe: el paso se estrecha"));
         if (s.isBoss) parts.Add(Hz(code, "Wyrm chase", "지룡 추격", "地龍の追撃", "persecución del gusano"));
         if (s.hasWind) parts.Add(Hz(code, "wind", "돌풍", "突風", "viento"));
         if (s.hasGravityFlip) parts.Add(Hz(code, "gravity flips", "중력 역전", "重力反転", "gravedad invertida"));
