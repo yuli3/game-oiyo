@@ -55,6 +55,8 @@ import {
   downloadShareCard,
 } from '../../lib/games/share-card';
 import StageBar from './StageBar';
+import TentsBoardPixi from './TentsBoardPixi';
+import { TENT_SKINS, loadSkinId, newlyUnlocked, skinById, storeSkinId } from '../../lib/games/tents-skins';
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from '../../lib/games/stage-progress';
 import { TENTS_STAGE_COUNT, TENTS_STAGE_SLUG, tentsStagePuzzle } from '../../lib/games/tents-stages';
 
@@ -206,6 +208,15 @@ const TENTS_HINT: Record<keyof typeof COPY, Record<TentsHint['reason'], string>>
     es: { adjacent: 'Revisa las tiendas que se tocan.', orphan: 'Revisa la tienda que no está junto a un árbol.', count: 'Revisa las tiendas que superan un recuento.', pairing: 'Comprueba que cada árbol tenga una tienda.' },
 };
 /** Stage mode (2026-11-22): 50 fixed boards from 5×5 to 10×10, plus labels that used to be Korean on every page. */
+/** Tent colours earned in Stage mode (2026-12-02). */
+const SKIN_COPY: Record<keyof typeof COPY, { title: string; locked: (n: number) => string; unlocked: string; names: Record<string, string> }> = {
+    ko: { title: '텐트 색', locked: (n) => `${n}단계 깨면 열려요`, unlocked: '새 텐트 색이 열렸어요!', names: { classic: '주황', sky: '하늘', berry: '딸기', moss: '이끼', gold: '황금' } },
+    en: { title: 'Tent colour', locked: (n) => `Clear ${n} stages to unlock`, unlocked: 'New tent colour unlocked!', names: { classic: 'Orange', sky: 'Sky', berry: 'Berry', moss: 'Moss', gold: 'Gold' } },
+    ja: { title: 'テントの色', locked: (n) => `${n}ステージクリアで解放`, unlocked: '新しいテントの色が解放されました！', names: { classic: 'オレンジ', sky: 'スカイ', berry: 'ベリー', moss: 'モス', gold: 'ゴールド' } },
+    zh: { title: '帐篷颜色', locked: (n) => `通关${n}关后解锁`, unlocked: '解锁了新的帐篷颜色！', names: { classic: '橙色', sky: '天蓝', berry: '莓红', moss: '苔绿', gold: '金色' } },
+    fr: { title: 'Couleur de tente', locked: (n) => `Réussissez ${n} niveaux pour débloquer`, unlocked: 'Nouvelle couleur de tente !', names: { classic: 'Orange', sky: 'Ciel', berry: 'Baie', moss: 'Mousse', gold: 'Or' } },
+    es: { title: 'Color de tienda', locked: (n) => `Supera ${n} niveles para desbloquear`, unlocked: '¡Nuevo color de tienda!', names: { classic: 'Naranja', sky: 'Cielo', berry: 'Baya', moss: 'Musgo', gold: 'Oro' } },
+};
 const STAGE_COPY: Record<keyof typeof COPY, { tab: string; nextStage: string; keepGoing: string; stageBadge: (n: number, size: number) => string; calendar: string; shareCard: string; copied: string }> = {
     ko: { tab: '🏕️ 단계', nextStage: '다음 단계', keepGoing: '단계 모드로 계속하기', stageBadge: (n, size) => `${n}단계 · ${size}×${size}`, calendar: '달력', shareCard: '공유 카드', copied: '복사됨!' },
     en: { tab: '🏕️ Stages', nextStage: 'Next stage', keepGoing: 'Keep going in Stages', stageBadge: (n, size) => `Stage ${n} · ${size}×${size}`, calendar: 'Calendar', shareCard: 'Share card', copied: 'Copied!' },
@@ -317,6 +328,7 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     const localeKey = (locale in COPY ? locale : 'en') as keyof typeof COPY;
     const t = COPY[localeKey];
     const sc = STAGE_COPY[localeKey];
+    const skinCopy = SKIN_COPY[localeKey];
     const chaosCopy = CHAOS_COPY[localeKey];
     const a11y = A11Y_COPY[locale as keyof typeof A11Y_COPY] ?? A11Y_COPY.en;
     const nextDailyCopy = NEXT_DAILY_COPY[locale as keyof typeof NEXT_DAILY_COPY] ?? NEXT_DAILY_COPY.en;
@@ -503,6 +515,19 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             : null;
     const fogRows = mode === 'chaos' && chaosAugment === 'fog' && chaosPack ? chaosPack.effects.fogRows : [];
     const fogCols = mode === 'chaos' && chaosAugment === 'fog' && chaosPack ? chaosPack.effects.fogCols : [];
+    const [gridFocused, setGridFocused] = useState(false);
+    const [skinId, setSkinId] = useState<string | null>(null);
+    const [skinToast, setSkinToast] = useState<string | null>(null);
+    useEffect(() => { setSkinId(loadSkinId()); }, []);
+    const skin = skinById(skinId, clearedStages.length);
+    const [reducedMotion, setReducedMotion] = useState(false);
+    useEffect(() => {
+        const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const update = () => setReducedMotion(mq.matches);
+        update();
+        mq.addEventListener('change', update);
+        return () => mq.removeEventListener('change', update);
+    }, []);
     const playLocked = validation.complete || chaosFailed || (mode === 'chaos' && !chaosAugment);
     // The first paint can be a few milliseconds after the pick, and ceil() would show 91. The fail time stays 90s. 2026-09-29
     const remainSec = chaosDeadline == null ? 0 : Math.max(0, Math.min(CHAOS_SECONDS, Math.ceil((chaosDeadline - Math.max(clock, Date.now())) / 1000)));
@@ -611,7 +636,6 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
         const cycle: CellMark[] = ['empty', 'tent', 'grass'];
         next[r][c] = cycle[(cycle.indexOf(next[r][c]) + 1) % 3];
         setMarks(next);
-        tone(420, 0.04);
 
         const rules = chaosAugment === 'banned' ? { banned: bannedNow } : undefined;
         const v = validateTents(tentsOf(next), puzzle, rules);
@@ -619,17 +643,20 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
         if (v.complete) {
             track('game_complete', mode);
             clearTentsSave();
-            tone(880, 0.1);
-            window.setTimeout(() => tone(1100, 0.16), 90);
             if (containerRef.current) celebrate(containerRef.current, { preset: "leaves" });
             if (mode === 'daily') {
                 const today = todayKey();
                 setStreak(recordDailyWin(DAILY_GAME_ID, today, previousDayKey(today)));
                 recordDailyPuzzleClear('tents', dailyDate);
             }
-            if (mode === 'stage') setClearedStages(markStageCleared(TENTS_STAGE_SLUG, seed, TENTS_STAGE_COUNT));
+            if (mode === 'stage') {
+                const before = clearedStages.length;
+                const after = markStageCleared(TENTS_STAGE_SLUG, seed, TENTS_STAGE_COUNT);
+                setClearedStages(after);
+                const fresh = newlyUnlocked(before, after.length);
+                if (fresh.length > 0) { setSkinToast(fresh[fresh.length - 1].id); setSkinId(fresh[fresh.length - 1].id); storeSkinId(fresh[fresh.length - 1].id); }
+            }
         } else {
-            if (v.error) tone(180, 0.08);
             remember(next);
         }
     };
@@ -732,6 +759,7 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
         <div
             ref={containerRef}
             data-game-surface
+            data-juice="off"
             className={
                 isImmersive
                     ? "fixed inset-0 z-50 w-screen h-dvh bg-background p-3 sm:p-5 overflow-y-auto flex flex-col items-center justify-between m-0 select-none"
@@ -875,7 +903,51 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                     </p>
                 )}
 
-                <div className="bg-muted/30 p-1 sm:p-3 rounded-2xl sm:rounded-3xl border border-border shadow-inner w-full max-w-sm overflow-x-auto touch-manipulation">
+                <div className="w-full max-w-sm">
+                    <TentsBoardPixi
+                        size={size}
+                        trees={new Set(puzzle.trees.map(([tr, tc]) => `${tr}:${tc}`))}
+                        marks={marks}
+                        banned={bannedKeys}
+                        rowLabels={puzzle.rowHints.map((h, i) => String(visibleHint(h, fogRows.includes(i))))}
+                        colLabels={puzzle.colHints.map((h, i) => String(visibleHint(h, fogCols.includes(i))))}
+                        rowStatus={puzzle.rowHints.map((_, i) => (fogRows.includes(i) ? 'open' : rowStatuses[i]))}
+                        colStatus={puzzle.colHints.map((_, i) => (fogCols.includes(i) ? 'open' : colStatuses[i]))}
+                        hintCells={new Set((hint?.cells ?? []).map(([hr, hc]) => `${hr}:${hc}`))}
+                        focusCells={new Set(smartDeduction ? (smartDeduction.type === 'tree' && smartDeduction.pos ? [`${smartDeduction.pos[0]}:${smartDeduction.pos[1]}`] : Array.from({ length: size }, (_, k) => (smartDeduction.type === 'row' ? `${smartDeduction.index}:${k}` : `${k}:${smartDeduction.index}`))) : [])}
+                        verdicts={flashlightMarks}
+                        activeCell={activeCell}
+                        showFocus={gridFocused}
+                        error={!!validation.error}
+                        complete={validation.complete}
+                        disabled={playLocked}
+                        muted={muted}
+                        tentHue={skin.hue}
+                        reducedMotion={reducedMotion}
+                        ariaLabel={t.title}
+                        onTap={(r, c) => { setActiveCell(r * size + c); handleCellClick(r, c); }}
+                    />
+                </div>
+                {skinToast && (
+                    <p role="status" className="mt-2 rounded-full bg-warning px-4 py-1.5 text-sm font-black text-warning-foreground">{skinCopy.unlocked} · {skinCopy.names[skinToast]}</p>
+                )}
+                <div role="group" aria-label={skinCopy.title} className="mt-3 flex w-full max-w-sm items-center justify-center gap-2">
+                    <span className="text-xs font-bold text-muted-foreground">{skinCopy.title}</span>
+                    {TENT_SKINS.map((s) => {
+                        const open = clearedStages.length >= s.need;
+                        return (
+                            <button key={s.id} type="button" disabled={!open} aria-pressed={skin.id === s.id}
+                                aria-label={open ? skinCopy.names[s.id] : `${skinCopy.names[s.id]}: ${skinCopy.locked(s.need)}`}
+                                title={open ? skinCopy.names[s.id] : skinCopy.locked(s.need)}
+                                onClick={() => { setSkinId(s.id); storeSkinId(s.id); setSkinToast(null); }}
+                                className={`flex h-11 w-11 items-center justify-center rounded-full border-2 text-xs font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${skin.id === s.id ? 'border-foreground' : 'border-transparent'} ${open ? '' : 'opacity-40'}`}>
+                                <span className="block h-7 w-7 rounded-full bg-(--swatch)" style={{ "--swatch": s.swatch } as React.CSSProperties} aria-hidden="true">{open ? '' : '🔒'}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+                {/* Keyboard and screen-reader grid; the board above is what you see and tap. */}
+                <div className="sr-only" onFocusCapture={() => setGridFocused(true)} onBlurCapture={() => setGridFocused(false)}>
                     <div className="grid gap-0.5 sm:gap-1" role="grid" aria-label={t.title} aria-rowcount={size + 1} aria-colcount={size + 1}
                         style={{ gridTemplateColumns: `1.5rem repeat(${size}, minmax(${size >= 9 ? '1.6rem' : '2rem'}, 1fr))` }}>
                         <div role="row" aria-rowindex={1} className="contents">
