@@ -49,6 +49,7 @@ public class TwoHandsPlayer : MonoBehaviour
         public float trackSpeed;
         public bool isMirrored;
         public bool isQuantumInvert;
+        public int chapter; // 0 for stages 1-12; 1 crossed hands, 2 fog, 3 flipping right hand
         public Action<List<TrackObstacle>, Transform> generatePattern;
     }
 
@@ -102,6 +103,19 @@ public class TwoHandsPlayer : MonoBehaviour
     private AudioSource audioSource;
     private bool soundEnabled = true;
 
+    // chapter 3: the right hand's directions flip every FlipEvery seconds, with a warning for the last FlipWarn
+    // a plain literal: build-fonts.py reads glyphs from string literals, and a quote nested inside $"..." hid both
+    // the heart and the rest of that line's text from it (the HUD showed "점 :" with no hearts)
+    private const string Heart = "♥";
+    private const float FlipEvery = 7f, FlipWarn = 1.5f, FogSight = 26f;
+    private float flipT;
+    private bool flipped;
+
+    // play checks (?oiyotest=1)
+    private bool testLog;
+    private int autoMode;
+    private float testT, autoT;
+
     private void Awake()
     {
         switch (OiyoLang.Pick("ko", "en", "ja", "es")) { case "en": currentLang = Language.EN; break; case "ja": currentLang = Language.JA; break; case "es": currentLang = Language.ES; break; default: currentLang = Language.KO; break; }
@@ -111,6 +125,19 @@ public class TwoHandsPlayer : MonoBehaviour
         CreateTrackVisuals();
         CreatePlayerVisuals();
         StartStage(0);
+        string url = Application.absoluteURL ?? "";
+        testLog = url.Contains("oiyotest=1");
+        if (testLog)
+        {
+            int qi = url.IndexOf("oiyostage=", StringComparison.Ordinal);
+            if (qi >= 0)
+            {
+                int n = 0, k = qi + 10;
+                while (k < url.Length && char.IsDigit(url[k])) n = n * 10 + (url[k++] - '0');
+                if (n >= 1) StartStage(n - 1);
+            }
+            autoMode = url.Contains("oiyoauto=1") ? 1 : url.Contains("oiyoauto=2") ? 2 : 0;
+        }
     }
 
     private void InitCamera()
@@ -394,60 +421,66 @@ public class TwoHandsPlayer : MonoBehaviour
         AddAdvancedStages();
     }
 
-    // Stages 13-30 keep climbing from stage 12: faster tracks, longer runs and obstacles
-    // closer together, rotating through the earlier patterns; a boss run every fifth stage.
+    // Stages 13-30 (2026-12-03): three chapters of six with a rule each, instead of one formula that only got faster.
+    // Crossed wires: each hand's keys and touch side steer the other track. Fog: obstacles show only within 26 m.
+    // Flip: the right hand's left and right swap every 7 s, with a 1.5 s warning. The sixth stage of each chapter is a
+    // boss: a beam fills a whole track and only the shield picked up just before it gets through.
     private void AddAdvancedStages()
     {
         string[][] titles = new string[][]
         {
-            new[] { "Split Focus", "분할 집중", "分割集中", "Enfoque Dividido" },
-            new[] { "Offbeat Echo", "엇박 메아리", "裏拍エコー", "Eco a Contratiempo" },
+            new[] { "Crossed Wires", "교차 배선", "クロス配線", "Cables Cruzados" },
+            new[] { "Swapped Hands", "바뀐 두 손", "入れ替わる両手", "Manos Cambiadas" },
+            new[] { "Left Is Right", "왼쪽이 오른쪽", "左が右", "La Izquierda Es la Derecha" },
+            new[] { "Cross Talk", "혼선", "混線", "Interferencia" },
+            new[] { "Tangled Signals", "엉킨 신호", "もつれた信号", "Señales Enredadas" },
             new[] { "Boss: Twin Colossus", "보스: 쌍둥이 거상", "ボス：双子の巨像", "Jefe: Coloso Gemelo" },
-            new[] { "Looking Glass", "거울 너머", "鏡の向こう", "A Través del Espejo" },
-            new[] { "Lockstep Gates", "보조 맞춤 관문", "歩調合わせゲート", "Puertas al Unísono" },
-            new[] { "Shield Rally", "보호막 랠리", "シールドラリー", "Relevo de Escudos" },
-            new[] { "Neural Sprint", "신경 질주", "ニューラル疾走", "Sprint Neural" },
-            new[] { "Boss: Mirror Titan", "보스: 거울 타이탄", "ボス：ミラータイタン", "Jefe: Titán Espejo" },
-            new[] { "Crosswired", "교차 배선", "クロス配線", "Cables Cruzados" },
+            new[] { "Into the Fog", "안개 속으로", "霧の中へ", "Hacia la Niebla" },
+            new[] { "Grey Lanes", "잿빛 차선", "灰色のレーン", "Carriles Grises" },
+            new[] { "Short Sight", "짧은 시야", "短い視界", "Vista Corta" },
+            new[] { "Fog Bank", "안개 둑", "霧の壁", "Banco de Niebla" },
+            new[] { "Blind Rhythm", "보이지 않는 박자", "見えないリズム", "Ritmo a Ciegas" },
+            new[] { "Boss: Mist Hydra", "보스: 안개 히드라", "ボス：霧のヒドラ", "Jefe: Hidra de Niebla" },
             new[] { "Phase Shift", "위상 전환", "位相シフト", "Cambio de Fase" },
-            new[] { "Twin Pulse", "쌍둥이 맥박", "ツインパルス", "Pulso Gemelo" },
-            new[] { "Prism Lanes", "프리즘 차선", "プリズムレーン", "Carriles Prisma" },
-            new[] { "Boss: Dual Hydra", "보스: 듀얼 히드라", "ボス：デュアルヒドラ", "Jefe: Hidra Dual" },
-            new[] { "Hemisphere Storm", "반구의 폭풍", "半球の嵐", "Tormenta Hemisférica" },
-            new[] { "Mind Over Speed", "속도를 넘는 정신", "速度を超える精神", "Mente sobre Velocidad" },
-            new[] { "Perfect Symmetry", "완벽한 대칭", "完全なる対称", "Simetría Perfecta" },
+            new[] { "Flip Clock", "뒤집히는 시계", "反転する時計", "Reloj Invertido" },
+            new[] { "Quantum Pulse", "양자 맥박", "量子パルス", "Pulso Cuántico" },
+            new[] { "Unstable Right", "불안한 오른손", "不安定な右手", "Derecha Inestable" },
             new[] { "Ambidextrous Apex", "양손잡이의 정점", "両利きの頂点", "Cima Ambidiestra" },
             new[] { "Boss: Singular Mind", "보스: 하나의 정신", "ボス：ひとつの精神", "Jefe: Mente Única" },
         };
+        string[] ruleEn = { "", "each hand steers the other track", "obstacles show only up close", "the right hand flips now and then" };
+        string[] ruleKo = { "", "손마다 반대쪽 트랙을 움직여요", "장애물이 가까이 와야 보여요", "가끔 오른손 방향이 뒤집혀요" };
+        string[] ruleJa = { "", "左右の手が反対側のトラックを動かす", "障害物は近づくまで見えない", "ときどき右手の向きが反転する" };
+        string[] ruleEs = { "", "cada mano guía la otra pista", "los obstáculos solo se ven de cerca", "la mano derecha se invierte a ratos" };
         for (int k = 1; k <= titles.Length; k++)
         {
             int n = 12 + k;
-            float dist = 2000f + k * 100f;      // 2100 .. 3800
-            float speed = 24f + k * 0.33f;      // 24.3 .. 29.9
-            bool boss = n % 5 == 0;
-            int pattern = boss ? 6 : k % 6;
+            int ch = (k - 1) / 6 + 1;
+            int stp = (k - 1) % 6;
+            float dist = 2000f + stp * 150f + ch * 150f;   // 2150 .. 2900
+            float speed = 22.5f + stp * 0.5f + ch * 0.8f;   // 23.3 .. 27.4
+            float tight = stp * 0.4f + ch * 0.5f;
             var tt = titles[k - 1];
-            int kk = k; // lambdas below must not share the loop variable
             Action<List<TrackObstacle>, Transform> gen;
-            switch (pattern)
+            switch (stp)
             {
-                case 1: gen = (l, p) => GenerateIntervalObstacles(l, p, dist, 16f - kk * 0.2f, 0.25f, 0.35f); break;
-                case 2: gen = (l, p) => GenerateAlternatingObstacles(l, p, dist, 17f - kk * 0.2f); break;
-                case 3: gen = (l, p) => GenerateMirrorPattern(l, p, dist, 20f - kk * 0.3f); break;
-                case 4: gen = (l, p) => GenerateSyncGatePattern(l, p, dist, 24f - kk * 0.4f); break;
-                case 5: gen = (l, p) => GenerateShieldHazardPattern(l, p, dist, 18f - kk * 0.2f); break;
-                case 6: gen = (l, p) => GenerateBossPattern(l, p, dist, 22f - kk * 0.3f); break;
-                default: gen = (l, p) => GenerateFinalePattern(l, p, dist, 15f - kk * 0.15f); break;
+                case 0: gen = (l, p) => GenerateIntervalObstacles(l, p, dist, 17f - tight, 0.2f, 0.3f); break;
+                case 1: gen = (l, p) => GenerateAlternatingObstacles(l, p, dist, 18f - tight); break;
+                case 2: gen = (l, p) => GenerateSyncGatePattern(l, p, dist, 22f - tight); break;
+                case 3: gen = (l, p) => GenerateShieldHazardPattern(l, p, dist, 19f - tight); break;
+                case 4: gen = (l, p) => GenerateFinalePattern(l, p, dist, 16f - tight * 0.5f); break;
+                default: gen = (l, p) => GenerateBossPattern(l, p, dist, 22f - tight); break;
             }
             stages.Add(new StageData
             {
                 id = n,
+                chapter = ch,
                 titleEn = tt[0], titleKo = tt[1], titleJa = tt[2], titleEs = tt[3],
-                descEn = string.Format("Stage {0}: {1:0} m at {2:0.0} m/s with both hands.", n, dist, speed),
-                descKo = string.Format("{0}단계: 양손으로 {2:0.0} m/s, {1:0} m.", n, dist, speed),
-                descJa = string.Format("ステージ{0}：両手で{2:0.0} m/s、{1:0} m。", n, dist, speed),
-                descEs = string.Format("Etapa {0}: {1:0} m a {2:0.0} m/s con ambas manos.", n, dist, speed),
-                targetDistance = dist, trackSpeed = speed, isMirrored = pattern == 3, isQuantumInvert = k % 3 == 2,
+                descEn = string.Format("Stage {0}: {1:0} m at {2:0.0} m/s.", n, dist, speed) + " " + ruleEn[ch],
+                descKo = string.Format("{0}단계: {2:0.0} m/s로 {1:0} m.", n, dist, speed) + " " + ruleKo[ch],
+                descJa = string.Format("ステージ{0}：{2:0.0} m/sで{1:0} m。", n, dist, speed) + " " + ruleJa[ch],
+                descEs = string.Format("Etapa {0}: {1:0} m a {2:0.0} m/s.", n, dist, speed) + " " + ruleEs[ch],
+                targetDistance = dist, trackSpeed = speed, isMirrored = false, isQuantumInvert = false,
                 generatePattern = gen
             });
         }
@@ -464,8 +497,15 @@ public class TwoHandsPlayer : MonoBehaviour
         hasLeftShield = false;
         hasRightShield = false;
         combo = 0;
+        lives = 3; // every stage starts whole (a crash on one stage no longer follows you into the next)
         isGameOver = false;
         isVictory = false;
+        flipT = 0f;
+        flipped = false;
+        lastLeftRingTime = -1f;
+        lastRightRingTime = -2f;
+        autoT = 0f;
+        if (mainCam != null) mainCam.backgroundColor = st.chapter == 2 ? new Color(0.16f, 0.17f, 0.2f, 1f) : new Color(0.02f, 0.03f, 0.07f, 1f);
 
         // Clear existing obstacles and particles
         foreach (var ob in obstacles) if (ob.go != null) Destroy(ob.go);
@@ -595,9 +635,12 @@ public class TwoHandsPlayer : MonoBehaviour
             if (isBossLaser)
             {
                 // Giant Boss Beam on one full track
-                bool leftBeam = UnityEngine.Random.value > 0.5f;
-                CreateObstacle(list, leftBeam, 0, z, ObstacleType.BossLaser, parent);
-                CreateObstacle(list, leftBeam, 1, z, ObstacleType.BossLaser, parent);
+                // the beam fills a whole track, so a shield waits on that track 12 m before it (before 2026-12-03
+                // there was none and every beam cost a life: boss stages could not be cleared)
+                bool rightBeam = UnityEngine.Random.value > 0.5f;
+                CreateObstacle(list, rightBeam, UnityEngine.Random.Range(0, 2), z - 12f, ObstacleType.ShieldOrb, parent);
+                CreateObstacle(list, rightBeam, 0, z, ObstacleType.BossLaser, parent);
+                CreateObstacle(list, rightBeam, 1, z, ObstacleType.BossLaser, parent);
             }
             else
             {
@@ -668,8 +711,21 @@ public class TwoHandsPlayer : MonoBehaviour
     {
         // Run result for the embedding OIYO page (scripts/unity/oiyo-result).
         OiyoResult.TrackEnded("two-hands", isGameOver || isVictory, isVictory, score);
+        TestTick();
+        // a portrait phone must still see both outer lanes (x = ±3.1): widen the view until 29° each side fits
+        if (mainCam != null)
+            mainCam.fieldOfView = Mathf.Clamp(2f * Mathf.Atan(Mathf.Tan(29f * Mathf.Deg2Rad) / Mathf.Max(0.3f, mainCam.aspect)) * Mathf.Rad2Deg, 58f, 95f);
         if (isGameOver || isVictory || showStageSelect) return;
 
+        if (stages[currentStageIndex].chapter == 3 && (flipT += Time.deltaTime) >= FlipEvery)
+        {
+            flipT = 0f;
+            flipped = !flipped;
+            shakeTrauma = Mathf.Max(shakeTrauma, 0.15f);
+            PlayTone(300f, 0.12f, 0.7f);
+            ShowToast(U("RIGHT HAND FLIPPED!"));
+        }
+        if (autoMode > 0) AutoPlay();
         HandleInput();
         AdvanceDistance();
         UpdateOrbPositions(false);
@@ -691,34 +747,98 @@ public class TwoHandsPlayer : MonoBehaviour
 
     private void HandleInput()
     {
-        var st = stages[currentStageIndex];
+        // Left hand (A / D, or the left half of the touch bar)
+        if (Input.GetKeyDown(KeyCode.A)) PressLeftHand(0);
+        if (Input.GetKeyDown(KeyCode.D)) PressLeftHand(1);
 
-        // Left Hand Controls (A / D, or Left Side Touch)
-        if (Input.GetKeyDown(KeyCode.A)) SetLeftLane(0);
-        if (Input.GetKeyDown(KeyCode.D)) SetLeftLane(1);
+        // Right hand (Left / Right arrow, J / L, or the right half of the touch bar)
+        if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.J)) PressRightHand(0);
+        if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.L)) PressRightHand(1);
 
-        // Right Hand Controls (Left / Right Arrow, J / L)
-        if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.J))
-        {
-            SetRightLane(st.isQuantumInvert ? 1 : 0);
-        }
-        if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.L))
-        {
-            SetRightLane(st.isQuantumInvert ? 0 : 1);
-        }
-
-        // Mouse/Touch Screen Split Buttons
+        // Mouse/touch on the bottom bar, in quarters
         if (OiyoPointerInput.GetMouseButtonDown(0))
         {
             Vector3 mPos = OiyoPointerInput.mousePosition;
-            if (mPos.y < Screen.height * 0.35f) // Bottom Touch Bar
+            if (mPos.y < Screen.height * 0.35f)
             {
-                if (mPos.x < Screen.width * 0.25f) SetLeftLane(0);
-                else if (mPos.x < Screen.width * 0.5f) SetLeftLane(1);
-                else if (mPos.x < Screen.width * 0.75f) SetRightLane(st.isQuantumInvert ? 1 : 0);
-                else SetRightLane(st.isQuantumInvert ? 0 : 1);
+                if (mPos.x < Screen.width * 0.25f) PressLeftHand(0);
+                else if (mPos.x < Screen.width * 0.5f) PressLeftHand(1);
+                else if (mPos.x < Screen.width * 0.75f) PressRightHand(0);
+                else PressRightHand(1);
             }
         }
+    }
+
+    // true while the right hand's left and right are swapped (stage 5/11 rule, or a chapter 3 flip)
+    private bool RightInverted()
+    {
+        var st = stages[currentStageIndex];
+        return st.isQuantumInvert || (st.chapter == 3 && flipped);
+    }
+
+    // which orb a hand moves: chapter 1 crosses the wires
+    private void PressLeftHand(int side)
+    {
+        if (stages[currentStageIndex].chapter == 1) SetRightLane(side);
+        else SetLeftLane(side);
+    }
+
+    private void PressRightHand(int side)
+    {
+        int lane = RightInverted() ? 1 - side : side;
+        if (stages[currentStageIndex].chapter == 1) SetLeftLane(lane);
+        else SetRightLane(lane);
+    }
+
+    // ?oiyotest=1 logs the run; &oiyostage=N opens stage N; &oiyoauto=1 steers both orbs with a look-ahead pilot (through
+    // the stage's own hand mapping, so crossed and flipped hands are exercised), &oiyoauto=2 presses at random
+    private void TestTick()
+    {
+        if (!testLog || (testT -= Time.deltaTime) > 0f) return;
+        testT = 0.05f;
+        var st = stages[currentStageIndex];
+        string s = isVictory ? "Victory" : isGameOver ? "GameOver" : "Playing";
+        Debug.Log($"OIYOTEST {{\"s\":\"{s}\",\"stage\":{currentStageIndex + 1},\"chapter\":{st.chapter},\"dist\":{currentDistance:F0},\"target\":{st.targetDistance:F0},\"lives\":{lives},\"flipped\":{(flipped ? 1 : 0)},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+    }
+
+    private void AutoPlay()
+    {
+        if ((autoT -= Time.deltaTime) > 0f) return;
+        if (autoMode == 2)
+        {
+            autoT = 0.3f;
+            int r = UnityEngine.Random.Range(0, 4);
+            if (r < 2) PressLeftHand(r); else PressRightHand(r - 2);
+            return;
+        }
+        autoT = 0.05f;
+        bool crossed = stages[currentStageIndex].chapter == 1;
+        int wantL = BestLane(false, leftLane), wantR = BestLane(true, rightLane);
+        if (wantL != leftLane) { if (crossed) PressRightHand(RightInverted() ? 1 - wantL : wantL); else PressLeftHand(wantL); }
+        if (wantR != rightLane) { if (crossed) PressLeftHand(wantR); else PressRightHand(RightInverted() ? 1 - wantR : wantR); }
+    }
+
+    // the lane with the most room before its next spike or beam (sees only what the player sees), preferring a pickup
+    private int BestLane(bool right, int cur)
+    {
+        float sight = stages[currentStageIndex].chapter == 2 ? FogSight : 40f;
+        float[] hz = { 999f, 999f }, pk = { 999f, 999f };
+        foreach (var ob in obstacles)
+        {
+            if (ob.isCollected || ob.isPassed || ob.isRightTrack != right) continue;
+            float relZ = ob.zDistance - currentDistance;
+            if (relZ > sight) continue;
+            bool hazard = ob.type == ObstacleType.Spike || ob.type == ObstacleType.BossLaser;
+            if (hazard) hz[ob.lane] = Mathf.Min(hz[ob.lane], relZ);
+            else pk[ob.lane] = Mathf.Min(pk[ob.lane], relZ);
+        }
+        float best = -1f; int bestLane = cur;
+        for (int l = 0; l < 2; l++)
+        {
+            float score = Mathf.Min(hz[l], 12f) * 10f + (pk[l] < hz[l] && hz[l] > 8f && pk[l] < 25f ? 50f : 0f);
+            if (score > best + (l == cur ? -0.01f : 0.01f)) { best = score; bestLane = l; }
+        }
+        return bestLane;
     }
 
     private void SetLeftLane(int lane)
@@ -741,9 +861,10 @@ public class TwoHandsPlayer : MonoBehaviour
 
     private void AdvanceDistance()
     {
-        currentDistance += trackSpeed * Time.deltaTime;
+        float dt = Mathf.Min(Time.deltaTime, 0.05f); // a stalled frame must not jump the orbs over a whole row
+        currentDistance += trackSpeed * dt;
         for (int i = 0; i < trackMats.Count; i++) trackMats[i].mainTextureOffset = new Vector2(0f, currentDistance / 2.6f);
-        score += (int)(trackSpeed * Time.deltaTime * 5f);
+        score += (int)(trackSpeed * dt * 5f);
     }
 
     private void UpdateOrbPositions(bool instant)
@@ -772,6 +893,7 @@ public class TwoHandsPlayer : MonoBehaviour
     private void UpdateObstacles()
     {
         float checkZ = 0f;
+        bool fog = stages[currentStageIndex].chapter == 2;
 
         for (int i = obstacles.Count - 1; i >= 0; i--)
         {
@@ -782,6 +904,8 @@ public class TwoHandsPlayer : MonoBehaviour
             {
                 float x = ob.isRightTrack ? RightLanesX[ob.lane] : LeftLanesX[ob.lane];
                 ob.go.transform.position = new Vector3(x, 0.45f, relZ);
+                // chapter 2 fog: an obstacle shows only within FogSight
+                if (fog) ob.go.SetActive(relZ < FogSight);
 
                 // Rotate rings and shield orbs
                 if (ob.type == ObstacleType.SyncRing || ob.type == ObstacleType.ShieldOrb)
@@ -791,8 +915,10 @@ public class TwoHandsPlayer : MonoBehaviour
             }
 
             // Collision Check with respective Orb
-            if (!ob.isCollected && Mathf.Abs(relZ - checkZ) < 0.75f)
+            // checked once, when the row reaches the orbs: a slow frame can no longer skip over it
+            if (!ob.isCollected && !ob.isPassed && relZ <= checkZ)
             {
+                ob.isPassed = true;
                 int playerLane = ob.isRightTrack ? rightLane : leftLane;
                 if (playerLane == ob.lane)
                 {
@@ -972,8 +1098,14 @@ public class TwoHandsPlayer : MonoBehaviour
     }
 
     // --- OnGUI Real-Time Multi-Language HUD & Modals ---
+    static float GuiScale() => Mathf.Max(1f, Mathf.Min(Screen.width / 420f, Screen.height / 700f));
+    static float GuiW => Screen.width / GuiScale();
+    static float GuiH => Screen.height / GuiScale();
+
     private void OnGUI()
     {
+        // phones render at the device pixel ratio: scale the GUI so its text is at least 12 CSS px on a 375 px screen
+        GUI.matrix = Matrix4x4.Scale(new Vector3(GuiScale(), GuiScale(), 1f));
         OiyoUiFont.Apply();
         DrawHUD();
         DrawMobileTouchControls();
@@ -985,7 +1117,7 @@ public class TwoHandsPlayer : MonoBehaviour
             toastStyle.fontStyle = FontStyle.Bold;
             toastStyle.normal.textColor = Color.yellow;
             toastStyle.alignment = TextAnchor.MiddleCenter;
-            GUI.Box(new Rect(Screen.width * 0.5f - 220, 75, 440, 45), toastMessage, toastStyle);
+            GUI.Box(new Rect(GuiW * 0.5f - Mathf.Min(220f, GuiW * 0.5f - 8f), narrowToastY(), Mathf.Min(440f, GuiW - 16f), 45), toastMessage, toastStyle);
         }
 
         if (showStageSelect)
@@ -1002,44 +1134,56 @@ public class TwoHandsPlayer : MonoBehaviour
         }
     }
 
+    private float narrowToastY() => GuiW < 600f ? 160f : 120f;
+
     private void DrawHUD()
     {
-        GUILayout.BeginArea(new Rect(10, 10, Screen.width - 20, 65));
-        GUILayout.BeginHorizontal();
-
-        // Title and Stage
-        GUILayout.BeginVertical();
-        GUILayout.Label($"<b>TWO HANDS 3D</b> · {U("STAGE")} {currentStageIndex + 1}/{stages.Count}", GetLabelStyle(16, Color.cyan));
+        // a phone gets the HUD in rows with two buttons on the right; the language buttons stay on wide screens
+        // (the page already sets the language)
+        bool narrow = GuiW < 600f;
         var st = stages[currentStageIndex];
-        GUILayout.Label(GetLocalizedStageTitle(st), GetLabelStyle(12, Color.white));
-        GUILayout.EndVertical();
+        float textW = narrow ? GuiW - 140f : 300f;
+        GUI.Label(new Rect(10, 6, textW, 24), $"<b>TWO HANDS 3D</b> · {U("STAGE")} {currentStageIndex + 1}/{stages.Count}", GetLabelStyle(16, Color.cyan));
+        GUI.Label(new Rect(10, 30, textW, 20), GetLocalizedStageTitle(st), GetLabelStyle(13, Color.white));
+        float infoX = narrow ? 10f : 320f, infoY = narrow ? 50f : 6f;
+        GUI.Label(new Rect(infoX, infoY, 280, 20), $"{GetLocalizedText("DISTANCE", "진행 거리", "距離", "DISTANCIA")}: <b>{(int)currentDistance}m / {(int)st.targetDistance}m</b>", GetLabelStyle(13, Color.white));
+        GUI.Label(new Rect(infoX, infoY + 20, 280, 20), $"{GetLocalizedText("SCORE", "점수", "スコア", "PUNTOS")}: <b>{score}</b>  <color=#ff5577>{Heart.Repeat(lives)}</color>", GetLabelStyle(13, Color.yellow));
 
-        GUILayout.FlexibleSpace();
+        string soundTxt = soundEnabled ? GetLocalizedText("SOUND ON", "소리 켬", "サウンド オン", "SONIDO SÍ") : GetLocalizedText("SOUND OFF", "소리 끔", "サウンド オフ", "SONIDO NO");
+        string stagesTxt = GetLocalizedText("STAGES", "스테이지", "ステージ", "ETAPAS");
+        if (narrow)
+        {
+            if (GUI.Button(new Rect(GuiW - 120, 8, 110, 30), soundTxt, GetButtonStyle(false))) soundEnabled = !soundEnabled;
+            if (GUI.Button(new Rect(GuiW - 120, 44, 110, 30), stagesTxt, GetButtonStyle(false))) showStageSelect = !showStageSelect;
+        }
+        else
+        {
+            float bx = GuiW - 10 - 4 * 46 - 2 * 104;
+            string[] codes = { "KO", "EN", "JA", "ES" };
+            for (int i = 0; i < 4; i++)
+                if (GUI.Button(new Rect(bx + i * 46, 10, 42, 30), codes[i], GetButtonStyle((int)currentLang == i))) currentLang = (Language)i;
+            if (GUI.Button(new Rect(bx + 184, 10, 100, 30), soundTxt, GetButtonStyle(false))) soundEnabled = !soundEnabled;
+            if (GUI.Button(new Rect(bx + 288, 10, 100, 30), stagesTxt, GetButtonStyle(false))) showStageSelect = !showStageSelect;
+        }
 
-        // Distance & Score & Lives
-        GUILayout.BeginVertical();
-        GUILayout.Label($"{GetLocalizedText("DISTANCE", "진행 거리", "距離", "DISTANCIA")}: <b>{(int)currentDistance}m / {(int)st.targetDistance}m</b>", GetLabelStyle(13, Color.white));
-        GUILayout.Label($"{GetLocalizedText("SCORE", "점수", "スコア", "PUNTOS")}: <b>{score}</b> · {"♥".Repeat(lives)}", GetLabelStyle(13, Color.yellow));
-        GUILayout.EndVertical();
+        // the chapter's rule, always on screen, and the right hand's state in chapter 3
+        string rule = ChapterRule(st.chapter);
+        float ry = narrow ? 94f : 54f;
+        if (rule.Length > 0)
+        {
+            Color rc = st.chapter == 1 ? new Color(1f, 0.6f, 0.2f) : st.chapter == 2 ? new Color(0.75f, 0.8f, 0.9f) : new Color(1f, 0.45f, 0.95f);
+            var rs = GetLabelStyle(13, rc);
+            rs.wordWrap = true;
+            GUI.Label(new Rect(10, ry, GuiW - 20, 38), "◆ " + rule, rs);
+            if (st.chapter == 3)
+            {
+                float left = FlipEvery - flipT;
+                string state = (flipped ? U("RIGHT HAND: FLIPPED") : U("RIGHT HAND: NORMAL")) + (left < FlipWarn ? " · " + F("FLIP IN {0:0.0}s", left) : "");
+                GUI.Label(new Rect(10, ry + 38, GuiW - 20, 22), "<b>" + state + "</b>", GetLabelStyle(14, left < FlipWarn ? Color.yellow : flipped ? new Color(1f, 0.45f, 0.95f) : Color.white));
+            }
+        }
 
-        GUILayout.Space(15);
-
-        // Language Buttons & Sound
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button("🌐 KO", GetButtonStyle(currentLang == Language.KO))) currentLang = Language.KO;
-        if (GUILayout.Button("EN", GetButtonStyle(currentLang == Language.EN))) currentLang = Language.EN;
-        if (GUILayout.Button("JA", GetButtonStyle(currentLang == Language.JA))) currentLang = Language.JA;
-        if (GUILayout.Button("ES", GetButtonStyle(currentLang == Language.ES))) currentLang = Language.ES;
-
-        if (GUILayout.Button(soundEnabled ? GetLocalizedText("SOUND ON", "소리 켬", "サウンド オン", "SONIDO SÍ") : GetLocalizedText("SOUND OFF", "소리 끔", "サウンド オフ", "SONIDO NO"), GUILayout.Height(30))) soundEnabled = !soundEnabled;
-        if (GUILayout.Button(GetLocalizedText("STAGES", "스테이지", "ステージ", "ETAPAS"), GUILayout.Height(30))) showStageSelect = !showStageSelect;
-        GUILayout.EndHorizontal();
-
-        GUILayout.EndHorizontal();
-        GUILayout.EndArea();
-
-        // Controls Guidance Bar
-        GUI.Label(new Rect(10, Screen.height - 35, Screen.width - 20, 25),
+        GUI.Label(new Rect(10, GuiH - 35, GuiW - 20, 25),
             GetLocalizedText(
                 "Controls: [Left: A / D] ◀▶ [Right: ◀ / ▶] · Mobile: Touch Bottom L/R", "조작: [왼손: A / D] ◀▶ [오른손: ◀ / ▶] · 모바일: 하단 좌/우 터치",
                 "操作: [左手: A / D] ◀▶ [右手: ◀ / ▶] · モバイル: 画面下部タッチ",
@@ -1047,28 +1191,38 @@ public class TwoHandsPlayer : MonoBehaviour
             GetLabelStyle(12, Color.gray));
     }
 
+    private string ChapterRule(int ch)
+    {
+        switch (ch)
+        {
+            case 1: return U("CROSSED: each hand steers the other track");
+            case 2: return U("FOG: obstacles show only up close");
+            case 3: return U("FLIP: the right hand swaps sides every 7 s");
+            default: return "";
+        }
+    }
+
     private void DrawMobileTouchControls()
     {
         // On-screen Touch Guidance Buttons on Bottom
-        float h = 60;
-        float y = Screen.height - h - 40;
-        float w = Screen.width * 0.22f;
+        float h = 56;
+        float y = GuiH - h - 40;
+        float w = GuiW * 0.23f;
 
-        if (GUI.Button(new Rect(20, y, w, h), "◀ " + U("LEFT") + " [A]")) SetLeftLane(0);
-        if (GUI.Button(new Rect(25 + w, y, w, h), U("LEFT") + " [D] ▶")) SetLeftLane(1);
+        if (GUI.Button(new Rect(10, y, w, h), "◀ [A]", GetButtonStyle(false))) PressLeftHand(0);
+        if (GUI.Button(new Rect(14 + w, y, w, h), "[D] ▶", GetButtonStyle(false))) PressLeftHand(1);
 
-        float rStart = Screen.width - w * 2 - 25;
-        var st = stages[currentStageIndex];
-        if (GUI.Button(new Rect(rStart, y, w, h), "◀ " + U("RIGHT") + " [◀]")) SetRightLane(st.isQuantumInvert ? 1 : 0);
-        if (GUI.Button(new Rect(rStart + w + 5, y, w, h), U("RIGHT") + " [▶] ▶")) SetRightLane(st.isQuantumInvert ? 0 : 1);
+        float rStart = GuiW - w * 2 - 14;
+        if (GUI.Button(new Rect(rStart, y, w, h), "◀ [J]", GetButtonStyle(false))) PressRightHand(0);
+        if (GUI.Button(new Rect(rStart + w + 4, y, w, h), "[L] ▶", GetButtonStyle(false))) PressRightHand(1);
     }
 
     private void DrawStageSelectModal()
     {
-        GUI.Box(new Rect(0, 0, Screen.width, Screen.height), "");
-        float w = Mathf.Min(650, Screen.width - 40);
-        float h = Mathf.Min(480, Screen.height - 40);
-        Rect rect = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
+        GUI.Box(new Rect(0, 0, GuiW, GuiH), "");
+        float w = Mathf.Min(650, GuiW - 40);
+        float h = Mathf.Min(480, GuiH - 40);
+        Rect rect = new Rect((GuiW - w) * 0.5f, (GuiH - h) * 0.5f, w, h);
 
         GUI.Box(rect, $"<b>{GetLocalizedText("SELECT STAGE", "스테이지 선택", "ステージ選択", "SELECCIONAR ETAPA")} (1~{stages.Count})</b>");
 
@@ -1111,17 +1265,17 @@ public class TwoHandsPlayer : MonoBehaviour
 
     private void DrawVictoryModal()
     {
-        float w = Mathf.Min(450, Screen.width - 40);
+        float w = Mathf.Min(450, GuiW - 40);
         float h = 280;
-        Rect rect = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
+        Rect rect = new Rect((GuiW - w) * 0.5f, (GuiH - h) * 0.5f, w, h);
 
-        GUI.Box(rect, $"<b>🏆 {GetLocalizedText("STAGE CLEAR!", "스테이지 클리어!", "ステージクリア！", "¡ETAPA SUPERADA!")}</b>");
+        GUI.Box(rect, $"<b>★ {GetLocalizedText("STAGE CLEAR!", "스테이지 클리어!", "ステージクリア！", "¡ETAPA SUPERADA!")}</b>");
 
         GUILayout.BeginArea(new Rect(rect.x + 20, rect.y + 40, rect.width - 40, rect.height - 50));
         GUILayout.Label($"{GetLocalizedText("Stage", "스테이지", "ステージ", "Etapa")} {currentStageIndex + 1} {GetLocalizedStageTitle(stages[currentStageIndex])}", GetLabelStyle(15, Color.green));
         GUILayout.Space(8);
         GUILayout.Label($"{GetLocalizedText("Final Score", "최종 점수", "最終スコア", "Puntuación Final")}: <b>{score}</b>", GetLabelStyle(14, Color.white));
-        GUILayout.Label($"{GetLocalizedText("Dual Syncs", "듀얼 싱크 횟수", "デュアルシンク回数", "Sincronías Duales")}: <b>{dualSyncCount}회</b>", GetLabelStyle(14, Color.yellow));
+        GUILayout.Label($"{GetLocalizedText("Dual Syncs", "듀얼 싱크 횟수", "デュアルシンク回数", "Sincronías Duales")}: <b>{dualSyncCount}</b>", GetLabelStyle(14, Color.yellow));
 
         GUILayout.Space(15);
         GUILayout.BeginHorizontal();
@@ -1149,11 +1303,11 @@ public class TwoHandsPlayer : MonoBehaviour
 
     private void DrawGameOverModal()
     {
-        float w = Mathf.Min(420, Screen.width - 40);
+        float w = Mathf.Min(420, GuiW - 40);
         float h = 260;
-        Rect rect = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
+        Rect rect = new Rect((GuiW - w) * 0.5f, (GuiH - h) * 0.5f, w, h);
 
-        GUI.Box(rect, $"<b>💀 {GetLocalizedText("GAME OVER", "게임 오버", "ゲームオーバー", "FIN DEL JUEGO")}</b>");
+        GUI.Box(rect, $"<b>{GetLocalizedText("GAME OVER", "게임 오버", "ゲームオーバー", "FIN DEL JUEGO")}</b>");
 
         GUILayout.BeginArea(new Rect(rect.x + 20, rect.y + 40, rect.width - 40, rect.height - 50));
         GUILayout.Label(GetLocalizedText("Energy depleted due to collisions!", "장애물에 충돌하여 에너지가 소진되었습니다!", "障害物に衝突しエネルギーが尽きました！", "¡Energía agotada por colisiones!"), GetLabelStyle(14, Color.red));

@@ -12,6 +12,9 @@ src = ''.join(open(f, encoding='utf-8').read() for f in glob.glob(os.path.join(r
 chars = set(chr(c) for c in range(32, 127))
 for lit in re.findall(r'"((?:[^"\\]|\\.)*)"', src):
     chars.update(c for c in lit if ord(c) >= 32 and ord(c) < 0x1F000 and not 0xFE00 <= ord(c) <= 0xFE0F)
+# a quote nested inside $"...{F("...")}..." splits the literals above wrongly and hides their glyphs ("점수" lost its
+# 수): take every non-ASCII character in the sources too (a few from comments cost nothing)
+chars.update(c for c in src if 0x80 <= ord(c) < 0x1F000 and not 0xFE00 <= ord(c) <= 0xFE0F)
 UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_6_8) AppleWebKit/534.59.8 (KHTML, like Gecko) Version/5.1.9 Safari/534.59.8'
 
 def fetch(family, text):
