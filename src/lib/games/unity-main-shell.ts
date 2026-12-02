@@ -75,6 +75,17 @@ export function fromSearch(referrer: string): boolean {
   return /(^|\.)(google\.[a-z.]+|bing\.com|search\.naver\.com|m\.search\.naver\.com|search\.daum\.net|duckduckgo\.com|search\.yahoo\.(co\.jp|com)|yandex\.[a-z]+|ecosia\.org)$/.test(host);
 }
 
+/**
+ * Whether the 3D game may start loading by itself once it scrolls into view (2026-12-02: no extra poster tap). Not on
+ * a data-saver or 2G connection, where the ~5 MB note and the play button stay, and not for robots or tests.
+ */
+export function shouldAutoStart(connection: { saveData?: boolean; effectiveType?: string } | undefined, userAgent: string): boolean {
+  if (connection?.saveData) return false;
+  if (connection?.effectiveType && /(^|-)2g$/.test(connection.effectiveType)) return false;
+  if (/bot|crawler|spider|lighthouse|headlesschrome/i.test(userAgent)) return false;
+  return true;
+}
+
 export function initUnityMainShell(shell: HTMLElement): void {
   if (shell.dataset.ready) return;
   shell.dataset.ready = "1";
@@ -225,7 +236,7 @@ export function initUnityMainShell(shell: HTMLElement): void {
     track("unity_error", { reason: reason.slice(0, 100) });
   };
 
-  const start = () => {
+  const start = (auto = false) => {
     if (iframe) return;
     ready = false;
     bridgeSeen = false;
@@ -250,8 +261,9 @@ export function initUnityMainShell(shell: HTMLElement): void {
       if (!ready && performance.now() - lastProgressAt > STALL_MS) fail("stalled");
     }, 5000);
 
-    if (window.matchMedia?.(PHONE_QUERY).matches) void enterImmersive();
-    track("unity_play_start");
+    // full screen needs a tap: an automatic start plays in the frame until the player asks for it
+    if (!auto && window.matchMedia?.(PHONE_QUERY).matches) void enterImmersive();
+    track("unity_play_start", { auto });
   };
   const stop = () => {
     clearTimers();
@@ -325,9 +337,13 @@ export function initUnityMainShell(shell: HTMLElement): void {
   // Start on pointerdown as well as click: some pages insert content on the
   // first pointerdown, which moves the button before pointerup and drops the click.
   const playButton = q("[data-play]");
-  playButton?.addEventListener("pointerdown", (e) => { if (e.button === 0) start(); });
-  playButton?.addEventListener("click", start);
-  q("[data-retry]")?.addEventListener("click", start);
+  playButton?.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    if (iframe && !ready) { if (window.matchMedia?.(PHONE_QUERY).matches) void enterImmersive(); return; }
+    start();
+  });
+  playButton?.addEventListener("click", () => start());
+  q("[data-retry]")?.addEventListener("click", () => start());
   q("[data-try-quick]")?.addEventListener("click", () => {
     setPhase("idle");
     select("quick");
@@ -372,4 +388,17 @@ export function initUnityMainShell(shell: HTMLElement): void {
   const params = new URLSearchParams(location.search);
   if (params.get("play") === "quick" || location.hash === "#quick") select("quick");
   else if (shell.dataset.quickFirstFromSearch === "1" && params.get("play") !== "main" && fromSearch(document.referrer)) select("quick");
+
+  // start loading as soon as the frame is half on screen, so the first tap plays instead of downloading
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+  if (typeof IntersectionObserver !== "undefined" && shouldAutoStart(nav.connection, navigator.userAgent)) {
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      const mainPanel = panels.find((p) => p.dataset.panel === "main");
+      if (mainPanel?.hidden || iframe) return;
+      start(true);
+    }, { threshold: 0.5 });
+    io.observe(frame);
+  }
 }

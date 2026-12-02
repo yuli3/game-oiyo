@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fill, fromSearch, parseShellMessage, parseShellResult } from "./unity-main-shell";
+import { fill, fromSearch, parseShellMessage, parseShellResult, shouldAutoStart } from "./unity-main-shell";
 
 describe("parseShellMessage", () => {
   it("reads progress and clamps it", () => {
@@ -60,5 +60,22 @@ describe("fromSearch", () => {
   });
   it("ignores other sites and empty referrers", () => {
     for (const r of ["", "https://game.oiyo.net/ko/", "https://blog.naver.com/x", "https://notgoogle.com.evil.io/", "not a url"]) expect(fromSearch(r)).toBe(false);
+  });
+});
+
+describe("shouldAutoStart", () => {
+  const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148";
+  it("starts on a normal connection", () => {
+    expect(shouldAutoStart(undefined, ua)).toBe(true);
+    expect(shouldAutoStart({ effectiveType: "4g" }, ua)).toBe(true);
+  });
+  it("waits for a tap on data saver or 2G", () => {
+    expect(shouldAutoStart({ saveData: true }, ua)).toBe(false);
+    expect(shouldAutoStart({ effectiveType: "2g" }, ua)).toBe(false);
+    expect(shouldAutoStart({ effectiveType: "slow-2g" }, ua)).toBe(false);
+  });
+  it("never starts for crawlers", () => {
+    expect(shouldAutoStart(undefined, "Googlebot/2.1")).toBe(false);
+    expect(shouldAutoStart(undefined, "Mozilla/5.0 HeadlessChrome/120")).toBe(false);
   });
 });
