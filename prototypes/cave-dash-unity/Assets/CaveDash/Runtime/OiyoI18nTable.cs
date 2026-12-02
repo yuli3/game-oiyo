@@ -88,7 +88,6 @@ public static partial class OiyoI18n
         ["Headlight Only"] = new string[] { "헤드라이트뿐", "ヘッドライトだけ", "Solo el Faro", "只有头灯", "Phare seulement" },
         ["Blind Wind"] = new string[] { "보이지 않는 바람", "見えない風", "Viento a Ciegas", "盲风", "Vent aveugle" },
         ["Dark Lasers"] = new string[] { "어둠 속 레이저", "闇のレーザー", "Láseres en la Oscuridad", "黑暗激光", "Lasers dans le noir" },
-        ["Falling in the Dark"] = new string[] { "어둠 속 낙석", "闇の落石", "Derrumbe a Oscuras", "黑暗落石", "Chutes dans le noir" },
         ["Boss: Shadow Wyrm"] = new string[] { "보스: 그림자 지룡", "ボス：影の地龍", "Jefe: Gusano de Sombra", "首领：影之地龙", "Boss : wyrm de l'ombre" },
         ["First Tremor"] = new string[] { "첫 진동", "最初の揺れ", "Primer Temblor", "第一次震动", "Première secousse" },
         ["Closing Walls"] = new string[] { "좁아지는 벽", "迫る壁", "Paredes que se Cierran", "合拢的墙壁", "Murs qui se referment" },
@@ -99,5 +98,6 @@ public static partial class OiyoI18n
         ["darkness: only your headlight"] = new string[] { "어둠: 헤드라이트만 보여요", "闇：見えるのはヘッドライトだけ", "oscuridad: solo tu faro", "黑暗：只看得见头灯", "obscurité : seulement votre phare" },
         ["collapse: the passage narrows"] = new string[] { "붕괴: 통로가 점점 좁아져요", "崩落：通路がだんだん狭まる", "derrumbe: el paso se estrecha", "崩塌：通道逐渐变窄", "effondrement : le passage se resserre" },
         ["Gravity flips in a second!"] = new string[] { "곧 중력이 뒤집혀요!", "まもなく重力が反転！", "¡La gravedad se invierte ya!", "重力马上就要翻转！", "La gravité s'inverse dans une seconde !" },
+        ["Gusts in the Dark"] = new string[] { "어둠 속 돌풍", "闇の突風", "Ráfagas en la Oscuridad", "黑暗中的阵风", "Rafales dans le noir" },
     };
 }
