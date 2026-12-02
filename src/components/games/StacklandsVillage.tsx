@@ -33,7 +33,7 @@ import type { Locale } from "../../lib/i18n";
 import { Maximize2, Minimize2, Share2, Check } from "lucide-react";
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
-import { loadSnapshot, useSnapshotSaver } from "../../lib/games/game-snapshot";
+import { useSnapshotRestore, useSnapshotSaver } from "../../lib/games/game-snapshot";
 
 function isVillageSnapshot(d: unknown): d is StacklandsVillageState {
   const s = d as StacklandsVillageState | null;
@@ -129,8 +129,9 @@ function logLine(log: string, isKo: boolean): string {
 export default function StacklandsVillage({ locale = "en" }: Props) {
   const isKo = locale === "ko";
   const [state, setState] = useState<StacklandsVillageState>(() =>
-    loadSnapshot("card-village", 1, isVillageSnapshot) ?? createInitialStacklandsState(20261031)
+    createInitialStacklandsState(20261031)
   );
+  useSnapshotRestore("card-village", 1, isVillageSnapshot, setState);
   // the village survives a refresh while the run is going; a finished run starts fresh next time
   useSnapshotSaver("card-village", 1, state, (s) => (s.status === "playing" ? s : null));
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);

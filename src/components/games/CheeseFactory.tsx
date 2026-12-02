@@ -25,7 +25,7 @@ import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { cheeseCopy, type CheeseCopy } from './cheese-factory-copy';
-import { loadSnapshot, useSnapshotSaver } from '../../lib/games/game-snapshot';
+import { useSnapshotRestore, useSnapshotSaver } from '../../lib/games/game-snapshot';
 
 interface CheeseSnapshot {
   cash: number; milkInventory: number; maxMilkCapacity: number; targetCellarTemp: number; techLevel: number;
@@ -76,12 +76,9 @@ export default function CheeseFactory({ locale = 'en' }: { locale?: string }) {
   const t = cheeseCopy(locale);
   const stationNamesRef = useRef(t.stations);
   stationNamesRef.current = t.stations;
-  const [gameState, setGameState] = useState<CheeseFactoryGameState>(() => {
-    const game = createCheeseFactoryGame(300);
-    const saved = loadSnapshot('cheese-factory', 1, isCheeseSnapshot);
-    if (!saved) return game;
-    // the economy comes back; cheeses that were on the belt start over
-    return {
+  const [gameState, setGameState] = useState<CheeseFactoryGameState>(() => createCheeseFactoryGame(300));
+  // the economy comes back after a refresh; cheeses that were on the belt start over
+  useSnapshotRestore('cheese-factory', 1, isCheeseSnapshot, (saved) => setGameState((game) => ({
       ...game,
       cash: saved.cash,
       milkInventory: saved.milkInventory,
@@ -92,8 +89,7 @@ export default function CheeseFactory({ locale = 'en' }: { locale?: string }) {
       totalCheesesShipped: saved.totalCheesesShipped,
       totalRevenueEarned: saved.totalRevenueEarned,
       upgrades: game.upgrades.map((u) => ({ ...u, purchased: saved.purchased.includes(u.id) })),
-    };
-  });
+  })));
   useSnapshotSaver('cheese-factory', 1, gameState, (s): CheeseSnapshot => ({
     cash: s.cash,
     milkInventory: s.milkInventory,
