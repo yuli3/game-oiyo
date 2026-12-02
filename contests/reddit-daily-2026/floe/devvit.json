@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "floe-daily",
+  "name": "icefloe-daily",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
