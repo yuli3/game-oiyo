@@ -175,7 +175,7 @@ export default function VoxelRunner({ locale = 'ko' }: { locale?: string }) {
       playSound('lane');
       setPlayer((p) => switchLane(p, 'right'));
     } else if (act === 'jump') {
-      inputGenerosityRef.current.bufferPress('jump', 0.16);
+      inputGenerosityRef.current.bufferPress('jump');
       MobileHapticsPro.impact();
       setPlayer((p) => {
         if (!p.isJumping || inputGenerosityRef.current.consumeCoyote('ground')) {
@@ -217,7 +217,7 @@ export default function VoxelRunner({ locale = 'ko' }: { locale?: string }) {
       setPlayer((p) => {
         let updated = updatePlayer(p, delta);
         if (!updated.isJumping) {
-          inputGenerosityRef.current.startCoyote('ground', 0.14);
+          inputGenerosityRef.current.startCoyote('ground');
           if (inputGenerosityRef.current.consumeBufferedPress('jump')) {
             playSound('jump');
             updated = jump(updated);

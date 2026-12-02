@@ -224,7 +224,7 @@ export function GrapplingBoss({ locale = "en" }: { locale?: string }) {
       };
 
       // Generous Input Buffer: Hook action buffered for 0.16s
-      inputGenerosityRef.current.bufferPress("hook", 0.16);
+      inputGenerosityRef.current.bufferPress("hook");
       sfxRef.current.playWireClack();
       triggerMobileHaptic("light");
     };
@@ -275,8 +275,8 @@ export function GrapplingBoss({ locale = "en" }: { locale?: string }) {
 
           // Slingshot Jump on Finger Release with Generous Input Buffer & Coyote Window
           if (stateRef.current.player.isHooked) {
-            inputGenerosityRef.current.bufferPress("jump", 0.16);
-            inputGenerosityRef.current.startCoyote("slingshot", 0.14);
+            inputGenerosityRef.current.bufferPress("jump");
+            inputGenerosityRef.current.startCoyote("slingshot");
             sfxRef.current.playWireClack();
             triggerMobileHaptic("medium");
           }
@@ -298,7 +298,7 @@ export function GrapplingBoss({ locale = "en" }: { locale?: string }) {
         currentX: coords.x,
         currentY: coords.y,
       };
-      inputGenerosityRef.current.bufferPress("hook", 0.16);
+      inputGenerosityRef.current.bufferPress("hook");
       sfxRef.current.playWireClack();
     };
 
@@ -322,8 +322,8 @@ export function GrapplingBoss({ locale = "en" }: { locale?: string }) {
         touchCtrl.touchId = null;
         inputRef.current.moveAxis = 0;
         if (stateRef.current.player.isHooked) {
-          inputGenerosityRef.current.bufferPress("jump", 0.16);
-          inputGenerosityRef.current.startCoyote("slingshot", 0.14);
+          inputGenerosityRef.current.bufferPress("jump");
+          inputGenerosityRef.current.startCoyote("slingshot");
         }
       }
     };

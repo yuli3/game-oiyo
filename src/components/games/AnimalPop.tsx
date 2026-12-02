@@ -615,7 +615,8 @@ export default function AnimalPop({ locale = "ko" }: { locale?: string }) {
       const canvas = fxCanvasRef.current;
       const ctx = canvas?.getContext("2d");
       if (!world || !canvas || !ctx) return;
-      world.update(now - previous, now);
+      // 50 ms cap: a tab switch must not throw the shards through the walls in one step
+      world.update(Math.min(50, now - previous), now);
       previous = now;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (const shard of world.shards()) {

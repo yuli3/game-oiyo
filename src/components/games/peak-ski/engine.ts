@@ -128,7 +128,7 @@ export async function createEngine(o: EngineOptions): Promise<Engine> {
   function frame(now: number) {
     if (disposed) return;
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.1, (now - last) / 1000 || 0);
+    const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
     if (paused) return;
     clock += dt;
