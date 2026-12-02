@@ -1,72 +1,646 @@
 {
-  "_order": ["ko", "ja", "es", "zh", "fr"],
-  "Master plasma fire and intercept frontline scout drones.": [null, null, null, "掌握等离子射击，拦截前线侦察无人机。", "Maîtrisez le tir plasma et interceptez les drones éclaireurs."],
-  "Blast dense spinning asteroids and collect mineral powerups.": [null, null, null, "击碎旋转的小行星群，收集矿物强化。", "Pulvérisez les astéroïdes et ramassez les bonus."],
-  "Counter high-speed interceptors performing agile evasive slaloms.": [null, null, null, "对付做灵活闪避的高速拦截机。", "Contrez les intercepteurs rapides et leurs slaloms."],
-  "Evade fan-pattern bullet curtains from heavily armored cruisers.": [null, null, null, "躲开重装巡洋舰的扇形弹幕。", "Esquivez les rideaux de balles en éventail des croiseurs."],
-  "Track and destroy cloaked stealth gunships executing surprise raids.": [null, null, null, "追踪并摧毁发动突袭的隐形炮艇。", "Traquez et détruisez les canonnières furtives."],
-  "Navigate high-explosive proximity mines and asteroid crossfire.": [null, null, null, "穿过高爆感应雷和小行星交叉火力。", "Traversez les mines et les tirs croisés d'astéroïdes."],
-  "Prioritize neutralizing support drones projecting invulnerable shields!": [null, null, null, "优先摧毁释放无敌护盾的支援无人机！", "Neutralisez d'abord les drones qui projettent des boucliers !"],
-  "Survive intense solar discharge waves and omnidirectional shrapnel.": [null, null, null, "在强烈的太阳放电和四射弹片中存活。", "Survivez aux décharges solaires et aux éclats omnidirectionnels."],
-  "Engage veteran ace pilots deploying homing micro-missiles and dive tactics.": [null, null, null, "迎战使用追踪导弹和俯冲战术的王牌飞行员。", "Affrontez les as aux missiles guidés et aux piqués."],
-  "Dismantle twin heavy cannons to expose and crush the glowing core!": [null, null, null, "拆掉双联重炮，暴露并击碎发光核心！", "Démontez les deux canons pour exposer et briser le noyau !"],
-  "Navigate relentless hyper-speed waves through the twisting warp vortex!": [null, null, null, "在扭曲的曲速漩涡中穿过不停的高速敌潮！", "Traversez le vortex de distorsion sous des vagues incessantes !"],
-  "The ultimate 3-phase climax against the colossal 360-degree spiral fortress!": [null, null, null, "对决巨型 360 度螺旋要塞的三阶段终极高潮！", "L'apothéose en 3 phases contre la forteresse spirale à 360° !"],
-  "Orbital Outpost Perimeter": [null, null, null, "轨道前哨外围", "Périmètre de l'avant-poste"],
-  "Starlight Asteroid Belt": [null, null, null, "星光小行星带", "Ceinture d'astéroïdes"],
-  "Nebula Interceptor Wing": [null, null, null, "星云拦截机队", "Escadre d'interception"],
-  "Heavy Cruiser Flotilla": [null, null, null, "重巡洋舰队", "Flottille de croiseurs"],
-  "Stealth Strike Squadron": [null, null, null, "隐形突击中队", "Escadron furtif"],
-  "Floating Mine Tempest": [null, null, null, "漂浮雷暴", "Tempête de mines"],
-  "Shield Phalanx Vanguard": [null, null, null, "护盾方阵先锋", "Avant-garde à boucliers"],
-  "Solar Flare Bombardment": [null, null, null, "太阳耀斑轰炸", "Bombardement solaire"],
-  "Elite Ace Armada": [null, null, null, "精英王牌舰队", "Armada des as"],
-  "Boss: Leviathan Dreadnought": [null, null, null, "Boss：利维坦无畏舰", "Boss : Léviathan cuirassé"],
-  "Hyperwarp Abyss Assault": [null, null, null, "超曲速深渊突击", "Assaut de l'abîme hyperwarp"],
-  "Void Overlord Flagship": [null, null, null, "虚空霸主旗舰", "Vaisseau amiral du Seigneur du vide"],
-  "Stages": ["스테이지 선택", "ステージ選択", "Etapas", "关卡", "Niveaux"],
-  "Endless": ["무한 모드", "エンドレス", "Infinito", "无尽", "Infini"],
-  "Endless Star War": ["무한 성간 전투", "無限星間戦闘", "Guerra Estelar Infinita", "无尽星际战争", "Guerre stellaire infinie"],
-  "Kills": ["격추", "撃墜", "Bajas", "击落", "Abattus"],
-  "Shields": ["쉴드", "シールド", "Escudos", "护盾", "Boucliers"],
-  "None": ["없음", "なし", "Ninguno", "无", "Aucun"],
-  "EMP Bombs": ["EMP 폭탄", "EMP爆弾", "Bombas EMP", "EMP 炸弹", "Bombes IEM"],
-  "Weapon": ["무기", "武器", "Arma", "武器", "Arme"],
-  "Goal: Slay the Colossal Boss!": ["목표: 거대 보스 격침!", "目標：巨大ボス撃沈！", "Meta: ¡Destruye al Jefe Colosal!", "目标：击沉巨型 Boss！", "Objectif : abattre le boss colossal !"],
-  "Controls: [Mouse/Touch Drag] Move • [Space] EMP Bomb": ["조작: [마우스/터치 드래그] 이동 • [스페이스] EMP 폭탄", "操作：[マウス/タッチドラッグ] 移動 • [Space] EMP爆弾", "Controles: [Arrastrar Ratón/Táctil] Mover • [Espacio] Bomba EMP", "操作：[鼠标/触摸拖动] 移动 • [空格] EMP 炸弹", "Commandes : [glisser] se déplacer • [Espace] bombe IEM"],
-  "Launch Sortie": ["출격 시작 (Launch)", "出撃開始", "Iniciar Salida", "出击", "Décoller"],
-  "Next Sortie ▶": ["다음 스테이지 출격 ▶", "次ステージ出撃 ▶", "Siguiente Salida ▶", "下一次出击 ▶", "Sortie suivante ▶"],
-  "Sortie Again": ["재출격 (Retry)", "再出撃", "Reintentar", "再次出击", "Repartir"],
-  "Stage Select": ["스테이지 목록", "ステージ選択", "Etapas", "关卡列表", "Niveaux"],
-  "Incredible victory! You crushed the Void Overlord and restored peace to the galaxy.": ["축하합니다! 보이드 오버로드 총사령함을 격침하고 은하계의 평화를 되찾았습니다.", "大勝利おめでとうございます！虚空の旗艦を撃沈し、銀河に平和を取り戻しました。", "¡Victoria suprema! Has destruido la nave insignia del Vacío y liberado la galaxia.", "大胜！你击败虚空霸主，恢复了银河和平。", "Victoire incroyable ! Vous avez écrasé le Seigneur du vide et ramené la paix."],
-  "Challenge Endless Mode ▶": ["무한 모드 도전 ▶", "無限モード挑戦 ▶", "Modo Infinito ▶", "挑战无尽模式 ▶", "Défi en mode infini ▶"],
-  "Score": ["점수", "スコア", "Puntos", "得分", "Score"],
-  "Best": ["최고", "最高", "Récord", "最高", "Record"],
-  "Final Score": ["최종 점수", "最終スコア", "Puntuación final", "最终得分", "Score final"],
-  "Stage": ["스테이지", "ステージ", "Etapa", "关卡", "Niveau"],
-  "STAGE": ["스테이지", "ステージ", "ETAPA", "关卡", "NIVEAU"],
-  "BOSS HP": ["보스 체력", "ボスHP", "VIDA JEFE", "Boss 血量", "PV DU BOSS"],
-  "BOMB": ["폭탄", "ボム", "BOMBA", "炸弹", "BOMBE"],
-  "Shattered Halo": [null, null, null, "破碎光环", "Halo brisé"],
-  "Ghost Fleet Drift": [null, null, null, "幽灵舰队漂流", "Dérive de la flotte fantôme"],
-  "Boss: Leviathan Reborn": [null, null, null, "Boss：重生利维坦", "Boss : léviathan ressuscité"],
-  "Ion Wall Blockade": [null, null, null, "离子墙封锁", "Blocus du mur ionique"],
-  "Meteor Torrent": [null, null, null, "流星洪流", "Torrent de météores"],
-  "Cloaked Hunters": [null, null, null, "隐形猎手", "Chasseurs camouflés"],
-  "Shield Drone Hive": [null, null, null, "护盾无人机巢", "Ruche de drones bouclier"],
-  "Boss: Crimson Dreadnought": [null, null, null, "Boss：深红无畏舰", "Boss : cuirassé écarlate"],
-  "Comet Graveyard": [null, null, null, "彗星墓场", "Cimetière de comètes"],
-  "Phase Shift Raid": [null, null, null, "相位突袭", "Raid de déphasage"],
-  "Plasma Rift": [null, null, null, "等离子裂隙", "Faille de plasma"],
-  "Silent Armada": [null, null, null, "沉默舰队", "Armada silencieuse"],
-  "Boss: Twin Leviathan": [null, null, null, "Boss：双子利维坦", "Boss : léviathan jumeau"],
-  "Supernova Edge": [null, null, null, "超新星边缘", "Bord de la supernova"],
-  "Black Hole Approach": [null, null, null, "黑洞接近", "Approche du trou noir"],
-  "Event Horizon": [null, null, null, "事件视界", "Horizon des événements"],
-  "Last Starlight": [null, null, null, "最后的星光", "Dernière lueur d'étoile"],
-  "Boss: Void Emperor": [null, null, null, "Boss：虚空皇帝", "Boss : empereur du vide"],
-  "Stage {0}: destroy a boss with {1} HP while escorts arrive every {2:0.00} s.": [null, null, null, "第 {0} 关：护卫舰每 {2:0.00} 秒出现，击沉 {1} HP 的首领。", "Niveau {0} : détruisez un boss de {1} PV pendant que des escortes arrivent toutes les {2:0.00} s."],
-  "Stage {0}: shoot down {1} enemies arriving every {2:0.00} s at speed {3:0.0}.": [null, null, null, "第 {0} 关：击落每 {2:0.00} 秒出现、速度 {3:0.0} 的 {1} 个敌人。", "Niveau {0} : abattez {1} ennemis, un toutes les {2:0.00} s à la vitesse {3:0.0}."],
-  "ALL 30 STAGES CONQUERED!": [null, null, null, "30 关全部通关！", "LES 30 NIVEAUX CONQUIS !"],
-  "Select Stage (30 Stages)": [null, null, null, "选择关卡（30 关）", "Choisir un niveau (30 niveaux)"]
+"_order": [
+"ko",
+"ja",
+"es",
+"zh",
+"fr"
+],
+"Master plasma fire and intercept frontline scout drones.": [
+null,
+null,
+null,
+"掌握等离子射击，拦截前线侦察无人机。",
+"Maîtrisez le tir plasma et interceptez les drones éclaireurs."
+],
+"Blast dense spinning asteroids and collect mineral powerups.": [
+null,
+null,
+null,
+"击碎旋转的小行星群，收集矿物强化。",
+"Pulvérisez les astéroïdes et ramassez les bonus."
+],
+"Counter high-speed interceptors performing agile evasive slaloms.": [
+null,
+null,
+null,
+"对付做灵活闪避的高速拦截机。",
+"Contrez les intercepteurs rapides et leurs slaloms."
+],
+"Evade fan-pattern bullet curtains from heavily armored cruisers.": [
+null,
+null,
+null,
+"躲开重装巡洋舰的扇形弹幕。",
+"Esquivez les rideaux de balles en éventail des croiseurs."
+],
+"Track and destroy cloaked stealth gunships executing surprise raids.": [
+null,
+null,
+null,
+"追踪并摧毁发动突袭的隐形炮艇。",
+"Traquez et détruisez les canonnières furtives."
+],
+"Navigate high-explosive proximity mines and asteroid crossfire.": [
+null,
+null,
+null,
+"穿过高爆感应雷和小行星交叉火力。",
+"Traversez les mines et les tirs croisés d'astéroïdes."
+],
+"Prioritize neutralizing support drones projecting invulnerable shields!": [
+null,
+null,
+null,
+"优先摧毁释放无敌护盾的支援无人机！",
+"Neutralisez d'abord les drones qui projettent des boucliers !"
+],
+"Survive intense solar discharge waves and omnidirectional shrapnel.": [
+null,
+null,
+null,
+"在强烈的太阳放电和四射弹片中存活。",
+"Survivez aux décharges solaires et aux éclats omnidirectionnels."
+],
+"Engage veteran ace pilots deploying homing micro-missiles and dive tactics.": [
+null,
+null,
+null,
+"迎战使用追踪导弹和俯冲战术的王牌飞行员。",
+"Affrontez les as aux missiles guidés et aux piqués."
+],
+"Dismantle twin heavy cannons to expose and crush the glowing core!": [
+null,
+null,
+null,
+"拆掉双联重炮，暴露并击碎发光核心！",
+"Démontez les deux canons pour exposer et briser le noyau !"
+],
+"Navigate relentless hyper-speed waves through the twisting warp vortex!": [
+null,
+null,
+null,
+"在扭曲的曲速漩涡中穿过不停的高速敌潮！",
+"Traversez le vortex de distorsion sous des vagues incessantes !"
+],
+"The ultimate 3-phase climax against the colossal 360-degree spiral fortress!": [
+null,
+null,
+null,
+"对决巨型 360 度螺旋要塞的三阶段终极高潮！",
+"L'apothéose en 3 phases contre la forteresse spirale à 360° !"
+],
+"Orbital Outpost Perimeter": [
+null,
+null,
+null,
+"轨道前哨外围",
+"Périmètre de l'avant-poste"
+],
+"Starlight Asteroid Belt": [
+null,
+null,
+null,
+"星光小行星带",
+"Ceinture d'astéroïdes"
+],
+"Nebula Interceptor Wing": [
+null,
+null,
+null,
+"星云拦截机队",
+"Escadre d'interception"
+],
+"Heavy Cruiser Flotilla": [
+null,
+null,
+null,
+"重巡洋舰队",
+"Flottille de croiseurs"
+],
+"Stealth Strike Squadron": [
+null,
+null,
+null,
+"隐形突击中队",
+"Escadron furtif"
+],
+"Floating Mine Tempest": [
+null,
+null,
+null,
+"漂浮雷暴",
+"Tempête de mines"
+],
+"Shield Phalanx Vanguard": [
+null,
+null,
+null,
+"护盾方阵先锋",
+"Avant-garde à boucliers"
+],
+"Solar Flare Bombardment": [
+null,
+null,
+null,
+"太阳耀斑轰炸",
+"Bombardement solaire"
+],
+"Elite Ace Armada": [
+null,
+null,
+null,
+"精英王牌舰队",
+"Armada des as"
+],
+"Boss: Leviathan Dreadnought": [
+null,
+null,
+null,
+"Boss：利维坦无畏舰",
+"Boss : Léviathan cuirassé"
+],
+"Hyperwarp Abyss Assault": [
+null,
+null,
+null,
+"超曲速深渊突击",
+"Assaut de l'abîme hyperwarp"
+],
+"Void Overlord Flagship": [
+null,
+null,
+null,
+"虚空霸主旗舰",
+"Vaisseau amiral du Seigneur du vide"
+],
+"Stages": [
+"스테이지 선택",
+"ステージ選択",
+"Etapas",
+"关卡",
+"Niveaux"
+],
+"Endless": [
+"무한 모드",
+"エンドレス",
+"Infinito",
+"无尽",
+"Infini"
+],
+"Endless Star War": [
+"무한 성간 전투",
+"無限星間戦闘",
+"Guerra Estelar Infinita",
+"无尽星际战争",
+"Guerre stellaire infinie"
+],
+"Kills": [
+"격추",
+"撃墜",
+"Bajas",
+"击落",
+"Abattus"
+],
+"Shields": [
+"쉴드",
+"シールド",
+"Escudos",
+"护盾",
+"Boucliers"
+],
+"None": [
+"없음",
+"なし",
+"Ninguno",
+"无",
+"Aucun"
+],
+"EMP Bombs": [
+"EMP 폭탄",
+"EMP爆弾",
+"Bombas EMP",
+"EMP 炸弹",
+"Bombes IEM"
+],
+"Weapon": [
+"무기",
+"武器",
+"Arma",
+"武器",
+"Arme"
+],
+"Goal: Slay the Colossal Boss!": [
+"목표: 거대 보스 격침!",
+"目標：巨大ボス撃沈！",
+"Meta: ¡Destruye al Jefe Colosal!",
+"目标：击沉巨型 Boss！",
+"Objectif : abattre le boss colossal !"
+],
+"Controls: [Mouse/Touch Drag] Move • [Space] EMP Bomb": [
+"조작: [마우스/터치 드래그] 이동 • [스페이스] EMP 폭탄",
+"操作：[マウス/タッチドラッグ] 移動 • [Space] EMP爆弾",
+"Controles: [Arrastrar Ratón/Táctil] Mover • [Espacio] Bomba EMP",
+"操作：[鼠标/触摸拖动] 移动 • [空格] EMP 炸弹",
+"Commandes : [glisser] se déplacer • [Espace] bombe IEM"
+],
+"Launch Sortie": [
+"출격 시작 (Launch)",
+"出撃開始",
+"Iniciar Salida",
+"出击",
+"Décoller"
+],
+"Next Sortie ▶": [
+"다음 스테이지 출격 ▶",
+"次ステージ出撃 ▶",
+"Siguiente Salida ▶",
+"下一次出击 ▶",
+"Sortie suivante ▶"
+],
+"Sortie Again": [
+"재출격 (Retry)",
+"再出撃",
+"Reintentar",
+"再次出击",
+"Repartir"
+],
+"Stage Select": [
+"스테이지 목록",
+"ステージ選択",
+"Etapas",
+"关卡列表",
+"Niveaux"
+],
+"Incredible victory! You crushed the Void Overlord and restored peace to the galaxy.": [
+"축하합니다! 보이드 오버로드 총사령함을 격침하고 은하계의 평화를 되찾았습니다.",
+"大勝利おめでとうございます！虚空の旗艦を撃沈し、銀河に平和を取り戻しました。",
+"¡Victoria suprema! Has destruido la nave insignia del Vacío y liberado la galaxia.",
+"大胜！你击败虚空霸主，恢复了银河和平。",
+"Victoire incroyable ! Vous avez écrasé le Seigneur du vide et ramené la paix."
+],
+"Challenge Endless Mode ▶": [
+"무한 모드 도전 ▶",
+"無限モード挑戦 ▶",
+"Modo Infinito ▶",
+"挑战无尽模式 ▶",
+"Défi en mode infini ▶"
+],
+"Score": [
+"점수",
+"スコア",
+"Puntos",
+"得分",
+"Score"
+],
+"Best": [
+"최고",
+"最高",
+"Récord",
+"最高",
+"Record"
+],
+"Final Score": [
+"최종 점수",
+"最終スコア",
+"Puntuación final",
+"最终得分",
+"Score final"
+],
+"Stage": [
+"스테이지",
+"ステージ",
+"Etapa",
+"关卡",
+"Niveau"
+],
+"STAGE": [
+"스테이지",
+"ステージ",
+"ETAPA",
+"关卡",
+"NIVEAU"
+],
+"BOSS HP": [
+"보스 체력",
+"ボスHP",
+"VIDA JEFE",
+"Boss 血量",
+"PV DU BOSS"
+],
+"BOMB": [
+"폭탄",
+"ボム",
+"BOMBA",
+"炸弹",
+"BOMBE"
+],
+"Shattered Halo": [
+null,
+null,
+null,
+"破碎光环",
+"Halo brisé"
+],
+"Ghost Fleet Drift": [
+null,
+null,
+null,
+"幽灵舰队漂流",
+"Dérive de la flotte fantôme"
+],
+"Boss: Leviathan Reborn": [
+null,
+null,
+null,
+"Boss：重生利维坦",
+"Boss : léviathan ressuscité"
+],
+"Ion Wall Blockade": [
+null,
+null,
+null,
+"离子墙封锁",
+"Blocus du mur ionique"
+],
+"Meteor Torrent": [
+null,
+null,
+null,
+"流星洪流",
+"Torrent de météores"
+],
+"Cloaked Hunters": [
+null,
+null,
+null,
+"隐形猎手",
+"Chasseurs camouflés"
+],
+"Shield Drone Hive": [
+null,
+null,
+null,
+"护盾无人机巢",
+"Ruche de drones bouclier"
+],
+"Boss: Crimson Dreadnought": [
+null,
+null,
+null,
+"Boss：深红无畏舰",
+"Boss : cuirassé écarlate"
+],
+"Comet Graveyard": [
+null,
+null,
+null,
+"彗星墓场",
+"Cimetière de comètes"
+],
+"Phase Shift Raid": [
+null,
+null,
+null,
+"相位突袭",
+"Raid de déphasage"
+],
+"Plasma Rift": [
+null,
+null,
+null,
+"等离子裂隙",
+"Faille de plasma"
+],
+"Silent Armada": [
+null,
+null,
+null,
+"沉默舰队",
+"Armada silencieuse"
+],
+"Boss: Twin Leviathan": [
+null,
+null,
+null,
+"Boss：双子利维坦",
+"Boss : léviathan jumeau"
+],
+"Supernova Edge": [
+null,
+null,
+null,
+"超新星边缘",
+"Bord de la supernova"
+],
+"Black Hole Approach": [
+null,
+null,
+null,
+"黑洞接近",
+"Approche du trou noir"
+],
+"Event Horizon": [
+null,
+null,
+null,
+"事件视界",
+"Horizon des événements"
+],
+"Last Starlight": [
+null,
+null,
+null,
+"最后的星光",
+"Dernière lueur d'étoile"
+],
+"Boss: Void Emperor": [
+"보스: 공허의 황제",
+"ボス：虚空の皇帝",
+"Jefe: Emperador del Vacío",
+"首领：虚空皇帝",
+"Boss : empereur du vide"
+],
+"Stage {0}: destroy a boss with {1} HP while escorts arrive every {2:0.00} s.": [
+null,
+null,
+null,
+"第 {0} 关：护卫舰每 {2:0.00} 秒出现，击沉 {1} HP 的首领。",
+"Niveau {0} : détruisez un boss de {1} PV pendant que des escortes arrivent toutes les {2:0.00} s."
+],
+"Stage {0}: shoot down {1} enemies arriving every {2:0.00} s at speed {3:0.0}.": [
+null,
+null,
+null,
+"第 {0} 关：击落每 {2:0.00} 秒出现、速度 {3:0.0} 的 {1} 个敌人。",
+"Niveau {0} : abattez {1} ennemis, un toutes les {2:0.00} s à la vitesse {3:0.0}."
+],
+"ALL 30 STAGES CONQUERED!": [
+null,
+null,
+null,
+"30 关全部通关！",
+"LES 30 NIVEAUX CONQUIS !"
+],
+"Select Stage (30 Stages)": [
+null,
+null,
+null,
+"选择关卡（30 关）",
+"Choisir un niveau (30 niveaux)"
+],
+"Gravity Rim": [
+"중력의 가장자리",
+"重力の縁",
+"Borde Gravitatorio",
+"引力边缘",
+"Bord gravitationnel"
+],
+"Pulling Dark": [
+"당기는 어둠",
+"引き寄せる闇",
+"Oscuridad que Atrae",
+"吸人的黑暗",
+"Ténèbres aspirantes"
+],
+"Asteroid Spiral": [
+"소행성 나선",
+"小惑星の渦",
+"Espiral de Asteroides",
+"小行星漩涡",
+"Spirale d'astéroïdes"
+],
+"Cloaked Orbit": [
+"은신 궤도",
+"ステルスの軌道",
+"Órbita Oculta",
+"隐形轨道",
+"Orbite camouflée"
+],
+"Shielded Infall": [
+"방패 낙하선",
+"シールドの落下線",
+"Caída Blindada",
+"护盾坠落线",
+"Chute blindée"
+],
+"Boss: Event Horizon": [
+"보스: 사건의 지평선",
+"ボス：事象の地平線",
+"Jefe: Horizonte de Sucesos",
+"首领：事件视界",
+"Boss : horizon des événements"
+],
+"First Static": [
+"첫 정전기",
+"最初の静電気",
+"Primera Estática",
+"初次静电",
+"Premières parasites"
+],
+"Jammed Guns": [
+"멈춘 포",
+"止まる砲",
+"Cañones Atascados",
+"卡壳的炮",
+"Canons enrayés"
+],
+"Storm and Rocks": [
+"폭풍과 바위",
+"嵐と岩",
+"Tormenta y Rocas",
+"风暴与陨石",
+"Tempête et rochers"
+],
+"Ghosts in the Static": [
+"정전기 속 유령",
+"静電気の幽霊",
+"Fantasmas en la Estática",
+"静电中的幽灵",
+"Fantômes dans les parasites"
+],
+"Shields in the Storm": [
+"폭풍 속 방패",
+"嵐の中のシールド",
+"Escudos en la Tormenta",
+"风暴中的护盾",
+"Boucliers dans la tempête"
+],
+"Boss: Storm Admiral": [
+"보스: 폭풍 제독",
+"ボス：嵐の提督",
+"Jefe: Almirante de la Tormenta",
+"首领：风暴提督",
+"Boss : amiral de la tempête"
+],
+"First Split": [
+"첫 분열",
+"最初の分裂",
+"Primera División",
+"初次分裂",
+"Première division"
+],
+"Twin Halves": [
+"쌍둥이 조각",
+"双子の破片",
+"Mitades Gemelas",
+"双生碎片",
+"Moitiés jumelles"
+],
+"Splitting Rocks": [
+"갈라지는 바위",
+"割れる岩",
+"Rocas que se Parten",
+"裂开的岩石",
+"Rochers qui se fendent"
+],
+"Split Ghosts": [
+"갈라지는 유령",
+"割れる幽霊",
+"Fantasmas Partidos",
+"分裂的幽灵",
+"Fantômes divisés"
+],
+"Swarm Front": [
+"떼의 최전선",
+"群れの最前線",
+"Frente del Enjambre",
+"虫群前线",
+"Front de l'essaim"
+],
+"a black hole pulls your ship": [
+"블랙홀이 기체를 끌어당겨요",
+"ブラックホールが機体を引き寄せる",
+"un agujero negro atrae tu nave",
+"黑洞会吸住你的飞船",
+"un trou noir attire votre vaisseau"
+],
+"the guns jam every few seconds": [
+"몇 초마다 포가 멈춰요",
+"数秒ごとに砲が止まる",
+"los cañones se atascan cada pocos segundos",
+"火炮每隔几秒就会卡住",
+"les canons s'enrayent toutes les quelques secondes"
+],
+"downed ships split in two": [
+"격추한 적이 둘로 갈라져요",
+"撃墜した敵が二つに割れる",
+"las naves derribadas se parten en dos",
+"被击落的敌舰会一分为二",
+"les vaisseaux abattus se scindent en deux"
+],
+"ION STORM — guns jammed!": [
+"이온 폭풍 — 포가 멈췄어요!",
+"イオン嵐 — 砲が停止！",
+"TORMENTA IÓNICA — ¡cañones atascados!",
+"离子风暴——火炮卡住了！",
+"TEMPÊTE IONIQUE — canons enrayés !"
+],
+"Ion storm incoming…": [
+"이온 폭풍이 와요…",
+"イオン嵐が来る…",
+"Se acerca una tormenta iónica…",
+"离子风暴来袭…",
+"Tempête ionique en approche…"
+]
 }

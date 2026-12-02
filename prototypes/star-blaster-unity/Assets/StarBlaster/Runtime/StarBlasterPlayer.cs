@@ -40,6 +40,8 @@ public class StarBlasterPlayer : MonoBehaviour
         public bool hasShieldDrones;
         public bool isBossStage;
         public float bossHealth; // 0 = the hand-made stages' 1500 / 3000
+        /** 0 = hand-made stages 1-12; 1 gravity well, 2 ion storm (weapons jam), 3 splitter swarm. */
+        public int chapter;
         public Color nebulaColor;
     }
 
@@ -68,6 +70,8 @@ public class StarBlasterPlayer : MonoBehaviour
         public float maxHp;
         public float shootTimer;
         public bool isShielded;
+        /** a half from a splitter: it does not split again */
+        public bool half;
         public GameObject go;
     }
 
@@ -303,6 +307,107 @@ public class StarBlasterPlayer : MonoBehaviour
         bestScore = PlayerPrefs.GetInt("StarBlaster_BestScore", 0);
         AddAdvancedStages();
         ResetToStage(0);
+        // ?oiyotest=1 logs the run for the automated play check; &oiyostage=N opens stage N; &oiyoauto=1 flies a
+        // careful dodger, &oiyoauto=2 wanders at random
+        string url = Application.absoluteURL ?? "";
+        testLog = url.Contains("oiyotest=1");
+        if (testLog)
+        {
+            int qi = url.IndexOf("oiyostage=", System.StringComparison.Ordinal);
+            if (qi >= 0)
+            {
+                int n = 0, k = qi + 10;
+                while (k < url.Length && char.IsDigit(url[k])) n = n * 10 + (url[k++] - '0');
+                if (n >= 1) ResetToStage(n - 1);
+            }
+            autoMode = url.Contains("oiyoauto=1") ? 1 : url.Contains("oiyoauto=2") ? 2 : 0;
+        }
+    }
+
+    private const float HoleX = 0f, HoleZ = 1.2f;
+    private float ionClock;
+    private bool ionJammed;
+    private GameObject holeGo;
+    private bool testLog;
+    private int autoMode;
+    private float testT, wanderT;
+    private Vector2 wander;
+
+    // the black hole of the gravity-well chapter: a dark sphere with a violet rim at mid-field
+    private void EnsureHole()
+    {
+        if (holeGo != null) return;
+        holeGo = new GameObject("BlackHole");
+        var core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        Destroy(core.GetComponent<Collider>());
+        core.transform.SetParent(holeGo.transform, false);
+        core.transform.localScale = Vector3.one * 1.4f;
+        var unlit = Shader.Find("Unlit/Color");
+        core.GetComponent<Renderer>().material = new Material(unlit != null ? unlit : Shader.Find("Sprites/Default")) { color = new Color(0.02f, 0f, 0.05f) };
+        var rim = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        Destroy(rim.GetComponent<Collider>());
+        rim.transform.SetParent(holeGo.transform, false);
+        rim.transform.localScale = new Vector3(2.6f, 0.01f, 2.6f);
+        rim.transform.localPosition = new Vector3(0f, -0.3f, 0f);
+        rim.GetComponent<Renderer>().material = new Material(unlit != null ? unlit : Shader.Find("Sprites/Default")) { color = new Color(0.55f, 0.2f, 0.9f) };
+        holeGo.transform.position = new Vector3(HoleX, -0.4f, HoleZ);
+        holeGo.SetActive(false);
+    }
+
+    // the careful pilot: stay low on the field, side-step the nearest threat in front, keep away from the black hole
+    private void AutoMove(ref float moveX, ref float moveZ, float dt)
+    {
+        if (autoMode == 2)
+        {
+            wanderT -= dt;
+            if (wanderT <= 0f) { wanderT = UnityEngine.Random.Range(0.3f, 1.0f); wander = UnityEngine.Random.insideUnitCircle; }
+            moveX = wander.x; moveZ = wander.y;
+            return;
+        }
+        // try points round the ship; score each by how close bullets and ships will pass it over the next 0.6 s
+        bool well = stages[currentStageIndex].chapter == 1;
+        Vector3 best = playerPos; float bestScore = float.MaxValue;
+        for (float cx = -7f; cx <= 7.01f; cx += 0.7f)
+            for (float cz = -4.6f; cz <= -0.6f; cz += 0.8f)
+            {
+                var p = new Vector3(cx, playerPos.y, cz);
+                float reach = Vector3.Distance(p, playerPos) / 10.5f;
+                float danger = 0f;
+                for (float t = 0.05f; t <= 0.65f; t += 0.1f)
+                {
+                    // where the ship will be at time t on its way to p
+                    var at = Vector3.Lerp(playerPos, p, Mathf.Clamp01(t / Mathf.Max(0.05f, reach)));
+                    foreach (var b in enemyBullets)
+                    {
+                        var bp = b.pos + b.vel * t;
+                        float d = (new Vector2(bp.x - at.x, bp.z - at.z)).magnitude;
+                        if (d < 1.3f) danger += (1.3f - d) * (0.8f - t) * 4f;
+                    }
+                    foreach (var e in enemies)
+                    {
+                        var ep = e.pos + e.vel * t;
+                        float r = e.type == 10 ? 3f : 1.4f;
+                        float d = (new Vector2(ep.x - at.x, ep.z - at.z)).magnitude;
+                        if (d < r) danger += (r - d) * (0.8f - t) * 4f;
+                    }
+                }
+                if (well) danger += Mathf.Max(0f, 3.2f - (new Vector2(cx - HoleX, cz - HoleZ)).magnitude) * 3f;
+                // prefer lining up under ships to shoot them
+                foreach (var e in enemies) if (e.pos.z > cz && Mathf.Abs(e.pos.x - cx) < 0.6f) danger -= 0.15f;
+                danger += reach * 0.6f;
+                if (danger < bestScore) { bestScore = danger; best = p; }
+            }
+        moveX = Mathf.Clamp((best.x - playerPos.x) * 3f, -1f, 1f);
+        moveZ = Mathf.Clamp((best.z - playerPos.z) * 3f, -1f, 1f);
+        if (bestScore > 2.5f && bombs > 0 && bombCooldown <= 0f) TriggerNovaBomb();
+    }
+
+    private void TestTick(float dt)
+    {
+        if (!testLog || (testT -= dt) > 0f) return;
+        testT = 0.05f;
+        var stg = stages[currentStageIndex];
+        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{currentStageIndex + 1},\"chapter\":{stg.chapter},\"kills\":{stageKills},\"need\":{stg.targetKills},\"jam\":{(ionJammed ? 1 : 0)},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
     }
 
     private void CreateMaterials()
@@ -482,6 +587,9 @@ public class StarBlasterPlayer : MonoBehaviour
 
         playerPos = new Vector3(0, 0, -3.5f);
         playerShip.transform.position = playerPos;
+        ionClock = 0f; ionJammed = false;
+        EnsureHole();
+        holeGo.SetActive(stg.chapter == 1);
         bankRoll = 0f;
         stageKills = 0;
         enemySpawnTimer = 0f;
@@ -554,9 +662,15 @@ public class StarBlasterPlayer : MonoBehaviour
         }
 
         UpdateStars(dt);
+        TestTick(dt);
+        // a phone held upright sees the whole 15-unit-wide field: widen the view until both edges fit
+        float needHalf = Mathf.Atan(8.6f / 17f);
+        float fitFov = 2f * Mathf.Atan(Mathf.Tan(needHalf) / Mathf.Max(0.3f, mainCam.aspect)) * Mathf.Rad2Deg;
+        mainCam.fieldOfView = Mathf.Clamp(fitFov, 60f, 100f);
 
         if (state == GameState.Ready)
         {
+            if (autoMode != 0) state = GameState.Playing;
             if (Input.GetKeyDown(KeyCode.Space) || OiyoPointerInput.GetMouseButtonDown(0))
             {
                 state = GameState.Playing;
@@ -619,9 +733,21 @@ public class StarBlasterPlayer : MonoBehaviour
             }
         }
 
+        if (autoMode != 0) AutoMove(ref moveX, ref moveZ, dt);
         float speed = 10.5f;
         playerPos.x += moveX * speed * dt;
         playerPos.z += moveZ * speed * dt;
+        var chStg = stages[currentStageIndex];
+        // gravity well: the black hole mid-field pulls the ship, harder the closer it gets
+        if (chStg.chapter == 1)
+        {
+            Vector3 toHole = new Vector3(HoleX - playerPos.x, 0f, HoleZ - playerPos.z);
+            float d = Mathf.Max(0.8f, toHole.magnitude);
+            playerPos += toHole.normalized * Mathf.Min(6.5f, 22f / d) * dt;
+        }
+        // ion storm: every 6 s the guns jam for 1.6 s, with a 1 s warning
+        ionClock = chStg.chapter == 2 ? ionClock + dt : 0f;
+        ionJammed = chStg.chapter == 2 && ionClock % 6f >= 4.4f;
 
         playerPos.x = Mathf.Clamp(playerPos.x, -7.5f, 7.5f);
         playerPos.z = Mathf.Clamp(playerPos.z, -5.5f, 5.0f);
@@ -632,7 +758,7 @@ public class StarBlasterPlayer : MonoBehaviour
 
         // Auto Firing
         fireCooldown -= dt;
-        if (fireCooldown <= 0f)
+        if (fireCooldown <= 0f && !ionJammed)
         {
             FireWeapons();
             fireCooldown = 0.14f;
@@ -878,6 +1004,18 @@ public class StarBlasterPlayer : MonoBehaviour
                 if (UnityEngine.Random.value < 0.22f)
                 {
                     SpawnPowerup(e.pos);
+                }
+                // splitter swarm: a downed ship (not a boss, rock or half) breaks into two fast halves
+                if (stages[currentStageIndex].chapter == 3 && !e.half && e.type != 10 && e.type != 3)
+                {
+                    for (int h = -1; h <= 1; h += 2)
+                    {
+                        SpawnEnemy(e.pos + new Vector3(h * 0.6f, 0f, 0f), 1, stages[currentStageIndex].enemySpeed * 1.15f);
+                        var half = enemies[enemies.Count - 1];
+                        half.half = true; half.hp = half.maxHp = 10f; half.vel += new Vector3(h * 2.5f, 0f, 0f);
+                        if (half.go != null) half.go.transform.localScale *= 0.7f;
+                        enemies[enemies.Count - 1] = half;
+                    }
                 }
 
                 if (e.go != null) Destroy(e.go);
@@ -1249,11 +1387,11 @@ public class StarBlasterPlayer : MonoBehaviour
             GUILayout.Label($"{U("Score")}: <b>{score}</b> ({U("Best")}: {bestScore})");
 
             string shieldLabel = GetText("쉴드", "Shields", "シールド", "Escudos");
-            string shieldIcons = shields > 0 ? "🛡️".Repeat(shields) : GetText("없음", "None", "なし", "Ninguno");
+            string shieldIcons = shields > 0 ? "●".Repeat(shields) : GetText("없음", "None", "なし", "Ninguno");
             GUILayout.Label($"{shieldLabel}: {shieldIcons}");
 
             string bombLabel = GetText("EMP 폭탄", "EMP Bombs", "EMP爆弾", "Bombas EMP");
-            string bombIcons = bombs > 0 ? "💣".Repeat(bombs) : GetText("없음", "None", "なし", "Ninguno");
+            string bombIcons = bombs > 0 ? "◆".Repeat(bombs) : GetText("없음", "None", "なし", "Ninguno");
             GUILayout.Label($"{bombLabel}: {bombIcons}");
 
             string weaponLabel = GetText("무기", "Weapon", "武器", "Arma");
@@ -1278,7 +1416,7 @@ public class StarBlasterPlayer : MonoBehaviour
             {
                 Rect bombBtnRect = new Rect(w - 110, h - 85, 95, 65);
                 GUI.color = Color.red;
-                if (GUI.Button(bombBtnRect, $"<b>💣 {U("BOMB")}\n({bombs})</b>"))
+                if (GUI.Button(bombBtnRect, $"<b>◆ {U("BOMB")}\n({bombs})</b>"))
                 {
                     TriggerNovaBomb();
                 }
@@ -1287,6 +1425,20 @@ public class StarBlasterPlayer : MonoBehaviour
         }
 
         // Center Modals
+        // ion storm warning and jam banner
+        if (state == GameState.Playing && stages[currentStageIndex].chapter == 2)
+        {
+            float phase = ionClock % 6f;
+            if (phase >= 3.4f)
+            {
+                bool jam = phase >= 4.4f;
+                GUI.color = jam ? new Color(1f, 0.35f, 0.3f) : new Color(1f, 0.85f, 0.3f);
+                GUI.skin.label.alignment = TextAnchor.MiddleCenter;
+                GUI.Label(new Rect(0, h * 0.42f, w, 40), jam ? $"<size=20><b>{GetText("이온 폭풍 — 포가 멈췄어요!", "ION STORM — guns jammed!", "イオン嵐 — 砲が停止！", "TORMENTA IÓNICA — ¡cañones atascados!")}</b></size>" : $"<size=18><b>{GetText("이온 폭풍이 와요…", "Ion storm incoming…", "イオン嵐が来る…", "Se acerca una tormenta iónica…")}</b></size>");
+                GUI.skin.label.alignment = TextAnchor.UpperLeft;
+                GUI.color = Color.white;
+            }
+        }
         if (showStageSelect) RenderStageSelectModal(w, h);
         else if (state == GameState.Ready) RenderReadyModal(w, h);
         else if (state == GameState.StageClear) RenderStageClearModal(w, h);
@@ -1372,7 +1524,7 @@ public class StarBlasterPlayer : MonoBehaviour
 
         GUILayout.BeginArea(new Rect(r.x + 20, r.y + 15, r.width - 40, r.height - 30));
         GUI.color = Color.red;
-        GUILayout.Label($"<size=22><b>💥 {GetText("함선 격침!", "SHIP DESTROYED!", "撃沈破!", "¡NAVE DESTRUIDA!")}</b></size>", GUILayout.Height(32));
+        GUILayout.Label($"<size=22><b>{GetText("함선 격침!", "SHIP DESTROYED!", "撃沈破!", "¡NAVE DESTRUIDA!")}</b></size>", GUILayout.Height(32));
         GUI.color = Color.white;
 
         GUILayout.Space(8);
@@ -1494,64 +1646,76 @@ public class StarBlasterPlayer : MonoBehaviour
     // Stages 13-30 keep climbing from stage 11/12: more kills, faster spawns and enemies, and
     // asteroid / stealth / shield-drone mixes that all appear together from stage 25.
     // Every fifth stage is a leviathan fight with a tougher hull (3400 .. 5000 HP).
+    // Stages 13-30 (2026-12-02): three chapters of six, each with a rule of its own instead of the earlier rotation of
+    // the same three hazards. Gravity well: a black hole mid-field pulls your ship toward it. Ion storm: every 6 s the
+    // guns jam for 1.6 s (a warning shows first), so you dodge instead of shoot. Splitter swarm: a downed ship breaks
+    // into two fast halves once. Each chapter ends with a boss; hazards from 1-12 return one per stage.
     private void AddAdvancedStages()
     {
         if (stages.Length > 12) return;
         string[][] names = new string[][]
         {
-            new[] { "Shattered Halo", "부서진 헤일로", "砕けたヘイロー", "Halo Destrozado" },
-            new[] { "Ghost Fleet Drift", "유령 함대 표류", "幽霊艦隊の漂流", "Deriva de la Flota Fantasma" },
-            new[] { "Boss: Leviathan Reborn", "보스: 되살아난 리바이어선", "ボス：蘇るリヴァイアサン", "Jefe: Leviatán Renacido" },
-            new[] { "Ion Wall Blockade", "이온 장벽 봉쇄", "イオン壁封鎖", "Bloqueo del Muro Iónico" },
-            new[] { "Meteor Torrent", "유성 급류", "流星の奔流", "Torrente de Meteoros" },
-            new[] { "Cloaked Hunters", "은신 사냥꾼", "光学迷彩の狩人", "Cazadores Ocultos" },
-            new[] { "Shield Drone Hive", "방어막 드론 둥지", "シールドドローンの巣", "Colmena de Drones Escudo" },
-            new[] { "Boss: Crimson Dreadnought", "보스: 진홍 드레드노트", "ボス：真紅のドレッドノート", "Jefe: Acorazado Carmesí" },
-            new[] { "Comet Graveyard", "혜성 무덤", "彗星の墓場", "Cementerio de Cometas" },
-            new[] { "Phase Shift Raid", "위상 전이 습격", "位相転移の強襲", "Asalto de Cambio de Fase" },
-            new[] { "Plasma Rift", "플라즈마 균열", "プラズマの裂け目", "Grieta de Plasma" },
-            new[] { "Silent Armada", "침묵의 함대", "沈黙の艦隊", "Armada Silenciosa" },
-            new[] { "Boss: Twin Leviathan", "보스: 쌍둥이 리바이어선", "ボス：双子のリヴァイアサン", "Jefe: Leviatán Gemelo" },
-            new[] { "Supernova Edge", "초신성 경계", "超新星の縁", "Borde de Supernova" },
-            new[] { "Black Hole Approach", "블랙홀 접근로", "ブラックホール接近路", "Aproximación al Agujero Negro" },
-            new[] { "Event Horizon", "사건의 지평선", "事象の地平線", "Horizonte de Sucesos" },
-            new[] { "Last Starlight", "마지막 별빛", "最後の星明かり", "Última Luz Estelar" },
+            new[] { "Gravity Rim", "중력의 가장자리", "重力の縁", "Borde Gravitatorio" },
+            new[] { "Pulling Dark", "당기는 어둠", "引き寄せる闇", "Oscuridad que Atrae" },
+            new[] { "Asteroid Spiral", "소행성 나선", "小惑星の渦", "Espiral de Asteroides" },
+            new[] { "Cloaked Orbit", "은신 궤도", "ステルスの軌道", "Órbita Oculta" },
+            new[] { "Shielded Infall", "방패 낙하선", "シールドの落下線", "Caída Blindada" },
+            new[] { "Boss: Event Horizon", "보스: 사건의 지평선", "ボス：事象の地平線", "Jefe: Horizonte de Sucesos" },
+            new[] { "First Static", "첫 정전기", "最初の静電気", "Primera Estática" },
+            new[] { "Jammed Guns", "멈춘 포", "止まる砲", "Cañones Atascados" },
+            new[] { "Storm and Rocks", "폭풍과 바위", "嵐と岩", "Tormenta y Rocas" },
+            new[] { "Ghosts in the Static", "정전기 속 유령", "静電気の幽霊", "Fantasmas en la Estática" },
+            new[] { "Shields in the Storm", "폭풍 속 방패", "嵐の中のシールド", "Escudos en la Tormenta" },
+            new[] { "Boss: Storm Admiral", "보스: 폭풍 제독", "ボス：嵐の提督", "Jefe: Almirante de la Tormenta" },
+            new[] { "First Split", "첫 분열", "最初の分裂", "Primera División" },
+            new[] { "Twin Halves", "쌍둥이 조각", "双子の破片", "Mitades Gemelas" },
+            new[] { "Splitting Rocks", "갈라지는 바위", "割れる岩", "Rocas que se Parten" },
+            new[] { "Split Ghosts", "갈라지는 유령", "割れる幽霊", "Fantasmas Partidos" },
+            new[] { "Swarm Front", "떼의 최전선", "群れの最前線", "Frente del Enjambre" },
             new[] { "Boss: Void Emperor", "보스: 공허의 황제", "ボス：虚空の皇帝", "Jefe: Emperador del Vacío" },
         };
+        string[] ruleEn = { "", "a black hole pulls your ship", "the guns jam every few seconds", "downed ships split in two" };
+        string[] ruleKo = { "", "블랙홀이 기체를 끌어당겨요", "몇 초마다 포가 멈춰요", "격추한 적이 둘로 갈라져요" };
+        string[] ruleJa = { "", "ブラックホールが機体を引き寄せる", "数秒ごとに砲が止まる", "撃墜した敵が二つに割れる" };
+        string[] ruleEs = { "", "un agujero negro atrae tu nave", "los cañones se atascan cada pocos segundos", "las naves derribadas se parten en dos" };
         var list = new List<StageData>(stages);
         for (int k = 1; k <= names.Length; k++)
         {
             int n = 12 + k;
-            bool boss = n % 5 == 0;
-            int m = k % 3;
+            int ch = (k - 1) / 6 + 1;
+            int step = (k - 1) % 6;
+            bool boss = step == 5;
             var src = stages[(k - 1) % 12];
             var stg = new StageData
             {
                 id = n,
+                chapter = ch,
                 nameEn = names[k - 1][0], nameKo = names[k - 1][1], nameJa = names[k - 1][2], nameEs = names[k - 1][3],
-                targetKills = 170 + k * 12,                                  // 182 .. 386
-                spawnInterval = boss ? 1.0f - k * 0.008f : 0.6f - k * 0.006f, // 0.59 .. 0.49 (bosses 0.98 .. 0.86)
-                enemySpeed = (boss ? 5.0f : 6.6f) + k * 0.07f,               // 6.67 .. 7.86 (bosses 5.2 .. 6.3)
-                hasAsteroids = boss ? k >= 13 : (m != 2 || k >= 13),
-                hasStealth = boss ? k >= 8 : (m != 0 || k >= 13),
-                hasShieldDrones = boss ? k >= 18 : (m != 1 || k >= 13),
+                targetKills = Mathf.RoundToInt((110 + step * 14 + ch * 12) * (ch == 2 ? 0.8f : 1f)), // the ion chapter shoots 30% of the time less
+                spawnInterval = boss ? 1.0f : 0.68f - step * 0.02f,
+                enemySpeed = (boss ? 5.0f : 6.0f) + step * 0.12f + ch * 0.2f,
+                hasAsteroids = step == 2 || (ch == 3 && step >= 2),
+                hasStealth = step == 3 || (ch >= 2 && step >= 4),
+                hasShieldDrones = step == 4 || (ch == 3 && step >= 3),
                 isBossStage = boss,
-                bossHealth = boss ? (n == 30 ? 5000f : 3000f + (n / 5 - 2) * 400f) : 0f, // 3400, 3800, 4200, 5000
-                nebulaColor = boss ? new Color(0.3f, 0.06f, 0.1f) : src.nebulaColor
+                bossHealth = boss ? 3000f + ch * 600f : 0f,
+                nebulaColor = ch == 1 ? new Color(0.16f, 0.05f, 0.22f) : ch == 2 ? new Color(0.05f, 0.14f, 0.26f) : new Color(0.2f, 0.1f, 0.04f),
             };
+            if (boss) stg.nebulaColor = new Color(0.3f, 0.06f, 0.1f);
+            string re = OiyoI18n.En(ruleEn[ch]);
             if (boss)
             {
-                stg.descEn = string.Format(OiyoI18n.En("Stage {0}: destroy a boss with {1} HP while escorts arrive every {2:0.00} s."), n, stg.bossHealth, stg.spawnInterval);
-                stg.descKo = string.Format("{0}단계: {2:0.00}초마다 호위기가 오는 동안 HP {1} 보스를 격침하세요.", n, stg.bossHealth, stg.spawnInterval);
-                stg.descJa = string.Format("ステージ{0}：{2:0.00}秒ごとに護衛機が来る中、HP {1}のボスを撃沈せよ。", n, stg.bossHealth, stg.spawnInterval);
-                stg.descEs = string.Format("Etapa {0}: destruye un jefe de {1} PV mientras llegan escoltas cada {2:0.00} s.", n, stg.bossHealth, stg.spawnInterval);
+                stg.descEn = string.Format(OiyoI18n.En("Stage {0}: destroy a boss with {1} HP while escorts arrive every {2:0.00} s."), n, stg.bossHealth, stg.spawnInterval) + " " + re;
+                stg.descKo = string.Format("{0}단계: {2:0.00}초마다 호위기가 오는 동안 HP {1} 보스를 격침하세요.", n, stg.bossHealth, stg.spawnInterval) + " " + ruleKo[ch];
+                stg.descJa = string.Format("ステージ{0}：{2:0.00}秒ごとに護衛機が来る中、HP {1}のボスを撃沈せよ。", n, stg.bossHealth, stg.spawnInterval) + " " + ruleJa[ch];
+                stg.descEs = string.Format("Etapa {0}: destruye un jefe de {1} PV mientras llegan escoltas cada {2:0.00} s.", n, stg.bossHealth, stg.spawnInterval) + " " + ruleEs[ch];
             }
             else
             {
-                stg.descEn = string.Format(OiyoI18n.En("Stage {0}: shoot down {1} enemies arriving every {2:0.00} s at speed {3:0.0}."), n, stg.targetKills, stg.spawnInterval, stg.enemySpeed);
-                stg.descKo = string.Format("{0}단계: {2:0.00}초마다 속도 {3:0.0}로 오는 적 {1}기를 격추하세요.", n, stg.targetKills, stg.spawnInterval, stg.enemySpeed);
-                stg.descJa = string.Format("ステージ{0}：{2:0.00}秒ごとに速度{3:0.0}で来る敵{1}機を撃墜せよ。", n, stg.targetKills, stg.spawnInterval, stg.enemySpeed);
-                stg.descEs = string.Format("Etapa {0}: derriba {1} enemigos que llegan cada {2:0.00} s a velocidad {3:0.0}.", n, stg.targetKills, stg.spawnInterval, stg.enemySpeed);
+                stg.descEn = string.Format(OiyoI18n.En("Stage {0}: shoot down {1} enemies arriving every {2:0.00} s at speed {3:0.0}."), n, stg.targetKills, stg.spawnInterval, stg.enemySpeed) + " " + re;
+                stg.descKo = string.Format("{0}단계: {2:0.00}초마다 속도 {3:0.0}로 오는 적 {1}기를 격추하세요.", n, stg.targetKills, stg.spawnInterval, stg.enemySpeed) + " " + ruleKo[ch];
+                stg.descJa = string.Format("ステージ{0}：{2:0.00}秒ごとに速度{3:0.0}で来る敵{1}機を撃墜せよ。", n, stg.targetKills, stg.spawnInterval, stg.enemySpeed) + " " + ruleJa[ch];
+                stg.descEs = string.Format("Etapa {0}: derriba {1} enemigos que llegan cada {2:0.00} s a velocidad {3:0.0}.", n, stg.targetKills, stg.spawnInterval, stg.enemySpeed) + " " + ruleEs[ch];
             }
             list.Add(stg);
         }
