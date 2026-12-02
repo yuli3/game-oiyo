@@ -68,6 +68,5 @@ export function useSnapshotRestore<S>(gameId: string, version: number, isValid: 
     const saved = loadSnapshot(gameId, version, isValid);
     if (saved) applyRef.current(saved);
     // once per mount by design
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }
