@@ -1,0 +1,55 @@
+---
+/**
+ * Reserved AdSense unit under the home hero (CHOSEUN 2026-12-02: "자리 잡아 둔 광고 칸 만들기").
+ *
+ * The home hero is an Auto ads excluded area (11-25), so Auto ads moved the in-page ad just below it
+ * and the page still jumped (~232px) when it landed. This unit owns that spot with a fixed height from
+ * the first paint, so nothing moves when the ad fills, and Auto ads no longer squeeze one in there.
+ * Exact-size-per-width CSS on the <ins> (no data-ad-format) is the documented way to fix the size:
+ * 250px tall on phones, 90px from sm up. An unfilled slot keeps its space on purpose (hiding it would
+ * shift the page again).
+ */
+import { siteConfig } from "../../config/site.config";
+import type { Locale } from "../../lib/i18n";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props as Props;
+const client = siteConfig.analytics.googleAdsenseId;
+const slot = siteConfig.manualAds.slots.homeHero;
+const active = siteConfig.manualAds.enabled && Boolean(client) && Boolean(slot);
+
+const LABEL: Record<Locale, string> = {
+  ko: "광고",
+  en: "Advertisement",
+  ja: "広告",
+  zh: "广告",
+  fr: "Publicité",
+  es: "Publicidad",
+};
+const label = LABEL[locale] ?? LABEL.en;
+---
+
+{active && (
+  <aside data-home-ad aria-label={label} class="mt-4 overflow-hidden">
+    <p class="mb-1 text-center text-xs text-muted-foreground">{label}</p>
+    <ins
+      data-home-ad-ins
+      class="block h-62.5 w-full sm:h-22.5"
+      data-ad-client={client}
+      data-ad-slot={slot}
+    ></ins>
+    <script is:inline>
+      (function () {
+        if (!/(^|\.)oiyo\.net$/.test(location.hostname)) return;
+        var ins = document.querySelector("[data-home-ad-ins]");
+        if (!ins) return;
+        // AdSense finds units by this class; it is added here so Tailwind never sees an unknown class.
+        ins.classList.add("adsbygoogle");
+        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+      })();
+    </script>
+  </aside>
+)}

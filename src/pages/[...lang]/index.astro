@@ -1,4 +1,5 @@
 ---
+import HomeAdSlot from "../../components/ads/HomeAdSlot.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import TodaysGameCard from "../../components/TodaysGameCard.astro";
 import GameTile from "../../components/GameTile.astro";
@@ -3181,6 +3182,8 @@ const cardJsonLd = {
         ))}
       </ul>
     </nav>
+
+    <HomeAdSlot locale={locale} />
 
     <section data-continue data-shelf hidden class="mt-6" aria-labelledby="continue-title">
       <h2 id="continue-title" class="mb-3 text-lg font-black text-foreground">{u.continueTitle}</h2>
