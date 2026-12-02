@@ -362,7 +362,7 @@ public class CaveDashPlayer : MonoBehaviour
         float grip = stg.chapter == 1 ? 0.55f : 1f;
         float g = (gravityInverted ? 28f : -28f) * grip, th = (gravityInverted ? -58f : 58f) * grip;
         float minMargin = float.MaxValue;
-        float flipIn = stg.hasGravityFlip ? 6f - gravityFlipTimer : 99f;
+        float flipIn = stg.hasGravityFlip ? FlipEvery - gravityFlipTimer : 99f;
         for (float t = h; t <= 0.85f; t += h)
         {
             if (t >= flipIn && flipIn > -1f) { g = -g; th = -th; flipIn = -99f; }
@@ -691,6 +691,14 @@ public class CaveDashPlayer : MonoBehaviour
         float topY = centerY + gap * 0.5f;
         float bottomY = centerY - gap * 0.5f;
 
+        // checkpoints: on the long laser-and-rock runs a shield waits in mid-passage at a third and two thirds
+        if (!isEndless && stg.hasMovingLasers && stg.hasFallingDebris)
+            foreach (float k in new[] { 1f / 3f, 2f / 3f })
+            {
+                float at = stg.targetDistance * k;
+                if (x >= at && x - 1.5f < at) SpawnPickup(x, centerY, 2);
+            }
+
         caveSegments.Add(new CaveSegment { x = x, topY = topY, bottomY = bottomY, centerY = centerY });
 
         // Spawn occasional pickups
@@ -717,13 +725,17 @@ public class CaveDashPlayer : MonoBehaviour
 
     private float lastLaserX = -999f, lastDebrisX = -999f;
 
-    private void SpawnPickup(float x, float y)
+    // gravity turns over every 9 s (was 6: a flip every 175 m left no time to settle between lasers and rocks)
+    private const float FlipEvery = 9f;
+
+    private void SpawnPickup(float x, float y, int forced = -1)
     {
         float roll = UnityEngine.Random.value;
         int type = 0; // 0: Coin, 1: Energy, 2: Shield
         if (roll < 0.72f) type = 0;
         else if (roll < 0.90f) type = 1;
         else type = 2;
+        if (forced >= 0) type = forced;
 
         string art = type == 0 ? "coin" : type == 1 ? "energy" : "shield_pick";
         var go = ArtQuad("Pickup_" + art, null, ArtMat(art, true));
@@ -816,7 +828,7 @@ public class CaveDashPlayer : MonoBehaviour
         if (stg.hasGravityFlip)
         {
             gravityFlipTimer += dt;
-            if (gravityFlipTimer > 6.0f)
+            if (gravityFlipTimer > FlipEvery)
             {
                 gravityFlipTimer = 0f;
                 gravityInverted = !gravityInverted;
@@ -1293,7 +1305,7 @@ public class CaveDashPlayer : MonoBehaviour
             GUI.color = Color.white;
 
             // a one-second warning before gravity turns over
-            if (stages[currentStageIndex].hasGravityFlip && gravityFlipTimer > 5f && state == GameState.Playing)
+            if (stages[currentStageIndex].hasGravityFlip && gravityFlipTimer > FlipEvery - 1f && state == GameState.Playing)
             {
                 GUI.color = Color.yellow;
                 GUILayout.Label($"<b>⚠ {GetText("곧 중력이 뒤집혀요!", "Gravity flips in a second!", "まもなく重力が反転！", "¡La gravedad se invierte ya!")}</b>");
