@@ -580,13 +580,6 @@ null,
 "黑暗激光",
 "Lasers dans le noir"
 ],
-"Falling in the Dark": [
-"어둠 속 낙석",
-"闇の落石",
-"Derrumbe a Oscuras",
-"黑暗落石",
-"Chutes dans le noir"
-],
 "Boss: Shadow Wyrm": [
 "보스: 그림자 지룡",
 "ボス：影の地龍",
@@ -656,5 +649,12 @@ null,
 "¡La gravedad se invierte ya!",
 "重力马上就要翻转！",
 "La gravité s'inverse dans une seconde !"
+],
+"Gusts in the Dark": [
+"어둠 속 돌풍",
+"闇の突風",
+"Ráfagas en la Oscuridad",
+"黑暗中的阵风",
+"Rafales dans le noir"
 ]
 }

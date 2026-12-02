@@ -644,7 +644,7 @@ public class CaveDashPlayer : MonoBehaviour
         debris.Clear();
 
         caveSegments.Clear();
-        lastLaserX = -999f; lastDebrisX = -999f;
+        lastLaserX = -999f; lastDebrisX = -999f; revivesUsed = 0;
         for (int i = 0; i < caveBlockPool.Count; i++) caveBlockPool[i].SetActive(false);
 
         // Pre-generate initial cavern corridor
@@ -691,8 +691,8 @@ public class CaveDashPlayer : MonoBehaviour
         float topY = centerY + gap * 0.5f;
         float bottomY = centerY - gap * 0.5f;
 
-        // checkpoints: on the long laser-and-rock runs a shield waits in mid-passage at a third and two thirds
-        if (!isEndless && stg.hasMovingLasers && stg.hasFallingDebris)
+        // checkpoints: from stage 12 on, a shield waits in mid-passage at a third and two thirds of the run
+        if (!isEndless && stg.id >= 12)
             foreach (float k in new[] { 1f / 3f, 2f / 3f })
             {
                 float at = stg.targetDistance * k;
@@ -710,13 +710,13 @@ public class CaveDashPlayer : MonoBehaviour
         // Spawn dynamic stage obstacles
         // spacing (2026-12-02): bars and rocks used to come as close as one segment apart, and a laser stage killed a
         // look-ahead pilot within 2 s (old stage 12 included); now there is room to line up for each one
-        if (stg.hasMovingLasers && x > 25f && x - lastLaserX >= 46f && UnityEngine.Random.value < 0.12f)
+        if (stg.hasMovingLasers && x > 25f && x - lastLaserX >= 46f && x - lastDebrisX >= 20f && UnityEngine.Random.value < 0.12f)
         {
             SpawnLaser(x, bottomY + 0.5f, topY - 0.5f);
             lastLaserX = x;
         }
 
-        if (stg.hasFallingDebris && x > 30f && x - lastDebrisX >= 40f && Mathf.Abs(x - lastLaserX) >= 14f && UnityEngine.Random.value < 0.1f)
+        if (stg.hasFallingDebris && x > 30f && x - lastDebrisX >= 40f && Mathf.Abs(x - lastLaserX) >= 20f && UnityEngine.Random.value < 0.1f)
         {
             SpawnDebris(x, topY);
             lastDebrisX = x;
@@ -724,6 +724,7 @@ public class CaveDashPlayer : MonoBehaviour
     }
 
     private float lastLaserX = -999f, lastDebrisX = -999f;
+    private int revivesUsed;
 
     // gravity turns over every 9 s (was 6: a flip every 175 m left no time to settle between lasers and rocks)
     private const float FlipEvery = 9f;
@@ -1065,6 +1066,24 @@ public class CaveDashPlayer : MonoBehaviour
             sparkParticles.transform.position = shipPos;
             sparkParticles.Emit(25);
             return;
+        }
+
+        // checkpoint: from stage 12 on, a crash past a third (or two thirds) of the run puts you back in the middle of
+        // the passage once per checkpoint, instead of ending the run
+        var cps = stages[currentStageIndex];
+        if (!isEndless && cps.id >= 12)
+        {
+            int passed = shipDistance >= cps.targetDistance * 2f / 3f ? 2 : shipDistance >= cps.targetDistance / 3f ? 1 : 0;
+            if (revivesUsed < passed + 1) // one revive from the start, one more per checkpoint passed
+            {
+                revivesUsed++;
+                shipPos.y = GetSegmentAt(shipPos.x).centerY;
+                velocityY = 0f;
+                invulnerableTimer = 2.0f;
+                camShake = 0.6f;
+                PlaySound(shieldClip, 0.9f);
+                return;
+            }
         }
 
         // Fatal crash
@@ -1561,7 +1580,7 @@ public class CaveDashPlayer : MonoBehaviour
             new[] { "Headlight Only", "헤드라이트뿐", "ヘッドライトだけ", "Solo el Faro" },
             new[] { "Blind Wind", "보이지 않는 바람", "見えない風", "Viento a Ciegas" },
             new[] { "Dark Lasers", "어둠 속 레이저", "闇のレーザー", "Láseres en la Oscuridad" },
-            new[] { "Falling in the Dark", "어둠 속 낙석", "闇の落石", "Derrumbe a Oscuras" },
+            new[] { "Gusts in the Dark", "어둠 속 돌풍", "闇の突風", "Ráfagas en la Oscuridad" },
             new[] { "Boss: Shadow Wyrm", "보스: 그림자 지룡", "ボス：影の地龍", "Jefe: Gusano de Sombra" },
             new[] { "First Tremor", "첫 진동", "最初の揺れ", "Primer Temblor" },
             new[] { "Closing Walls", "좁아지는 벽", "迫る壁", "Paredes que se Cierran" },
@@ -1590,10 +1609,10 @@ public class CaveDashPlayer : MonoBehaviour
                 waveAmp = 2.6f + step * 0.15f,
                 waveFreq = 0.07f + step * 0.004f,
                 // the chapter's own rule plus one returning hazard per stage
-                hasWind = step == 2 || (ch == 3 && step >= 3),
+                hasWind = step == 2 || (ch == 3 && step >= 3) || (ch == 2 && step == 4),
                 hasMovingLasers = step == 3 || (ch >= 2 && step >= 4),
-                hasGravityFlip = step == 4 || (ch == 3 && step == 3),
-                hasFallingDebris = (ch == 2 && step == 4) || (ch == 3 && step >= 4),
+                hasGravityFlip = (step == 4 && ch != 2) || (ch == 3 && step == 3), // no flips in the dark: you could not see the new floor coming
+                hasFallingDebris = ch == 3 && step >= 4, // the dark chapter keeps its rocks out: flips and bars in the dark are enough
                 isBoss = boss,
                 ambientColor = src.ambientColor,
                 caveColor = src.caveColor,
