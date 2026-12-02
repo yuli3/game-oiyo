@@ -175,7 +175,7 @@ export default function SubwayRunner({ locale = "ko" }: SubwayRunnerProps) {
         inputGenerosityRef.current.update(dt);
         let nextGame = step.game;
         if (nextGame.player.y <= 0.05) {
-          inputGenerosityRef.current.startCoyote("ground", 0.14);
+          inputGenerosityRef.current.startCoyote("ground");
           if (inputGenerosityRef.current.consumeBufferedPress("jump")) {
             nextGame = jumpRunner(nextGame);
             if (audioCtxRef.current) {
@@ -215,7 +215,7 @@ export default function SubwayRunner({ locale = "ko" }: SubwayRunnerProps) {
         MobileHapticsPro.light();
       } else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") {
         e.preventDefault();
-        inputGenerosityRef.current.bufferPress("jump", 0.16);
+        inputGenerosityRef.current.bufferPress("jump");
         setGame((prev) => {
           if (prev.player.y <= 0.05 || inputGenerosityRef.current.consumeCoyote("ground")) {
             if (audioCtxRef.current) {
@@ -276,7 +276,7 @@ export default function SubwayRunner({ locale = "ko" }: SubwayRunnerProps) {
       }
     } else {
       if (dy < 0) {
-        inputGenerosityRef.current.bufferPress("jump", 0.16);
+        inputGenerosityRef.current.bufferPress("jump");
         setGame((prev) => {
           if (prev.player.y <= 0.05 || inputGenerosityRef.current.consumeCoyote("ground")) {
             if (audioCtxRef.current) {
@@ -486,7 +486,7 @@ export default function SubwayRunner({ locale = "ko" }: SubwayRunnerProps) {
               label: locale === "ko" ? "점프" : "JUMP",
               variant: "primary",
               onPress: () => {
-                inputGenerosityRef.current.bufferPress("jump", 0.16);
+                inputGenerosityRef.current.bufferPress("jump");
                 setGame((prev) => {
                   if (prev.player.y <= 0.05 || inputGenerosityRef.current.consumeCoyote("ground")) {
                     playSyntheticTone(audioCtxRef.current, { freq: 440, duration: 0.08, type: "triangle" });

@@ -149,7 +149,7 @@ export default function RampartKeeper({ locale: pageLocale }: { locale?: string 
     let frame = 0;
     const loop = (now: number) => {
       const cur = siege.current;
-      acc += Math.min(100, now - last);
+      acc += Math.min(50, now - last);
       last = now;
       while (cur.phase === "siege" && acc >= 1000 / 60) {
         const before = cur.phase;
