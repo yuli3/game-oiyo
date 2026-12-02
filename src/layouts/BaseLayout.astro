@@ -409,13 +409,16 @@ document.addEventListener('focusin',function(e){if(e.target&&e.target.closest&&e
 
     <main id="main-content" role="main" class="flex-1">
       {heading && (
-        <div class="mx-auto max-w-2xl px-4 pt-3 sm:pt-5">
-          <nav aria-label="Breadcrumb" class="mb-2 flex items-center gap-2 text-xs text-muted-foreground sm:mb-4"><a href={`/${locale}/`} class="-my-1 inline-flex min-h-6 shrink-0 items-center whitespace-nowrap hover:text-primary hover:underline">{labels.home}</a><span aria-hidden="true">/</span><span aria-current="page" class="truncate">{heading}</span></nav>
+        <div class="mx-auto max-w-2xl px-4 pt-2 sm:pt-5">
+          {/* 2026-12-02 (critique: "first screen is text, not the game"): on phones the breadcrumb, a two-line title
+              and a two-line lead pushed every game board ~130-170px down. Phones now get one title line; the breadcrumb
+              and lead stay in the HTML for screen readers, search and AI answers, and show from sm up. */}
+          <nav aria-label="Breadcrumb" class="max-sm:sr-only mb-2 flex items-center gap-2 text-xs text-muted-foreground sm:mb-4"><a href={`/${locale}/`} class="-my-1 inline-flex min-h-6 shrink-0 items-center whitespace-nowrap hover:text-primary hover:underline">{labels.home}</a><span aria-hidden="true">/</span><span aria-current="page" class="truncate">{heading}</span></nav>
           {/* 2026-11-25: on phones the title and lead keep a fixed two-line box, so the web font swapping in can't re-wrap them and push the game down (CLS). */}
-          <h1 class="line-clamp-2 min-h-14 text-lg font-black tracking-tight text-foreground sm:line-clamp-none sm:min-h-0 sm:text-2xl">{heading}</h1>
+          <h1 class="min-h-6 truncate text-base font-black tracking-tight text-foreground sm:min-h-0 sm:overflow-visible sm:whitespace-normal sm:text-2xl">{heading}</h1>
           {/* AIEO: Perplexity 및 Google AI Overviews 인용을 위한 Answer-First SSR 본문 리드단락 */}
           {/* 2026-11-21: on phones the lead is clamped to two lines so the game board reaches the first screen; the full text stays in the HTML. */}
-          {description && <p class="mt-1 line-clamp-2 min-h-11.5 text-sm leading-relaxed text-muted-foreground sm:mt-2 sm:line-clamp-none sm:min-h-0">{description}</p>}
+          {description && <p class="max-sm:sr-only text-sm leading-relaxed text-muted-foreground sm:mt-2">{description}</p>}
         </div>
       )}
       <slot />
