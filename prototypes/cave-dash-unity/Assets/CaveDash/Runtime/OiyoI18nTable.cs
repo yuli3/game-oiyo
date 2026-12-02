@@ -98,5 +98,6 @@ public static partial class OiyoI18n
         ["ice: thrust responds slowly"] = new string[] { "얼음: 추진이 느리게 먹혀요", "氷：推進の効きが遅い", "hielo: el impulso responde lento", "冰：推力反应变慢", "glace : la poussée répond lentement" },
         ["darkness: only your headlight"] = new string[] { "어둠: 헤드라이트만 보여요", "闇：見えるのはヘッドライトだけ", "oscuridad: solo tu faro", "黑暗：只看得见头灯", "obscurité : seulement votre phare" },
         ["collapse: the passage narrows"] = new string[] { "붕괴: 통로가 점점 좁아져요", "崩落：通路がだんだん狭まる", "derrumbe: el paso se estrecha", "崩塌：通道逐渐变窄", "effondrement : le passage se resserre" },
+        ["Gravity flips in a second!"] = new string[] { "곧 중력이 뒤집혀요!", "まもなく重力が反転！", "¡La gravedad se invierte ya!", "重力马上就要翻转！", "La gravité s'inverse dans une seconde !" },
     };
 }

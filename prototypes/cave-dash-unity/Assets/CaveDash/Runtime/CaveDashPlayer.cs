@@ -341,42 +341,63 @@ public class CaveDashPlayer : MonoBehaviour
             if (autoRandT <= 0f) { autoRandT = UnityEngine.Random.Range(0.08f, 0.5f); autoRandOn = UnityEngine.Random.value < 0.5f; }
             return autoRandOn;
         }
+        // look-ahead pilot: fly both choices (thrust / coast, then the opposite half-way) for 0.45 s and keep the one
+        // whose path stays farthest from walls, lasers and rocks
+        float best = float.MinValue; bool bestThrust = false;
+        foreach (float switchAt in new[] { 0.06f, 0.15f, 0.3f, 0.45f, 0.6f, 0.85f })
+            for (int f = 0; f < 2; f++)
+            {
+                bool first = f == 0;
+                float m = SimMargin(first, switchAt);
+                if (m > best) { best = m; bestThrust = first; }
+            }
+        return bestThrust;
+    }
+
+    // the smallest clearance (m) to a wall, laser bar or falling rock along a simulated path
+    private float SimMargin(bool thrustFirst, float switchAt)
+    {
         var stg = stages[currentStageIndex];
-        float look = stg.baseSpeed * 0.18f;
-        float target = shipPos.y;
-        for (int i = 0; i < caveSegments.Count; i++)
-            if (caveSegments[i].x >= shipPos.x + look) { target = (caveSegments[i].topY + caveSegments[i].bottomY) * 0.5f; break; }
-        foreach (var l in lasers)
+        float y = shipPos.y, vy = velocityY, x = shipPos.x, h = 1f / 60f;
+        float grip = stg.chapter == 1 ? 0.55f : 1f;
+        float g = (gravityInverted ? 28f : -28f) * grip, th = (gravityInverted ? -58f : 58f) * grip;
+        float minMargin = float.MaxValue;
+        float flipIn = stg.hasGravityFlip ? 6f - gravityFlipTimer : 99f;
+        for (float t = h; t <= 0.85f; t += h)
         {
-            float ahead = l.x - shipPos.x;
-            if (ahead < -0.5f || ahead > 7f) continue;
-            float lo = l.currentY - l.height * 0.5f - 0.9f, hi = l.currentY + l.height * 0.5f + 0.9f;
-            if (target > lo && target < hi) target = (target - lo < hi - target) ? lo - 0.3f : hi + 0.3f;
+            if (t >= flipIn && flipIn > -1f) { g = -g; th = -th; flipIn = -99f; }
+            bool thr = t < switchAt ? thrustFirst : !thrustFirst;
+            vy = Mathf.Clamp(vy + (thr ? th : g) * h, -18f, 18f);
+            y += vy * h;
+            x += stg.baseSpeed * h;
+            var seg = GetSegmentAt(x);
+            float margin = Mathf.Min(seg.topY - y, y - seg.bottomY) - 0.38f;
+            foreach (var l in lasers)
+            {
+                if (Mathf.Abs(l.x - x) > 0.7f) continue;
+                float half = l.height * 0.5f, lo0 = l.minY + half, hi0 = l.maxY - half, span = Mathf.Max(0.01f, hi0 - lo0);
+                float u = Mathf.Repeat((l.currentY - lo0) + l.speed * t, 2f * span);
+                if (u > span) u = 2f * span - u;
+                margin = Mathf.Min(margin, Mathf.Abs(lo0 + u - y) - half - 0.38f);
+            }
+            foreach (var d in debris)
+            {
+                if (Mathf.Abs(d.x - x) > 0.85f) continue;
+                float dy = d.falling ? d.y - (d.fallSpeed * t + 15f * t * t) : d.y;
+                margin = Mathf.Min(margin, Mathf.Abs(dy - y) - 1.3f);
+            }
+            // nearer trouble matters more than trouble at the end of the look
+            minMargin = Mathf.Min(minMargin, margin + t * 0.5f);
         }
-        // falling rocks: be where the rock will not be when we pass under it
-        float lo2 = float.MinValue, hi2 = float.MaxValue;
-        for (int i = 0; i < caveSegments.Count; i++)
-            if (caveSegments[i].x >= shipPos.x + look) { lo2 = caveSegments[i].bottomY + 0.8f; hi2 = caveSegments[i].topY - 0.8f; break; }
-        foreach (var d in debris)
-        {
-            float ahead = d.x - shipPos.x;
-            if (ahead < -0.6f || ahead > 8f) continue;
-            float tt = Mathf.Max(0f, ahead) / Mathf.Max(1f, stg.baseSpeed);
-            float dy = d.falling || ahead < 18f ? d.y - d.fallSpeed * tt - 15f * tt * tt : d.y;
-            if (Mathf.Abs(dy - target) < 2.2f) target = dy > (lo2 + hi2) * 0.5f ? dy - 2.4f : dy + 2.4f;
-        }
-        if (lo2 < hi2) target = Mathf.Clamp(target, lo2, hi2);
-        float lead = stages[currentStageIndex].chapter == 1 ? 0.3f : 0.12f;
-        float pred = shipPos.y + velocityY * lead;
-        return gravityInverted ? pred > target : pred < target;
+        return minMargin;
     }
 
     private void TestTick(float dt)
     {
         if (!testLog || (testT -= dt) > 0f) return;
-        testT = 0.05f;
+        testT = 0.03f;
         var stg = stages[currentStageIndex];
-        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{currentStageIndex + 1},\"chapter\":{stg.chapter},\"dist\":{shipDistance:F1},\"target\":{stg.targetDistance:F0},\"y\":{shipPos.y:F2},\"shields\":{shields},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
+        Debug.Log($"OIYOTEST {{\"s\":\"{state}\",\"stage\":{currentStageIndex + 1},\"chapter\":{stg.chapter},\"dist\":{shipDistance:F1},\"target\":{stg.targetDistance:F0},\"y\":{shipPos.y:F2},\"vy\":{velocityY:F1},\"top\":{GetSegmentAt(shipPos.x).topY:F2},\"bot\":{GetSegmentAt(shipPos.x).bottomY:F2},\"inv\":{invulnerableTimer:F2},\"lasers\":{lasers.Count},\"rocks\":{debris.Count},\"shields\":{shields},\"sw\":{Screen.width},\"sh\":{Screen.height}}}");
     }
 
     // ---- Painted art (scripts/make_art.py -> Resources/CD/Art) ----
@@ -606,7 +627,8 @@ public class CaveDashPlayer : MonoBehaviour
         velocityY = 0f;
         shipDistance = 0f;
         stageStartDistance = 0f;
-        shields = 1;
+        // from stage 12 on, two hits instead of one before the run ends: those runs are 2-3 minutes of lasers and rocks
+        shields = stg.id >= 12 ? 2 : 1;
         energy = 100f;
         gravityInverted = false;
         gravityFlipTimer = 0f;
@@ -622,6 +644,7 @@ public class CaveDashPlayer : MonoBehaviour
         debris.Clear();
 
         caveSegments.Clear();
+        lastLaserX = -999f; lastDebrisX = -999f;
         for (int i = 0; i < caveBlockPool.Count; i++) caveBlockPool[i].SetActive(false);
 
         // Pre-generate initial cavern corridor
@@ -631,6 +654,9 @@ public class CaveDashPlayer : MonoBehaviour
             AddCaveSegment(genX);
             genX += 1.5f;
         }
+        // start in the middle of the passage: with a big wave the old fixed y = 0 sat inside the floor and cost the
+        // only shield in the first frame (stages 12 and 23 crashed at ~47 m every time)
+        shipPos.y = GetSegmentAt(0f).centerY;
 
         if (stg.isBoss)
         {
@@ -674,16 +700,22 @@ public class CaveDashPlayer : MonoBehaviour
         }
 
         // Spawn dynamic stage obstacles
-        if (stg.hasMovingLasers && x > 25f && UnityEngine.Random.value < 0.12f)
+        // spacing (2026-12-02): bars and rocks used to come as close as one segment apart, and a laser stage killed a
+        // look-ahead pilot within 2 s (old stage 12 included); now there is room to line up for each one
+        if (stg.hasMovingLasers && x > 25f && x - lastLaserX >= 46f && UnityEngine.Random.value < 0.12f)
         {
             SpawnLaser(x, bottomY + 0.5f, topY - 0.5f);
+            lastLaserX = x;
         }
 
-        if (stg.hasFallingDebris && x > 30f && UnityEngine.Random.value < 0.1f)
+        if (stg.hasFallingDebris && x > 30f && x - lastDebrisX >= 40f && Mathf.Abs(x - lastLaserX) >= 14f && UnityEngine.Random.value < 0.1f)
         {
             SpawnDebris(x, topY);
+            lastDebrisX = x;
         }
     }
+
+    private float lastLaserX = -999f, lastDebrisX = -999f;
 
     private void SpawnPickup(float x, float y)
     {
@@ -706,12 +738,12 @@ public class CaveDashPlayer : MonoBehaviour
     {
         var go = ArtQuad("Laser", null, ArtMat("laser", true));
         go.transform.position = new Vector3(x, (minY + maxY) * 0.5f, 0);
-        go.transform.localScale = new Vector3(0.4f, (maxY - minY) * 0.8f, 1f);
+        go.transform.localScale = new Vector3(0.4f, (maxY - minY) * 0.38f + 0.3f, 1f); // drawn as tall as it hits
 
         lasers.Add(new LaserBarrier {
             x = x, minY = minY, maxY = maxY, currentY = (minY + maxY) * 0.5f,
-            speed = UnityEngine.Random.Range(2.5f, 4.5f) * (UnityEngine.Random.value > 0.5f ? 1 : -1),
-            height = (maxY - minY) * 0.45f, go = go
+            speed = UnityEngine.Random.Range(2.0f, 3.5f) * (UnityEngine.Random.value > 0.5f ? 1 : -1),
+            height = (maxY - minY) * 0.38f, go = go
         });
     }
 
@@ -728,7 +760,8 @@ public class CaveDashPlayer : MonoBehaviour
     {
         // Run result for the embedding OIYO page (scripts/unity/oiyo-result).
         OiyoResult.Track("cave-dash", state, score);
-        float dt = Time.deltaTime;
+        // capped: a long first frame (WebGL warm-up, a tab switch) used to move the ship 8 m in one step, through the ceiling
+        float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
 
         // Global inputs
         if (Input.GetKeyDown(KeyCode.Escape))
@@ -1259,6 +1292,13 @@ public class CaveDashPlayer : MonoBehaviour
             GUI.Box(new Rect(energyRect.x, energyRect.y, energyRect.width * (energy / 100f), energyRect.height), "");
             GUI.color = Color.white;
 
+            // a one-second warning before gravity turns over
+            if (stages[currentStageIndex].hasGravityFlip && gravityFlipTimer > 5f && state == GameState.Playing)
+            {
+                GUI.color = Color.yellow;
+                GUILayout.Label($"<b>⚠ {GetText("곧 중력이 뒤집혀요!", "Gravity flips in a second!", "まもなく重力が反転！", "¡La gravedad se invierte ya!")}</b>");
+                GUI.color = Color.white;
+            }
             // Gravity Inverted Alert
             if (gravityInverted)
             {
@@ -1532,7 +1572,7 @@ public class CaveDashPlayer : MonoBehaviour
                 id = n,
                 chapter = ch,
                 nameEn = names[k - 1][0], nameKo = names[k - 1][1], nameJa = names[k - 1][2], nameEs = names[k - 1][3],
-                targetDistance = 2400f + step * 260f + ch * 200f,
+                targetDistance = 2000f + step * 200f + ch * 150f,
                 baseSpeed = 22f + step * 0.8f + ch * 1.2f,
                 caveGap = (boss ? 6.0f : 5.4f) - step * 0.08f,
                 waveAmp = 2.6f + step * 0.15f,
