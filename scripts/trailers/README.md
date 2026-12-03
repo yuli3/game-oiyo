@@ -77,3 +77,22 @@ The name and hook come from the home page catalog in `src/pages/[...lang]/index.
 falls back to its built page's `<h1>` and the first sentence of its meta description.
 
 Every pilot game has a Unity build. A game without one would need a React quick-play bot first.
+
+## Shorts and Reels
+
+`short.py` turns a finished trailer into a 12–13 s clip for YouTube Shorts and Instagram Reels:
+
+```bash
+python3 scripts/trailers/short.py gulp-hole parking-out
+```
+
+- The title card and the first 0.7 s (the "tap to start" hint) are dropped, so the first frame is already play.
+- The gameplay sits at 80% over a blurred copy of itself. A question banner from `shorts.json` fills the top 300 px
+  from the first frame. Nothing is written in the bottom 330 px, where the apps put their captions.
+- The end card stays. An original music bed is synthesized per game (no licensed audio), at -15 LUFS.
+- It writes `<slug>-short.mp4` and adds a `short` block (title, description, question) to `meta.json`.
+
+A game needs a question in `shorts.json` before it gets a short. Python Playwright must match the installed
+Chromium; in a cloud container use `pip install playwright==<node playwright version>` and
+`PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`. The Unity builds in `public/prototypes/` can be served without a site
+build (`cd public && python3 -m http.server 4417`).

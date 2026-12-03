@@ -1,0 +1,10 @@
+{
+  "_doc": "Hook question shown in the top banner of each game's Shorts/Reels clip (short.py). One short question a viewer wants answered; color = banner background.",
+  "games": {
+    "gulp-hole": { "q": "작은 구멍이 공원을 통째로 삼키면?", "color": "#c9f2a6" },
+    "parking-out": { "q": "꽉 막힌 주차장, 내 차 뺄 수 있어요?", "color": "#ffd59e" },
+    "pin-roll": { "q": "고무 기둥 피해서 스트라이크 가능?", "color": "#ffe27a" },
+    "garden-pipes": { "q": "물길 다 이으면 꽃이 피어요", "color": "#b8f0ff" },
+    "rooftop-cats": { "q": "지붕 위 고양이, 몇 마리 보여요?", "color": "#ffc6a8" }
+  }
+}
