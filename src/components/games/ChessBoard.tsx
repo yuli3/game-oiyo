@@ -217,7 +217,12 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
   const promotionDialogRef = useRef<HTMLDivElement | null>(null);
   const positionHistory = useRef<string[]>([chessPositionKey(createInitialChessState())]);
 
-  useEffect(() => { setRecord(getRecord('chess')); setRating(loadChessRating()); }, []);
+  useEffect(() => {
+    setRecord(getRecord('chess'));
+    const stored = loadChessRating();
+    setRating(stored);
+    if (stored.level && !loadChessSave()) setLevel(stored.level);
+  }, []);
   useEffect(() => {
     const saved = loadChessSave();
     if (!saved) return;
@@ -462,7 +467,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
   const reviewMoment = humanLost ? chessReviewMoment(moveHistory, !AI_IS_WHITE) : null;
   const reviewTip = reviewMoment?.kind === 'capture' ? reviewCopy.capture : reviewMoment?.kind === 'check' ? reviewCopy.check : reviewCopy.last;
   const detectedOpening = identifyChessOpening(moveHistory.map((m) => m.notation));
-  const turnSummary = thinking ? t.thinking : `${isWhiteTurn ? t.white : t.black} ${t.turn}${inCheck ? ` · ${t.check}` : ''}${moveHistory.length ? ` · ${c2.lastMove}: ${moveHistory.at(-1)?.notation}` : ''}`;
+  const turnSummary = gameEnd ? `${endLabel} · ${gameEnd.reason === 'checkmate' ? t.checkmate : drawLabel}${moveHistory.length ? ` · ${c2.lastMove}: ${moveHistory.at(-1)?.notation}` : ''}` : thinking ? t.thinking : `${isWhiteTurn ? t.white : t.black} ${t.turn}${inCheck ? ` · ${t.check}` : ''}${moveHistory.length ? ` · ${c2.lastMove}: ${moveHistory.at(-1)?.notation}` : ''}`;
 
   const flipBoard = () => {
     const nextOrientation = orientation === 'white' ? 'black' : 'white';
@@ -675,7 +680,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
           {mode === 'ai' && (
             <div className="inline-flex gap-1">
               {([1, 2, 3] as AiLevel[]).map((lv) => (
-                <button type="button" key={lv} onClick={() => { setLevel(lv); reset(); }}
+                <button type="button" key={lv} onClick={() => { setLevel(lv); setRating((r) => { const next = { ...r, level: lv }; storeChessRating(next); return next; }); reset(); }}
                   aria-pressed={level === lv}
                   className={`min-h-11 px-2.5 rounded-lg text-xs font-bold border transition-colors ${level === lv ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-foreground hover:bg-muted'}`}>
                   {lv === 1 ? t.level1 : lv === 2 ? t.level2 : t.level3}

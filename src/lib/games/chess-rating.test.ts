@@ -30,4 +30,11 @@ describe("chess rating against the AI", () => {
     expect(parseChessRating(JSON.stringify({ rating: "x" }))).toEqual(freshChessRating());
     expect(parseChessRating(null)).toEqual(freshChessRating());
   });
+
+  it("remembers the last level picked and keeps it through a result", () => {
+    const stored = parseChessRating(JSON.stringify({ rating: 900, games: 2, best: 900, level: 3 }));
+    expect(stored.level).toBe(3);
+    expect(applyChessResult(stored, 3, 1).next.level).toBe(3);
+    expect(parseChessRating(JSON.stringify({ rating: 900, games: 2, best: 900, level: 9 })).level).toBeUndefined();
+  });
 });
