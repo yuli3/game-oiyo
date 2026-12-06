@@ -374,6 +374,11 @@ export function canSolveMinesweeperWithoutGuessing(board: MinesweeperBoard, safe
   return isMinesweeperWon(working);
 }
 
+/** Seed for the daily board of a given day ordinal (see daily.ts dayIndex). Shared by the page and its tests. */
+export function minesweeperDailySeed(day: number): number {
+  return (0x4d53 ^ Math.imul(day + 1, 2654435761)) | 0;
+}
+
 /** Seed-reproducible, bounded no-guess generation with a first-click-safe fallback. */
 export function createNoGuessMinesweeperBoard(
   difficulty: MinesweeperDifficulty,
