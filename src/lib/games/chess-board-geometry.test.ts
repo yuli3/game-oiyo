@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHESS_FRAME_PX, CHESS_SLIDE_MS, chessCaptureSquare, chessFrameLabels, chessSlide, chessSquareOrigin } from './chess-board-geometry';
+import { CHESS_FRAME_PHONE_PX, CHESS_FRAME_PX, CHESS_SLIDE_MS, chessFramePx, chessCaptureSquare, chessFrameLabels, chessSlide, chessSquareOrigin } from './chess-board-geometry';
 import { chessMoveCue } from './chess-sfx';
 
 describe('chess board geometry', () => {
@@ -8,6 +8,13 @@ describe('chess board geometry', () => {
     expect(chessSquareOrigin(0, 0, size, false)).toEqual({ x: CHESS_FRAME_PX, y: CHESS_FRAME_PX, cell: 40 });
     expect(chessSquareOrigin(7, 7, size, true)).toEqual({ x: CHESS_FRAME_PX, y: CHESS_FRAME_PX, cell: 40 });
     expect(chessSquareOrigin(7, 7, size, false)).toEqual({ x: CHESS_FRAME_PX + 280, y: CHESS_FRAME_PX + 280, cell: 40 });
+  });
+
+  it('keeps 44 px squares on a 360 px phone with the thin phone rim', () => {
+    expect(chessFramePx(false)).toBe(CHESS_FRAME_PHONE_PX);
+    expect(chessFramePx(true)).toBe(CHESS_FRAME_PX);
+    // a 360 px screen leaves a 358 px edge-to-edge board
+    expect(chessSquareOrigin(0, 0, 358, false, chessFramePx(false)).cell).toBeGreaterThanOrEqual(44);
   });
 
   it('labels the frame from the viewer side', () => {

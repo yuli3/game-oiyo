@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ChessMove } from '../../lib/games/ai/chess';
 import { CHESS_SPRITES } from '../../lib/games/sprites';
-import { createHitstop, createShake } from '../../lib/games/juice';
+import { JUICE, createHitstop, createShake } from '../../lib/games/juice';
 import { castleRookDelta } from '../../lib/games/piece-tween';
 import {
-  CHESS_CAPTURE_MS, CHESS_FRAME_PX, CHESS_SLIDE_MS, chessFrameLabels, chessSlide, chessSquareOrigin,
+  CHESS_CAPTURE_MS, CHESS_SLIDE_MS, chessFrameLabels, chessFramePx, chessSlide, chessSquareOrigin,
 } from '../../lib/games/chess-board-geometry';
 
 // ─── Chess board on a 2D canvas (2026-12-07, indie bar) ────────────────────────────────────────────────────────────
@@ -100,6 +100,8 @@ export default function ChessBoardCanvas(props: ChessBoardCanvasProps) {
     const view = viewRef.current;
     if (!view || size <= 0) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // matches the button grid's inset-0.5 / sm:inset-2
+    const FRAME = chessFramePx(window.matchMedia('(min-width: 640px)').matches);
     view.width = Math.round(size * dpr);
     view.height = Math.round(size * dpr);
     const vctx = view.getContext('2d');
@@ -121,7 +123,7 @@ export default function ChessBoardCanvas(props: ChessBoardCanvasProps) {
     let idle = 0;
     let disposed = false;
 
-    const square = (r: number, c: number) => chessSquareOrigin(r, c, size, propsRef.current.flipped);
+    const square = (r: number, c: number) => chessSquareOrigin(r, c, size, propsRef.current.flipped, FRAME);
 
     const drawPiece = (ctx: CanvasRenderingContext2D, piece: string, x: number, y: number, cell: number, lift = 0, alpha = 1, scale = 1) => {
       const img = sprite(piece, () => { if (!disposed) { redraw(); wake(); } });
@@ -150,8 +152,8 @@ export default function ChessBoardCanvas(props: ChessBoardCanvasProps) {
       ctx.fill();
       ctx.strokeStyle = css(C.frameLight);
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(CHESS_FRAME_PX - 2, CHESS_FRAME_PX - 2, size - CHESS_FRAME_PX * 2 + 4, size - CHESS_FRAME_PX * 2 + 4);
-      const cell = (size - CHESS_FRAME_PX * 2) / 8;
+      ctx.strokeRect(FRAME - 2, FRAME - 2, size - FRAME * 2 + 4, size - FRAME * 2 + 4);
+      const cell = (size - FRAME * 2) / 8;
       // squares with a faint grain
       for (let r = 0; r < 8; r += 1) {
         for (let c = 0; c < 8; c += 1) {
@@ -239,12 +241,12 @@ export default function ChessBoardCanvas(props: ChessBoardCanvasProps) {
         ctx.fillStyle = css(bottomLight ? C.dark : C.light);
         ctx.textAlign = 'right';
         ctx.textBaseline = 'bottom';
-        ctx.fillText(files[i], CHESS_FRAME_PX + cell * (i + 1) - 3, CHESS_FRAME_PX + cell * 8 - 1);
+        ctx.fillText(files[i], FRAME + cell * (i + 1) - 3, FRAME + cell * 8 - 1);
         const leftLight = i % 2 === 0;
         ctx.fillStyle = css(leftLight ? C.dark : C.light);
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(ranks[i], CHESS_FRAME_PX + 3, CHESS_FRAME_PX + cell * i + 2);
+        ctx.fillText(ranks[i], FRAME + 3, FRAME + cell * i + 2);
       }
     };
 
@@ -355,12 +357,12 @@ export default function ChessBoardCanvas(props: ChessBoardCanvasProps) {
         if (p.capture) {
           knock = { piece: p.capture.piece, at: p.capture.at, start: clock + CHESS_SLIDE_MS * 0.6 };
           burst(p.capture.at[0], p.capture.at[1], 16, C.chips, 3.2);
-          shake.kick(3, 140);
+          shake.kick(JUICE.shake.light, JUICE.shake.durationMs);
         }
         if (p.checkKing) checkPulse = 700;
         if (p.mate) {
-          hitstop.trigger(90);
-          shake.kick(8, 320);
+          hitstop.trigger(JUICE.hitstop.boss);
+          shake.kick(JUICE.shake.heavy, JUICE.shake.durationMs * 2);
           if (p.checkKing) burst(p.checkKing[0], p.checkKing[1], 28, [C.spark, C.check], 4);
         }
       }

@@ -20,6 +20,7 @@ import { chessMoveCue, createChessSfx, type ChessSfx } from '../../lib/games/che
 import { chessCaptureSquare } from '../../lib/games/chess-board-geometry';
 import { createHaptics, readHapticsEnabled, type HapticKind, type Haptics } from '../../lib/games/haptics';
 import { usePrefersReducedMotion } from '../../lib/games/reduced-motion';
+import { applyChessResult, freshChessRating, loadChessRating, storeChessRating, type ChessRating } from '../../lib/games/chess-rating';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { createShareCardCanvas, copyShareCardToClipboard } from '../../lib/games/share-card';
 import { identifyChessOpening } from '../../lib/games/chess-opening';
@@ -88,13 +89,13 @@ const C3_COPY: Record<Locale, { summary: string; movesPlayed: string; finalMater
   zh: { summary: "对局结果", movesPlayed: "总步数", finalMaterial: "最终子力", keyMoment: "最后关键时刻", noKeyMoment: "本局未发生吃子", playAgain: "再来一局" },
 };
 
-const C4_COPY: Record<Locale, { share: string; copied: string; book: string; start: string; startAi: string; startLocal: string }> = {
-  ko: { share: '결과 카드 공유', copied: '복사했어요!', book: '오프닝 북', start: '흰색이 먼저 둬요', startAi: '흰 말을 눌러 AI와 첫 수를 둬 보세요', startLocal: '흰 말을 눌러 둘이서 시작하세요' },
-  en: { share: 'Share result card', copied: 'Copied!', book: 'Opening book', start: 'White moves first', startAi: 'Tap a white piece to play the AI', startLocal: 'Tap a white piece to start a two-player game' },
-  ja: { share: '結果カードを共有', copied: 'コピーしました！', book: 'オープニング帳', start: '白が先手です', startAi: '白の駒を押してAIと対局を始めましょう', startLocal: '白の駒を押して二人で始めましょう' },
-  zh: { share: '分享结果卡', copied: '已复制！', book: '开局库', start: '白方先走', startAi: '点一枚白棋，与 AI 开始对局', startLocal: '点一枚白棋，两人开始对局' },
-  fr: { share: 'Partager la carte', copied: 'Copié !', book: 'Répertoire', start: 'Les blancs commencent', startAi: "Touchez une pièce blanche pour jouer contre l'IA", startLocal: 'Touchez une pièce blanche pour jouer à deux' },
-  es: { share: 'Compartir tarjeta', copied: '¡Copiado!', book: 'Libro de aperturas', start: 'Las blancas empiezan', startAi: 'Toca una pieza blanca para jugar contra la IA', startLocal: 'Toca una pieza blanca para jugar a dos' },
+const C4_COPY: Record<Locale, { share: string; copied: string; book: string; start: string; startAi: string; startLocal: string; rating: string }> = {
+  ko: { share: '결과 카드 공유', copied: '복사했어요!', book: '오프닝 북', start: '흰색이 먼저 둬요', startAi: '흰 말을 눌러 AI와 첫 수를 둬 보세요', startLocal: '흰 말을 눌러 둘이서 시작하세요', rating: '레이팅' },
+  en: { share: 'Share result card', copied: 'Copied!', book: 'Opening book', start: 'White moves first', startAi: 'Tap a white piece to play the AI', startLocal: 'Tap a white piece to start a two-player game', rating: 'Rating' },
+  ja: { share: '結果カードを共有', copied: 'コピーしました！', book: 'オープニング帳', start: '白が先手です', startAi: '白の駒を押してAIと対局を始めましょう', startLocal: '白の駒を押して二人で始めましょう', rating: 'レーティング' },
+  zh: { share: '分享结果卡', copied: '已复制！', book: '开局库', start: '白方先走', startAi: '点一枚白棋，与 AI 开始对局', startLocal: '点一枚白棋，两人开始对局', rating: '等级分' },
+  fr: { share: 'Partager la carte', copied: 'Copié !', book: 'Répertoire', start: 'Les blancs commencent', startAi: "Touchez une pièce blanche pour jouer contre l'IA", startLocal: 'Touchez une pièce blanche pour jouer à deux', rating: 'Classement' },
+  es: { share: 'Compartir tarjeta', copied: '¡Copiado!', book: 'Libro de aperturas', start: 'Las blancas empiezan', startAi: 'Toca una pieza blanca para jugar contra la IA', startLocal: 'Toca una pieza blanca para jugar a dos', rating: 'Puntuación' },
 };
 
 const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
@@ -120,6 +121,8 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
   const aiDescription = (AI_DESC[locale] ?? AI_DESC.en)[level];
   const [thinking, setThinking] = useState(false);
   const [record, setRecord] = useState<GameRecord | null>(null);
+  const [rating, setRating] = useState<ChessRating>(freshChessRating);
+  const [ratingDelta, setRatingDelta] = useState<number | null>(null);
   const [restored, setRestored] = useState(false);
   const [focusIndex, setFocusIndex] = useState(56);
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
@@ -214,7 +217,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
   const promotionDialogRef = useRef<HTMLDivElement | null>(null);
   const positionHistory = useRef<string[]>([chessPositionKey(createInitialChessState())]);
 
-  useEffect(() => { setRecord(getRecord('chess')); }, []);
+  useEffect(() => { setRecord(getRecord('chess')); setRating(loadChessRating()); }, []);
   useEffect(() => {
     const saved = loadChessSave();
     if (!saved) return;
@@ -248,6 +251,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     setPendingPromotion(null);
     setGameEnd(null);
     setResultOpen(false);
+    setRatingDelta(null);
     if (resultTimer.current) clearTimeout(resultTimer.current);
     setThinking(false);
     setMoveHistory([]);
@@ -275,6 +279,10 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     if (mode === 'ai') {
       const aiColor = AI_IS_WHITE ? 'white' : 'black';
       setRecord(recordResult('chess', end.result === 'draw' ? 'd' : end.result === aiColor ? 'l' : 'w'));
+      const { next, delta } = applyChessResult(loadChessRating(), level, end.result === 'draw' ? 0.5 : end.result === aiColor ? 0 : 1);
+      storeChessRating(next);
+      setRating(next);
+      setRatingDelta(delta);
     }
   };
 
@@ -474,6 +482,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
         customStats: [
           { label: 'MOVES', value: moveHistory.length },
           { label: 'RESULT', value: endLabel ?? 'In Progress' },
+          ...(mode === 'ai' ? [{ label: 'RATING', value: rating.rating }] : []),
           ...(detectedOpening ? [{ label: 'OPENING', value: detectedOpening.name[locale] ?? detectedOpening.name.en }] : []),
         ],
       });
@@ -503,7 +512,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
           <div className="flex min-w-0 items-center gap-2">
             <img src={CHESS_PLAY_UI_SPRITES.knight} alt="" className="size-8 shrink-0 object-contain drop-shadow-sm" />
             <div className="min-w-0">
-              <h3 className="truncate text-lg font-black text-foreground sm:text-xl">{t.title}</h3>
+              <h2 className="truncate text-lg font-black text-foreground sm:text-xl">{t.title}</h2>
               <p className="truncate text-xs font-bold text-primary" aria-live="polite">
                 {turnSummary}
               </p>
@@ -545,8 +554,10 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
           mate={gameEnd?.reason === 'checkmate'}
           reducedMotion={reducedMotion}
         >
-          <div className="absolute inset-4.5 grid grid-cols-8 grid-rows-8" role="grid" aria-label={t.board}>
-            {displaySquares.map(({ displayIndex, r, c }) => {
+          <div className="absolute inset-0.5 grid grid-cols-8 grid-rows-8 sm:inset-2" role="grid" aria-label={t.board}>
+            {Array.from({ length: 8 }, (_, rank) => (
+            <div key={rank} role="row" className="contents">
+            {displaySquares.slice(rank * 8, rank * 8 + 8).map(({ displayIndex, r, c }) => {
               const piece = board[r][c];
               const isSelected = selected && selected[0] === r && selected[1] === c;
               const isTarget = legalTargets.some((m) => m.to[0] === r && m.to[1] === c);
@@ -566,6 +577,8 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                 />
               );
             })}
+            </div>
+            ))}
           </div>
 
           {moveHistory.length === 0 && !restored && !gameEnd && (
@@ -592,22 +605,24 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
 
           {gameEnd && resultOpen && (
             <div className="absolute inset-0 z-20 rounded-xl bg-background/70 backdrop-blur-sm flex flex-col items-center justify-center motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95" role="dialog" aria-modal="true" aria-labelledby="chess-result-title">
-              <div className="mx-3 max-h-full max-w-sm overflow-y-auto bg-card p-4 sm:p-7 rounded-3xl shadow-xl border border-border text-center">
-                <img src={humanLost ? CHESS_PLAY_UI_SPRITES.knight : CHESS_PLAY_UI_SPRITES.trophy} alt="" className="mx-auto mb-1 size-10 object-contain drop-shadow-md" />
-                <p className="mb-1 text-xs font-black uppercase tracking-widest text-muted-foreground">{c3.summary}</p>
-                <h4 id="chess-result-title" className={`text-2xl font-black mb-1 ${humanLost ? 'text-muted-foreground' : 'text-foreground'}`}>{endLabel}</h4>
-                <p className="text-muted-foreground mb-3 uppercase tracking-widest font-bold text-xs">
+              <div className={`mx-3 max-h-full max-w-sm overflow-y-auto p-4 sm:p-7 rounded-3xl shadow-xl text-center ${gameEnd.result === 'draw' ? 'border-2 border-border bg-card' : humanLost ? 'border-2 border-muted-foreground/40 bg-card' : 'border-2 border-primary bg-card'}`}>
+                <img src={gameEnd.result === 'draw' ? CHESS_PLAY_UI_SPRITES.scroll : humanLost ? CHESS_PLAY_UI_SPRITES.knight : CHESS_PLAY_UI_SPRITES.trophy} alt="" className={`mx-auto mb-1 size-10 object-contain drop-shadow-md ${humanLost ? 'grayscale' : ''}`} />
+                <h3 id="chess-result-title" className={`text-2xl font-black mb-1 ${humanLost ? 'text-foreground' : gameEnd.result === 'draw' ? 'text-foreground' : 'text-primary'}`}>{endLabel}</h3>
+                <p className="text-muted-foreground mb-2 uppercase tracking-widest font-bold text-xs">
                   {gameEnd.reason === 'checkmate' ? t.checkmate : drawLabel}
                 </p>
-                <dl className="mb-3 grid grid-cols-2 gap-2 text-left text-xs">
-                  <div className="rounded-xl bg-muted p-2"><dt className="text-muted-foreground">{c3.movesPlayed}</dt><dd className="font-black">{moveHistory.length}</dd></div>
-                  <div className="rounded-xl bg-muted p-2"><dt className="text-muted-foreground">{c3.finalMaterial}</dt><dd className="font-black">{material > 0 ? `+${material}` : material}</dd></div>
-                  <div className="col-span-2 rounded-xl bg-muted p-2"><dt className="text-muted-foreground">{c3.keyMoment}</dt><dd className="font-black">{keyMoment?.notation ?? c3.noKeyMoment}</dd></div>
+                <dl className="mb-3 grid grid-cols-3 gap-1.5 text-left text-xs">
+                  <div className="rounded-xl bg-muted p-2"><dt className="truncate text-muted-foreground">{c3.movesPlayed}</dt><dd className="font-black">{moveHistory.length}</dd></div>
+                  <div className="rounded-xl bg-muted p-2"><dt className="truncate text-muted-foreground">{c3.finalMaterial}</dt><dd className="font-black">{material > 0 ? `+${material}` : material}</dd></div>
+                  <div className="rounded-xl bg-muted p-2"><dt className="truncate text-muted-foreground">{c3.keyMoment}</dt><dd className="truncate font-black">{keyMoment?.notation ?? c3.noKeyMoment}</dd></div>
+                  {mode === 'ai' && ratingDelta !== null && (
+                    <div className="col-span-3 flex items-center justify-between rounded-xl bg-muted p-2"><dt className="text-muted-foreground">{c4.rating}</dt><dd className="font-black">{rating.rating} <span className={ratingDelta >= 0 ? 'text-primary' : 'text-muted-foreground'}>({ratingDelta >= 0 ? `+${ratingDelta}` : ratingDelta})</span></dd></div>
+                  )}
                 </dl>
                 {humanLost && reviewMoment && (
-                  <div className="mb-3 rounded-2xl border border-border bg-muted p-3 text-left text-xs text-foreground">
+                  <div className="mb-3 rounded-2xl border border-border bg-muted p-2.5 text-left text-xs text-foreground">
                     <p className="font-black">{reviewCopy.title} · {reviewMoment.moveNumber}{reviewCopy.move} · {reviewMoment.notation}</p>
-                    <p className="mt-1 leading-5">{reviewTip}</p>
+                    <p className="mt-1 leading-4">{reviewTip}</p>
                   </div>
                 )}
                 <div className="flex flex-wrap items-center justify-center gap-2">
@@ -685,6 +700,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
           {mode === 'ai' && (
             <p className="basis-full text-xs font-medium text-muted-foreground">
               {reviewCopy.difficulty}: {level === 1 ? t.level1 : level === 2 ? t.level2 : t.level3} · {aiDescription}
+              {` · ${c4.rating} ${rating.rating}`}
               {record && (record.w + record.l + record.d > 0) ? ` · ${t.record} ${record.w}–${record.l}${record.d ? `–${record.d}` : ''}` : ''}
             </p>
           )}
@@ -695,7 +711,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
 
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <section className="rounded-2xl border border-border bg-muted/35 p-3" aria-label={c2.moves}>
-            <h4 className="mb-2 text-xs font-black uppercase tracking-wider">{c2.moves}</h4>
+            <h3 className="mb-2 text-xs font-black uppercase tracking-wider">{c2.moves}</h3>
             {moveHistory.length === 0 ? <p className="text-xs text-muted-foreground">{c2.noMoves}</p> : (
               <ol className="max-h-28 overflow-y-auto text-xs font-mono" aria-live="polite">
                 {Array.from({ length: Math.ceil(moveHistory.length / 2) }, (_, index) => (
@@ -710,7 +726,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
           </section>
           <section className="rounded-2xl border border-border bg-muted/35 p-3" aria-label={c2.captured}>
             <div className="mb-2 flex items-center justify-between">
-              <h4 className="text-xs font-black uppercase tracking-wider">{c2.captured}</h4>
+              <h3 className="text-xs font-black uppercase tracking-wider">{c2.captured}</h3>
               <span className="text-xs font-black">{c2.material}: {material > 0 ? `+${material}` : material}</span>
             </div>
             <div className="min-h-7 text-xl" aria-live="polite">
@@ -723,7 +739,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
           {([['p', t.pawn], ['n', t.knight], ['b', t.bishop], ['r', t.rook], ['q', t.queen], ['k', t.king]] as const).map(([key, label]) => (
             <div key={key} className="flex items-center gap-2 p-2 bg-muted rounded-xl">
               <ChessPiece piece={key.toUpperCase()} className="h-7 w-7" />
-              <span className="text-xs font-black text-muted-foreground uppercase">{label}</span>
+              <span className="text-xs font-black text-foreground uppercase">{label}</span>
             </div>
           ))}
         </div>

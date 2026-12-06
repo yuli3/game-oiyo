@@ -2,19 +2,24 @@
 
 /**
  * Width of the walnut frame around the squares, in CSS pixels. The hidden button grid is inset by the same amount
- * (Tailwind inset-2). Thin, so that an edge-to-edge board on a 375 px phone keeps 44 px squares.
+ * (Tailwind inset-0.5 on phones, sm:inset-2 from 640 px). On a phone the board runs edge to edge with a 2 px rim, so
+ * squares stay at least 44 px down to a 360 px screen; wider screens get the 8 px walnut frame.
  */
 export const CHESS_FRAME_PX = 8;
+export const CHESS_FRAME_PHONE_PX = 2;
+export function chessFramePx(wide: boolean): number {
+  return wide ? CHESS_FRAME_PX : CHESS_FRAME_PHONE_PX;
+}
 /** How long a moved piece slides, and how long a captured piece takes to shatter. */
 export const CHESS_SLIDE_MS = 170;
 export const CHESS_CAPTURE_MS = 360;
 
 /** Top-left of a board square in pixels, for a board `size` px wide, seen from white (`flipped` false) or black. */
-export function chessSquareOrigin(row: number, col: number, size: number, flipped: boolean): { x: number; y: number; cell: number } {
-  const cell = (size - CHESS_FRAME_PX * 2) / 8;
+export function chessSquareOrigin(row: number, col: number, size: number, flipped: boolean, frame = CHESS_FRAME_PX): { x: number; y: number; cell: number } {
+  const cell = (size - frame * 2) / 8;
   const vr = flipped ? 7 - row : row;
   const vc = flipped ? 7 - col : col;
-  return { x: CHESS_FRAME_PX + vc * cell, y: CHESS_FRAME_PX + vr * cell, cell };
+  return { x: frame + vc * cell, y: frame + vr * cell, cell };
 }
 
 /** Where a capture happened. En passant takes the pawn beside the mover, not the pawn on the target square. */
