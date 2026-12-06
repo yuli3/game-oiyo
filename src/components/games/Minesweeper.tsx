@@ -17,6 +17,7 @@ import {
     chordMinesweeperCell,
     createEmptyBoard,
     createNoGuessMinesweeperBoard,
+    minesweeperDailySeed,
     findMinesweeperHint,
     revealMinesweeperCell,
     toggleMinesweeperFlag,
@@ -30,50 +31,11 @@ import {
 import { MINESWEEPER_SPRITES, MINESWEEPER_UI_SPRITES } from '../../lib/games/sprites';
 import { usePrefersReducedMotion } from '../../lib/games/reduced-motion';
 import { celebrate } from "../../lib/games/celebration";
-import { Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, Maximize2, Minimize2, Pickaxe, RotateCcw, Share2, Timer, Volume2, VolumeX } from 'lucide-react';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { createShareCardCanvas, copyShareCardToClipboard, downloadShareCard } from '../../lib/games/share-card';
-import { useCardTiltPro, MobileHapticsPro, useGameJuicePro } from '../../lib/games/engine-suite-unified';
-
-function TiltSweepButton({
-  children,
-  onClick,
-  className = '',
-  disabled = false,
-  title,
-  ariaLabel,
-  ariaPressed,
-}: {
-  children: React.ReactNode;
-  onClick?: () => void;
-  className?: string;
-  disabled?: boolean;
-  title?: string;
-  ariaLabel?: string;
-  ariaPressed?: boolean;
-}) {
-  const { transformCss, onPointerMove, onPointerLeave, triggerPop } = useCardTiltPro();
-
-  return (
-    <button
-      type="button"
-      title={title}
-      aria-label={ariaLabel || title}
-      aria-pressed={ariaPressed}
-      onClick={() => {
-        triggerPop(0.12);
-        onClick?.();
-      }}
-      disabled={disabled}
-      onPointerMove={onPointerMove}
-      onPointerLeave={onPointerLeave}
-      className={`touch-manipulation select-none transition-all duration-150 transform-(--card-tilt) will-change-transform ${className}`}
-      style={{ '--card-tilt': transformCss } as React.CSSProperties}
-    >
-      {children}
-    </button>
-  );
-}
+import { createHaptics, readHapticsEnabled, type Haptics, type HapticKind } from '../../lib/games/haptics';
+import MinesweeperBoardCanvas from './MinesweeperBoardCanvas';
 
 const LEGACY_BEST_KEY = 'oiyo-minesweeper-best'; // pre-unification key, read once for migration
 
@@ -116,7 +78,7 @@ function generateDailyBoard() {
     const difficulty = MINESWEEPER_DIFFICULTIES[DAILY_DIFFICULTY_ID];
     const cx = Math.floor(difficulty.width / 2);
     const cy = Math.floor(difficulty.height / 2);
-    const seed = (0x4d53 ^ Math.imul(dayIndex() + 1, 2654435761)) | 0;
+    const seed = minesweeperDailySeed(dayIndex());
     const generated = createNoGuessMinesweeperBoard(difficulty, cx, cy, seed);
     const opened = revealMinesweeperCell(generated.board, cx, cy).board;
     return { board: opened, strategy: generated.strategy, seed };
@@ -158,6 +120,25 @@ const ONBOARD_COPY = {
     es: { progress: "Aprende los controles", reveal: "Toca una casilla para cavar. El primer toque siempre es seguro.", flagTouch: "Mantén pulsada una casilla oculta sospechosa para colocar una bandera.", flagMouse: "Haz clic derecho en una casilla oculta sospechosa para colocar una bandera.", chord: "Cuando las banderas alrededor de un número coincidan con él, toca ese número de nuevo para abrir el resto de una vez." },
 } as const;
 
+// Lines drawn on the canvas board (2026-12-03): a title before the first move, and the clear or blast screen.
+const SHARE_COPY: Record<string, { share: string; copied: string; clear: string; detonated: string }> = {
+    ko: { share: '결과 카드 공유', copied: '카드 복사됨', clear: '클리어', detonated: '지뢰 폭발' },
+    en: { share: 'Share result card', copied: 'Card copied', clear: 'Clear', detonated: 'Detonated' },
+    ja: { share: '結果カードを共有', copied: 'カードをコピーしました', clear: 'クリア', detonated: '地雷が爆発' },
+    zh: { share: '分享结果卡', copied: '卡片已复制', clear: '过关', detonated: '踩到地雷' },
+    fr: { share: 'Partager la carte', copied: 'Carte copiée', clear: 'Réussi', detonated: 'Explosion' },
+    es: { share: 'Compartir tarjeta', copied: 'Tarjeta copiada', clear: 'Superado', detonated: 'Explosión' },
+};
+
+const BOARD_COPY: Record<string, { touch: string; mouse: string; daily: string; stage: (n: number) => string; cleared: string; clearSub: (s: number) => string; boom: string; boomSub: (p: number) => string }> = {
+    ko: { touch: '칸을 탭해서 파기 · 길게 누르면 깃발', mouse: '클릭해서 파기 · 우클릭은 깃발', daily: '오늘의 지뢰밭', stage: (n) => `${n}단계`, cleared: '클리어!', clearSub: (s) => `${s}초 · 안전한 칸을 모두 열었어요`, boom: '펑!', boomSub: (p) => `안전한 칸을 ${p}% 열었어요` },
+    en: { touch: 'Tap a cell to dig · hold to flag', mouse: 'Click to dig · right-click to flag', daily: "Today's field", stage: (n) => `Stage ${n}`, cleared: 'Cleared!', clearSub: (s) => `${s}s · every safe cell open`, boom: 'BOOM!', boomSub: (p) => `${p}% of safe cells open` },
+    ja: { touch: 'マスをタップで掘る · 長押しで旗', mouse: 'クリックで掘る · 右クリックで旗', daily: '今日の地雷原', stage: (n) => `ステージ${n}`, cleared: 'クリア！', clearSub: (s) => `${s}秒 · 安全なマスをすべて開放`, boom: 'ドカン！', boomSub: (p) => `安全なマスを${p}%開放` },
+    zh: { touch: '点按格子挖开 · 长按插旗', mouse: '点击挖开 · 右键插旗', daily: '今日雷区', stage: (n) => `第${n}关`, cleared: '过关！', clearSub: (s) => `${s}秒 · 安全格全部打开`, boom: '轰！', boomSub: (p) => `已打开${p}%安全格` },
+    fr: { touch: 'Touchez pour creuser · maintenez = drapeau', mouse: 'Clic pour creuser · clic droit = drapeau', daily: 'Le champ du jour', stage: (n) => `Niveau ${n}`, cleared: 'Réussi !', clearSub: (s) => `${s} s · toutes les cases sûres`, boom: 'BOUM !', boomSub: (p) => `${p} % des cases sûres ouvertes` },
+    es: { touch: 'Toca para cavar · mantén = bandera', mouse: 'Clic para cavar · clic derecho = bandera', daily: 'El campo de hoy', stage: (n) => `Nivel ${n}`, cleared: '¡Superado!', clearSub: (s) => `${s} s · todas las casillas seguras`, boom: '¡BUM!', boomSub: (p) => `${p} % de casillas seguras abiertas` },
+};
+
 // Classic minesweeper number colors mapped to design tokens
 const NUM_COLORS: Record<number, string> = {
     1: 'text-chart-2',
@@ -178,7 +159,6 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     const m3 = M3_COPY[(locale as keyof typeof M3_COPY)] ?? M3_COPY.en;
     const ob = ONBOARD_COPY[(locale as keyof typeof ONBOARD_COPY)] ?? ONBOARD_COPY.en;
     const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal({ locale: (locale as any) || 'en' });
-    const { shakeCssVars, addTrauma } = useGameJuicePro();
 
     const sc = STAGE_COPY[locale] ?? STAGE_COPY.en;
     const [mode, setMode] = useState<Mode>('daily');
@@ -256,144 +236,18 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [togglePortal]);
 
-    const audioCtxRef = useRef<AudioContext | null>(null);
-
-    const getAudioContext = useCallback(() => {
-        if (typeof window === 'undefined') return null;
-        if (!audioCtxRef.current) {
-            const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-            if (AudioCtx) audioCtxRef.current = new AudioCtx();
-        }
-        if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
-            void audioCtxRef.current.resume();
-        }
-        return audioCtxRef.current;
+    // One shared haptics layer (haptics.ts): the same event feels the same in every game, and the viewer's
+    // "haptics off" preference is respected.
+    const hapticsRef = useRef<Haptics | null>(null);
+    const haptic = useCallback((kind: HapticKind) => {
+        hapticsRef.current ??= createHaptics({ enabled: readHapticsEnabled() });
+        hapticsRef.current.fire(kind);
     }, []);
 
-    const vibrate = useCallback((pattern: number | number[]) => {
-        MobileHapticsPro.light();
-        if (typeof window !== 'undefined' && 'vibrate' in navigator) {
-            try {
-                navigator.vibrate(pattern);
-            } catch {
-                // ignore
-            }
-        }
-    }, []);
-
-    const playDigSound = useCallback(() => {
-        if (mutedRef.current) return;
-        const ctx = getAudioContext();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(440, now);
-        osc.frequency.exponentialRampToValueAtTime(140, now + 0.05);
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.05);
-    }, [getAudioContext]);
-
-    const playFlagSound = useCallback((isFlagging: boolean) => {
-        if (mutedRef.current) return;
-        const ctx = getAudioContext();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        if (isFlagging) {
-            osc.frequency.setValueAtTime(360, now);
-            osc.frequency.exponentialRampToValueAtTime(620, now + 0.06);
-        } else {
-            osc.frequency.setValueAtTime(520, now);
-            osc.frequency.exponentialRampToValueAtTime(260, now + 0.06);
-        }
-        gain.gain.setValueAtTime(0.1, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.06);
-    }, [getAudioContext]);
-
-    const playChordSound = useCallback(() => {
-        if (mutedRef.current) return;
-        const ctx = getAudioContext();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        [523.25, 659.25, 783.99].forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            const start = now + idx * 0.03;
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, start);
-            gain.gain.setValueAtTime(0.06, start);
-            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.12);
-            osc.connect(gain).connect(ctx.destination);
-            osc.start(start);
-            osc.stop(start + 0.12);
-        });
-    }, [getAudioContext]);
-
-    const playExplosionSound = useCallback(() => {
-        if (mutedRef.current) return;
-        const ctx = getAudioContext();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(130, now);
-        osc.frequency.exponentialRampToValueAtTime(30, now + 0.35);
-        gain.gain.setValueAtTime(0.25, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.35);
-
-        try {
-            const bufferSize = Math.floor(ctx.sampleRate * 0.25);
-            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-            const data = buffer.getChannelData(0);
-            for (let i = 0; i < bufferSize; i++) {
-                data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.08));
-            }
-            const noise = ctx.createBufferSource();
-            noise.buffer = buffer;
-            const noiseGain = ctx.createGain();
-            noiseGain.gain.setValueAtTime(0.2, now);
-            noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-            noise.connect(noiseGain).connect(ctx.destination);
-            noise.start(now);
-        } catch {
-            // fallback
-        }
-    }, [getAudioContext]);
-
-    const playWinFanfare = useCallback(() => {
-        if (mutedRef.current) return;
-        const ctx = getAudioContext();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const notes = [523.25, 659.25, 783.99, 1046.50];
-        notes.forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            const start = now + idx * 0.1;
-            const dur = idx === notes.length - 1 ? 0.6 : 0.25;
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, start);
-            gain.gain.setValueAtTime(0.12, start);
-            gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
-            osc.connect(gain).connect(ctx.destination);
-            osc.start(start);
-            osc.stop(start + dur);
-        });
-    }, [getAudioContext]);
+    // Sound, shake and hit-stop now live on the canvas board (MinesweeperBoardCanvas, 2026-12-03); this component
+    // keeps the haptics and the rules.
+    const [runNonce, setRunNonce] = useState(0);
+    const [gridFocused, setGridFocused] = useState(false);
 
     const seedLabel = (m: Mode, date: string, stage: number) =>
         m === 'daily' ? `daily-${date}` : m === 'stage' ? `stage-${stage + 1}` : `free-${generationSeed.current}`;
@@ -425,6 +279,7 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
         setFreshReveal(new Map());
         setFreshFlag(null);
         setIsNewBest(false);
+        setRunNonce((n) => n + 1);
         clearMinesweeperSave();
         if (next === 'daily') {
             const daily = generateDailyBoard();
@@ -571,16 +426,10 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             recordAchievementEvent('minesweeper', 'played');
         }
         if (result.status === 'lost') {
-            addTrauma(0.65);
-            playExplosionSound();
-            MobileHapticsPro.heavy();
-            vibrate([80, 40, 120]);
+            haptic('fail');
         }
         if (result.status === 'won' && firstTerminal) {
-            addTrauma(0.35);
-            playWinFanfare();
-            MobileHapticsPro.success();
-            vibrate([40, 40, 40, 40, 100]);
+            haptic('win');
             celebrate(containerRef.current, { preset: "stardust", colors: ["#94a3b8", "#38bdf8", "#f8fafc"], origin: { x: 0.25, y: 0.6 }, extraOrigins: [{ x: 0.75, y: 0.6 }] });
             const elapsed = recordedGameSeconds(startedAtRef.current, performance.now());
             setTimer(elapsed);
@@ -622,14 +471,9 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             advanceOnboarding(wasRevealed ? 'chorded' : 'revealed');
             if (result.status === 'playing') {
                 if (wasRevealed) {
-                    playChordSound();
-                    MobileHapticsPro.impact();
-                    vibrate([10, 30, 15]);
-                    addTrauma(0.12);
+                    haptic('combo');
                 } else {
-                    playDigSound();
-                    MobileHapticsPro.light();
-                    vibrate(8);
+                    haptic('tap');
                 }
             }
         }
@@ -644,14 +488,10 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
         if (!board[y][x].isFlagged && next[y]?.[x]?.isFlagged) {
             advanceOnboarding('flagged');
             setFreshFlag(`${x}:${y}`);
-            playFlagSound(true);
-            MobileHapticsPro.click();
-            vibrate(18);
+            haptic('place');
         } else {
             setFreshFlag(null);
-            playFlagSound(false);
-            MobileHapticsPro.light();
-            vibrate(10);
+            haptic('tap');
         }
         setBoard(next);
     };
@@ -704,7 +544,7 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             longPressTriggeredRef.current = true;
             setActiveCell(y * width + x);
             toggleFlag(x, y);
-            vibrate([25, 30]);
+            haptic('place');
             longPressTimerRef.current = null;
         }, 320);
     };
@@ -760,6 +600,14 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     const visibleRevealed = board.flat().filter((cell) => cell.isRevealed).length;
     const visibleHidden = board.flat().filter((cell) => !cell.isRevealed && !cell.isFlagged).length;
     const resultSummary = status === 'playing' ? null : summarizeMinesweeperResult(board);
+    const bc = BOARD_COPY[locale] ?? BOARD_COPY.en;
+    const shc = SHARE_COPY[locale] ?? SHARE_COPY.en;
+    const titleLines: [string, string] = [
+        mode === 'daily' ? bc.daily : mode === 'stage' ? `${bc.stage(stageIndex + 1)} · ${width}×${height}` : t[mode],
+        coarsePointer ? bc.touch : bc.mouse,
+    ];
+    const resultLines: [string, string] | null = status === 'won' ? [bc.cleared, bc.clearSub(timer)]
+        : status === 'lost' && resultSummary ? [bc.boom, bc.boomSub(resultSummary.progressPercent)] : null;
 
     const handleShareCard = useCallback(async () => {
         try {
@@ -767,7 +615,7 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             const isWon = status === 'won';
             const canvas = createShareCardCanvas({
                 title: t.title,
-                subtitle: `${mode === 'stage' ? `STAGE ${stageIndex + 1}/${MINESWEEPER_STAGE_COUNT}` : difficultyId.toUpperCase()} · ${isWon ? (locale === 'ko' ? '승리 클리어' : 'Clear') : (locale === 'ko' ? '지뢰 격발' : 'Detonated')}`,
+                subtitle: `${mode === 'stage' ? `STAGE ${stageIndex + 1}/${MINESWEEPER_STAGE_COUNT}` : difficultyId.toUpperCase()} · ${isWon ? shc.clear : shc.detonated}`,
                 score: isWon ? `${timer}s` : `${summary.safeRevealed}/${summary.safeTotal} SAFE`,
                 bestScore: bestTime ? `${bestTime}s` : undefined,
                 slug: "minesweeper",
@@ -789,36 +637,64 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
         } catch {
             /* best effort */
         }
-    }, [board, status, t.title, difficultyId, mode, stageIndex, width, height, mineCount, locale, timer, bestTime, m3.safeProgress, m3.correctFlags]);
+    }, [board, status, t.title, difficultyId, mode, stageIndex, width, height, mineCount, locale, timer, bestTime, m3.safeProgress, m3.correctFlags, shc]);
+
+    const nextIsStage = status === 'won' && mode === 'stage';
+    const resultActions = status === 'playing' ? null : (
+        <>
+            <button
+                type="button"
+                onClick={() => (nextIsStage ? initBoard('stage', stageIndex + 1 >= MINESWEEPER_STAGE_COUNT ? 0 : stageIndex + 1) : initBoard(mode, stageIndex))}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-field-moss-lip bg-field-moss px-4 py-2 text-xs font-black text-field-dusk shadow-md hover:bg-field-moss-lip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-dusk"
+            >
+                {nextIsStage ? <ArrowRight className="size-4" aria-hidden="true" /> : <RotateCcw className="size-4" aria-hidden="true" />}
+                {nextIsStage ? (stageIndex + 1 >= MINESWEEPER_STAGE_COUNT ? finaleLabel(locale) : sc.nextStage) : t.reset}
+            </button>
+            {status === 'won' && mode === 'daily' && (
+                <button
+                    type="button"
+                    onClick={() => initBoard('stage')}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-field-moss-lip bg-field-moss px-4 py-2 text-xs font-black text-field-dusk shadow-md hover:bg-field-moss-lip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-dusk"
+                >
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                    {sc.tab.replace(/^\S+\s/, '')}
+                </button>
+            )}
+            <button
+                type="button"
+                onClick={handleShareCard}
+                aria-label={shareCardCopied ? shc.copied : shc.share}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-field-walnut-edge bg-field-walnut px-4 py-2 text-xs font-black text-field-dusk shadow-md hover:bg-field-walnut-edge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-dusk"
+            >
+                <Share2 className="size-4" aria-hidden="true" />
+                <span className={status === 'won' && mode === 'daily' ? 'sr-only' : ''}>{shareCardCopied ? shc.copied : shc.share}</span>
+            </button>
+        </>
+    );
 
     return (
         <div
             ref={containerRef}
             data-game-surface
-            style={{
-                '--shake-x': shakeCssVars['--shake-x'] ?? '0px',
-                '--shake-y': shakeCssVars['--shake-y'] ?? '0px',
-                '--shake-rot': shakeCssVars['--shake-rot'] ?? '0deg',
-            } as React.CSSProperties}
-            className={`transform translate-x-(--shake-x) translate-y-(--shake-y) rotate-(--shake-rot) ${
+            className={`${
                 isImmersive
                     ? "fixed inset-0 z-50 w-screen h-dvh bg-background p-3 sm:p-5 overflow-y-auto flex flex-col items-center justify-between m-0 select-none"
                     : "relative"
             }`}
         >
             <GameContainer title={t.title} subtitle={t.subtitle} resetLabel={t.reset} onReset={() => initBoard(mode, stageIndex)}>
-                <div className="mb-4 flex flex-wrap items-center gap-1.5">
+                <div className="-mx-1 mb-3 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1">
                     <button onClick={() => initBoard('daily')} aria-pressed={mode === 'daily'}
-                        className={`min-h-11 px-3 py-2 rounded-lg text-xs font-bold border transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${mode === 'daily' ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-foreground hover:bg-muted'}`}>
+                        className={`min-h-11 shrink-0 whitespace-nowrap px-3 py-2 rounded-lg text-xs font-bold border transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${mode === 'daily' ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-foreground hover:bg-muted'}`}>
                         {t.daily}{solvedToday ? ' ✓' : ''}
                     </button>
                     <button onClick={() => initBoard('stage')} aria-pressed={mode === 'stage'}
-                        className={`min-h-11 px-3 py-2 rounded-lg text-xs font-bold border transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${mode === 'stage' ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-foreground hover:bg-muted'}`}>
+                        className={`min-h-11 shrink-0 whitespace-nowrap px-3 py-2 rounded-lg text-xs font-bold border transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${mode === 'stage' ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-foreground hover:bg-muted'}`}>
                         {sc.tab}
                     </button>
                     {(['beginner', 'intermediate', 'expert'] as const).map((id) => (
                         <button key={id} onClick={() => initBoard(id)} aria-pressed={mode === id}
-                            className={`min-h-11 px-3 py-2 rounded-lg text-xs font-bold border transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${mode === id ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-foreground hover:bg-muted'}`}>
+                            className={`min-h-11 shrink-0 whitespace-nowrap px-3 py-2 rounded-lg text-xs font-bold border transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${mode === id ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-foreground hover:bg-muted'}`}>
                             {t[id]}
                         </button>
                     ))}
@@ -856,23 +732,28 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                     </div>
                 )}
 
-                <div className="flex justify-between items-center mb-4 gap-2">
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 bg-muted rounded-lg text-xs font-black text-muted-foreground" aria-label={t.mines}>
+                <div className="flex justify-between items-center mb-2 gap-1.5 rounded-xl border border-field-walnut-edge bg-field-walnut p-1.5 text-field-dusk shadow-md">
+                    <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-field-walnut-edge rounded-lg text-xs font-black tabular-nums" aria-label={t.mines}>
                         <img src={MINESWEEPER_UI_SPRITES.mine} alt="" draggable={false} className="size-4 object-contain" />
                         {mineCount - flaggedCount}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                         <button
                             onClick={() => setFlagMode((f) => !f)}
                             aria-pressed={flagMode}
                             aria-label={flagMode ? t.flag : t.dig}
                             className={`min-h-11 px-4 py-2 rounded-full text-xs font-black border transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
                                 flagMode
-                                    ? 'bg-chart-2/15 text-chart-2 border-chart-2/40'
-                                    : 'bg-muted text-muted-foreground border-border'
+                                    ? 'bg-field-moss text-field-dusk border-field-moss-lip'
+                                    : 'bg-field-walnut-edge text-field-dusk border-field-walnut-edge'
                             }`}
                         >
-                            {flagMode ? <span className="inline-flex items-center gap-1.5"><img src={MINESWEEPER_UI_SPRITES.flag} alt="" draggable={false} className="size-4 object-contain" />{t.flag}</span> : `⛏️ ${t.dig}`}
+                            {flagMode ? <span className="inline-flex items-center gap-1.5"><img src={MINESWEEPER_UI_SPRITES.flag} alt="" draggable={false} className="size-4 object-contain" />{t.flag}</span> : <span className="inline-flex items-center gap-1.5"><Pickaxe className="size-4" aria-hidden="true" />{t.dig}</span>}
+                        </button>
+                        <button type="button" onClick={requestHint} disabled={status !== 'playing'} aria-label={ht.action} title={ht.action}
+                            className="min-h-11 min-w-11 px-3 py-2 rounded-full text-xs font-black border border-field-walnut-edge bg-field-walnut-edge hover:bg-field-moss-lip text-field-dusk disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                            <img src={MINESWEEPER_UI_SPRITES.radar} alt="" className="size-4 object-contain" />
+                            <span className="hidden sm:inline">{ht.action}</span>
                         </button>
                         <button
                             type="button"
@@ -880,7 +761,7 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                             aria-pressed={muted}
                             aria-label={muted ? t.soundOn : t.soundOff}
                             title={`${muted ? t.soundOn : t.soundOff} (M)`}
-                            className="min-h-11 px-3 py-2 rounded-full text-xs font-black border border-border bg-muted hover:bg-muted/80 text-foreground transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                            className="min-h-11 px-3 py-2 rounded-full text-xs font-black border border-field-walnut-edge bg-field-walnut-edge hover:bg-field-moss-lip text-field-dusk transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                         >
                             {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
                             <span className="hidden sm:inline">{muted ? t.soundOn : t.soundOff}</span>
@@ -891,28 +772,23 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                             aria-pressed={isImmersive}
                             aria-label={isImmersive ? portalLabels.exit : portalLabels.enter}
                             title={`${isImmersive ? portalLabels.exit : portalLabels.enter} (F)`}
-                            className="min-h-11 px-3 py-2 rounded-full text-xs font-black border border-border bg-muted hover:bg-muted/80 text-foreground transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                            className="min-h-11 px-3 py-2 rounded-full text-xs font-black border border-field-walnut-edge bg-field-walnut-edge hover:bg-field-moss-lip text-field-dusk transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                         >
                             {isImmersive ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
                             <span className="hidden sm:inline">{isImmersive ? portalLabels.exit : portalLabels.enter}</span>
                         </button>
                     </div>
-                    <div className="px-3 py-1.5 bg-muted rounded-lg text-xs font-black text-muted-foreground" aria-label={t.time}>⏱️ {timer}s</div>
+                    <div className="flex items-center gap-1 px-2.5 py-1.5 bg-field-walnut-edge rounded-lg text-xs font-black tabular-nums" aria-label={t.time}><Timer className="size-4" aria-hidden="true" />{timer}s</div>
                 </div>
 
-            <p className="mb-3 text-center text-xs font-medium text-muted-foreground" role="status" aria-live="polite">
+            <p className="mb-2 truncate text-center text-xs font-medium text-muted-foreground" role="status" aria-live="polite">
                 {generationStrategy === 'pending' ? t.pending : generationStrategy === 'verified' ? t.verified : t.fallback}
             </p>
             <p className="sr-only" role="status" aria-live="polite">
                 {m3.boardState}: {m3.revealed} {visibleRevealed}, {m3.closed} {visibleHidden}, {m3.flags} {flaggedCount}.
             </p>
 
-            <div className="mb-3 flex flex-col items-center gap-2">
-                <button type="button" onClick={requestHint} disabled={status !== 'playing'}
-                    className="min-h-11 rounded-xl border border-border bg-background px-4 py-2 text-xs font-black text-foreground hover:bg-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 inline-flex items-center gap-1.5">
-                    <img src={MINESWEEPER_UI_SPRITES.radar} alt="" className="size-4 object-contain" />
-                    <span>{ht.action}</span>
-                </button>
+            <div className="mb-2 flex flex-col items-center gap-2 empty:hidden">
                 {assist === 'hint' && <span className="text-xs font-bold text-muted-foreground">{ht.assisted}</span>}
                 {hintMessage && (
                     <p id="minesweeper-hint" className="max-w-xl rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-center text-xs font-semibold text-foreground" role="status" aria-live="polite">
@@ -921,9 +797,28 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                 )}
             </div>
 
-            <div className="overflow-x-auto pb-1 touch-none">
+            <MinesweeperBoardCanvas
+                board={board}
+                runKey={`${seedLabel(mode, dailyDate, stageIndex)}#${runNonce}`}
+                status={status}
+                started={hasStarted}
+                hintTargets={hintTargets}
+                hintClues={hintClues}
+                activeCell={activeCell}
+                showFocus={gridFocused}
+                muted={muted}
+                reducedMotion={reducedMotion}
+                titleLines={titleLines}
+                resultLines={resultLines}
+                resultActions={resultActions}
+                ariaLabel={`${t.title} · ${width}×${height} · ${m3.boardState}: ${m3.revealed} ${visibleRevealed}, ${m3.closed} ${visibleHidden}, ${m3.flags} ${flaggedCount}`}
+                onTap={(x, y) => { setActiveCell(y * width + x); if (flagMode && !board[y]?.[x]?.isRevealed) toggleFlag(x, y); else reveal(x, y); }}
+                onFlag={(x, y) => { setActiveCell(y * width + x); toggleFlag(x, y); }}
+            />
+            {/* the same board as buttons, for the keyboard and screen readers; the canvas shows its focus ring */}
+            <div className="sr-only" onFocus={() => setGridFocused(true)} onBlur={() => setGridFocused(false)}>
                 <div
-                    className="grid gap-1 bg-muted/30 p-2 rounded-xl border border-border w-max mx-auto transition-transform"
+                    className="grid"
                     style={{ gridTemplateColumns: `repeat(${width}, ${cellSize})` }}
                     role="grid"
                     aria-label={t.title}
@@ -993,62 +888,30 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             </div>
 
             {status !== 'playing' ? (
-                <div className="mt-6 text-center animate-in fade-in slide-in-from-bottom-2 motion-reduce:animate-none flex flex-col items-center" role="status" aria-live="polite">
+                <div className="mt-3 flex flex-col items-center rounded-xl border border-field-walnut-edge bg-field-walnut p-3 text-center text-field-dusk animate-in fade-in slide-in-from-bottom-2 motion-reduce:animate-none" role="status" aria-live="polite">
                     {status === 'won' && (
                         <img
                             src={MINESWEEPER_UI_SPRITES.trophy}
-                            alt="Victory Trophy"
-                            width={64}
-                            height={64}
-                            className="size-16 mb-2 drop-shadow-md select-none pointer-events-none"
+                            alt=""
+                            width={48}
+                            height={48}
+                            className="size-12 mb-1 drop-shadow-md select-none pointer-events-none"
                         />
                     )}
-                    <p className={`text-lg font-black ${status === 'won' ? 'text-primary' : 'text-destructive'}`}>
+                    <p className={`text-base font-black ${status === 'won' ? 'text-field-sand' : 'text-field-blast'}`}>
                         {status === 'won' ? t.win : t.over}
                     </p>
                     {resultSummary && (
-                        <dl className="mx-auto mt-3 grid max-w-md grid-cols-1 gap-2 text-xs sm:grid-cols-3">
-                            <div className="rounded-xl bg-muted p-2"><dt className="text-muted-foreground">{m3.safeProgress}</dt><dd className="font-black">{resultSummary.safeRevealed}/{resultSummary.safeTotal} · {resultSummary.progressPercent}%</dd></div>
-                            <div className="rounded-xl bg-muted p-2"><dt className="text-muted-foreground">{m3.correctFlags}</dt><dd className="font-black">{resultSummary.correctFlags}/{resultSummary.flags}</dd></div>
-                            <div className="rounded-xl bg-muted p-2"><dt className="text-muted-foreground">{m3.wrongFlags}</dt><dd className="font-black">{resultSummary.incorrectFlags}</dd></div>
+                        <dl className="mx-auto mt-2 grid w-full max-w-md grid-cols-3 gap-2 text-xs">
+                            <div className="rounded-lg bg-field-walnut-edge p-2"><dt className="opacity-80">{m3.safeProgress}</dt><dd className="font-black tabular-nums">{resultSummary.safeRevealed}/{resultSummary.safeTotal} · {resultSummary.progressPercent}%</dd></div>
+                            <div className="rounded-lg bg-field-walnut-edge p-2"><dt className="opacity-80">{m3.correctFlags}</dt><dd className="font-black tabular-nums">{resultSummary.correctFlags}/{resultSummary.flags}</dd></div>
+                            <div className="rounded-lg bg-field-walnut-edge p-2"><dt className="opacity-80">{m3.wrongFlags}</dt><dd className="font-black tabular-nums">{resultSummary.incorrectFlags}</dd></div>
                         </dl>
                     )}
                     {status === 'won' && bestTime !== null && (
-                        <p className="text-xs text-muted-foreground mt-2">{isNewBest ? m3.newBest : `${t.best}: ${bestTime}s`} · {m3.nextGoal}: {Math.max(1, bestTime - 1)}s</p>
+                        <p className="text-xs opacity-80 mt-2">{isNewBest ? m3.newBest : `${t.best}: ${bestTime}s`} · {m3.nextGoal}: {Math.max(1, bestTime - 1)}s</p>
                     )}
-                    <div className="mt-3 flex justify-center">
-                        <TiltSweepButton
-                            onClick={handleShareCard}
-                            className="min-h-11 inline-flex items-center gap-1.5 px-5 py-2 rounded-full border border-primary/40 bg-primary/10 text-primary font-bold text-xs hover:bg-primary/20 transition-colors"
-                        >
-                            <span>📸</span>
-                            <span>{shareCardCopied ? (locale === 'ko' ? "✓ 카드 복사됨" : "✓ Copied") : (locale === 'ko' ? "결과 카드 복사" : "Share Result Card")}</span>
-                        </TiltSweepButton>
-                    </div>
-                    {assist === 'hint' && <p className="mt-1 text-xs font-bold text-muted-foreground">{m3.assistedResult}</p>}
-                    {status === 'won' && mode === 'stage' ? (
-                        <TiltSweepButton
-                            onClick={() => initBoard('stage', stageIndex + 1 >= MINESWEEPER_STAGE_COUNT ? 0 : stageIndex + 1)}
-                            className="mt-4 min-h-11 px-8 py-2 bg-primary text-primary-foreground rounded-full font-bold shadow-lg hover:opacity-90 transition-opacity"
-                        >
-                            {stageIndex + 1 >= MINESWEEPER_STAGE_COUNT ? finaleLabel(locale) : sc.nextStage}
-                        </TiltSweepButton>
-                    ) : (
-                        <TiltSweepButton
-                            onClick={() => initBoard(mode, stageIndex)}
-                            className="mt-4 min-h-11 px-8 py-2 bg-primary text-primary-foreground rounded-full font-bold shadow-lg hover:opacity-90 transition-opacity"
-                        >
-                            {t.reset}
-                        </TiltSweepButton>
-                    )}
-                    {status === 'won' && mode === 'daily' && (
-                        <TiltSweepButton
-                            onClick={() => initBoard('stage')}
-                            className="mt-2 min-h-11 px-6 py-2 rounded-full border border-primary/40 font-bold text-primary"
-                        >
-                            {sc.keepGoing}
-                        </TiltSweepButton>
-                    )}
+                    {assist === 'hint' && <p className="mt-1 text-xs font-bold opacity-80">{m3.assistedResult}</p>}
                 </div>
             ) : onboardingText ? (
                 <p role="status" aria-live="polite" className="mx-auto mt-4 max-w-md rounded-xl border border-chart-2/40 bg-chart-2/10 px-3 py-2 text-center text-xs font-bold text-foreground">

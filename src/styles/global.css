@@ -111,6 +111,16 @@
   --color-terrain-forest-mark: oklch(0.54 0.09 142);
   --color-terrain-rock-mark: oklch(0.57 0.016 90);
   --color-terrain-water-mark: oklch(0.61 0.09 232);
+  /* Minesweeper "survey field at dusk" (2026-12-07). The canvas board is walnut, moss and
+     sand; the HUD and result panel around it use the same three so the screen reads as one
+     place (indie bar, Look). */
+  --color-field-walnut: #3b2a1e;
+  --color-field-walnut-edge: #5a4130;
+  --color-field-moss: #5f9e4f;
+  --color-field-moss-lip: #3f6f35;
+  --color-field-sand: #e8d3a6;
+  --color-field-dusk: #fef3c7;
+  --color-field-blast: #fca5a5;
 }
 
 :root {

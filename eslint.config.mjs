@@ -85,6 +85,14 @@ export default defineConfig([
     },
   },
   {
+    // 2026-12-07 — Minesweeper canvas board, before the canvas mounts.
+    // Why: the board's height depends on its row and column count (rows × a cell size clamped to the
+    // container width), which a token or a static class cannot express. Without it the empty slot
+    // grows when the canvas arrives and Lighthouse measured CLS 0.46. Only this one reserve style.
+    files: ["src/components/games/MinesweeperBoardCanvas.tsx"],
+    rules: { "shadcn/no-inline-styles": "off" },
+  },
+  {
     // 2026-10-06 — Tier list drag ghost.
     // Why: the card under the finger follows the pointer, so its left and top are pixel
     // positions that change on every move event.
