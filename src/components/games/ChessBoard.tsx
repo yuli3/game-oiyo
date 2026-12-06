@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, type CSSProperties } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { Locale } from '../../lib/i18n';
 import {
   chessApplyState, chessBestStateMoveIterative, chessDrawReason, chessInCheck, chessLegalStateMoves,
@@ -14,9 +14,12 @@ import {
   type ChessSearchRequest, type ChessSearchResponse,
 } from '../../lib/games/chess-worker-protocol';
 import { CHESS_SPRITES, CHESS_PLAY_UI_SPRITES } from '../../lib/games/sprites';
-import { celebrate } from '../../lib/games/celebration';
-import { castleRookDelta, visualSquare } from '../../lib/games/piece-tween';
-import { Maximize2, Minimize2, Volume2, VolumeX, Share2 } from 'lucide-react';
+import { Maximize2, Minimize2, Volume2, VolumeX, Share2, RotateCcw } from 'lucide-react';
+import ChessBoardCanvas from './ChessBoardCanvas';
+import { chessMoveCue, createChessSfx, type ChessSfx } from '../../lib/games/chess-sfx';
+import { chessCaptureSquare } from '../../lib/games/chess-board-geometry';
+import { createHaptics, readHapticsEnabled, type HapticKind, type Haptics } from '../../lib/games/haptics';
+import { usePrefersReducedMotion } from '../../lib/games/reduced-motion';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { createShareCardCanvas, copyShareCardToClipboard } from '../../lib/games/share-card';
 import { identifyChessOpening } from '../../lib/games/chess-opening';
@@ -85,11 +88,22 @@ const C3_COPY: Record<Locale, { summary: string; movesPlayed: string; finalMater
   zh: { summary: "对局结果", movesPlayed: "总步数", finalMaterial: "最终子力", keyMoment: "最后关键时刻", noKeyMoment: "本局未发生吃子", playAgain: "再来一局" },
 };
 
+const C4_COPY: Record<Locale, { share: string; copied: string; book: string; start: string; startAi: string; startLocal: string }> = {
+  ko: { share: '결과 카드 공유', copied: '복사했어요!', book: '오프닝 북', start: '흰색이 먼저 둬요', startAi: '흰 말을 눌러 AI와 첫 수를 둬 보세요', startLocal: '흰 말을 눌러 둘이서 시작하세요' },
+  en: { share: 'Share result card', copied: 'Copied!', book: 'Opening book', start: 'White moves first', startAi: 'Tap a white piece to play the AI', startLocal: 'Tap a white piece to start a two-player game' },
+  ja: { share: '結果カードを共有', copied: 'コピーしました！', book: 'オープニング帳', start: '白が先手です', startAi: '白の駒を押してAIと対局を始めましょう', startLocal: '白の駒を押して二人で始めましょう' },
+  zh: { share: '分享结果卡', copied: '已复制！', book: '开局库', start: '白方先走', startAi: '点一枚白棋，与 AI 开始对局', startLocal: '点一枚白棋，两人开始对局' },
+  fr: { share: 'Partager la carte', copied: 'Copié !', book: 'Répertoire', start: 'Les blancs commencent', startAi: "Touchez une pièce blanche pour jouer contre l'IA", startLocal: 'Touchez une pièce blanche pour jouer à deux' },
+  es: { share: 'Compartir tarjeta', copied: '¡Copiado!', book: 'Libro de aperturas', start: 'Las blancas empiezan', startAi: 'Toca una pieza blanca para jugar contra la IA', startLocal: 'Toca una pieza blanca para jugar a dos' },
+};
+
 const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
   const t = i18n[locale] ?? i18n.en;
   const c2 = C2_COPY[locale] ?? C2_COPY.en;
   const c3 = C3_COPY[locale] ?? C3_COPY.en;
   const reviewCopy = REVIEW_COPY[locale] ?? REVIEW_COPY.en;
+  const c4 = C4_COPY[locale] ?? C4_COPY.en;
+  const reducedMotion = usePrefersReducedMotion();
   const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal({ locale: (locale as any) || 'ko' });
 
   const [position, setPosition] = useState(createInitialChessState);
@@ -98,7 +112,10 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
   const [selected, setSelected] = useState<[number, number] | null>(null);
   const [pendingPromotion, setPendingPromotion] = useState<ChessMove[] | null>(null);
   const [gameEnd, setGameEnd] = useState<GameEnd>(null);
-  const [mode, setMode] = useState<GameMode>('local');
+  // The result card waits a beat so the mate itself (shake, red king, sparks) is seen first.
+  const [resultOpen, setResultOpen] = useState(false);
+  const resultTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [mode, setMode] = useState<GameMode>('ai');
   const [level, setLevel] = useState<AiLevel>(2);
   const aiDescription = (AI_DESC[locale] ?? AI_DESC.en)[level];
   const [thinking, setThinking] = useState(false);
@@ -108,6 +125,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
   const [moveHistory, setMoveHistory] = useState<ChessMoveRecord[]>([]);
   const [lastMove, setLastMove] = useState<ChessMove | null>(null);
+  const [lastCapture, setLastCapture] = useState<{ piece: string; at: [number, number] } | null>(null);
   const [shareCopied, setShareCopied] = useState(false);
   const [muted, setMuted] = useState<boolean>(() => {
     try {
@@ -129,24 +147,18 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     });
   }, []);
 
-  const audioContext = useRef<AudioContext | null>(null);
-  const playTone = useCallback((frequency: number, duration = 0.08) => {
-    if (muted || typeof window === 'undefined') return;
-    try {
-      const AudioContextClass = window.AudioContext ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioContextClass) return;
-      const context = audioContext.current ?? new AudioContextClass();
-      audioContext.current = context;
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.frequency.value = frequency;
-      gain.gain.setValueAtTime(0.04, context.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + duration);
-      oscillator.connect(gain).connect(context.destination);
-      oscillator.start();
-      oscillator.stop(context.currentTime + duration);
-    } catch {}
-  }, [muted]);
+  const sfx = useRef<ChessSfx | null>(null);
+  if (!sfx.current && typeof window !== 'undefined') sfx.current = createChessSfx();
+  useEffect(() => { sfx.current?.setMuted(muted); }, [muted]);
+  // The fire starts with the first move (audio needs a user gesture) and dies down when the game ends.
+  const playing = moveHistory.length > 0 && !gameEnd;
+  useEffect(() => { sfx.current?.setAmbience(playing); }, [playing]);
+  const haptics = useRef<Haptics | null>(null);
+  const haptic = useCallback((kind: HapticKind) => {
+    if (typeof window === 'undefined') return;
+    haptics.current ??= createHaptics({ enabled: readHapticsEnabled() });
+    haptics.current.fire(kind);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -177,7 +189,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
             finish({ result: 'black', reason: 'checkmate' });
             return 0;
           }
-          if (prev <= 10 && !muted) playTone(880, 0.03);
+          if (prev <= 10) sfx.current?.tick(prev <= 5);
           return prev - 1;
         });
       } else {
@@ -186,13 +198,13 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
             finish({ result: 'white', reason: 'checkmate' });
             return 0;
           }
-          if (prev <= 10 && !muted) playTone(720, 0.03);
+          if (prev <= 10) sfx.current?.tick(prev <= 5);
           return prev - 1;
         });
       }
     }, 1000);
     return () => clearInterval(interval);
-  }, [isBlitz, position.whiteToMove, gameEnd, muted, playTone]);
+  }, [isBlitz, position.whiteToMove, gameEnd]);
 
   const aiTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const aiWorker = useRef<Worker | null>(null);
@@ -216,8 +228,9 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
   }, []);
   useEffect(() => () => {
     if (aiTimer.current) clearTimeout(aiTimer.current);
+    if (resultTimer.current) clearTimeout(resultTimer.current);
     aiWorker.current?.terminate();
-    void audioContext.current?.close();
+    sfx.current?.close();
   }, []);
   useEffect(() => {
     if (pendingPromotion) promotionDialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
@@ -234,9 +247,12 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     setSelected(null);
     setPendingPromotion(null);
     setGameEnd(null);
+    setResultOpen(false);
+    if (resultTimer.current) clearTimeout(resultTimer.current);
     setThinking(false);
     setMoveHistory([]);
     setLastMove(null);
+    setLastCapture(null);
     setRestored(false);
     setWhiteTime(180);
     setBlackTime(180);
@@ -246,14 +262,19 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
   const finish = (end: NonNullable<GameEnd>) => {
     clearChessSave();
     setGameEnd(end);
+    const aiSide = AI_IS_WHITE ? 'white' : 'black';
+    const lost = mode === 'ai' && end.result === aiSide;
+    window.setTimeout(() => {
+      if (end.result === 'draw') sfx.current?.draw();
+      else if (lost) sfx.current?.lose();
+      else sfx.current?.win();
+    }, 260);
+    haptic(end.result === 'draw' ? 'success' : lost ? 'fail' : 'win');
+    if (resultTimer.current) clearTimeout(resultTimer.current);
+    resultTimer.current = setTimeout(() => setResultOpen(true), reducedMotion ? 0 : 1100);
     if (mode === 'ai') {
       const aiColor = AI_IS_WHITE ? 'white' : 'black';
       setRecord(recordResult('chess', end.result === 'draw' ? 'd' : end.result === aiColor ? 'l' : 'w'));
-      if (end.result !== 'draw' && end.result !== aiColor && containerRef.current) {
-        celebrate(containerRef.current, { preset: 'stardust' });
-      }
-    } else if (end.result !== 'draw' && containerRef.current) {
-      celebrate(containerRef.current, { preset: 'stardust' });
     }
   };
 
@@ -263,6 +284,9 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     const nextMoveHistory = [...moveHistory, { notation: formatChessMove(current, m, next), captured, white: moverIsWhite }];
     setMoveHistory(nextMoveHistory);
     setLastMove(m);
+    const moving = current.board[m.from[0]][m.from[1]];
+    const enPassant = Boolean(captured && !current.board[m.to[0]][m.to[1]]);
+    setLastCapture(captured ? { piece: captured, at: chessCaptureSquare(m, enPassant) } : null);
     const nextKey = chessPositionKey(next);
     const nextHistory = [...positionHistory.current, nextKey];
     positionHistory.current = nextHistory;
@@ -271,7 +295,15 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     setSelected(null);
     setPendingPromotion(null);
     setRestored(false);
-    playTone(captured ? 560 : chessInCheck(next.board, !moverIsWhite) ? 880 : 380, captured || chessInCheck(next.board, !moverIsWhite) ? 0.12 : 0.06);
+    const givesCheck = chessInCheck(next.board, !moverIsWhite);
+    const mate = givesCheck && chessLegalStateMoves(next).length === 0;
+    const cue = chessMoveCue({
+      captured: Boolean(captured), check: givesCheck, mate,
+      castle: moving?.toLowerCase() === 'k' && Math.abs(m.to[1] - m.from[1]) === 2,
+      promotion: Boolean(m.promotion),
+    });
+    sfx.current?.play(cue);
+    haptic(cue === 'capture' || cue === 'mate' ? 'success' : cue === 'check' ? 'combo' : 'place');
     // opponent's position after the move: mate / stalemate / continue
     if (chessLegalStateMoves(next).length === 0) {
       if (chessInCheck(next.board, !moverIsWhite)) finish({ result: moverIsWhite ? 'white' : 'black', reason: 'checkmate' });
@@ -297,10 +329,12 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
       if (moves.length > 1 && moves.every((move) => move.promotion)) { promotionTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setPendingPromotion(moves); return; }
       if (moves[0]) { applyMove(position, moves[0], isWhiteTurn); return; }
       // reselect own piece, otherwise deselect
-      if (piece && isWhitePiece(piece) === isWhiteTurn) setSelected([r, c]);
+      if (piece && isWhitePiece(piece) === isWhiteTurn) { setSelected([r, c]); sfx.current?.pick(); haptic('tap'); }
       else setSelected(null);
     } else if (piece && isWhitePiece(piece) === isWhiteTurn) {
       setSelected([r, c]);
+      sfx.current?.pick();
+      haptic('tap');
     }
   };
 
@@ -401,7 +435,18 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     return { displayIndex, r: Math.floor(logicalIndex / 8), c: logicalIndex % 8 };
   });
   const flipped = orientation === 'black';
-  const rookSlide = lastMove ? castleRookDelta(lastMove.from[0], lastMove.from[1], lastMove.to[0], lastMove.to[1]) : null;
+  const canvasTargets = useMemo(
+    () => legalTargets.map((m) => ({ r: m.to[0], c: m.to[1], capture: Boolean(board[m.to[0]][m.to[1]]) || (board[m.from[0]][m.from[1]]?.toLowerCase() === 'p' && m.from[1] !== m.to[1]) })),
+    [legalTargets.length, selected, position],
+  );
+  const checkKing = useMemo<[number, number] | null>(() => {
+    const mated = gameEnd?.reason === 'checkmate';
+    const side = mated ? gameEnd?.result !== 'white' : isWhiteTurn;
+    if (!mated && !inCheck) return null;
+    const king = side ? 'K' : 'k';
+    for (let r = 0; r < 8; r += 1) for (let c = 0; c < 8; c += 1) if (board[r][c] === king) return [r, c];
+    return null;
+  }, [board, inCheck, isWhiteTurn, gameEnd]);
   const capturedPieces = moveHistory.flatMap((entry) => entry.captured ? [entry.captured] : []);
   const material = chessMaterialBalance(capturedPieces);
   const keyMoment = [...moveHistory].reverse().find((entry) => entry.captured || /[+#]$/.test(entry.notation));
@@ -440,6 +485,9 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     } catch {}
   };
 
+  const pieceName = (piece: string) => t[{ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }[piece.toLowerCase()] as 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king'];
+  const iconButton = "grid size-11 place-items-center rounded-xl border border-border text-foreground transition-colors hover:bg-muted active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+
   return (
     <div
       ref={containerRef}
@@ -450,139 +498,56 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
           : "relative"
       }
     >
-      <div className="not-prose my-12 p-4 sm:p-8 bg-card border border-border rounded-4xl shadow-sm max-w-lg mx-auto w-full">
-        <div className="flex justify-between items-center mb-4">
-          <div className="flex items-center gap-2.5">
-            <img src={CHESS_PLAY_UI_SPRITES.knight} alt="" className="size-8 object-contain drop-shadow-sm" />
-            <div>
-              <h3 className="text-xl font-black text-foreground">{t.title}</h3>
-              <p className="text-xs font-bold text-primary uppercase tracking-widest mt-1" aria-live="polite">
+      <div className="not-prose my-3 p-3 sm:my-8 sm:p-8 bg-card border border-border rounded-4xl shadow-sm max-w-lg mx-auto w-full">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <img src={CHESS_PLAY_UI_SPRITES.knight} alt="" className="size-8 shrink-0 object-contain drop-shadow-sm" />
+            <div className="min-w-0">
+              <h3 className="truncate text-lg font-black text-foreground sm:text-xl">{t.title}</h3>
+              <p className="truncate text-xs font-bold text-primary" aria-live="polite">
                 {turnSummary}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={toggleMute}
-              aria-pressed={!muted}
-              aria-label={muted ? portalLabels.unmute : portalLabels.mute}
-              title={`${muted ? portalLabels.unmute : portalLabels.mute} (M)`}
-              className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-border text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" onClick={toggleMute} aria-pressed={!muted} aria-label={muted ? portalLabels.unmute : portalLabels.mute} title={`${muted ? portalLabels.unmute : portalLabels.mute} (M)`} className={iconButton}>
               {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
             </button>
-            <button
-              type="button"
-              onClick={togglePortal}
-              aria-pressed={isImmersive}
-              aria-label={isImmersive ? portalLabels.exit : portalLabels.enter}
-              title={`${isImmersive ? portalLabels.exit : portalLabels.enter} (F)`}
-              className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-border text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
+            <button type="button" onClick={togglePortal} aria-pressed={isImmersive} aria-label={isImmersive ? portalLabels.exit : portalLabels.enter} title={`${isImmersive ? portalLabels.exit : portalLabels.enter} (F)`} className={iconButton}>
               {isImmersive ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
             </button>
-            <button type="button" onClick={reset} className="px-4 py-2 bg-muted text-muted-foreground rounded-xl text-xs font-bold border border-border hover:bg-muted/80">
-              {t.reset}
+            <button type="button" onClick={reset} aria-label={t.reset} title={t.reset} className={iconButton}>
+              <RotateCcw className="size-4" />
             </button>
           </div>
         </div>
 
-        {/* Mode + difficulty */}
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-border overflow-hidden" role="group" aria-label={`${t.modeLocal} / ${t.modeAi}`}>
-            {(['local', 'ai'] as GameMode[]).map((m) => (
-              <button type="button" key={m} onClick={() => switchMode(m)}
-                aria-pressed={mode === m}
-                className={`px-3 py-1.5 text-xs font-bold transition-colors ${mode === m ? 'bg-primary text-primary-foreground' : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
-                {m === 'local' ? t.modeLocal : t.modeAi}
-              </button>
-            ))}
-          </div>
-          {mode === 'ai' && (
-            <div className="inline-flex gap-1">
-              {([1, 2, 3] as AiLevel[]).map((lv) => (
-                <button type="button" key={lv} onClick={() => { setLevel(lv); reset(); }}
-                  aria-pressed={level === lv}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${level === lv ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-foreground hover:bg-muted'}`}>
-                  {lv === 1 ? t.level1 : lv === 2 ? t.level2 : t.level3}
-                </button>
-              ))}
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => { setIsBlitz((b) => !b); setWhiteTime(180); setBlackTime(180); }}
-            aria-pressed={isBlitz}
-            className={`inline-flex items-center gap-1.5 min-h-11 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors ${isBlitz ? 'border-primary bg-primary/20 text-primary' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'}`}
-            title={pickLocaleText(locale, { ko: "3분 블리츠 시계", en: "3-minute blitz clock", ja: "3分ブリッツ時計", zh: "3分钟快棋计时", fr: "Pendule blitz 3 min", es: "Reloj blitz de 3 min" })}
-          >
-            <img src={CHESS_PLAY_UI_SPRITES.clock} alt="" className="size-4 object-contain" />
-            {pickLocaleText(locale, { ko: "3분 블리츠", en: "3-min blitz", ja: "3分ブリッツ", zh: "3分钟快棋", fr: "Blitz 3 min", es: "Blitz 3 min" })}
-          </button>
-          {isBlitz && (
-            <div className="flex items-center gap-2 text-xs font-mono font-bold">
-              <span className={`px-2 py-1 rounded-md border ${position.whiteToMove ? 'border-primary bg-primary/20 text-primary' : 'border-border bg-muted/40 text-muted-foreground'}`}>
-                ⚪ {Math.floor(whiteTime / 60)}:{String(whiteTime % 60).padStart(2, '0')}
-              </span>
-              <span className={`px-2 py-1 rounded-md border ${!position.whiteToMove ? 'border-primary bg-primary/20 text-primary' : 'border-border bg-muted/40 text-muted-foreground'}`}>
-                ⚫ {Math.floor(blackTime / 60)}:{String(blackTime % 60).padStart(2, '0')}
-              </span>
-            </div>
-          )}
-          {mode === 'ai' && (
-            <p className="basis-full text-xs font-medium text-muted-foreground">
-              {reviewCopy.difficulty}: {level === 1 ? t.level1 : level === 2 ? t.level2 : t.level3} · {aiDescription}
-            </p>
-          )}
-          {mode === 'ai' && record && (record.w + record.l + record.d > 0) && (
-            <span className="ml-auto text-xs font-bold text-muted-foreground uppercase tracking-widest">
-              {t.record} {record.w}–{record.l}{record.d ? `–${record.d}` : ''}
+        {isBlitz && (
+          <div className="mb-2 flex items-center justify-center gap-2 text-xs font-mono font-bold">
+            <span className={`px-2 py-1 rounded-md border ${position.whiteToMove ? 'border-primary bg-primary/20 text-primary' : 'border-border bg-muted/40 text-muted-foreground'}`}>
+              {t.white} {Math.floor(whiteTime / 60)}:{String(whiteTime % 60).padStart(2, '0')}
             </span>
-          )}
-        </div>
-        <p className="mb-3 text-xs text-muted-foreground" aria-live="polite">
-          {restored ? t.restored : t.localSave}
-        </p>
-
-        {/* Real-time Opening Coach HUD */}
-        {detectedOpening && (
-          <div className="mb-3 rounded-2xl border border-primary/40 bg-primary/10 p-2.5 flex items-center justify-between gap-2 animate-in fade-in">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-xs font-mono font-black text-primary px-2 py-0.5 rounded-md bg-primary/20 shrink-0">
-                {detectedOpening.code}
-              </span>
-              <div className="min-w-0">
-                <span className="text-xs font-black text-foreground block truncate">
-                  {detectedOpening.name[locale] ?? detectedOpening.name.en}
-                </span>
-                <span className="text-xs text-muted-foreground block line-clamp-1">
-                  {detectedOpening.description[locale] ?? detectedOpening.description.en}
-                </span>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-1 text-xs font-mono text-primary shrink-0 hidden sm:inline-flex">
-              <img src={CHESS_PLAY_UI_SPRITES.scroll} alt="" className="size-4 object-contain" />
-              오프닝 북
+            <span className={`px-2 py-1 rounded-md border ${!position.whiteToMove ? 'border-primary bg-primary/20 text-primary' : 'border-border bg-muted/40 text-muted-foreground'}`}>
+              {t.black} {Math.floor(blackTime / 60)}:{String(blackTime % 60).padStart(2, '0')}
             </span>
           </div>
         )}
 
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-muted-foreground" aria-live="polite">
-            {c2.lastMove}: {moveHistory.at(-1)?.notation ?? c2.noMoves}
-          </span>
-          <button type="button" onClick={flipBoard}
-            className="min-h-11 rounded-xl border border-border bg-muted px-3 text-xs font-bold" aria-pressed={orientation === 'black'}>
-            ↕ {c2.flip}
-          </button>
-        </div>
-
-        <div className="relative pb-2">
-          <div className={`grid grid-cols-8 grid-rows-8 border-4 border-stone-800 shadow-2xl aspect-square w-full transition-shadow ${gameEnd?.reason === 'checkmate' ? 'ring-4 ring-primary shadow-xl animate-pulse' : ''}`} role="grid" aria-label={t.board}>
+        <ChessBoardCanvas
+          board={board}
+          flipped={flipped}
+          selected={selected}
+          targets={canvasTargets}
+          lastMove={lastMove}
+          moveSerial={moveHistory.length}
+          capture={lastCapture}
+          checkKing={checkKing}
+          mate={gameEnd?.reason === 'checkmate'}
+          reducedMotion={reducedMotion}
+        >
+          <div className="absolute inset-4.5 grid grid-cols-8 grid-rows-8" role="grid" aria-label={t.board}>
             {displaySquares.map(({ displayIndex, r, c }) => {
               const piece = board[r][c];
-              const isDark = (r + c) % 2 === 1;
               const isSelected = selected && selected[0] === r && selected[1] === c;
               const isTarget = legalTargets.some((m) => m.to[0] === r && m.to[1] === c);
               const isLastMove = lastMove && ((lastMove.from[0] === r && lastMove.from[1] === c) || (lastMove.to[0] === r && lastMove.to[1] === c));
@@ -596,50 +561,22 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                   tabIndex={focusIndex === displayIndex ? 0 : -1}
                   role="gridcell"
                   aria-selected={Boolean(isSelected)}
-                  aria-label={`${String.fromCharCode(65 + c)}${8 - r}, ${piece ? `${isWhitePiece(piece) ? t.white : t.black} ${t[{ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }[piece.toLowerCase()] as 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king']}` : t.empty}${isSelected ? `, ${t.selectedLabel}` : ''}${isTarget ? `, ${t.legalLabel}` : ''}${isLastMove ? `, ${c2.lastMove}` : ''}`}
-                  className={`relative flex min-h-0 min-w-0 items-center justify-center text-[clamp(1.45rem,8vw,2.25rem)] cursor-pointer transition-colors motion-reduce:transition-none focus-visible:z-20 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-4px] focus-visible:outline-sky-500 ${
-                    isDark ? 'bg-[#b58863]' : 'bg-[#f0d9b5]'
-                  } ${isSelected ? 'ring-4 ring-primary inset-0 z-10' : ''} ${isLastMove ? 'after:absolute after:inset-1 after:border-2 after:border-amber-400 after:pointer-events-none' : ''}`}
-                >
-                  {isTarget && (
-                    piece
-                      ? <div className="absolute inset-0 ring-4 ring-inset ring-primary/60 z-10 pointer-events-none" />
-                      : <div className="absolute w-1/4 h-1/4 rounded-full bg-primary/40 z-10 pointer-events-none" />
-                  )}
-                  {piece ? (
-                    lastMove && lastMove.to[0] === r && lastMove.to[1] === c ? (
-                      <span
-                        key={`slide-${moveHistory.length}`}
-                        className="oiyo-piece-slide absolute inset-0 z-20 flex items-center justify-center"
-                        style={{
-                          '--dx': visualSquare(lastMove.from[0], lastMove.from[1], flipped).col - visualSquare(r, c, flipped).col,
-                          '--dy': visualSquare(lastMove.from[0], lastMove.from[1], flipped).row - visualSquare(r, c, flipped).row,
-                        } as CSSProperties}
-                      >
-                        <ChessPiece piece={piece} />
-                      </span>
-                    ) : rookSlide && rookSlide.toRow === r && rookSlide.toCol === c ? (
-                      <span
-                        key={`rook-${moveHistory.length}`}
-                        className="oiyo-piece-slide absolute inset-0 z-20 flex items-center justify-center"
-                        style={{
-                          '--dx': visualSquare(rookSlide.fromRow, rookSlide.fromCol, flipped).col - visualSquare(r, c, flipped).col,
-                          '--dy': visualSquare(rookSlide.fromRow, rookSlide.fromCol, flipped).row - visualSquare(r, c, flipped).row,
-                        } as CSSProperties}
-                      >
-                        <ChessPiece piece={piece} />
-                      </span>
-                    ) : (
-                      <ChessPiece piece={piece} />
-                    )
-                  ) : null}
-                </button>
+                  aria-label={`${String.fromCharCode(65 + c)}${8 - r}, ${piece ? `${isWhitePiece(piece) ? t.white : t.black} ${pieceName(piece)}` : t.empty}${isSelected ? `, ${t.selectedLabel}` : ''}${isTarget ? `, ${t.legalLabel}` : ''}${isLastMove ? `, ${c2.lastMove}` : ''}`}
+                  className="min-h-0 min-w-0 cursor-pointer bg-transparent transition-colors active:bg-white/20 focus-visible:z-20 focus-visible:outline focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-sky-500"
+                />
               );
             })}
           </div>
 
+          {moveHistory.length === 0 && !restored && !gameEnd && (
+            <div className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 rounded-2xl bg-chess-frame/85 px-4 py-3 text-center text-white shadow-xl motion-safe:animate-in motion-safe:fade-in">
+              <p className="text-sm font-black">{c4.start}</p>
+              <p className="mt-0.5 text-xs font-bold opacity-90">{mode === 'ai' ? c4.startAi : c4.startLocal}</p>
+            </div>
+          )}
+
           {pendingPromotion && (
-            <div ref={promotionDialogRef} onKeyDown={trapPromotionFocus} className="absolute inset-0 z-20 bg-background/70 backdrop-blur-sm flex items-center justify-center" role="dialog" aria-modal="true" aria-label={t.promote}>
+            <div ref={promotionDialogRef} onKeyDown={trapPromotionFocus} className="absolute inset-0 z-20 rounded-xl bg-background/70 backdrop-blur-sm flex items-center justify-center" role="dialog" aria-modal="true" aria-label={t.promote}>
               <div className="bg-card p-5 rounded-2xl border border-border shadow-xl text-center">
                 <p className="font-bold mb-3">{t.promote}</p>
                 <div className="flex gap-2">
@@ -653,48 +590,116 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
             </div>
           )}
 
-          {gameEnd && (
-            <div className="absolute inset-0 z-20 bg-background/70 backdrop-blur-sm flex flex-col items-center justify-center animate-in fade-in zoom-in-95 motion-reduce:animate-none" role="dialog" aria-modal="true" aria-labelledby="chess-result-title">
-              <div className="mx-3 max-w-sm bg-card p-5 sm:p-8 rounded-3xl shadow-xl border border-border text-center">
-                <img src={CHESS_PLAY_UI_SPRITES.trophy} alt="" className="mx-auto mb-2 size-12 object-contain drop-shadow-md" />
+          {gameEnd && resultOpen && (
+            <div className="absolute inset-0 z-20 rounded-xl bg-background/70 backdrop-blur-sm flex flex-col items-center justify-center motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95" role="dialog" aria-modal="true" aria-labelledby="chess-result-title">
+              <div className="mx-3 max-h-full max-w-sm overflow-y-auto bg-card p-4 sm:p-7 rounded-3xl shadow-xl border border-border text-center">
+                <img src={humanLost ? CHESS_PLAY_UI_SPRITES.knight : CHESS_PLAY_UI_SPRITES.trophy} alt="" className="mx-auto mb-1 size-10 object-contain drop-shadow-md" />
                 <p className="mb-1 text-xs font-black uppercase tracking-widest text-muted-foreground">{c3.summary}</p>
-                <h4 id="chess-result-title" className="text-2xl sm:text-3xl font-black text-foreground mb-2">{endLabel}</h4>
-                <p className="text-muted-foreground mb-6 uppercase tracking-widest font-bold text-xs">
+                <h4 id="chess-result-title" className={`text-2xl font-black mb-1 ${humanLost ? 'text-muted-foreground' : 'text-foreground'}`}>{endLabel}</h4>
+                <p className="text-muted-foreground mb-3 uppercase tracking-widest font-bold text-xs">
                   {gameEnd.reason === 'checkmate' ? t.checkmate : drawLabel}
                 </p>
-                <dl className="mb-5 grid grid-cols-2 gap-2 text-left text-xs">
+                <dl className="mb-3 grid grid-cols-2 gap-2 text-left text-xs">
                   <div className="rounded-xl bg-muted p-2"><dt className="text-muted-foreground">{c3.movesPlayed}</dt><dd className="font-black">{moveHistory.length}</dd></div>
                   <div className="rounded-xl bg-muted p-2"><dt className="text-muted-foreground">{c3.finalMaterial}</dt><dd className="font-black">{material > 0 ? `+${material}` : material}</dd></div>
                   <div className="col-span-2 rounded-xl bg-muted p-2"><dt className="text-muted-foreground">{c3.keyMoment}</dt><dd className="font-black">{keyMoment?.notation ?? c3.noKeyMoment}</dd></div>
                 </dl>
                 {humanLost && reviewMoment && (
-                  <div className="mb-5 rounded-2xl border border-amber-300/60 bg-amber-50 p-3 text-left text-xs text-stone-800">
-                    <p className="font-black text-amber-900">{reviewCopy.title} · {reviewMoment.moveNumber}{reviewCopy.move} · {reviewMoment.notation}</p>
+                  <div className="mb-3 rounded-2xl border border-border bg-muted p-3 text-left text-xs text-foreground">
+                    <p className="font-black">{reviewCopy.title} · {reviewMoment.moveNumber}{reviewCopy.move} · {reviewMoment.notation}</p>
                     <p className="mt-1 leading-5">{reviewTip}</p>
-                    <p className="mt-2 text-xs font-bold text-stone-500">{reviewCopy.difficulty}: {level === 1 ? t.level1 : level === 2 ? t.level2 : t.level3} · {aiDescription}</p>
                   </div>
                 )}
                 <div className="flex flex-wrap items-center justify-center gap-2">
-                  <button type="button" onClick={handleShareCard} className="min-h-11 px-5 py-3 bg-secondary text-secondary-foreground rounded-full font-bold shadow-md hover:bg-secondary/80 flex items-center gap-1.5 text-xs">
-                    <Share2 className="h-4 w-4" />
-                    {shareCopied ? '복사 완료!' : '결과 카드 공유'}
-                  </button>
-                  <button type="button" onClick={reset} autoFocus className="min-h-11 px-8 py-3 bg-primary text-primary-foreground rounded-full font-bold shadow-lg">
+                  <button type="button" onClick={reset} autoFocus className="min-h-11 px-7 py-3 bg-primary text-primary-foreground rounded-full font-bold shadow-lg active:scale-95">
                     {c3.playAgain}
+                  </button>
+                  <button type="button" onClick={handleShareCard} className="min-h-11 px-5 py-3 bg-secondary text-secondary-foreground rounded-full font-bold shadow-md hover:bg-secondary/80 flex items-center gap-1.5 text-xs active:scale-95">
+                    <Share2 className="h-4 w-4" />
+                    {shareCopied ? c4.copied : c4.share}
                   </button>
                 </div>
               </div>
             </div>
           )}
+        </ChessBoardCanvas>
+
+        {detectedOpening && (
+          <div className="mt-3 rounded-2xl border border-primary/40 bg-primary/10 p-2.5 flex items-center justify-between gap-2 motion-safe:animate-in motion-safe:fade-in">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-xs font-mono font-black text-primary px-2 py-0.5 rounded-md bg-primary/20 shrink-0">
+                {detectedOpening.code}
+              </span>
+              <div className="min-w-0">
+                <span className="text-xs font-black text-foreground block truncate">
+                  {detectedOpening.name[locale] ?? detectedOpening.name.en}
+                </span>
+                <span className="text-xs text-muted-foreground block line-clamp-1">
+                  {detectedOpening.description[locale] ?? detectedOpening.description.en}
+                </span>
+              </div>
+            </div>
+            <span className="hidden shrink-0 items-center gap-1 text-xs font-mono text-primary sm:inline-flex">
+              <img src={CHESS_PLAY_UI_SPRITES.scroll} alt="" className="size-4 object-contain" />
+              {c4.book}
+            </span>
+          </div>
+        )}
+
+        {/* Mode, difficulty, clock and orientation: below the board, so the first screen is the board */}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-border overflow-hidden" role="group" aria-label={`${t.modeLocal} / ${t.modeAi}`}>
+            {(['ai', 'local'] as GameMode[]).map((m) => (
+              <button type="button" key={m} onClick={() => switchMode(m)}
+                aria-pressed={mode === m}
+                className={`min-h-11 px-3 text-xs font-bold transition-colors ${mode === m ? 'bg-primary text-primary-foreground' : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}>
+                {m === 'local' ? t.modeLocal : t.modeAi}
+              </button>
+            ))}
+          </div>
+          {mode === 'ai' && (
+            <div className="inline-flex gap-1">
+              {([1, 2, 3] as AiLevel[]).map((lv) => (
+                <button type="button" key={lv} onClick={() => { setLevel(lv); reset(); }}
+                  aria-pressed={level === lv}
+                  className={`min-h-11 px-2.5 rounded-lg text-xs font-bold border transition-colors ${level === lv ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-foreground hover:bg-muted'}`}>
+                  {lv === 1 ? t.level1 : lv === 2 ? t.level2 : t.level3}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => { setIsBlitz((b) => !b); setWhiteTime(180); setBlackTime(180); }}
+            aria-pressed={isBlitz}
+            className={`inline-flex items-center gap-1.5 min-h-11 px-3 rounded-xl border text-xs font-bold transition-colors ${isBlitz ? 'border-primary bg-primary/20 text-primary' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'}`}
+            title={pickLocaleText(locale, { ko: "3분 블리츠 시계", en: "3-minute blitz clock", ja: "3分ブリッツ時計", zh: "3分钟快棋计时", fr: "Pendule blitz 3 min", es: "Reloj blitz de 3 min" })}
+          >
+            <img src={CHESS_PLAY_UI_SPRITES.clock} alt="" className="size-4 object-contain" />
+            {pickLocaleText(locale, { ko: "3분 블리츠", en: "3-min blitz", ja: "3分ブリッツ", zh: "3分钟快棋", fr: "Blitz 3 min", es: "Blitz 3 min" })}
+          </button>
+          <button type="button" onClick={flipBoard}
+            className="min-h-11 rounded-xl border border-border bg-muted px-3 text-xs font-bold" aria-pressed={orientation === 'black'}>
+            ↕ {c2.flip}
+          </button>
+          {mode === 'ai' && (
+            <p className="basis-full text-xs font-medium text-muted-foreground">
+              {reviewCopy.difficulty}: {level === 1 ? t.level1 : level === 2 ? t.level2 : t.level3} · {aiDescription}
+              {record && (record.w + record.l + record.d > 0) ? ` · ${t.record} ${record.w}–${record.l}${record.d ? `–${record.d}` : ''}` : ''}
+            </p>
+          )}
+          <p className="basis-full text-xs text-muted-foreground" aria-live="polite">
+            {restored ? t.restored : t.localSave}
+          </p>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <section className="rounded-2xl border border-border bg-muted/35 p-3" aria-label={c2.moves}>
             <h4 className="mb-2 text-xs font-black uppercase tracking-wider">{c2.moves}</h4>
             {moveHistory.length === 0 ? <p className="text-xs text-muted-foreground">{c2.noMoves}</p> : (
               <ol className="max-h-28 overflow-y-auto text-xs font-mono" aria-live="polite">
                 {Array.from({ length: Math.ceil(moveHistory.length / 2) }, (_, index) => (
-                  <li key={index} className="grid grid-cols-[2rem_1fr_1fr] gap-1 py-0.5">
+                  <li key={index} className="grid grid-cols-3 gap-1 py-0.5">
                     <span className="text-muted-foreground">{index + 1}.</span>
                     <span>{moveHistory[index * 2]?.notation}</span>
                     <span>{moveHistory[index * 2 + 1]?.notation ?? ''}</span>
@@ -714,7 +719,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
           </section>
         </div>
 
-        <div className="mt-8 grid grid-cols-3 gap-2">
+        <div className="mt-6 grid grid-cols-3 gap-2">
           {([['p', t.pawn], ['n', t.knight], ['b', t.bishop], ['r', t.rook], ['q', t.queen], ['k', t.king]] as const).map(([key, label]) => (
             <div key={key} className="flex items-center gap-2 p-2 bg-muted rounded-xl">
               <ChessPiece piece={key.toUpperCase()} className="h-7 w-7" />
