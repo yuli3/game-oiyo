@@ -10,7 +10,8 @@
         "http://localhost:8080/ko/five-letter-guess/",
         "http://localhost:8080/ko/sudoku/",
         "http://localhost:8080/ko/game-2048/",
-        "http://localhost:8080/ko/solitaire/"
+        "http://localhost:8080/ko/solitaire/",
+        "http://localhost:8080/ko/minesweeper/"
       ],
       "numberOfRuns": 3,
       "settings": { "preset": "desktop" }
