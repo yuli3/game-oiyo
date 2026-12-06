@@ -8,7 +8,7 @@ import {
 } from '../../lib/games/chess-board-geometry';
 
 // ─── Chess board on a 2D canvas (2026-12-07, indie bar) ────────────────────────────────────────────────────────────
-// Art direction "club room at night": a dark walnut frame with brass coordinates, maple and walnut squares with a faint
+// Art direction "club room at night": a thin dark walnut frame, coordinates cut into the edge squares, maple and walnut squares with a faint
 // grain, carved pieces that cast a soft shadow on the board. It draws and gives feedback only; the rules stay in
 // lib/games/ai/chess.ts and ChessBoard.tsx, which lays its role="grid" of transparent buttons over this canvas for
 // pointer, keyboard and screen-reader play.
@@ -37,7 +37,6 @@ export interface ChessBoardCanvasProps {
 const C = {
   frame: 0x3b2618,
   frameLight: 0x5c3d26,
-  brass: 0xd9b26f,
   light: 0xf0d9b5,
   dark: 0xb58863,
   grainLight: 0xc9a77c,
@@ -150,18 +149,9 @@ export default function ChessBoardCanvas(props: ChessBoardCanvasProps) {
       ctx.roundRect(0, 0, size, size, 10);
       ctx.fill();
       ctx.strokeStyle = css(C.frameLight);
-      ctx.lineWidth = 2;
-      ctx.strokeRect(CHESS_FRAME_PX - 3, CHESS_FRAME_PX - 3, size - CHESS_FRAME_PX * 2 + 6, size - CHESS_FRAME_PX * 2 + 6);
-      const { files, ranks } = chessFrameLabels(p.flipped);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(CHESS_FRAME_PX - 2, CHESS_FRAME_PX - 2, size - CHESS_FRAME_PX * 2 + 4, size - CHESS_FRAME_PX * 2 + 4);
       const cell = (size - CHESS_FRAME_PX * 2) / 8;
-      ctx.fillStyle = css(C.brass);
-      ctx.font = `700 12px ${FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      for (let i = 0; i < 8; i += 1) {
-        ctx.fillText(files[i], CHESS_FRAME_PX + cell * (i + 0.5), size - CHESS_FRAME_PX / 2);
-        ctx.fillText(ranks[i], CHESS_FRAME_PX / 2, CHESS_FRAME_PX + cell * (i + 0.5));
-      }
       // squares with a faint grain
       for (let r = 0; r < 8; r += 1) {
         for (let c = 0; c < 8; c += 1) {
@@ -240,6 +230,21 @@ export default function ChessBoardCanvas(props: ChessBoardCanvasProps) {
           ctx.fill();
         }
         ctx.globalAlpha = 1;
+      }
+      // coordinates in the edge squares, drawn last so pieces never hide them, in the other square colour: files along the bottom, ranks down the left
+      const { files, ranks } = chessFrameLabels(p.flipped);
+      ctx.font = `800 ${Math.max(10, Math.round(cell * 0.24))}px ${FONT}`;
+      for (let i = 0; i < 8; i += 1) {
+        const bottomLight = (7 + i) % 2 === 0;
+        ctx.fillStyle = css(bottomLight ? C.dark : C.light);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(files[i], CHESS_FRAME_PX + cell * (i + 1) - 3, CHESS_FRAME_PX + cell * 8 - 1);
+        const leftLight = i % 2 === 0;
+        ctx.fillStyle = css(leftLight ? C.dark : C.light);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(ranks[i], CHESS_FRAME_PX + 3, CHESS_FRAME_PX + cell * i + 2);
       }
     };
 
@@ -384,7 +389,7 @@ export default function ChessBoardCanvas(props: ChessBoardCanvasProps) {
   }, [props.board, props.flipped, props.selected, props.targets, props.lastMove, props.moveSerial, props.checkKing, props.mate]);
 
   return (
-    <div ref={boxRef} data-juice="off" className="relative aspect-square w-full touch-manipulation select-none rounded-xl bg-chess-frame shadow-2xl">
+    <div ref={boxRef} data-juice="off" className="relative -mx-3 aspect-square max-w-none! touch-manipulation select-none rounded-xl bg-chess-frame shadow-2xl sm:mx-0">
       <canvas ref={viewRef} aria-hidden="true" className="absolute inset-0 size-full rounded-xl" />
       {props.children}
     </div>

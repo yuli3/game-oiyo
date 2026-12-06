@@ -1,7 +1,10 @@
 // Geometry for the canvas chess board (2026-12-07). Pure, so the board and its tests agree on where a square is.
 
-/** Width of the walnut frame around the squares, in CSS pixels. The hidden button grid is inset by the same amount. */
-export const CHESS_FRAME_PX = 18;
+/**
+ * Width of the walnut frame around the squares, in CSS pixels. The hidden button grid is inset by the same amount
+ * (Tailwind inset-2). Thin, so that an edge-to-edge board on a 375 px phone keeps 44 px squares.
+ */
+export const CHESS_FRAME_PX = 8;
 /** How long a moved piece slides, and how long a captured piece takes to shatter. */
 export const CHESS_SLIDE_MS = 170;
 export const CHESS_CAPTURE_MS = 360;
