@@ -7,9 +7,9 @@
 //   invalid    a dull knock on the table's wooden edge
 //   undo       a reverse swish
 //   hint       a lamp-chime of two soft notes
-//   deadEnd    a low falling pair: the position can no longer be won
+//   deadEnd    a low falling pair (D4 to A3): the position can no longer be won
 //   win        a brass-bell phrase, then a flutter of cards
-// Ambience: the room under the lamp, a warm low hum with a faint record crackle, on while a deal is in play.
+// Ambience: the room under the lamp, a warm hum with a faint record crackle, on while a deal is in play.
 // One AudioContext per table; sound is decoration, so every call swallows audio errors.
 
 type Ctor = new () => AudioContext;
@@ -108,7 +108,9 @@ export function createFreeCellSfx(resolveCtor: () => Ctor | undefined = defaultC
       if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
       f.Q.value = q;
       const g = c.createGain();
-      g.gain.setValueAtTime(vol, t);
+      // A 3 ms attack: a noise burst that starts at full level clicks on phone speakers (sfx audit).
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.003, dur / 4));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       s.connect(f).connect(g).connect(master);
       s.start(t, Math.random() * 0.4);
@@ -127,7 +129,8 @@ export function createFreeCellSfx(resolveCtor: () => Ctor | undefined = defaultC
 
   const crackle = () => {
     if (!room) return;
-    hiss(0, 0.006, 0.02 + Math.random() * 0.02, 5000 + Math.random() * 3000, 3);
+    // 14 ms with a soft tail: a 6 ms tick fell 20 dB inside 4 ms and read as a hard cut (sfx audit, 1 seed in 40).
+    hiss(0, 0.014, 0.02 + Math.random() * 0.02, 5000 + Math.random() * 3000, 3);
     room.timer = setTimeout(crackle, 120 + Math.random() * 900);
   };
 
@@ -139,8 +142,8 @@ export function createFreeCellSfx(resolveCtor: () => Ctor | undefined = defaultC
       gain.gain.value = 0.0001;
       gain.gain.exponentialRampToValueAtTime(0.012, c.currentTime + 2.5);
       gain.connect(master);
-      // Lamp hum: two soft low sines a fifth apart, slowly beating.
-      const hum = [98, 147.3].map((f) => {
+      // Lamp hum: two soft sines a fifth apart, slowly beating (kept above 200 Hz so a phone plays it).
+      const hum = [220, 330].map((f) => {
         const o = c.createOscillator();
         o.type = 'sine';
         o.frequency.value = f;
@@ -148,13 +151,14 @@ export function createFreeCellSfx(resolveCtor: () => Ctor | undefined = defaultC
         o.start();
         return o;
       });
-      // Room air: low-passed noise.
+      // Room air: band-passed noise around the low mids.
       const air = c.createBufferSource();
       air.buffer = noise;
       air.loop = true;
       const lp = c.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 420;
+      lp.type = 'bandpass';
+      lp.frequency.value = 900;
+      lp.Q.value = 0.7;
       const airGain = c.createGain();
       airGain.gain.value = 0.6;
       air.connect(lp).connect(airGain).connect(gain);
@@ -179,34 +183,42 @@ export function createFreeCellSfx(resolveCtor: () => Ctor | undefined = defaultC
 
   return {
     deal() {
-      for (let i = 0; i < 14; i += 1) snap(i * 0.028, 0.05 + Math.random() * 0.03);
-      tone('sine', 140, 90, 0.4, 0.12, 0.05);
+      for (let i = 0; i < 14; i += 1) snap(i * 0.028, 0.24 + Math.random() * 0.08);
+      // The deck squaring up on the felt: a short body with a papery contact on top.
+      tone('sine', 300, 210, 0.4, 0.08, 0.04);
+      hiss(0.4, 0.04, 0.12, 1400, 1.2);
     },
     pick() {
-      hiss(0, 0.05, 0.05, 2600, 0.9, 'bandpass', 4200);
+      hiss(0, 0.05, 0.3, 2600, 0.9, 'bandpass', 4200);
     },
     place() {
-      tone('sine', 180, 110, 0, 0.07, 0.09);
-      hiss(0, 0.025, 0.07, 2400, 1.2);
+      tone('sine', 280, 190, 0, 0.07, 0.06);
+      tone('triangle', 560, 380, 0, 0.04, 0.025);
+      hiss(0, 0.03, 0.2, 1800, 1.2);
     },
     home(power) {
       hiss(0, 0.02, 0.05, 3000, 1.4);
       bell(0.01, freeCellHomePitch(power), 0.035);
     },
     invalid() {
-      tone('sine', 130, 85, 0, 0.11, 0.12);
-      hiss(0, 0.04, 0.05, 420, 0.8);
+      // Wood: a short low body, a hollow upper partial and a knock of filtered noise.
+      tone('sine', 240, 160, 0, 0.1, 0.07);
+      tone('triangle', 620, 430, 0, 0.06, 0.04);
+      hiss(0, 0.04, 0.25, 900, 1.5);
     },
     undo() {
-      hiss(0, 0.09, 0.05, 4200, 0.9, 'bandpass', 1600);
+      hiss(0, 0.09, 0.25, 4200, 0.9, 'bandpass', 1600);
     },
     hint() {
-      tone('sine', 1174.66, 1174.66, 0, 0.3, 0.02);
-      tone('sine', 1567.98, 1567.98, 0.09, 0.35, 0.02);
+      tone('sine', 1174.66, 1174.66, 0, 0.3, 0.035);
+      tone('sine', 1567.98, 1567.98, 0.09, 0.35, 0.035);
     },
     deadEnd() {
-      tone('triangle', 220, 220, 0, 0.35, 0.05);
-      tone('triangle', 164.81, 164.81, 0.22, 0.6, 0.05);
+      tone('triangle', 293.66, 293.66, 0, 0.35, 0.05);
+      tone('triangle', 220, 220, 0.22, 0.6, 0.05);
+      // A soft octave over each note so the pair still reads on a phone speaker.
+      tone('sine', 587.33, 587.33, 0, 0.25, 0.015);
+      tone('sine', 440, 440, 0.22, 0.45, 0.015);
     },
     win() {
       [659.25, 783.99, 987.77, 1318.51].forEach((f, i) => bell(i * 0.13, f, 0.04, 1.1));

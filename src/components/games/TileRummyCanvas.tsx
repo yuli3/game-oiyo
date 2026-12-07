@@ -4,7 +4,7 @@
 // gestures into tap and drop callbacks. Every frame runs in the Pixi ticker.
 
 import { useEffect, useRef } from "react";
-import type { Application, Container, Graphics, Text } from "pixi.js";
+import type { Application, Container, Graphics, Text, Ticker } from "pixi.js";
 import type { Meld, Tile, TileColor } from "../../lib/games/tile-rummy";
 import type { TableTheme } from "../../lib/games/tile-rummy-augments";
 import { TILE_RUMMY_SPRITES } from "../../lib/games/sprites";
@@ -210,6 +210,13 @@ export default function TileRummyCanvas(props: TileRummyCanvasProps) {
       const particles: Particle[] = [];
       const popups: Popup[] = [];
       const avatars: { body: Container; ring: Graphics; dots: Graphics; seat: number; face: Container; avatarNum: 1 | 2 | 3; mood: "idle" | "think" | "win" }[] = [];
+      // The ticker sleeps once nothing moves, so an idle table (title screen, waiting
+      // for the player) costs no frames. Anything that changes the picture wakes it.
+      let idleFrames = 0;
+      const wake = () => {
+        idleFrames = 0;
+        if (!instance.ticker.started) instance.ticker.start();
+      };
       let layout: TableLayout | null = null;
       let shake = 0;
       let clock = 0;
@@ -255,7 +262,7 @@ export default function TileRummyCanvas(props: TileRummyCanvasProps) {
         }
         drawStar(chrome, pile.x + pile.w / 2, pile.y + pile.h / 2, pile.w * 0.2, pile.w * 0.08);
         chrome.fill({ color: 0x9fb2ef, alpha: 0.7 });
-        label(p.labels.pool, pile.x - 6, pile.y + pile.h + 4, 11);
+        label(p.labels.pool, pile.x - 6, pile.y + pile.h + 4, 12);
         // Section labels and meld trays.
         label(p.labels.table, current.tableBox.x, current.tableBox.y - 18);
         current.melds.forEach((box) => {
@@ -292,7 +299,7 @@ export default function TileRummyCanvas(props: TileRummyCanvasProps) {
           const dots = new PIXI.Graphics();
           const info = new PIXI.Text({
             text: `${p.labels.rival(seat)} · ${p.rivals[index]?.tiles ?? 0}${p.rivals[index]?.opened ? " ✓" : ""}`,
-            style: { fontFamily: "system-ui, sans-serif", fontSize: 10, fontWeight: "700", fill: 0xf4efe2 },
+            style: { fontFamily: "system-ui, sans-serif", fontSize: 12, fontWeight: "700", fill: 0xf4efe2 },
           });
           info.anchor.set(0.5, 0);
           info.position.set(0, 28);
@@ -377,7 +384,10 @@ export default function TileRummyCanvas(props: TileRummyCanvasProps) {
           sprites.delete(id);
         }
       };
-      renderRef.current = render;
+      renderRef.current = () => {
+        render();
+        wake();
+      };
 
       let holdMs = 0;
       const burst = (x: number, y: number, color: number, count: number) => {
@@ -398,6 +408,7 @@ export default function TileRummyCanvas(props: TileRummyCanvasProps) {
       };
 
       fxRef.current = (fx) => {
+        wake();
         const current = layout;
         if (!current) return;
         if (fx.kind === "error") {
@@ -456,6 +467,7 @@ export default function TileRummyCanvas(props: TileRummyCanvasProps) {
       };
 
       const onDown = (event: PointerEvent) => {
+        wake();
         const p = propsRef.current;
         const current = layout;
         if (!current) return;
@@ -478,6 +490,7 @@ export default function TileRummyCanvas(props: TileRummyCanvasProps) {
       };
 
       const onMove = (event: PointerEvent) => {
+        wake();
         if (pan && event.pointerId === pan.pointer) {
           scroller().scrollBy(0, pan.y - event.clientY);
           pan.y = event.clientY;
@@ -499,6 +512,7 @@ export default function TileRummyCanvas(props: TileRummyCanvasProps) {
       };
 
       const onUp = (event: PointerEvent) => {
+        wake();
         if (pan && event.pointerId === pan.pointer) pan = null;
         if (!drag || event.pointerId !== drag.pointer) return;
         const current = drag;
@@ -535,7 +549,7 @@ export default function TileRummyCanvas(props: TileRummyCanvasProps) {
         canvas.removeEventListener("pointercancel", onUp);
       });
 
-      instance.ticker.add((ticker) => {
+      const step = (ticker: Ticker) => {
         const delta = ticker.deltaTime;
         const dtMs = typeof ticker.deltaMS === "number" ? ticker.deltaMS : delta * (1000 / 60);
         clock += delta;
@@ -548,7 +562,12 @@ export default function TileRummyCanvas(props: TileRummyCanvasProps) {
         for (const [id, sprite] of sprites) {
           sprite.x += (sprite.tx - sprite.x) * ease;
           sprite.y += (sprite.ty - sprite.y) * ease;
-          if (!drag || drag.sprite !== sprite) sprite.scale += (1 - sprite.scale) * Math.min(1, 0.18 * delta);
+          if (Math.abs(sprite.tx - sprite.x) < 0.25) sprite.x = sprite.tx;
+          if (Math.abs(sprite.ty - sprite.y) < 0.25) sprite.y = sprite.ty;
+          if (!drag || drag.sprite !== sprite) {
+            sprite.scale += (1 - sprite.scale) * Math.min(1, 0.18 * delta);
+            if (Math.abs(1 - sprite.scale) < 0.002) sprite.scale = 1;
+          }
           sprite.root.position.set(sprite.x, sprite.y);
           sprite.root.scale.set(sprite.scale);
           const faceState = clock < invalidUntil && p.selected.includes(id)
@@ -620,9 +639,29 @@ export default function TileRummyCanvas(props: TileRummyCanvasProps) {
             popups.splice(i, 1);
           }
         }
+      };
+
+      const busy = () => {
+        if (holdMs > 0 || shake > 0 || burstLife > 0 || particles.length > 0 || popups.length > 0 || drag) return true;
+        if (clock < invalidUntil || clock < winUntil) return true;
+        const p = propsRef.current;
+        if (p.playing && avatars.some((avatar) => avatar.seat === p.turn)) return true;
+        for (const sprite of sprites.values()) {
+          if (sprite.x !== sprite.tx || sprite.y !== sprite.ty || sprite.scale !== 1) return true;
+        }
+        return false;
+      };
+      instance.ticker.add((ticker) => {
+        step(ticker);
+        // Two still frames in a row: the last change has been drawn, so stop asking for frames.
+        if (busy()) idleFrames = 0;
+        else if (++idleFrames >= 2) instance.ticker.stop();
       });
 
-      observer = new ResizeObserver(() => render());
+      observer = new ResizeObserver(() => {
+        render();
+        wake();
+      });
       observer.observe(wrap);
       render();
     })();

@@ -1,13 +1,13 @@
 // Minesweeper sound (2026-12-03, indie bar: at least six distinct cues and an ambience under play).
 // Everything is synthesised with Web Audio, so there is nothing to download:
-//   dig      a short low thud with a puff of dirt noise
-//   cascade  a rising run of soft wooden ticks, one per ring of the flood fill (capped)
+//   dig      a short thud (body around 240 Hz with an octave partial) with a puff of dirt noise
+//   cascade  a rising run of wooden ticks, one per ring of the flood fill (capped)
 //   flag     a stake knocked into turf: a knock and a bright ping
-//   unflag   the stake pulled out: a falling pluck
+//   unflag   the stake pulled out: a falling pluck with a scuff of turf
 //   chord    three quick ticks rising into a small triad
 //   hint     a sonar ping
-//   boom     a noise blast under a falling sub tone
-//   chain    a small pop for each other mine going off after the first
+//   boom     a noise blast (mid-weighted so phones carry it) over a short falling low body
+//   chain    a small pop for each other mine going off after the first, higher and drier than boom
 //   clear    a five-note arpeggio over a soft pad
 //   ambience a quiet wind loop (filtered noise, a slow swell), on while a run is in play
 // One AudioContext per board; sound is decoration, so every call swallows audio errors.
@@ -106,7 +106,9 @@ export function createMinesweeperSfx(resolveCtor: () => Ctor | undefined = defau
       f.frequency.value = filterHz;
       f.Q.value = q;
       const g = c.createGain();
-      g.gain.setValueAtTime(vol, t);
+      // A 3 ms attack: a noise burst that starts at full level clicks on phone speakers (sfx audit).
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.003, dur / 4));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       s.connect(f).connect(g).connect(master);
       s.start(t, Math.random() * 0.5);
@@ -155,14 +157,15 @@ export function createMinesweeperSfx(resolveCtor: () => Ctor | undefined = defau
 
   return {
     dig() {
-      tone('sine', 150, 70, 0, 0.09, 0.16);
-      hiss(0, 0.07, 0.09, 1400, 0.7);
+      tone('sine', 240, 120, 0, 0.08, 0.1);
+      tone('triangle', 480, 260, 0, 0.06, 0.07);
+      hiss(0, 0.07, 0.16, 1400, 0.7);
     },
     cascade(rings) {
       const n = cascadeTickCount(rings);
       for (let i = 0; i < n; i += 1) {
-        tone('triangle', cascadeTickHz(i), cascadeTickHz(i) * 0.98, 0.03 + i * 0.035, 0.06, 0.035);
-        hiss(0.03 + i * 0.035, 0.03, 0.025, 3200, 2);
+        tone('triangle', cascadeTickHz(i), cascadeTickHz(i) * 0.98, 0.03 + i * 0.035, 0.06, 0.07);
+        hiss(0.03 + i * 0.035, 0.03, 0.05, 3200, 2);
       }
     },
     flag() {
@@ -171,7 +174,8 @@ export function createMinesweeperSfx(resolveCtor: () => Ctor | undefined = defau
       tone('sine', 880, 1320, 0.03, 0.12, 0.05);
     },
     unflag() {
-      tone('triangle', 660, 330, 0, 0.09, 0.05);
+      tone('triangle', 660, 330, 0, 0.09, 0.09);
+      hiss(0, 0.04, 0.05, 1100, 1);
     },
     chord() {
       [523.25, 659.25, 783.99].forEach((f, i) => tone('triangle', f, f, i * 0.035, 0.14, 0.045));
@@ -182,15 +186,15 @@ export function createMinesweeperSfx(resolveCtor: () => Ctor | undefined = defau
       tone('sine', 1250, 1250, 0.26, 0.18, 0.018);
     },
     boom() {
-      tone('sine', 110, 28, 0, 0.6, 0.35);
-      tone('sawtooth', 90, 30, 0, 0.35, 0.08);
-      hiss(0, 0.55, 0.32, 600, 0.5, 'lowpass');
-      hiss(0, 0.18, 0.18, 2600, 0.6);
+      tone('sine', 180, 60, 0, 0.3, 0.12);
+      tone('sawtooth', 220, 90, 0, 0.35, 0.1);
+      hiss(0, 0.6, 0.35, 900, 0.5);
+      hiss(0, 0.25, 0.25, 2600, 0.6);
     },
     chain(index) {
-      const f = 180 - Math.min(10, index) * 8;
-      tone('sine', f, f * 0.4, 0, 0.18, 0.09);
-      hiss(0, 0.14, 0.08, 900, 0.6, 'lowpass');
+      const f = 360 - Math.min(10, index) * 12;
+      tone('triangle', f, f * 0.5, 0, 0.16, 0.08);
+      hiss(0, 0.12, 0.12, 1600, 0.8);
     },
     clear() {
       [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone('triangle', f, f, 0.08 + i * 0.09, i === 4 ? 0.7 : 0.22, 0.06));

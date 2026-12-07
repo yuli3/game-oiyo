@@ -3,14 +3,14 @@
 //   pen        a digit written in ink: a short nib scratch with a soft tap
 //   pencil     a pencil note: a dry, lighter tick
 //   erase      a rubber eraser: a soft back-and-forth rub
-//   wrong      a red-pen strike: a quick scratch, then a low muted knock
+//   wrong      a red-pen strike: a quick scratch, then a muted woody knock
 //   hint       two soft desk-bell notes
 //   unit       a row, column or box completed: a small chime, higher for each unit finished this game
 //   page       a new puzzle: a page turned over
 //   undo       a reverse swish
 //   fail       a low falling pair: three mistakes
 //   win        a chime phrase that climbs, then a page flutter
-// Ambience: the desk room, low air with a slow wall clock, only while a puzzle is in play.
+// Ambience: the desk room, soft air with a faint hum and a slow wall clock, only while a puzzle is in play.
 // One AudioContext per board; sound is decoration, so every call swallows audio errors.
 
 type Ctor = new () => AudioContext;
@@ -109,7 +109,9 @@ export function createSudokuSfx(resolveCtor: () => Ctor | undefined = defaultCto
       if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
       f.Q.value = q;
       const g = c.createGain();
-      g.gain.setValueAtTime(vol, t);
+      // A 3 ms attack: a noise burst that starts at full level clicks on phone speakers (sfx audit).
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.003, dur / 4));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       s.connect(f).connect(g).connect(master);
       s.start(t, Math.random() * 0.4);
@@ -143,14 +145,14 @@ export function createSudokuSfx(resolveCtor: () => Ctor | undefined = defaultCto
       air.loop = true;
       const lp = c.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = 360;
+      lp.frequency.value = 1200;
       air.connect(lp).connect(gain);
       air.start();
       const hum = c.createOscillator();
       hum.type = 'sine';
-      hum.frequency.value = 110;
+      hum.frequency.value = 220;
       const humGain = c.createGain();
-      humGain.gain.value = 0.25;
+      humGain.gain.value = 0.08;
       hum.connect(humGain).connect(gain);
       hum.start();
       room = { nodes: [air, hum], gain, timer: null };
@@ -173,37 +175,43 @@ export function createSudokuSfx(resolveCtor: () => Ctor | undefined = defaultCto
 
   return {
     pen() {
-      hiss(0, 0.05, 0.06, 3600, 2.2, 'bandpass', 2600);
-      tone('sine', 220, 140, 0, 0.05, 0.05);
+      hiss(0, 0.05, 0.17, 3600, 2.2, 'bandpass', 2600);
+      tone('sine', 260, 170, 0, 0.05, 0.12);
     },
     pencil() {
-      hiss(0, 0.02, 0.05, 5200, 3);
+      hiss(0, 0.035, 0.5, 4600, 2);
     },
     erase() {
-      hiss(0, 0.06, 0.05, 1500, 0.8);
-      hiss(0.07, 0.06, 0.04, 1300, 0.8);
+      hiss(0, 0.06, 0.4, 1500, 0.8);
+      hiss(0.07, 0.06, 0.32, 1300, 0.8);
     },
     wrong() {
-      hiss(0, 0.07, 0.07, 2800, 1.6, 'bandpass', 1800);
-      tone('sine', 150, 95, 0.05, 0.14, 0.11);
+      hiss(0, 0.07, 0.14, 2800, 1.6, 'bandpass', 1800);
+      // The knock: a short body with a woody upper partial and a contact click, so a phone plays it.
+      tone('sine', 300, 190, 0.05, 0.1, 0.07);
+      tone('sine', 780, 520, 0.05, 0.06, 0.05);
+      hiss(0.05, 0.03, 0.08, 1200, 1.5);
     },
     hint() {
-      tone('sine', 1174.66, 1174.66, 0, 0.3, 0.02);
-      tone('sine', 1567.98, 1567.98, 0.09, 0.35, 0.02);
+      tone('sine', 1174.66, 1174.66, 0, 0.3, 0.055);
+      tone('sine', 1567.98, 1567.98, 0.09, 0.35, 0.055);
     },
     unit(count) {
       chime(0, sudokuUnitPitch(count), 0.035);
     },
     page() {
-      hiss(0, 0.22, 0.05, 900, 0.7, 'bandpass', 3800);
-      hiss(0.18, 0.05, 0.04, 2400, 1.2);
+      hiss(0, 0.22, 0.24, 900, 0.7, 'bandpass', 3800);
+      hiss(0.18, 0.05, 0.19, 2400, 1.2);
     },
     undo() {
-      hiss(0, 0.09, 0.05, 4200, 0.9, 'bandpass', 1600);
+      hiss(0, 0.09, 0.22, 4200, 0.9, 'bandpass', 1600);
     },
     fail() {
-      tone('triangle', 220, 220, 0, 0.35, 0.05);
-      tone('triangle', 164.81, 164.81, 0.22, 0.6, 0.05);
+      // A falling fourth (E4 to B3) with a quiet octave-down body, so it stays low but carries on a phone.
+      tone('triangle', 329.63, 329.63, 0, 0.35, 0.05);
+      tone('sine', 164.81, 164.81, 0, 0.3, 0.015);
+      tone('triangle', 246.94, 246.94, 0.22, 0.6, 0.05);
+      tone('sine', 123.47, 123.47, 0.22, 0.5, 0.015);
     },
     win() {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => chime(i * 0.12, f, 0.04, 1.1));

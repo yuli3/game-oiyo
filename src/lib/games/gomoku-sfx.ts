@@ -1,7 +1,7 @@
 // Gomoku sound (2026-12-07, indie bar 2). Synthesised with Web Audio, nothing to download:
 //   aim      a soft tick when a phone tap shows where the stone would go
-//   place    a slate or shell stone clacking onto a wooden board, pitched a little differently each time
-//   threat   a low temple-bowl tone when a move makes a four or an open three (for either side)
+//   place    a slate stone (lower, drier, with a wooden knock) or a shell stone (higher, glassier ring) clacking onto the board, pitched a little differently each time
+//   threat   a temple-bowl tone (G4, a faint low hum under it) when a move makes a four or an open three (for either side)
 //   wrong    a dull knock when a puzzle move is not a winning four
 //   right    two bright notes when a puzzle move is right
 //   hint     a soft shimmer
@@ -101,7 +101,9 @@ export function createGomokuSfx(resolveCtor: () => Ctor | undefined = defaultCto
       f.frequency.value = filterHz;
       f.Q.value = q;
       const g = c.createGain();
-      g.gain.setValueAtTime(vol, t);
+      // A 3 ms attack: a noise burst that starts at full level clicks on phone speakers (sfx audit).
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.003, dur / 4));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       s.connect(f).connect(g).connect(master);
       s.start(t, Math.random() * 0.4);
@@ -159,28 +161,41 @@ export function createGomokuSfx(resolveCtor: () => Ctor | undefined = defaultCto
 
   return {
     aim() {
-      tone('sine', 880, 1040, 0, 0.035, 0.025);
+      tone('sine', 880, 1040, 0, 0.035, 0.12);
     },
     place(stone) {
       const p = gomokuClackPitch(stone);
-      hiss(0, 0.03, 0.16, p, 2.2);
-      tone('triangle', p * 0.5, p * 0.32, 0, 0.025, 0.05);
-      // the board's wooden body under the clack
-      tone('sine', stone === 1 ? 170 : 190, 90, 0.004, 0.09, 0.09);
+      if (stone === 1) {
+        // slate: a dense, dry clack with a darker wooden knock under it
+        hiss(0, 0.035, 0.24, p, 2.2);
+        hiss(0, 0.05, 0.11, 1100, 1.4);
+        tone('triangle', p * 0.5, p * 0.32, 0, 0.03, 0.05);
+        tone('sine', 300, 200, 0.004, 0.07, 0.05);
+      } else {
+        // shell: a lighter, glassier click that rings a touch higher, with a thinner body
+        hiss(0, 0.02, 0.22, p, 4);
+        tone('sine', p * 1.5, p * 1.4, 0, 0.09, 0.045);
+        tone('triangle', p * 0.75, p * 0.6, 0, 0.02, 0.04);
+        tone('sine', 420, 300, 0.003, 0.04, 0.035);
+      }
     },
     threat() {
-      bowl(0.05, 196, 0.045, 0.9);
+      // the bowl an octave above the old 196 Hz so phone speakers keep it, with a quiet low hum under it
+      bowl(0.05, 392, 0.045, 0.9);
+      tone('sine', 196, 196, 0.05, 0.5, 0.012);
     },
     wrong() {
-      tone('sine', 150, 90, 0, 0.12, 0.12);
-      hiss(0, 0.05, 0.05, 500, 0.8);
+      // a dull knock: a short low body plus a muffled wooden contact so it carries on a phone
+      tone('sine', 300, 180, 0, 0.1, 0.07);
+      tone('triangle', 620, 420, 0, 0.06, 0.04);
+      hiss(0, 0.05, 0.09, 900, 1.2);
     },
     right() {
       tone('triangle', 880, 880, 0, 0.12, 0.05);
       tone('triangle', 1318.5, 1318.5, 0.08, 0.18, 0.05);
     },
     hint() {
-      [1567.98, 2093, 2637].forEach((f, i) => tone('sine', f, f, i * 0.05, 0.25, 0.02));
+      [1567.98, 2093, 2637].forEach((f, i) => tone('sine', f, f, i * 0.05, 0.25, 0.03));
     },
     win() {
       [392, 523.25, 659.25, 783.99].forEach((f, i) => bowl(i * 0.12, f, 0.045, 1.2));
