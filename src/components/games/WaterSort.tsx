@@ -8,8 +8,8 @@ import { addBonusTube, createWaterSort, generateWaterSortPuzzle, isWaterSortDead
 import { clearWaterSortSave, loadWaterSortSave, storeWaterSortSave, type WaterSortAssist } from '../../lib/games/water-sort-save';
 import {
     createShareCardCanvas,
-    copyShareCardToClipboard,
-    downloadShareCard,
+    copyOrDownloadShareCard,
+    type ShareCardOutcome,
 } from '../../lib/games/share-card';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import type { Locale } from '../../lib/i18n';
@@ -83,7 +83,7 @@ const WaterSort: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     const [dragOverTube, setDragOverTube] = useState<number | null>(null);
     const [showQrModal, setShowQrModal] = useState(false);
     const [copied, setCopied] = useState(false);
-    const [shareCardCopied, setShareCardCopied] = useState(false);
+    const [shareCardOutcome, setShareCardOutcome] = useState<ShareCardOutcome | null>(null);
     const [colorblind, setColorblind] = useState<ColorblindMode>(getColorblindMode);
 
     useEffect(() => {
@@ -585,15 +585,9 @@ const WaterSort: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                     { label: 'EFFICIENCY', value: `${efficiency}%` },
                 ],
             });
-            const success = await copyShareCardToClipboard(canvas);
-            if (success) {
-                setShareCardCopied(true);
-                setTimeout(() => setShareCardCopied(false), 2500);
-            } else {
-                downloadShareCard(canvas, `oiyo-watersort-${elapsedSeconds}s.png`);
-                setShareCardCopied(true);
-                setTimeout(() => setShareCardCopied(false), 2500);
-            }
+            const outcome = await copyOrDownloadShareCard(canvas, `oiyo-watersort-${elapsedSeconds}s.png`);
+            setShareCardOutcome(outcome);
+            setTimeout(() => setShareCardOutcome(null), 2500);
         } catch {
             // fallback
         }
@@ -742,8 +736,8 @@ const WaterSort: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                                 onClick={handleShareCard}
                                 className="min-h-11 px-4 py-2 rounded-xl border border-primary/40 bg-primary/10 shadow-xs text-xs font-bold text-primary hover:bg-primary/20 transition-colors flex items-center gap-1.5"
                             >
-                                {shareCardCopied ? <Check className="size-4 text-success" /> : <span>🖼️</span>}
-                                <span>{shareCardLabel(locale, shareCardCopied)}</span>
+                                {shareCardOutcome ? <Check className="size-4 text-success" /> : <span>🖼️</span>}
+                                <span>{shareCardLabel(locale, shareCardOutcome)}</span>
                             </button>
                             <button
                                 type="button"

@@ -39,8 +39,8 @@ import type { FlowPhase } from "../../lib/games/game-flow";
 import { getGlobalBgmController } from "../../lib/games/bgm";
 import {
   createShareCardCanvas,
-  copyShareCardToClipboard,
-  downloadShareCard,
+  copyOrDownloadShareCard,
+  type ShareCardOutcome,
 } from "../../lib/games/share-card";
 import {
   createScreenShakeEngine,
@@ -920,7 +920,7 @@ export const CosmicMerge: React.FC<Props> = ({ locale = "en" }) => {
     }
   }, [highestTierUnlocked, locale, score]);
 
-  const [shareCardCopied, setShareCardCopied] = useState(false);
+  const [shareCardOutcome, setShareCardOutcome] = useState<ShareCardOutcome | null>(null);
 
   const handleShareCard = useCallback(async () => {
     try {
@@ -942,15 +942,9 @@ export const CosmicMerge: React.FC<Props> = ({ locale = "en" }) => {
         ],
       });
 
-      const copied = await copyShareCardToClipboard(canvas);
-      if (copied) {
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      } else {
-        downloadShareCard(canvas, `oiyo-cosmic-merge-${score}pts.png`);
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      }
+      const outcome = await copyOrDownloadShareCard(canvas, `oiyo-cosmic-merge-${score}pts.png`);
+      setShareCardOutcome(outcome);
+      setTimeout(() => setShareCardOutcome(null), 2500);
     } catch {
       // fallback
     }
@@ -1343,7 +1337,8 @@ export const CosmicMerge: React.FC<Props> = ({ locale = "en" }) => {
       onShare={handleShareScore}
       shareCopied={shareCopied}
       onShareCard={handleShareCard}
-      shareCardCopied={shareCardCopied}
+      shareCardCopied={shareCardOutcome === "copied"}
+      shareCardSaved={shareCardOutcome === "downloaded"}
       challengeUrl={buildChallengeUrl({
         baseUrl: typeof window !== "undefined" ? window.location.origin : "https://game.oiyo.net",
         locale,

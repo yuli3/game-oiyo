@@ -416,6 +416,22 @@ export function downloadShareCard(
   document.body.removeChild(a);
 }
 
+/** What happened to the share card: it went to the clipboard, or it was saved as a PNG file. */
+export type ShareCardOutcome = "copied" | "downloaded";
+
+/**
+ * Copies the card to the clipboard, or downloads it as a PNG when the clipboard refuses.
+ * Returns which one happened, so the button can say "Copied" only when it was copied.
+ */
+export async function copyOrDownloadShareCard(
+  canvas: HTMLCanvasElement,
+  filename?: string
+): Promise<ShareCardOutcome> {
+  if (await copyShareCardToClipboard(canvas)) return "copied";
+  downloadShareCard(canvas, filename);
+  return "downloaded";
+}
+
 /**
  * Native Web Share API caller (with image file attachment if supported).
  */

@@ -20,8 +20,8 @@ import { BLOCK_BURST_FX, BLOCK_BURST_SPRITES, BLOCK_BURST_BOMB_SPRITE, BLOCK_BUR
 import { celebrate } from "../../lib/games/celebration";
 import {
   createShareCardCanvas,
-  copyShareCardToClipboard,
-  downloadShareCard,
+  copyOrDownloadShareCard,
+  type ShareCardOutcome,
 } from "../../lib/games/share-card";
 import {
   getColorblindMode,
@@ -516,7 +516,7 @@ export function BlockBurst({ locale = "ko" }: { locale?: string }) {
   const shakeEngineRef = useRef<ScreenTraumaState>(createCameraShake({ maxOffsetPx: 14, decayRate: 3.5, maxAngleDeg: 1.5 }));
   const [banner, setBanner] = useState("");
   const [gainPop, setGainPop] = useState(0);
-  const [shareCardCopied, setShareCardCopied] = useState(false);
+  const [shareCardOutcome, setShareCardOutcome] = useState<ShareCardOutcome | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const particles = useRef<Particle[]>([]);
@@ -1033,15 +1033,9 @@ export function BlockBurst({ locale = "ko" }: { locale?: string }) {
           { label: "COMBO", value: game.combo },
         ],
       });
-      const copied = await copyShareCardToClipboard(canvas);
-      if (copied) {
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      } else {
-        downloadShareCard(canvas, `block-burst-${game.score}pts.png`);
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      }
+      const outcome = await copyOrDownloadShareCard(canvas, `block-burst-${game.score}pts.png`);
+      setShareCardOutcome(outcome);
+      setTimeout(() => setShareCardOutcome(null), 2500);
     } catch {
       // fallback
     }
@@ -1435,7 +1429,7 @@ export function BlockBurst({ locale = "ko" }: { locale?: string }) {
                       className="mt-2 min-h-11 w-full rounded-full border border-primary/40 bg-primary/10 px-4 py-2 font-black text-primary hover:bg-primary/20 text-xs flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <span>📸</span>
-                      <span>{shareCardLabel(locale, shareCardCopied)}</span>
+                      <span>{shareCardLabel(locale, shareCardOutcome)}</span>
                     </button>
                   )}
                 </div>

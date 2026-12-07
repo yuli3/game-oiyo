@@ -352,9 +352,9 @@ export default function DomeKeeper({ locale = 'ko' }: Props) {
 
   const handleShare = async () => {
     const text = `🛡️ ${t.title}\nWave ${state.wave}/${state.maxWaves} | Blocks Mined: ${state.totalBlocksMined} | Aliens Repelled: ${state.totalAliensDefeated}\nhttps://game.oiyo.net/${locale === 'en' ? '' : `${locale}/`}dome-keeper`;
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      await navigator.clipboard.writeText(text).catch(() => {});
-    }
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+    const ok = await navigator.clipboard.writeText(text).then(() => true, () => false);
+    if (!ok) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

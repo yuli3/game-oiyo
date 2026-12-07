@@ -51,8 +51,8 @@ import {
 } from "../../lib/games/seed-challenge";
 import {
   createShareCardCanvas,
-  copyShareCardToClipboard,
-  downloadShareCard,
+  copyOrDownloadShareCard,
+  type ShareCardOutcome,
 } from "../../lib/games/share-card";
 import type { Locale } from "../../lib/i18n";
 import StageBar from "./StageBar";
@@ -324,7 +324,7 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
   const [seedCode, setSeedCode] = useState<string>("");
   const [challengerTries, setChallengerTries] = useState<number | undefined>();
   const [shareCopied, setShareCopied] = useState(false);
-  const [shareCardCopied, setShareCardCopied] = useState(false);
+  const [shareCardOutcome, setShareCardOutcome] = useState<ShareCardOutcome | null>(null);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [dailyDate, setDailyDate] = useState(() => getTodayDateStr());
   const [guessDist, setGuessDist] = useState<Record<number, number>>(() => {
@@ -749,15 +749,9 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
         ],
       });
 
-      const copied = await copyShareCardToClipboard(canvas);
-      if (copied) {
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      } else {
-        downloadShareCard(canvas, `oiyo-wordle-${triesText}.png`);
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      }
+      const outcome = await copyOrDownloadShareCard(canvas, `oiyo-wordle-${triesText}.png`);
+      setShareCardOutcome(outcome);
+      setTimeout(() => setShareCardOutcome(null), 2500);
     } catch {
       // fallback
     }
@@ -852,7 +846,8 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
       onShare={handleShareChallenge}
       shareCopied={shareCopied}
       onShareCard={handleShareCard}
-      shareCardCopied={shareCardCopied}
+      shareCardCopied={shareCardOutcome === "copied"}
+      shareCardSaved={shareCardOutcome === "downloaded"}
       challengeInfo={
         challengerTries !== undefined
           ? {

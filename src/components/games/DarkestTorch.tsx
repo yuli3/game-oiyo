@@ -189,9 +189,9 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
 
   const handleShare = async () => {
     const text = `🕯️ ${isKo ? '횃불 원정대' : 'Torch Expedition'}\nRoom ${state.room}/${state.maxRooms} | Torch: ${state.torch}% | Gold: ${state.gold} | Score: ${state.score}\nhttps://game.oiyo.net/${locale === 'en' ? '' : `${locale}/`}darkest-torch`;
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      await navigator.clipboard.writeText(text).catch(() => {});
-    }
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+    const ok = await navigator.clipboard.writeText(text).then(() => true, () => false);
+    if (!ok) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

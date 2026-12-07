@@ -32,10 +32,35 @@ export function shareCardLabels(locale: string | undefined): ShareCardLabels {
   return locale && isKnownLocale(locale) ? SHARE_CARD_LABELS[locale] : SHARE_CARD_LABELS.en;
 }
 
-/** The text to show on the button right now. */
-export function shareCardLabel(locale: string | undefined, copied: boolean): string {
+/**
+ * Button text for a moment after the card was saved as an image file because the
+ * clipboard refused it. The button must not say "copied" then.
+ */
+export const SHARE_CARD_SAVED_LABELS = {
+  ko: "이미지로 저장했어요",
+  en: "Saved as image",
+  ja: "画像として保存しました",
+  fr: "Image enregistrée",
+  es: "Imagen guardada",
+  zh: "已保存为图片",
+} as const satisfies Record<KnownLocale, string>;
+
+/** The "saved as image" text for `locale`; unknown locales get English. */
+export function shareCardSavedLabel(locale: string | undefined): string {
+  return locale && isKnownLocale(locale) ? SHARE_CARD_SAVED_LABELS[locale] : SHARE_CARD_SAVED_LABELS.en;
+}
+
+/**
+ * The text to show on the button right now. `state` is `true`/`"copied"` after a clipboard
+ * copy, `"downloaded"` after the PNG fallback, and `false`/`null` otherwise.
+ */
+export function shareCardLabel(
+  locale: string | undefined,
+  state: boolean | "copied" | "downloaded" | null
+): string {
+  if (state === "downloaded") return shareCardSavedLabel(locale);
   const labels = shareCardLabels(locale);
-  return copied ? labels.copied : labels.share;
+  return state ? labels.copied : labels.share;
 }
 
 /** Labels for a button that copies the result as plain text (no card image). */

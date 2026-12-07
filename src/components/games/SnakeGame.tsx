@@ -12,8 +12,8 @@ import type { FlowPhase } from '../../lib/games/game-flow';
 import { getGlobalBgmController } from '../../lib/games/bgm';
 import {
     createShareCardCanvas,
-    copyShareCardToClipboard,
-    downloadShareCard,
+    copyOrDownloadShareCard,
+    type ShareCardOutcome,
 } from '../../lib/games/share-card';
 import {
     buildChallengeUrl,
@@ -752,7 +752,7 @@ const SnakeGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     };
 
     const [shareCopied, setShareCopied] = useState(false);
-    const [shareCardCopied, setShareCardCopied] = useState(false);
+    const [shareCardOutcome, setShareCardOutcome] = useState<ShareCardOutcome | null>(null);
 
     const handleShareScore = useCallback(() => {
         const origin = typeof window !== 'undefined' ? window.location.origin : 'https://game.oiyo.net';
@@ -791,15 +791,9 @@ const SnakeGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                     { label: 'AUGMENTS', value: activeAugments.length },
                 ],
             });
-            const copied = await copyShareCardToClipboard(canvas);
-            if (copied) {
-                setShareCardCopied(true);
-                setTimeout(() => setShareCardCopied(false), 2500);
-            } else {
-                downloadShareCard(canvas, `oiyo-snake-${score}pts.png`);
-                setShareCardCopied(true);
-                setTimeout(() => setShareCardCopied(false), 2500);
-            }
+            const outcome = await copyOrDownloadShareCard(canvas, `oiyo-snake-${score}pts.png`);
+            setShareCardOutcome(outcome);
+            setTimeout(() => setShareCardOutcome(null), 2500);
         } catch {
             // fallback
         }
@@ -834,7 +828,8 @@ const SnakeGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             onShare={handleShareScore}
             shareCopied={shareCopied}
             onShareCard={handleShareCard}
-            shareCardCopied={shareCardCopied}
+            shareCardCopied={shareCardOutcome === "copied"}
+            shareCardSaved={shareCardOutcome === "downloaded"}
             controlsHint={t.hint}
             extraHeaderActions={
                 <div className="flex items-center gap-1.5 overflow-x-auto max-w-52 sm:max-w-xs py-1">

@@ -29,6 +29,7 @@ import type { SoundPresetName } from "../../../lib/games/game-audio";
 import { translateEnglishText } from "../../../lib/games/game-text";
 import { GAME_SHELL_TEXT } from "../../../lib/games/text/game-shell";
 import { generateChallengeQrSvg } from "../../../lib/games/challenge-qr";
+import { shareCardSavedLabel } from "../../../lib/games/share-labels";
 import { ArcadePassModal } from "./ArcadePassModal";
 import { ArcadeTrophyModal } from "./ArcadeTrophyModal";
 import {
@@ -78,6 +79,8 @@ export interface GameShellProps {
   shareCopied?: boolean;
   onShareCard?: () => void;
   shareCardCopied?: boolean;
+  /** True for a moment after the card was saved as a PNG because the clipboard refused it. */
+  shareCardSaved?: boolean;
   challengeUrl?: string;
   challengeInfo?: {
     challengerScore: number;
@@ -119,6 +122,7 @@ export const GameShell: React.FC<GameShellProps> = ({
   shareCopied = false,
   onShareCard,
   shareCardCopied = false,
+  shareCardSaved = false,
   challengeUrl,
   challengeInfo,
   controlsHint,
@@ -855,7 +859,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                     className="flex flex-1 min-h-11 items-center justify-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 text-xs font-black text-primary hover:bg-primary/20"
                   >
                     <Camera className="size-4" />
-                    {g(shareCardCopied ? "Card copied!" : "Snapshot card")}
+                    {shareCardSaved ? shareCardSavedLabel(locale) : g(shareCardCopied ? "Card copied!" : "Snapshot card")}
                   </button>
                 )}
                 {onShare && (

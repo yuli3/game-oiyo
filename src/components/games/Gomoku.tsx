@@ -8,7 +8,8 @@ import { getRecord, recordResult, type GameRecord } from '../../lib/games/record
 import { clearGomokuSaveV2, loadGomokuSaveV2, storeGomokuSaveV2 } from '../../lib/games/gomoku-save';
 import { createGomokuBoard, getGomokuWinningIndices, GOMOKU_SIZE, placeGomokuStone, type GomokuCell, type GomokuPlayer } from '../../lib/games/gomoku';
 import { GOMOKU_UI_SPRITES } from '../../lib/games/sprites';
-import { copyShareCardToClipboard, createShareCardCanvas, downloadShareCard } from '../../lib/games/share-card';
+import { createShareCardCanvas, copyOrDownloadShareCard, type ShareCardOutcome } from '../../lib/games/share-card';
+import { shareCardSavedLabel } from '../../lib/games/share-labels';
 import { getDailyStreak, getTodayDateStr, isDailyPuzzleCompleted, recordDailyPuzzleClear } from '../../lib/games/daily-calendar';
 import { dayIndex } from '../../lib/games/daily';
 import { createHaptics, readHapticsEnabled, type HapticKind, type Haptics } from '../../lib/games/haptics';
@@ -109,7 +110,7 @@ const Gomoku: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     const [hint, setHint] = useState<number | null>(null);
     const [note, setNote] = useState<string | null>(null);
     const [resultOpen, setResultOpen] = useState(false);
-    const [shareCardCopied, setShareCardCopied] = useState(false);
+    const [shareCardOutcome, setShareCardOutcome] = useState<ShareCardOutcome | null>(null);
     const [lastAiForcing, setLastAiForcing] = useState<{ index: number; threat: GomokuThreat } | null>(null);
     const [codes, setCodes] = useState<{ stages: readonly string[]; daily: readonly string[] } | null>(null);
     const [run, setRun] = useState<PuzzleRun | null>(null);
@@ -296,7 +297,7 @@ const Gomoku: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
         setRestored(false);
         setWinningLine(null);
         setResultOpen(false);
-        setShareCardCopied(false);
+        setShareCardOutcome(null);
         setLastAiForcing(null);
         setAim(null);
         setHint(null);
@@ -458,10 +459,8 @@ const Gomoku: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                     { label: 'WINNER', value: winner === 1 ? t.black : winner === 2 ? t.white : t.draw },
                 ],
             });
-            const copied = await copyShareCardToClipboard(canvas);
-            if (!copied) downloadShareCard(canvas, `gomoku-${moveSerial}moves.png`);
-            setShareCardCopied(true);
-            setTimeout(() => setShareCardCopied(false), 2500);
+            setShareCardOutcome(await copyOrDownloadShareCard(canvas, `gomoku-${moveSerial}moves.png`));
+            setTimeout(() => setShareCardOutcome(null), 2500);
         } catch {}
     };
 
@@ -603,8 +602,8 @@ const Gomoku: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                                         )}
                                         <button type="button" onClick={() => void startPuzzle(run.kind, run.stage)} className="min-h-11 rounded-full bg-secondary px-5 py-3 text-xs font-bold text-secondary-foreground shadow-md active:scale-95">{g.retry}</button>
                                         <button type="button" onClick={handleShareCard} className="flex min-h-11 items-center gap-1.5 rounded-full bg-secondary px-5 py-3 text-xs font-bold text-secondary-foreground shadow-md active:scale-95">
-                                            {shareCardCopied ? <Check className="size-4" /> : <Share2 className="size-4" />}
-                                            {shareCardCopied ? g.copied : g.share}
+                                            {shareCardOutcome ? <Check className="size-4" /> : <Share2 className="size-4" />}
+                                            {shareCardOutcome === 'downloaded' ? shareCardSavedLabel(locale) : shareCardOutcome ? g.copied : g.share}
                                         </button>
                                     </div>
                                 </div>
@@ -625,8 +624,8 @@ const Gomoku: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                                     <div className="flex flex-wrap items-center justify-center gap-2">
                                         <button type="button" autoFocus onClick={reset} className="min-h-11 rounded-full bg-primary px-7 py-3 font-bold text-primary-foreground shadow-lg active:scale-95">{g.playAgain}</button>
                                         <button type="button" onClick={handleShareCard} className="flex min-h-11 items-center gap-1.5 rounded-full bg-secondary px-5 py-3 text-xs font-bold text-secondary-foreground shadow-md active:scale-95">
-                                            {shareCardCopied ? <Check className="size-4" /> : <Share2 className="size-4" />}
-                                            {shareCardCopied ? g.copied : g.share}
+                                            {shareCardOutcome ? <Check className="size-4" /> : <Share2 className="size-4" />}
+                                            {shareCardOutcome === 'downloaded' ? shareCardSavedLabel(locale) : shareCardOutcome ? g.copied : g.share}
                                         </button>
                                     </div>
                                 </div>

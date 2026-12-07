@@ -57,8 +57,8 @@ import {
 } from "../../lib/games/seed-challenge";
 import {
   createShareCardCanvas,
-  copyShareCardToClipboard,
-  downloadShareCard,
+  copyOrDownloadShareCard,
+  type ShareCardOutcome,
 } from "../../lib/games/share-card";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import type { FlowPhase } from "../../lib/games/game-flow";
@@ -265,7 +265,7 @@ const Game2048: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
   const [muted, setMuted] = useState(false);
   const [hasGhost, setHasGhost] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
-  const [shareCardCopied, setShareCardCopied] = useState(false);
+  const [shareCardOutcome, setShareCardOutcome] = useState<ShareCardOutcome | null>(null);
   const [theme, setTheme] = useState<Game2048Theme>("neon");
   const [gameMode, setGameMode] = useState<Game2048Mode>("classic");
   const [blitzTimeLeft, setBlitzTimeLeft] = useState<number>(BLITZ_DURATION_SEC);
@@ -581,15 +581,9 @@ const Game2048: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
         ],
       });
 
-      const copied = await copyShareCardToClipboard(canvas);
-      if (copied) {
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      } else {
-        downloadShareCard(canvas, `oiyo-2048-${game.score}pts.png`);
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      }
+      const outcome = await copyOrDownloadShareCard(canvas, `oiyo-2048-${game.score}pts.png`);
+      setShareCardOutcome(outcome);
+      setTimeout(() => setShareCardOutcome(null), 2500);
     } catch {
       // fallback
     }
@@ -625,7 +619,8 @@ const Game2048: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
       onShare={handleShareChallenge}
       shareCopied={shareCopied}
       onShareCard={handleShareCard}
-      shareCardCopied={shareCardCopied}
+      shareCardCopied={shareCardOutcome === "copied"}
+      shareCardSaved={shareCardOutcome === "downloaded"}
       challengeUrl={buildChallengeUrl({
         baseUrl:
           typeof window !== "undefined"
