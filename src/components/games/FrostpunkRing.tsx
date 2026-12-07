@@ -328,9 +328,9 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
 
   const handleShare = async () => {
     const text = `❄️ ${isKo ? '히트 링 시티' : 'Heat Ring City'}\nDay ${state.day}/${state.maxDays} (${state.ambientTempC}°C) | Coal: ${state.coal} | Hope: ${state.hope}% | Score: ${state.score}\nhttps://game.oiyo.net/${locale === 'en' ? '' : `${locale}/`}frostpunk-ring`;
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      await navigator.clipboard.writeText(text).catch(() => {});
-    }
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+    const ok = await navigator.clipboard.writeText(text).then(() => true, () => false);
+    if (!ok) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

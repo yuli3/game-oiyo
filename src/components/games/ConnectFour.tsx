@@ -10,8 +10,8 @@ import type { Locale } from "../../lib/i18n";
 import { celebrate } from "../../lib/games/celebration";
 import {
   createShareCardCanvas,
-  copyShareCardToClipboard,
-  downloadShareCard,
+  copyOrDownloadShareCard,
+  type ShareCardOutcome,
 } from "../../lib/games/share-card";
 import { connectFourBestMove, connectFourMoveReview, type ConnectFourMoveKind } from "../../lib/games/ai/connectfour";
 import type { AiLevel, GameMode } from "../../lib/games/ai/types";
@@ -397,7 +397,7 @@ const ConnectFour: React.FC<Props> = ({ locale }) => {
     [board, currentPlayer, status, animating, paused, mode, reducedMotion, tone, playBounceSound, containerRef]
   );
 
-  const [shareCardCopied, setShareCardCopied] = useState(false);
+  const [shareCardOutcome, setShareCardOutcome] = useState<ShareCardOutcome | null>(null);
   const handleShareCard = useCallback(async () => {
     const winResultText = status === "draw" ? t.draw : mode === "ai" ? (currentPlayer === AI_PLAYER ? t.aiWins : t.youWin) : `${t.player} ${currentPlayer} ${t.wins}`;
     try {
@@ -412,15 +412,9 @@ const ConnectFour: React.FC<Props> = ({ locale }) => {
           { label: "TURNS", value: moveCount },
         ],
       });
-      const copied = await copyShareCardToClipboard(canvas);
-      if (copied) {
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      } else {
-        downloadShareCard(canvas, `oiyo-connectfour-${moveCount}moves.png`);
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      }
+      const outcome = await copyOrDownloadShareCard(canvas, `oiyo-connectfour-${moveCount}moves.png`);
+      setShareCardOutcome(outcome);
+      setTimeout(() => setShareCardOutcome(null), 2500);
     } catch {}
   }, [aiInfo.level, currentPlayer, level, mode, moveCount, status, t.aiWins, t.draw, t.player, t.title, t.wins, t.youWin]);
 
@@ -747,8 +741,8 @@ const ConnectFour: React.FC<Props> = ({ locale }) => {
               onClick={handleShareCard}
               className="min-h-11 px-4 py-2 rounded-xl border border-primary/40 bg-primary/10 shadow-xs text-xs font-bold text-primary hover:bg-primary/20 transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              {shareCardCopied ? <Check className="size-4 text-success" /> : <span>🖼️</span>}
-              <span>{shareCardLabel(locale, shareCardCopied)}</span>
+              {shareCardOutcome ? <Check className="size-4 text-success" /> : <span>🖼️</span>}
+              <span>{shareCardLabel(locale, shareCardOutcome)}</span>
             </button>
             <button
               type="button"

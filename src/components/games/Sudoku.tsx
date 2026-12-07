@@ -29,7 +29,8 @@ import { createHaptics, readHapticsEnabled, type HapticKind } from "../../lib/ga
 import { recordDailyPuzzleClear } from "../../lib/games/daily-calendar";
 import { DailyPuzzleCalendarModal } from "../ui/game/DailyPuzzleCalendarModal";
 import { buildChallengeUrl, encodeSeed, generateChallengeCopy, parseChallengeUrl } from "../../lib/games/seed-challenge";
-import { copyShareCardToClipboard, createShareCardCanvas, downloadShareCard } from "../../lib/games/share-card";
+import { copyOrDownloadShareCard, createShareCardCanvas, type ShareCardOutcome } from "../../lib/games/share-card";
+import { shareCardSavedLabel } from "../../lib/games/share-labels";
 import type { Locale } from "../../lib/i18n";
 import SudokuBoardCanvas, { type SudokuHintMark } from "./SudokuBoardCanvas";
 
@@ -220,7 +221,7 @@ const Sudoku: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
   const [winInfo, setWinInfo] = useState<{ seconds: number; newBest: boolean; recorded: boolean; streak: number } | null>(null);
   const [challengerSeconds, setChallengerSeconds] = useState<number | undefined>();
   const [shareCopied, setShareCopied] = useState(false);
-  const [cardCopied, setCardCopied] = useState(false);
+  const [cardOutcome, setCardOutcome] = useState<ShareCardOutcome | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [zoom, setZoom] = useState(false);
   const portRef = useRef<HTMLDivElement | null>(null);
@@ -685,9 +686,8 @@ const Sudoku: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
           { label: t.hint.toUpperCase(), value: hints },
         ],
       });
-      if (!(await copyShareCardToClipboard(canvas))) downloadShareCard(canvas, `oiyo-sudoku-${fmt(finalSec)}.png`);
-      setCardCopied(true);
-      window.setTimeout(() => setCardCopied(false), 2500);
+      setCardOutcome(await copyOrDownloadShareCard(canvas, `oiyo-sudoku-${fmt(finalSec)}.png`));
+      window.setTimeout(() => setCardOutcome(null), 2500);
     } catch { /* share is optional */ }
   };
 
@@ -820,7 +820,7 @@ const Sudoku: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
                     <button type="button" onClick={handleShare} className="flex min-h-11 items-center gap-1.5 rounded-full bg-secondary px-4 text-xs font-bold text-secondary-foreground active:scale-95">
                       {shareCopied ? <Check className="size-4" /> : <Share2 className="size-4" />}{shareCopied ? t.copied : t.share}
                     </button>
-                    <button type="button" onClick={() => void handleCard()} className="min-h-11 rounded-full bg-secondary px-4 text-xs font-bold text-secondary-foreground active:scale-95">{cardCopied ? t.cardCopied : t.shareCard}</button>
+                    <button type="button" onClick={() => void handleCard()} className="min-h-11 rounded-full bg-secondary px-4 text-xs font-bold text-secondary-foreground active:scale-95">{cardOutcome === "downloaded" ? shareCardSavedLabel(locale) : cardOutcome ? t.cardCopied : t.shareCard}</button>
                   </div>
                 </div>
               ) : (

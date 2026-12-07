@@ -50,8 +50,8 @@ import { CameraShake2D, HitStopController } from '../../lib/games/game-juice';
 import { loadHighScore, saveHighScore } from '../../lib/games/game-save';
 import {
   createShareCardCanvas,
-  copyShareCardToClipboard,
-  downloadShareCard,
+  copyOrDownloadShareCard,
+  type ShareCardOutcome,
 } from '../../lib/games/share-card';
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
@@ -308,7 +308,7 @@ export default function NeonSurvivor({ locale = 'ko' }: Props) {
   const [showEvoGuide, setShowEvoGuide] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
   const showEvoGuideRef = useRef(false);
-  const [shareCardCopied, setShareCardCopied] = useState(false);
+  const [shareCardOutcome, setShareCardOutcome] = useState<ShareCardOutcome | null>(null);
   useEffect(() => {
     showEvoGuideRef.current = showEvoGuide;
   }, [showEvoGuide]);
@@ -1169,15 +1169,9 @@ export default function NeonSurvivor({ locale = 'ko' }: Props) {
           { label: 'SURVIVED', value: formatTime(gameState.survivalTime) },
         ],
       });
-      const success = await copyShareCardToClipboard(canvas);
-      if (success) {
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      } else {
-        downloadShareCard(canvas, `oiyo-survivor-${gameState.score}pts.png`);
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      }
+      const outcome = await copyOrDownloadShareCard(canvas, `oiyo-survivor-${gameState.score}pts.png`);
+      setShareCardOutcome(outcome);
+      setTimeout(() => setShareCardOutcome(null), 2500);
     } catch {
       // fallback
     }
@@ -1681,8 +1675,8 @@ export default function NeonSurvivor({ locale = 'ko' }: Props) {
                 onClick={handleShareCard}
                 className="w-full min-h-11 rounded-xl border border-primary/40 bg-primary/10 shadow-xs text-xs font-black text-primary hover:bg-primary/20 transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                {shareCardCopied ? <Check className="size-4 text-success" /> : <span>🖼️</span>}
-                <span>{shareCardLabel(locale, shareCardCopied)}</span>
+                {shareCardOutcome ? <Check className="size-4 text-success" /> : <span>🖼️</span>}
+                <span>{shareCardLabel(locale, shareCardOutcome)}</span>
               </button>
 
               <button
