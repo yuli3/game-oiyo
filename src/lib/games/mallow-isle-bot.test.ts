@@ -55,31 +55,33 @@ describe("mallow isle goal bot", () => {
   });
 
   it("random pressing for a while does not clear them all", () => {
-    let seed = 7;
-    const rand = () => {
-      seed = (seed * 1103515245 + 12345) % 2147483648;
-      return seed / 2147483648;
-    };
     const tools: IsleTool[] = ["raise", "lower", "tree", "flowers", "bench", "erase"];
-    let fullRuns = 0;
-    let best = 0;
-    for (let run = 0; run < 20; run += 1) {
-      let save = createDefaultMallowSave();
-      let cleared: number[] = [];
-      for (let move = 0; move < 120; move += 1) {
-        const tool = tools[Math.floor(rand() * tools.length)];
-        const x = (rand() * 2 - 1) * ISLAND_RADIUS;
-        const z = (rand() * 2 - 1) * ISLAND_RADIUS;
-        save = applyIsleTool(save, tool, x, z, `r${run}-${move}`).save;
-        cleared = clearGoals(cleared, save);
+    // 20 runs of 120 random presses per seed. Measured 2026-12-07/08: no run clears all 20 goals on any of these
+    // seeds, and the best run reaches 13-15 goals. A change that made the goals fall to random play fails here.
+    for (const start of [7, 1, 42, 99, 2026]) {
+      let seed = start;
+      const rand = () => {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        return seed / 2147483648;
+      };
+      let fullRuns = 0;
+      let best = 0;
+      for (let run = 0; run < 20; run += 1) {
+        let save = createDefaultMallowSave();
+        let cleared: number[] = [];
+        for (let move = 0; move < 120; move += 1) {
+          const tool = tools[Math.floor(rand() * tools.length)];
+          const x = (rand() * 2 - 1) * ISLAND_RADIUS;
+          const z = (rand() * 2 - 1) * ISLAND_RADIUS;
+          save = applyIsleTool(save, tool, x, z, `r${run}-${move}`).save;
+          cleared = clearGoals(cleared, save);
+        }
+        if (cleared.length >= ISLE_GOAL_COUNT) fullRuns += 1;
+        best = Math.max(best, cleared.length);
       }
-      if (cleared.length >= ISLE_GOAL_COUNT) fullRuns += 1;
-      best = Math.max(best, cleared.length);
+      expect(fullRuns, `seed ${start}: random runs that cleared every goal`).toBe(0);
+      expect(best, `seed ${start}: most goals in one random run`).toBeLessThanOrEqual(15);
     }
-    // Measured 2026-12-07: 0 of 20 runs clear all 20 goals (best run 15 goals; seeds 1, 42, 99 and 2026 give
-    // 0/20 too, best 13-15). At most half may clear them all, and no random run reaches the last goal today.
-    expect(fullRuns, "random runs that cleared every goal").toBeLessThanOrEqual(10);
-    expect(best).toBeLessThan(ISLE_GOAL_COUNT);
   });
 
   it("reports why a move is blocked", () => {
