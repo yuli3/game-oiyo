@@ -211,6 +211,7 @@ const FreeCell: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
   const resultTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const worker = useRef<Worker | null>(null);
   const requestSerial = useRef(0);
+  const latestProve = useRef(0);
   const pending = useRef(new Map<number, { purpose: FreeCellSolvePurpose; version: number }>());
   const version = useRef(0);
   const cellRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -236,6 +237,7 @@ const FreeCell: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     requestSerial.current += 1;
     const id = requestSerial.current;
     pending.current.set(id, { purpose, version: version.current });
+    if (purpose === 'prove') latestProve.current = id;
     const request: FreeCellSolveRequest = { type: 'solve', requestId: id, purpose, state, maxNodes: FREECELL_SOLVER_BUDGET[purpose] };
     w.postMessage(request);
   }, []);
@@ -259,8 +261,13 @@ const FreeCell: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
   onSolved.current = (response) => {
     const meta = pending.current.get(response.requestId);
     pending.current.delete(response.requestId);
-    if (!meta || meta.version !== version.current) return; // the table has moved on
-    if (meta.purpose === 'prove') setProof(response.status === 'winnable' ? 'winnable' : 'unknown');
+    if (!meta) return;
+    if (meta.purpose === 'prove') {
+      // A deal's proof does not depend on the current position: keep it unless a newer deal asked since.
+      if (response.requestId === latestProve.current) setProof(response.status === 'winnable' ? 'winnable' : 'unknown');
+      return;
+    }
+    if (meta.version !== version.current) return; // the table has moved on
     if (meta.purpose === 'check') setDeadEnd(response.status === 'lost');
     if (meta.purpose === 'hint') {
       if (response.next) {
@@ -279,8 +286,13 @@ const FreeCell: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
   // A fresh deal: cards that are already safe go home once the deal has landed (the solver and the
   // hint plan from that position), and the solver proves the deal winnable in the background.
   useEffect(() => {
-    if (moves !== 0) return;
     setProof('checking');
+    if (moves !== 0) {
+      // A game restored from a save: prove its numbered deal (older saves have no number).
+      if (deal === null) { setProof('unknown'); return; }
+      const id = setTimeout(() => ask('prove', autoCollectSafeFoundationMoves(createNumberedFreeCellDeal(deal)).state), 50);
+      return () => clearTimeout(id);
+    }
     const collected = autoCollectSafeFoundationMoves(game);
     const ids: ReturnType<typeof setTimeout>[] = [setTimeout(() => ask('prove', collected.state), 50)];
     if (collected.movesCount > 0) {
@@ -605,7 +617,7 @@ const FreeCell: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
 
         <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-muted-foreground">
           <span className="rounded-full bg-muted px-2.5 py-1 text-foreground">{dealKind === 'daily' ? `${t.daily} · ` : ''}{deal !== null ? `#${deal}` : t.deal}</span>
-          <span className={proof === 'winnable' ? 'flex items-center gap-1 text-foreground' : ''}>{proof === 'winnable' ? <><Check className="size-3.5 text-success" aria-hidden="true" />{t.proven}</> : proof === 'checking' ? t.checking : t.unproven}</span>
+          {deal !== null && <span className={proof === 'winnable' ? 'flex items-center gap-1 text-foreground' : ''}>{proof === 'winnable' ? <><Check className="size-3.5 text-success" aria-hidden="true" />{t.proven}</> : proof === 'checking' ? t.checking : t.unproven}</span>}
           <span>{t.moves} {moves}</span>
           {!legacyMigrated && <span>{t.time} {fmt(seconds)}</span>}
           {record && record.w + record.l > 0 && <span>{t.record} {record.w}–{record.l}</span>}
