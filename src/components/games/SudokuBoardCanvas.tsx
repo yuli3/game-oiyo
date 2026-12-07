@@ -42,6 +42,8 @@ export type SudokuBoardProps = {
   hidden: boolean;
   dimmed: boolean;
   reducedMotion: boolean;
+  /** Touch zoom: a fixed board with 44 px cells inside a scrolling port. */
+  zoomed?: boolean;
   onTap: (cell: number) => void;
   children?: ReactNode;
 };
@@ -461,18 +463,38 @@ export default function SudokuBoardCanvas(props: SudokuBoardProps) {
       },
     };
 
-    const onDown = (e: PointerEvent) => {
-      if (e.button !== 0 && e.pointerType === 'mouse') return;
+    // Mouse selects on press. Touch selects on release, and only if the finger did not travel,
+    // so panning the zoomed board never picks a cell.
+    let touchStart: { x: number; y: number; id: number } | null = null;
+    const pick = (e: PointerEvent) => {
       const r = view.getBoundingClientRect();
       const cell = sudokuCellAt(L, ((e.clientX - r.left) / r.width) * size, ((e.clientY - r.top) / r.height) * size);
       if (cell !== null) propsRef.current.onTap(cell);
     };
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') {
+        if (e.button === 0) pick(e);
+        return;
+      }
+      touchStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!touchStart || touchStart.id !== e.pointerId) return;
+      const moved = Math.hypot(e.clientX - touchStart.x, e.clientY - touchStart.y);
+      touchStart = null;
+      if (moved < 10) pick(e);
+    };
+    const onCancel = () => { touchStart = null; };
     view.addEventListener('pointerdown', onDown);
+    view.addEventListener('pointerup', onUp);
+    view.addEventListener('pointercancel', onCancel);
     wake();
     return () => {
       disposed = true;
       if (raf) cancelAnimationFrame(raf);
       view.removeEventListener('pointerdown', onDown);
+      view.removeEventListener('pointerup', onUp);
+      view.removeEventListener('pointercancel', onCancel);
       engine.current = null;
     };
   }, [size]);
@@ -504,7 +526,7 @@ export default function SudokuBoardCanvas(props: SudokuBoardProps) {
   }, [props.grid, props.notes, props.selected, props.wrong, props.hint, props.write, props.sweep, props.invalid, props.winSerial, props.pageSerial, props.hidden, props.dimmed]);
 
   return (
-    <div ref={boxRef} data-juice="off" className="sudoku-board relative mx-auto touch-manipulation select-none overflow-hidden rounded-lg bg-sudoku-paper shadow-xl">
+    <div ref={boxRef} data-juice="off" className={`${props.zoomed ? "sudoku-board-zoomed" : "sudoku-board"} relative mx-auto touch-manipulation select-none overflow-hidden rounded-lg bg-sudoku-paper shadow-xl`}>
       <canvas ref={viewRef} aria-hidden="true" className="absolute inset-0 size-full" />
       {props.children}
     </div>

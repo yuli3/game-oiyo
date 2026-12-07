@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Check, Eraser, Lightbulb, Maximize2, Minimize2, Pause, Pencil, Play, Share2, Undo2, Volume2, VolumeX } from "lucide-react";
+import { CalendarDays, Check, ZoomIn, ZoomOut, Eraser, Lightbulb, Maximize2, Minimize2, Pause, Pencil, Play, Share2, Undo2, Volume2, VolumeX } from "lucide-react";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
 import {
   getBestForConditions,
@@ -22,7 +22,7 @@ import {
 } from "../../lib/games/sudoku-save";
 import { cachedGradedSeed, gradedSudokuAsync, rememberGradedSeed } from "../../lib/games/sudoku-grade";
 import { sudokuNextPlacement, type SudokuTechnique } from "../../lib/games/sudoku-logic";
-import { sudokuCompletedUnits } from "../../lib/games/sudoku-board";
+import { sudokuBoardLayout, sudokuCompletedUnits } from "../../lib/games/sudoku-board";
 import { createSudokuSfx, type SudokuSfx } from "../../lib/games/sudoku-sfx";
 import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 import { createHaptics, readHapticsEnabled, type HapticKind } from "../../lib/games/haptics";
@@ -38,6 +38,7 @@ import SudokuBoardCanvas, { type SudokuHintMark } from "./SudokuBoardCanvas";
 
 const DAILY_GAME_ID = "sudoku-daily";
 const MUTE_KEY = "sudoku_sound_muted";
+const ZOOM_KEY = "oiyo:sudoku-zoom:v1";
 const MISTAKE_LIMIT = 3;
 const HISTORY_LIMIT = 300;
 
@@ -66,6 +67,7 @@ const TECH: Record<string, Record<SudokuTechnique, string>> = {
 
 const COPY = {
   ko: {
+    zoomIn: "칸 크게 보기", zoomOut: "판 전체 보기",
     title: "스도쿠", tagline: "추측 없이 논리만으로 풀리는 퍼즐이에요",
     daily: "오늘의 퍼즐", easy: "초급", medium: "중급", hard: "고급", calendar: "지난 퍼즐 달력",
     replay: (d: string) => `지난 퍼즐 ${d}`, time: "시간", best: "최단", mistakes: "실수", rival: "상대",
@@ -85,6 +87,7 @@ const COPY = {
     unitDone: "한 줄을 채웠어요",
   },
   en: {
+    zoomIn: "Bigger cells", zoomOut: "Whole board",
     title: "Sudoku", tagline: "Every puzzle solves by logic alone, no guessing",
     daily: "Daily", easy: "Easy", medium: "Medium", hard: "Hard", calendar: "Past puzzles calendar",
     replay: (d: string) => `Past puzzle ${d}`, time: "Time", best: "Best", mistakes: "Mistakes", rival: "Rival",
@@ -104,6 +107,7 @@ const COPY = {
     unitDone: "Unit complete",
   },
   ja: {
+    zoomIn: "マスを大きく", zoomOut: "盤全体を表示",
     title: "数独", tagline: "推測なし、論理だけで解ける問題です",
     daily: "今日の問題", easy: "初級", medium: "中級", hard: "上級", calendar: "過去の問題カレンダー",
     replay: (d: string) => `過去の問題 ${d}`, time: "時間", best: "最短", mistakes: "ミス", rival: "相手",
@@ -123,6 +127,7 @@ const COPY = {
     unitDone: "1列そろいました",
   },
   zh: {
+    zoomIn: "放大格子", zoomOut: "显示整个盘面",
     title: "数独", tagline: "每道题都能只靠逻辑解开，不用猜",
     daily: "每日一题", easy: "初级", medium: "中级", hard: "高级", calendar: "往期题目日历",
     replay: (d: string) => `往期题目 ${d}`, time: "时间", best: "最快", mistakes: "错误", rival: "对手",
@@ -142,6 +147,7 @@ const COPY = {
     unitDone: "完成一组",
   },
   fr: {
+    zoomIn: "Cases plus grandes", zoomOut: "Grille entière",
     title: "Sudoku", tagline: "Chaque grille se résout par la seule logique, sans deviner",
     daily: "Grille du jour", easy: "Facile", medium: "Moyen", hard: "Difficile", calendar: "Calendrier des grilles passées",
     replay: (d: string) => `Grille du ${d}`, time: "Temps", best: "Record", mistakes: "Erreurs", rival: "Rival",
@@ -161,6 +167,7 @@ const COPY = {
     unitDone: "Groupe complet",
   },
   es: {
+    zoomIn: "Casillas más grandes", zoomOut: "Tablero completo",
     title: "Sudoku", tagline: "Cada puzle se resuelve solo con lógica, sin adivinar",
     daily: "Puzle del día", easy: "Fácil", medium: "Medio", hard: "Difícil", calendar: "Calendario de puzles pasados",
     replay: (d: string) => `Puzle del ${d}`, time: "Tiempo", best: "Récord", mistakes: "Errores", rival: "Rival",
@@ -215,6 +222,8 @@ const Sudoku: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
   const [shareCopied, setShareCopied] = useState(false);
   const [cardCopied, setCardCopied] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const portRef = useRef<HTMLDivElement | null>(null);
   const [solvedToday, setSolvedToday] = useState(false);
   const [serials, setSerials] = useState({
     write: null as { cell: number; serial: number } | null,
@@ -393,6 +402,28 @@ const Sudoku: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
       notes, mistakes, hints,
     });
   }, [dailyDate, givens, grid, hints, mistakes, mode, notes, replay, seconds, seed, solution.length, status]);
+
+  useEffect(() => {
+    try { if (localStorage.getItem(ZOOM_KEY) === "1") setZoom(true); } catch { /* preference only */ }
+  }, []);
+  const toggleZoom = () => setZoom((z) => {
+    try { localStorage.setItem(ZOOM_KEY, z ? "0" : "1"); } catch { /* preference only */ }
+    return !z;
+  });
+  // Zoom only while playing; pause, results and loading show the whole page.
+  const zoomed = zoom && status === "play";
+  // Keep the selected cell in the zoomed window.
+  useEffect(() => {
+    const port = portRef.current;
+    if (!zoomed || !port || selected === null) return;
+    const board = port.firstElementChild as HTMLElement | null;
+    if (!board) return;
+    const L = sudokuBoardLayout(board.clientWidth);
+    const x = L.margin + (selected % 9 + 0.5) * L.cell;
+    const y = L.margin + (Math.floor(selected / 9) + 0.5) * L.cell;
+    const inView = x > port.scrollLeft + L.cell && x < port.scrollLeft + port.clientWidth - L.cell && y > port.scrollTop + L.cell && y < port.scrollTop + port.clientHeight - L.cell;
+    if (!inView) port.scrollTo({ left: x - port.clientWidth / 2, top: y - port.clientHeight / 2, behavior: reducedMotion ? "auto" : "smooth" });
+  }, [reducedMotion, selected, zoomed]);
 
   const conflicts = useMemo(() => findSudokuConflicts(grid), [grid]);
   const wrong = useMemo(() => {
@@ -701,13 +732,16 @@ const Sudoku: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
             </p>
           </div>
           <div className="flex shrink-0 gap-1.5">
+            <button type="button" className={`${iconButton} sm:hidden`} onClick={toggleZoom} aria-pressed={zoom} aria-label={zoom ? t.zoomOut : t.zoomIn} title={zoom ? t.zoomOut : t.zoomIn}>{zoom ? <ZoomOut className="size-5" /> : <ZoomIn className="size-5" />}</button>
             <button type="button" className={iconButton} onClick={() => setCalendarOpen(true)} aria-label={t.calendar} title={t.calendar}><CalendarDays className="size-5" /></button>
             <button type="button" className={iconButton} onClick={() => setMuted((m) => !m)} aria-pressed={muted} aria-label={muted ? portalLabels.unmute : portalLabels.mute} title={`${muted ? portalLabels.unmute : portalLabels.mute} (M)`}>{muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}</button>
             <button type="button" className={`${iconButton} hidden sm:grid`} onClick={togglePortal} aria-pressed={isImmersive} aria-label={isImmersive ? portalLabels.exit : portalLabels.enter} title={isImmersive ? portalLabels.exit : portalLabels.enter}>{isImmersive ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}</button>
           </div>
         </header>
 
+        <div ref={portRef} className={zoomed ? "sudoku-port" : undefined}>
         <SudokuBoardCanvas
+          zoomed={zoomed}
           givens={givens}
           grid={grid}
           notes={notes}
@@ -802,6 +836,7 @@ const Sudoku: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
             </div>
           )}
         </SudokuBoardCanvas>
+        </div>
 
         <p className="mt-1.5 text-xs font-bold text-foreground" aria-live="polite">{note}</p>
 
