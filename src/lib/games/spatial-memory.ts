@@ -166,3 +166,27 @@ export function keyboardOrder(level: number): number[] {
     })
     .map((entry) => entry.index);
 }
+
+/**
+ * Art direction "a night planetarium": glass beacons in a dark dome. Idle beacons are cool
+ * indigo glass, a lit one burns lime, a confirmed one keeps a low lime glow, a wrong pick
+ * turns rose and the beacon that was due glows amber, so a miss always shows the answer.
+ */
+export const SPATIAL_BEACON_COLORS = {
+  idle: "#6366f1",
+  lit: "#a3e635",
+  entered: "#65a30d",
+  wrong: "#f43f5e",
+  expected: "#fbbf24",
+} as const;
+
+export type SpatialBeaconState = keyof typeof SPATIAL_BEACON_COLORS;
+
+/** One beacon's look: the miss states win over the round states, so the answer is never hidden. */
+export function spatialBeaconState(index: number, view: { lit: number | null; entered: readonly number[]; wrong: number | null; expected: number | null }): SpatialBeaconState {
+  if (view.wrong === index) return "wrong";
+  if (view.expected === index) return "expected";
+  if (view.lit === index) return "lit";
+  if (view.entered.includes(index)) return "entered";
+  return "idle";
+}
