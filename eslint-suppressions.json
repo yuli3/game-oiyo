@@ -26,14 +26,6 @@
       "count": 19
     }
   },
-  "src/components/games/AimTrainer.tsx": {
-    "shadcn/no-arbitrary-values": {
-      "count": 4
-    },
-    "shadcn/no-raw-colors": {
-      "count": 5
-    }
-  },
   "src/components/games/Blackjack.tsx": {
     "shadcn/no-inline-styles": {
       "count": 2

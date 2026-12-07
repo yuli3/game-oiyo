@@ -40,6 +40,9 @@
   --color-sudoku-paper: #f7f0de;
   --color-sudoku-ink: #221c17;
   --color-freecell-felt: #22553e;
+  /* Aim Trainer: the night range behind the plates, and the ink drawn on it (2026-12-07). */
+  --color-aim-range: #080b12;
+  --color-aim-range-ink: #e2e8f0;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;
@@ -410,6 +413,10 @@ main .game-board-fit { max-width: none; }
 }
 /* FreeCell table: 4:5 on phones, 4:3 from 640 px, never taller than the screen
    (svh so it does not resize while the mobile toolbar moves; vh as a fallback). */
+/* Aim Trainer countdown digit: each number punches in (2026-12-07). */
+@keyframes aim-count-in { from { transform: scale(1.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.aim-count { animation: aim-count-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@media (prefers-reduced-motion: reduce) { .aim-count { animation: none; } }
 .freecell-table { width: auto; aspect-ratio: 4 / 5; max-height: calc(100vh - 7rem); max-height: calc(100svh - 7rem); min-height: 20rem; }
 @media (min-width: 640px) { .freecell-table { aspect-ratio: 4 / 3; max-width: 56rem; } }
 /* The game mounts client-only; reserve a lower bound of its height so the guide below does not jump. */
