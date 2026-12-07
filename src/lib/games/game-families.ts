@@ -1,4 +1,5 @@
 import type { Locale } from "../i18n";
+import { CATALOG_GAMES } from "./game-recommendations";
 
 /**
  * Game families (2026-12-07).
@@ -37,10 +38,10 @@ export const GAME_FAMILIES: GameFamily[] = [
       "Juegos de encontrar letras y palabras. Cambian la pista que recibes y lo que mueves.",
     ),
     members: [
-      { slug: "word-stack", angle: t("이웃한 글자를 이어 단어를 만들고, 아래에서 줄이 계속 올라와요.", "Chain neighbouring letters into words while new rows push up from below.", "隣り合う文字をつないで単語を作り、下から列がせり上がってきます。", "连接相邻字母组成单词，同时新的一行不断从下方顶上来。", "Reliez des lettres voisines en mots pendant que de nouvelles rangées montent par le bas.", "Une letras vecinas en palabras mientras suben filas nuevas desde abajo.") },
-      { slug: "word-waffle", angle: t("와플 모양 판에서 글자 두 개씩 맞바꿔 21칸을 15번 안에 맞춰요.", "Swap pairs of letters on a waffle grid to fix all 21 within 15 swaps.", "ワッフル形の盤で2文字ずつ入れ替え、21マスを15回以内でそろえます。", "在华夫饼形格子里两两交换字母，15次内摆对全部21格。", "Échangez des lettres deux par deux sur une grille en gaufre pour placer les 21 en 15 coups.", "Intercambia letras de dos en dos en una rejilla de gofre para colocar las 21 en 15 cambios.") },
-      { slug: "letter-swap", angle: t("하루 한 판, 글자를 맞바꿔 단어 칸을 채우고 남은 횟수로 별을 받아요.", "One board a day: swap letters into place and earn stars from the swaps left.", "1日1問、文字を入れ替えて単語をそろえ、残り回数で星がつきます。", "每天一局，交换字母拼好单词，按剩余次数得星。", "Une grille par jour : échangez les lettres et gagnez des étoiles selon les échanges restants.", "Un tablero al día: intercambia letras y gana estrellas según los cambios que te sobren.") },
-      { slug: "five-letter-guess", angle: t("다섯 글자 단어 하나를 여섯 번 안에 추측해요. 색이 글자 위치를 알려 줘요.", "Guess one five-letter word in six tries; colours tell you where letters belong.", "5文字の単語を6回以内に当てます。色が文字の位置を教えてくれます。", "六次内猜出一个五字母单词，颜色提示字母的位置。", "Trouvez un mot de cinq lettres en six essais ; les couleurs indiquent la place des lettres.", "Adivina una palabra de cinco letras en seis intentos; los colores indican dónde va cada letra.") },
+      { slug: "word-stack", angle: t("이웃한 글자를 이어 단어를 만들고, 아래에서 줄이 계속 올라와요.", "Chain neighboring letters into words while new rows push up from below.", "隣り合う文字をつないで単語を作り、下から列がせり上がってきます。", "连接相邻字母组成单词，同时新的一行不断从下方顶上来。", "Reliez des lettres voisines en mots pendant que de nouvelles rangées montent par le bas.", "Une letras vecinas en palabras mientras suben filas nuevas desde abajo.") },
+      { slug: "word-waffle", angle: t("와플 판에서 글자를 맞바꿔 풀어요. 정해진 판을 날짜와 상관없이 언제든 골라 다시 풀 수 있어요.", "Swap letters on a waffle grid, picking from a set of fixed boards you can replay any time, whatever the date.", "ワッフル盤で文字を入れ替えて解きます。決まった盤から好きなものを選び、日付に関係なくいつでも解き直せます。", "在华夫饼盘面上交换字母；从一组固定盘面中任选，不受日期限制，随时重玩。", "Échangez des lettres sur une grille en gaufre, choisie parmi une série de grilles fixes à rejouer quand vous voulez, quelle que soit la date.", "Intercambia letras en una rejilla de gofre, elegida entre una serie de rejillas fijas que repites cuando quieras, sin depender de la fecha.") },
+      { slug: "letter-swap", angle: t("글자를 맞바꿔 푸는 하루 한 판이에요. 판은 날짜로 정해지고, 한국어는 작은 3×3 판으로 풀어요.", "Swap letters on one board a day, set by the date; in Korean it is a small 3×3 grid.", "文字を入れ替えて解く1日1問です。盤は日付で決まり、韓国語では小さな3×3の盤になります。", "交换字母的每日一局，盘面按日期生成；韩语版是较小的3×3盘面。", "Échangez des lettres sur une grille par jour, fixée par la date ; en coréen, c'est une petite grille 3×3.", "Intercambia letras en un tablero al día, fijado por la fecha; en coreano es una rejilla pequeña de 3×3.") },
+      { slug: "five-letter-guess", angle: t("다섯 글자 단어 하나를 여섯 번 안에 추측해요. 색이 글자 위치를 알려 줘요.", "Guess one five-letter word in six tries; colors tell you where letters belong.", "5文字の単語を6回以内に当てます。色が文字の位置を教えてくれます。", "六次内猜出一个五字母单词，颜色提示字母的位置。", "Trouvez un mot de cinq lettres en six essais ; les couleurs indiquent la place des lettres.", "Adivina una palabra de cinco letras en seis intentos; los colores indican dónde va cada letra.") },
       { slug: "word-warmth", angle: t("한국어 단어를 넣으면 정답과 뜻이 얼마나 가까운지 순위로 알려 줘요.", "Type a Korean word and get a rank for how close its meaning is to the answer.", "韓国語の単語を入れると、答えと意味がどれだけ近いか順位で示します。", "输入韩语单词，按含义与答案的接近程度给出排名。", "Tapez un mot coréen et recevez un rang selon la proximité de sens avec la réponse.", "Escribe una palabra coreana y recibe un puesto según lo cerca que esté su significado.") },
       { slug: "word-groups", angle: t("단어 16개를 공통 주제로 네 묶음으로 나눠요. 실수는 세 번까지예요.", "Sort 16 words into four themed groups before your fourth mistake.", "16語を共通テーマで4グループに分けます。ミスは3回までです。", "把16个词按共同主题分成四组，第四次出错前完成。", "Classez 16 mots en quatre groupes thématiques avant la quatrième erreur.", "Separa 16 palabras en cuatro grupos temáticos antes del cuarto error.") },
     ],
@@ -59,13 +60,13 @@ export const GAME_FAMILIES: GameFamily[] = [
     members: [
       { slug: "quiet-hunt", angle: t("한 줄 들판에서 읽기와 찍기로 발자국과 바람을 표식에 맞춰요.", "On a one-row field, read and shoot to match footprints and wind to the mark.", "1列の野原で「読む」と「撃つ」を使い、足跡と風を目印に合わせます。", "在一排田野上用“读”和“射”让脚印和风对上标记。", "Sur un champ d'une rangée, lisez et tirez pour aligner traces et vent sur la marque.", "En un campo de una fila, lee y dispara para igualar huellas y viento con la marca.") },
       { slug: "sentence-dungeon", angle: t("녹이기·끄기·말리기 세 문장으로 불·물·얼음 복도를 바꿔요.", "Three sentences (melt, quench, dry) rewrite a corridor of fire, water and ice.", "溶かす・消す・乾かすの3つの文で火・水・氷の廊下を変えます。", "用融化、熄灭、晾干三句话改写火、水、冰组成的走廊。", "Trois phrases (fondre, éteindre, sécher) transforment un couloir de feu, d'eau et de glace.", "Tres frases (derretir, apagar, secar) cambian un pasillo de fuego, agua y hielo.") },
-      { slug: "screen-kingdom", angle: t("표식이 선 칸이 동쪽 칸의 층을 받아 높이를 맞춰요.", "The marked plot takes a storey from its east neighbour until the heights match.", "目印のマスが東隣から階を受け取り、高さを合わせます。", "标记所在的格子从东边邻格拿走一层，直到高度对上。", "La parcelle marquée prend un étage à sa voisine de l'est jusqu'à égaliser les hauteurs.", "La parcela marcada toma un piso de su vecina del este hasta igualar las alturas.") },
+      { slug: "screen-kingdom", angle: t("표식이 선 칸이 동쪽 칸의 층을 받아 높이를 맞춰요.", "The marked plot takes a story from its east neighbor until the heights match.", "目印のマスが東隣から階を受け取り、高さを合わせます。", "标记所在的格子从东边邻格拿走一层，直到高度对上。", "La parcelle marquée prend un étage à sa voisine de l'est jusqu'à égaliser les hauteurs.", "La parcela marcada toma un piso de su vecina del este hasta igualar las alturas.") },
       { slug: "reverse-dungeon", angle: t("한 줄이 아니라 입체 던전의 층을 돌려 문을 하나만 열어 걸어요.", "Not a row but a 3D dungeon: turn its slices so only one door is open to step.", "1列ではなく立体ダンジョンの層を回し、扉が1つだけ開いたときに進みます。", "不是一排而是立体地牢：旋转层面，只开一扇门时才前进。", "Pas une rangée mais un donjon en 3D : tournez ses tranches pour n'ouvrir qu'une porte.", "No es una fila sino una mazmorra 3D: gira sus capas para dejar una sola puerta abierta.") },
     ],
   },
   {
     id: "slicing-3d",
-    name: t("3D 썰기", "3D slicing", "3D スライス", "3D 切切", "Découpe en 3D", "Cortes en 3D"),
+    name: t("3D 썰기", "3D slicing", "3D スライス", "3D 切割", "Découpe en 3D", "Cortes en 3D"),
     blurb: t(
       "칼날로 물체를 베는 3D 게임이에요. 리듬에 맞추는지, 칼을 던져 꽂는지가 달라요.",
       "3D games about cutting things with a blade: one plays to a beat, the other throws a knife.",
@@ -115,15 +116,15 @@ export const GAME_FAMILIES: GameFamily[] = [
     id: "ice-races",
     name: t("빙판 레이스", "Races on ice", "氷上レース", "冰上竞速", "Courses sur glace", "Carreras sobre hielo"),
     blurb: t(
-      "언 강 위를 달리는 레이스예요. 무엇을 타고, 무엇을 조심하는지가 달라요.",
-      "Races across a frozen river. The vehicle and the danger are different.",
-      "凍った川を走るレースです。乗り物と気をつけることが違います。",
-      "在结冰河面上的竞速，交通工具和要提防的东西不同。",
-      "Des courses sur une rivière gelée. Le véhicule et le danger changent.",
-      "Carreras sobre un río helado. Cambian el vehículo y el peligro.",
+      "얼어붙은 호수와 개울을 건너는 레이스예요. 무엇을 타고, 무엇을 조심하는지가 달라요.",
+      "Races across frozen water, a lake or a stream. The vehicle and the danger are different.",
+      "凍った湖や小川を渡るレースです。乗り物と気をつけることが違います。",
+      "横穿结冰的湖面或小溪的竞速，交通工具和要提防的东西不同。",
+      "Des courses sur l'eau gelée, un lac ou un ruisseau. Le véhicule et le danger changent.",
+      "Carreras sobre agua helada, un lago o un arroyo. Cambian el vehículo y el peligro.",
     ),
     members: [
-      { slug: "ice-road", angle: t("차를 몰며 얼음이 깨지는 속도 구간을 피하거나 빠르게 지나가요.", "Drive a car and keep out of, or rush through, the speed band that cracks the ice.", "車を運転し、氷が割れる速度帯を避けるか素早く抜けます。", "驾驶汽车，避开或快速穿过会压裂冰面的速度区间。", "Conduisez une voiture en évitant, ou en traversant vite, la plage de vitesse qui fend la glace.", "Conduce un coche evitando, o cruzando rápido, la franja de velocidad que agrieta el hielo.") },
+      { slug: "ice-road", angle: t("무거운 트럭으로 언 호수를 건너요. 얼음 밑 물결이 겹쳐 금이 가는 속도 구간을 피하거나 빠르게 지나가요.", "Drive a heavy truck across a frozen lake; keep out of, or rush through, the speed band where the wave under the ice cracks it.", "重いトラックで凍った湖を渡ります。氷の下の波で割れる速度帯を避けるか、素早く抜けます。", "驾驶重型卡车横穿结冰湖面，避开或快速穿过冰下水波会把冰压裂的速度区间。", "Conduisez un camion lourd sur un lac gelé ; évitez, ou traversez vite, la plage de vitesse où la vague sous la glace la fend.", "Conduce un camión pesado por un lago helado; evita, o cruza rápido, la franja de velocidad en la que la ola bajo el hielo lo agrieta.") },
       { slug: "ice-sledge", angle: t("양손 꼬챙이를 번갈아 밀어 썰매를 몰고 아이들과 순위를 다퉈요.", "Alternate left and right sticks to push a sledge and beat the other kids.", "左右の突き棒を交互に押してそりを進め、子どもたちと順位を争います。", "左右冰锥交替撑动雪橇，和孩子们争名次。", "Poussez la luge en alternant bâton gauche et droit pour battre les autres enfants.", "Empuja el trineo alternando el palo izquierdo y el derecho para ganar a los demás niños.") },
     ],
   },
@@ -157,7 +158,7 @@ export const GAME_FAMILIES: GameFamily[] = [
     ),
     members: [
       { slug: "kite-duel", angle: t("연줄을 엇걸고 더 빨리 휘둘러 상대 줄을 끊는 연싸움이에요. 둘이서 한 화면도 돼요.", "Cross strings and whip faster to cut the rival's kite; two can share one screen.", "糸を交差させて速く振り、相手の糸を切る凧合戦です。2人で同じ画面でも遊べます。", "让风筝线交叉、挥得更快来割断对手的线，也能两人同屏。", "Croisez les fils et fouettez plus vite pour couper le cerf-volant adverse ; jouable à deux.", "Cruza los hilos y agita más rápido para cortar la cometa rival; se puede jugar a dos.") },
-      { slug: "link-duel", angle: t("셈·색 찾기·기억 등 열 판 미니 문제를 풀고 점수를 링크로 친구에게 보내요.", "Ten quick rounds of sums, odd colours and memory, then send your score as a link.", "計算・色探し・記憶など10問を解き、スコアをリンクで友だちに送ります。", "完成算数、找色、记忆等十轮小题，再把分数用链接发给朋友。", "Dix manches rapides (calcul, couleur intruse, mémoire), puis envoyez votre score par lien.", "Diez rondas rápidas de sumas, colores y memoria, y luego envía tu puntuación por enlace.") },
+      { slug: "link-duel", angle: t("셈·색 찾기·기억 등 열 판 미니 문제를 풀고 점수를 링크로 친구에게 보내요.", "Ten quick rounds of sums, odd colors and memory, then send your score as a link.", "計算・色探し・記憶など10問を解き、スコアをリンクで友だちに送ります。", "完成算数、找色、记忆等十轮小题，再把分数用链接发给朋友。", "Dix manches rapides (calcul, couleur intruse, mémoire), puis envoyez votre score par lien.", "Diez rondas rápidas de sumas, colores y memoria, y luego envía tu puntuación por enlace.") },
     ],
   },
   {
@@ -181,7 +182,7 @@ export const GAME_FAMILIES: GameFamily[] = [
     name: t("물 정렬", "Water sort", "水ソート", "水排序", "Tri d'eau", "Ordenar agua"),
     blurb: t(
       "색깔 물을 부어 한 통에 한 색만 남기는 퍼즐이에요. 화면 방식이 달라요.",
-      "Pour coloured water until each container holds one colour. The presentation differs.",
+      "Pour colored water until each container holds one color. The presentation differs.",
       "色水を注いで1本に1色だけにするパズルです。見せ方が違います。",
       "倒彩色水，让每个容器只剩一种颜色，呈现方式不同。",
       "Versez l'eau colorée jusqu'à ce que chaque récipient ait une seule couleur. La présentation change.",
@@ -204,7 +205,7 @@ export const GAME_FAMILIES: GameFamily[] = [
       "Solitarios para un jugador. Cambian las reglas para apilar y el uso de huecos.",
     ),
     members: [
-      { slug: "solitaire", angle: t("색을 번갈아 내려 쌓고 무늬별로 A부터 올리는 클론다이크예요.", "Klondike: build down in alternating colours and up by suit from the ace.", "色を交互に下へ積み、マークごとにAから上げるクロンダイクです。", "克朗代克：红黑交替向下叠，再按花色从A往上收。", "Klondike : descendez en alternant les couleurs et montez par couleur depuis l'as.", "Klondike: baja alternando colores y sube por palo desde el as.") },
+      { slug: "solitaire", angle: t("색을 번갈아 내려 쌓고 무늬별로 A부터 올리는 클론다이크예요.", "Klondike: build down in alternating colors and up by suit from the ace.", "色を交互に下へ積み、マークごとにAから上げるクロンダイクです。", "克朗代克：红黑交替向下叠，再按花色从A往上收。", "Klondike : descendez en alternant les couleurs et montez par couleur depuis l'as.", "Klondike: baja alternando colores y sube por palo desde el as.") },
       { slug: "spider-cards", angle: t("열 줄에서 무늬 상관없이 쌓고, 같은 무늬 K~A 여덟 묶음을 걷어요.", "Ten columns, stack regardless of suit, and clear eight same-suit King-to-Ace runs.", "10列で絵柄を問わず積み、同じマークのK〜Aを8組取り除きます。", "十列不分花色叠放，清掉八组同花色K到A。", "Dix colonnes, empilez sans tenir compte de la couleur et retirez huit suites Roi-As.", "Diez columnas, apila sin mirar el palo y retira ocho escaleras de Rey a As.") },
       { slug: "freecell", angle: t("빈 셀 네 칸을 임시 보관소로 써서 모든 카드를 파운데이션에 올려요.", "Use four free cells as temporary storage to move every card to the foundations.", "4つのフリーセルを一時置き場にして、全カードを組札に上げます。", "用四个空当暂存，把所有牌移到收牌区。", "Quatre cases libres servent de dépôt temporaire pour monter toutes les cartes aux fondations.", "Cuatro celdas libres sirven de depósito temporal para subir todas las cartas a las bases.") },
     ],
@@ -237,7 +238,7 @@ export const GAME_FAMILIES: GameFamily[] = [
       "Juegos para cruzar un hueco: uno es un rompecabezas de ingeniería y el otro de sincronía.",
     ),
     members: [
-      { slug: "truss-bridge", angle: t("나무·강철 부재로 트러스를 설계하고 트럭 하중 시험으로 응력을 확인해요.", "Design a truss from wood and steel, then watch stress colours as a truck crosses.", "木材と鋼材でトラスを設計し、トラックの荷重試験で応力を確かめます。", "用木材和钢材设计桁架，再看卡车通过时的应力颜色。", "Concevez un treillis en bois et en acier, puis observez les contraintes au passage d'un camion.", "Diseña una celosía de madera y acero y mira las tensiones al pasar un camión.") },
+      { slug: "truss-bridge", angle: t("나무·강철 부재로 트러스를 설계하고 트럭 하중 시험으로 응력을 확인해요.", "Design a truss from wood and steel, then watch stress colors as a truck crosses.", "木材と鋼材でトラスを設計し、トラックの荷重試験で応力を確かめます。", "用木材和钢材设计桁架，再看卡车通过时的应力颜色。", "Concevez un treillis en bois et en acier, puis observez les contraintes au passage d'un camion.", "Diseña una celosía de madera y acero y mira las tensiones al pasar un camión.") },
       { slug: "stretch-bridge", angle: t("누르는 동안 막대가 자라고, 놓으면 쓰러져 다음 탑에 닿아야 해요.", "Hold to grow a stick, release to drop it, and it must reach the next tower.", "押している間に棒が伸び、離すと倒れて次の塔に届く必要があります。", "按住让棍子变长，松手后倒下，必须搭到下一座塔。", "Maintenez pour allonger un bâton, relâchez pour qu'il tombe sur la tour suivante.", "Mantén pulsado para alargar un palo y suéltalo para que caiga sobre la siguiente torre.") },
     ],
   },
@@ -253,7 +254,7 @@ export const GAME_FAMILIES: GameFamily[] = [
       "Juegos con el mismo estilo de píxeles. Los géneros son distintos.",
     ),
     members: [
-      { slug: "dot-tower", angle: t("탑 네 종류를 짓고 올려 15웨이브를 막는 타워 디펜스예요.", "Tower defence: build and upgrade four tower types to hold off 15 waves.", "4種のタワーを建てて強化し、15ウェーブを防ぐタワーディフェンスです。", "塔防：建造并升级四种塔，守住15波进攻。", "Tower defense : construisez et améliorez quatre tours pour tenir 15 vagues.", "Tower defense: construye y mejora cuatro torres para resistir 15 oleadas.") },
+      { slug: "dot-tower", angle: t("탑 네 종류를 짓고 올려 15웨이브를 막는 타워 디펜스예요.", "Tower defense: build and upgrade four tower types to hold off 15 waves.", "4種のタワーを建てて強化し、15ウェーブを防ぐタワーディフェンスです。", "塔防：建造并升级四种塔，守住15波进攻。", "Tower defense : construisez et améliorez quatre tours pour tenir 15 vagues.", "Tower defense: construye y mejora cuatro torres para resistir 15 oleadas.") },
       { slug: "dot-farm", angle: t("밭을 갈고 심고 물 주며 하루씩 넘겨 작물을 파는 농장이에요.", "A farm: till, plant and water, sleep to the next day, then sell your crops.", "畑を耕して植え、水をやり、日を進めて作物を売る農場です。", "农场：翻地、播种、浇水，睡到第二天再卖作物。", "Une ferme : labourez, semez, arrosez, dormez, puis vendez vos récoltes.", "Una granja: ara, siembra y riega, duerme hasta el día siguiente y vende la cosecha.") },
     ],
   },
@@ -302,7 +303,7 @@ export const GAME_FAMILIES: GameFamily[] = [
     ),
     members: [
       { slug: "memory-card-game", angle: t("뒤집힌 카드 두 장씩 열어 같은 그림 쌍을 찾아요.", "Flip two cards at a time to find matching pairs.", "伏せたカードを2枚ずつめくり、同じ絵のペアを探します。", "每次翻两张牌，找出相同图案的一对。", "Retournez deux cartes à la fois pour trouver les paires.", "Da la vuelta a dos cartas a la vez para encontrar parejas.") },
-      { slug: "memory-palace-thieves", angle: t("경비의 12턴 순찰을 외운 뒤, 불 꺼진 박물관에서 유물을 훔쳐 나와요.", "Memorise a guard's 12-turn patrol, then steal an artifact in the dark.", "警備の12ターンの巡回を覚え、消灯後の館内で遺物を盗み出します。", "记住守卫12回合的巡逻路线，再在熄灯后偷出文物。", "Mémorisez la ronde de 12 tours du garde, puis volez un objet dans le noir.", "Memoriza la ronda de 12 turnos del guardia y roba un objeto a oscuras.") },
+      { slug: "memory-palace-thieves", angle: t("경비의 12턴 순찰을 외운 뒤, 불 꺼진 박물관에서 유물을 훔쳐 나와요.", "Memorize a guard's 12-turn patrol, then steal an artifact in the dark.", "警備の12ターンの巡回を覚え、消灯後の館内で遺物を盗み出します。", "记住守卫12回合的巡逻路线，再在熄灯后偷出文物。", "Mémorisez la ronde de 12 tours du garde, puis volez un objet dans le noir.", "Memoriza la ronda de 12 turnos del guardia y roba un objeto a oscuras.") },
     ],
   },
   {
@@ -399,7 +400,7 @@ export const GAME_FAMILIES: GameFamily[] = [
     ),
     members: [
       { slug: "arrow-walk", angle: t("화살표를 돌려 놓으면 저절로 걷는 길이 모든 칸을 지나 ★에 멈춰야 해요.", "Turn arrows so the automatic walk covers every cell and stops on the star.", "矢印を回して、自動で歩く道が全マスを通り★で止まるようにします。", "旋转箭头，让自动行走的路线走遍所有格并停在★上。", "Tournez les flèches pour que la marche automatique couvre tout et s'arrête sur l'étoile.", "Gira las flechas para que el recorrido automático pase por todo y pare en la estrella.") },
-      { slug: "blackout-courier", angle: t("불이 켜진 동안 지도를 외우고, 꺼진 5초 동안 직접 움직여 배달해요.", "Memorise the map while lit, then move yourself during five dark seconds.", "明るいうちに地図を覚え、暗くなった5秒間に自分で動いて配達します。", "亮灯时记住地图，熄灯的5秒内亲自移动送货。", "Mémorisez la carte éclairée, puis déplacez-vous pendant cinq secondes dans le noir.", "Memoriza el mapa con luz y muévete tú durante cinco segundos a oscuras.") },
+      { slug: "blackout-courier", angle: t("불이 켜진 동안 지도를 외우고, 꺼진 5초 동안 직접 움직여 배달해요.", "Memorize the map while lit, then move yourself during five dark seconds.", "明るいうちに地図を覚え、暗くなった5秒間に自分で動いて配達します。", "亮灯时记住地图，熄灯的5秒内亲自移动送货。", "Mémorisez la carte éclairée, puis déplacez-vous pendant cinq secondes dans le noir.", "Memoriza el mapa con luz y muévete tú durante cinco segundos a oscuras.") },
     ],
   },
   {
@@ -438,10 +439,10 @@ export const GAME_FAMILIES: GameFamily[] = [
   },
   {
     id: "wave-defense",
-    name: t("웨이브 방어", "Wave defence", "ウェーブ防衛", "波次防守", "Défense contre les vagues", "Defensa por oleadas"),
+    name: t("웨이브 방어", "Wave defense", "ウェーブ防衛", "波次防守", "Défense contre les vagues", "Defensa por oleadas"),
     blurb: t(
       "몰려오는 적을 웨이브마다 막는 게임이에요. 막는 수단이 달라요.",
-      "Hold off enemies wave after wave. Your means of defence differs.",
+      "Hold off enemies wave after wave. Your means of defense differs.",
       "押し寄せる敵をウェーブごとに防ぐゲームです。防ぐ手段が違います。",
       "一波波挡住来袭敌人的游戏，防守手段不同。",
       "Repoussez les ennemis vague après vague. Le moyen de défense change.",
@@ -485,4 +486,40 @@ export function getGameFamily(slug: string): GameFamily | undefined {
 export function getFamilySiblingSlugs(slug: string): string[] {
   const family = getGameFamily(slug);
   return family ? family.members.map((m) => m.slug).filter((s) => s !== slug) : [];
+}
+
+export interface FamilyViewMember {
+  slug: string;
+  name: string;
+  angle: string;
+  current: boolean;
+  href: string;
+}
+
+export interface FamilyView {
+  family: GameFamily;
+  members: FamilyViewMember[];
+  /** Slugs of the linked siblings (members minus the current game). */
+  siblingSlugs: string[];
+}
+
+/**
+ * What GameGuide shows for a game's family on one locale page, or null when the
+ * game has no family or no sibling would be listed. Like the guide's related
+ * links it reads only this locale (no English fallback).
+ */
+export function getFamilyView(slug: string, locale: Locale): FamilyView | null {
+  const family = getGameFamily(slug);
+  if (!family) return null;
+  const members = family.members
+    .filter((m) => CATALOG_GAMES[m.slug] && m.angle[locale])
+    .map((m) => ({
+      slug: m.slug,
+      name: CATALOG_GAMES[m.slug].name[locale],
+      angle: m.angle[locale],
+      current: m.slug === slug,
+      href: `/${locale}/${m.slug}/`,
+    }));
+  const siblingSlugs = members.filter((m) => !m.current).map((m) => m.slug);
+  return siblingSlugs.length > 0 ? { family, members, siblingSlugs } : null;
 }

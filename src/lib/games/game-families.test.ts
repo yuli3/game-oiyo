@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { GAME_FAMILIES, getFamilySiblingSlugs, getGameFamily } from "./game-families";
+import { GAME_FAMILIES, getFamilySiblingSlugs, getFamilyView, getGameFamily } from "./game-families";
 import { CATALOG_GAMES, getGameRecommendations } from "./game-recommendations";
 import { locales } from "../i18n";
 
@@ -44,8 +44,11 @@ describe("game-families", () => {
       expect(CATALOG_GAMES[slug], slug).toBeDefined();
       const page = `src/pages/[...lang]/${slug}.astro`;
       expect(existsSync(page), page).toBe(true);
-      // GameGuide links siblings as /${locale}/${slug}/, so the page must build for all locales.
-      expect(readFileSync(page, "utf8"), page).toMatch(/locales\.map\(/);
+      // GameGuide links siblings as /${locale}/${slug}/, so the page must build for all locales,
+      // and the page must render GameGuide, which is where the family block appears.
+      const source = readFileSync(page, "utf8");
+      expect(source, page).toMatch(/return\s+locales\.map\(/);
+      expect(source, page).toMatch(/<GameGuide\b/);
     }
   });
 
@@ -74,35 +77,92 @@ describe("game-families", () => {
     }
   });
 
-  it("returns siblings without the game itself", () => {
+  it("writes each locale in its own script", () => {
+    const kana = /[\u3040-\u30ff]/;
+    const han = /[\u4e00-\u9fff]/;
+    for (const family of GAME_FAMILIES) {
+      const texts = [family.name, family.blurb, ...family.members.map((m) => m.angle)];
+      for (const text of texts) {
+        expect(/[가-힣]/.test(text.ko), `${family.id} ko: ${text.ko}`).toBe(true);
+        expect(han.test(text.zh) && !kana.test(text.zh), `${family.id} zh: ${text.zh}`).toBe(true);
+        expect(kana.test(text.ja) || han.test(text.ja), `${family.id} ja: ${text.ja}`).toBe(true);
+      }
+      // fr/es blurbs are full sentences, so they must not be a copy of English or of each other.
+      expect(family.blurb.fr, family.id).not.toBe(family.blurb.en);
+      expect(family.blurb.es, family.id).not.toBe(family.blurb.en);
+      expect(family.blurb.fr, family.id).not.toBe(family.blurb.es);
+    }
+  });
+
+  it("returns the other members in family order", () => {
     expect(getFamilySiblingSlugs("water-sort")).toEqual(["water-sort-3d"]);
     expect(getFamilySiblingSlugs("chess")).toEqual([]);
-    for (const slug of allMembers) expect(getFamilySiblingSlugs(slug)).not.toContain(slug);
+    for (const family of GAME_FAMILIES) {
+      const order = family.members.map((m) => m.slug);
+      for (const slug of order) {
+        expect(getGameFamily(slug)?.id, slug).toBe(family.id);
+        expect(getFamilySiblingSlugs(slug), slug).toEqual(order.filter((s) => s !== slug));
+      }
+    }
   });
 });
 
-describe("getGameRecommendations with families", () => {
-  it("puts every family's siblings first", () => {
+describe("getFamilyView (the family block in GameGuide)", () => {
+  it("lists every member once, marks only the current game, and links the rest", () => {
     for (const family of GAME_FAMILIES) {
       for (const { slug } of family.members) {
-        const siblings = getFamilySiblingSlugs(slug);
-        const recs = getGameRecommendations(slug, "ko", 6).map((r) => r.slug);
-        expect(recs.slice(0, Math.min(siblings.length, 6)), slug).toEqual(siblings.slice(0, 6));
+        for (const locale of locales) {
+          const view = getFamilyView(slug, locale);
+          expect(view, `${slug} ${locale}`).not.toBeNull();
+          if (!view) continue;
+          expect(view.family.id).toBe(family.id);
+          expect(view.members.map((m) => m.slug)).toEqual(family.members.map((m) => m.slug));
+          expect(view.members.filter((m) => m.current).map((m) => m.slug)).toEqual([slug]);
+          for (const m of view.members) {
+            expect(m.href).toBe(`/${locale}/${m.slug}/`);
+            expect(m.name.trim(), `${m.slug} name ${locale}`).toBeTruthy();
+            expect(m.angle).toBe(family.members.find((x) => x.slug === m.slug)?.angle[locale]);
+          }
+          expect(view.siblingSlugs).toEqual(getFamilySiblingSlugs(slug));
+        }
+      }
+    }
+  });
+
+  it("is null for a game outside every family", () => {
+    expect(getGameFamily("chess")).toBeUndefined();
+    expect(getFamilyView("chess", "ko")).toBeNull();
+    expect(getFamilyView("no-such-game", "en")).toBeNull();
+  });
+});
+
+describe("getGameRecommendations next to the family block", () => {
+  it("never repeats a sibling the family block already links, and still fills six slots", () => {
+    for (const family of GAME_FAMILIES) {
+      for (const { slug } of family.members) {
+        const view = getFamilyView(slug, "ko");
+        const recs = getGameRecommendations(slug, "ko", 6, view?.siblingSlugs ?? []).map((r) => r.slug);
+        expect(recs, slug).toHaveLength(6);
         expect(recs, slug).not.toContain(slug);
+        for (const s of view?.siblingSlugs ?? []) expect(recs, `${slug} repeats ${s}`).not.toContain(s);
         expect(new Set(recs).size, slug).toBe(recs.length);
       }
     }
   });
 
-  it("places a sibling ahead of the curated cluster", () => {
-    // ice-climb's curated cluster starts with trap-stairs; its sibling icicle-knock now leads.
-    const recs = getGameRecommendations("ice-climb", "en", 4).map((r) => r.slug);
-    expect(recs[0]).toBe("icicle-knock");
-    expect(recs).toContain("trap-stairs");
+  it("skips excluded games inside the curated cluster and keeps its order", () => {
+    // ice-climb's curated cluster starts with trap-stairs; excluding it moves the next pick up.
+    const plain = getGameRecommendations("ice-climb", "en", 3).map((r) => r.slug);
+    const skipped = getGameRecommendations("ice-climb", "en", 3, [plain[0]]).map((r) => r.slug);
+    expect(skipped).not.toContain(plain[0]);
+    expect(skipped.slice(0, 2)).toEqual(plain.slice(1, 3));
   });
 
-  it("leaves games outside any family unchanged at the head", () => {
-    const recs = getGameRecommendations("dot-fishing", "ko", 4);
-    expect(recs[0].slug).toBe("cat-fishing");
+  it("leaves games outside any family exactly as before", () => {
+    expect(getGameFamily("dot-fishing")).toBeUndefined();
+    const before = getGameRecommendations("dot-fishing", "ko", 6).map((r) => r.slug);
+    const after = getGameRecommendations("dot-fishing", "ko", 6, getFamilyView("dot-fishing", "ko")?.siblingSlugs ?? []).map((r) => r.slug);
+    expect(after).toEqual(before);
+    expect(before[0]).toBe("cat-fishing");
   });
 });
