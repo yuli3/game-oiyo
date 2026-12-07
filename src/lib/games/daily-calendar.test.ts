@@ -48,6 +48,11 @@ describe("daily-calendar module", () => {
     expect(streak).toBe(3);
   });
 
+  it("counts a clear made on the reference day itself, in any time zone", () => {
+    recordDailyPuzzleClear("gomoku", "2026-10-30");
+    expect(getDailyStreak("gomoku", "2026-10-30")).toBe(1);
+  });
+
   it("generates calendar days with completed stamps", () => {
     recordDailyPuzzleClear("tents", "2026-10-15");
     const days = getDaysInMonth("tents", 2026, 10, "2026-10-25");

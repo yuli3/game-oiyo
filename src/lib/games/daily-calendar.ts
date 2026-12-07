@@ -75,9 +75,10 @@ export function getDailyStreak(gameSlug: string, referenceDateStr = getTodayDate
   let streak = 0;
 
   // Check if today is completed, if not check if yesterday was completed
+  // Compare the local date string itself: toISOString() is UTC, so east of UTC it named yesterday and a clear
+  // made today counted as no streak at all (2026-12-07).
   let checkDate = new Date(refDate);
-  const todayStr = checkDate.toISOString().split("T")[0];
-  if (!completed.has(todayStr)) {
+  if (!completed.has(referenceDateStr)) {
     // If today is not completed yet, start checking from yesterday
     checkDate.setDate(checkDate.getDate() - 1);
   }
