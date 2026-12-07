@@ -20,6 +20,7 @@ import type { AiLevel, GameMode } from '../../lib/games/ai/types';
 import { getRecord, recordResult, type GameRecord } from '../../lib/games/records';
 import { usePrefersReducedMotion } from '../../lib/games/reduced-motion';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
+import { shareCardLabel } from '../../lib/games/share-labels';
 
 function TiltGameButton({
     children,
@@ -476,7 +477,7 @@ const JanggiBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                             <div className="flex flex-wrap items-center justify-center gap-2">
                                 <TiltGameButton onClick={handleShareCard} className="min-h-11 px-5 py-3 bg-secondary text-secondary-foreground rounded-full font-bold shadow-md hover:bg-secondary/80 flex items-center gap-1.5 text-xs">
                                     {shareCopied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-                                    {shareCopied ? '복사 완료!' : '결과 카드 공유'}
+                                    {shareCardLabel(locale, shareCopied)}
                                 </TiltGameButton>
                                 <TiltGameButton onClick={reset} className="min-h-11 px-8 py-3 bg-primary text-primary-foreground rounded-full font-bold shadow-lg hover:opacity-90">
                                     {t.reset}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { useRunRecord } from "../../lib/games/use-run-record";
 import SpacePinballScene from './SpacePinballScene';
 import {
@@ -662,10 +663,10 @@ export default function SpacePinball({ locale }: Props) {
                 type="button"
                 onClick={handleShareCard}
                 className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-primary/50 bg-primary/20 text-primary font-bold text-sm shadow-md hover:bg-primary/30 active:scale-95 transition-all"
-                title={shareCardCopied ? "복사됨!" : "결과 카드 공유"}
+                title={shareCardLabel(locale, shareCardCopied)}
               >
                 {shareCardCopied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
-                <span>{shareCardCopied ? "복사 완료" : "결과 카드 공유"}</span>
+                <span>{shareCardLabel(locale, shareCardCopied)}</span>
               </TiltPinballButton>
             </div>
           </div>

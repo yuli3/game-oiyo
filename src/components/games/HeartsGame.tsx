@@ -23,6 +23,7 @@ import {
   type HeartsState,
 } from "../../lib/games/hearts";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
+import { shareCardLabels } from "../../lib/games/share-labels";
 
 type Locale = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -427,12 +428,12 @@ const HeartsGame: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
               {shareStatus === "copied" ? (
                 <>
                   <Check className="size-4 text-primary" />
-                  <span>복사됨!</span>
+                  <span>{shareCardLabels(locale).copied}</span>
                 </>
               ) : (
                 <>
                   <Camera className="size-4" />
-                  <span>성과 카드</span>
+                  <span>{shareCardLabels(locale).share}</span>
                 </>
               )}
             </TiltHeartsButton>

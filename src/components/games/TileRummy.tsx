@@ -6,6 +6,7 @@
 // plus the table is taller than a phone.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { HelpCircle, Lock, Maximize2, Minimize2, Pause, Play, Share2, Volume2, VolumeX } from "lucide-react";
 import { GameContainer } from "../ui/game/GamePrimitives";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -1517,7 +1518,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary/50 bg-primary/20 px-4 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary/30 active:scale-95"
                 >
                   <Share2 className="size-4" />
-                  <span>{shareCardCopied ? "복사됨!" : "공유 카드"}</span>
+                  <span>{shareCardLabel(loc, shareCardCopied)}</span>
                 </button>
                 <button type="button" onClick={() => void share()} className={`${CONTROL} border-border bg-card text-foreground`}>{t.share}</button>
                 <button type="button" onClick={toTitle} className={`${CONTROL} border-border bg-card text-foreground`}>{m.exit}</button>

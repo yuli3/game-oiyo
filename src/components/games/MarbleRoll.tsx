@@ -20,6 +20,7 @@ import {
   downloadShareCard,
 } from '../../lib/games/share-card';
 import { MARBLE_ROLL_UI_SPRITES } from '../../lib/games/sprites';
+import { shareCardLabel } from '../../lib/games/share-labels';
 
 interface Props {
   locale: Locale;
@@ -490,7 +491,7 @@ export default function MarbleRoll({ locale = 'ko' }: Props) {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary/50 bg-primary/20 px-4 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary/30 active:scale-95"
               >
                 <Share2 className="w-4 h-4" />
-                <span>{shareCopied ? "복사됨!" : "공유 카드"}</span>
+                <span>{shareCardLabel(locale, shareCopied)}</span>
               </button>
               <button
                 onClick={handleRestart}

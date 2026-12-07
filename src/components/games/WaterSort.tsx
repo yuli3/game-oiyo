@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { Check, QrCode, Share2 } from 'lucide-react';
 import { GameContainer } from '../ui/game/GamePrimitives';
 import { usePrefersReducedMotion } from '../../lib/games/reduced-motion';
@@ -742,7 +743,7 @@ const WaterSort: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                                 className="min-h-11 px-4 py-2 rounded-xl border border-primary/40 bg-primary/10 shadow-xs text-xs font-bold text-primary hover:bg-primary/20 transition-colors flex items-center gap-1.5"
                             >
                                 {shareCardCopied ? <Check className="size-4 text-success" /> : <span>🖼️</span>}
-                                <span>{shareCardCopied ? '카드 복사됨!' : '카드 공유 2.0'}</span>
+                                <span>{shareCardLabel(locale, shareCardCopied)}</span>
                             </button>
                             <button
                                 type="button"

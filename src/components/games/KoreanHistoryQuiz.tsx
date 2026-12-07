@@ -8,6 +8,7 @@ import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-unified';
 import { celebrate } from '../../lib/games/celebration';
 import { KOREAN_HISTORY_QUIZ_UI_SPRITES } from '../../lib/games/sprites';
+import { shareCardLabel } from '../../lib/games/share-labels';
 import {
   createShareCardCanvas,
   copyShareCardToClipboard,
@@ -431,7 +432,7 @@ export default function KoreanHistoryQuiz({ locale }: Props) {
               className="px-5 py-3 bg-secondary text-secondary-foreground rounded-full font-bold shadow-md hover:bg-secondary/80 flex items-center gap-1.5 text-xs"
             >
               {shareCopied ? <Check className="size-4" /> : <Share2 className="size-4" />}
-              <span>{shareCopied ? '복사 완료!' : '결과 카드 공유'}</span>
+              <span>{shareCardLabel(locale, shareCopied)}</span>
             </TiltQuizButton>
             <TiltQuizButton onClick={restart} className="px-6 sm:px-8 py-3 border border-border rounded-full text-sm font-semibold hover:bg-accent text-foreground">
               {l.restart}

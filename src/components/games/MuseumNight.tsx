@@ -34,6 +34,7 @@ import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
 import MuseumNightScene, { type NightGlide } from "./MuseumNightScene";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { getSpriteUrl } from "../../lib/games/sprites";
+import { shareCardLabel } from "../../lib/games/share-labels";
 
 function TiltMuseumButton({
   children,
@@ -796,7 +797,7 @@ export default function MuseumNight({ locale = "en" }: { locale?: Locale }) {
             className="flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-bold text-secondary-foreground shadow-sm transition hover:bg-muted"
           >
             {shareCardCopied ? <Check className="h-4 w-4 text-primary" /> : <Share2 className="h-4 w-4" />}
-            <span>{shareCardCopied ? "복사 완료!" : "결과 카드 공유"}</span>
+            <span>{shareCardLabel(locale, shareCardCopied)}</span>
           </TiltMuseumButton>
         </div>
       )}
