@@ -103,7 +103,9 @@ export function createChessSfx(resolveCtor: () => Ctor | undefined = defaultCtor
       f.frequency.value = filterHz;
       f.Q.value = q;
       const g = c.createGain();
-      g.gain.setValueAtTime(vol, t);
+      // A 3 ms attack: a noise burst that starts at full level clicks on phone speakers (sfx audit).
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.003, dur / 4));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       s.connect(f).connect(g).connect(master);
       s.start(t, Math.random() * 0.3);
@@ -111,11 +113,14 @@ export function createChessSfx(resolveCtor: () => Ctor | undefined = defaultCtor
     } catch { /* decoration */ }
   };
 
-  // A wooden knock: a short pitched body plus a click of noise.
+  // A wooden knock: a short pitched body, a hollow wood partial and a click of noise.
+  // The body starts above 200 Hz and drops only briefly; most of the weight is in the partial and
+  // the contact click so phone speakers still play the knock (sfx audit).
   const knock = (start: number, pitch = 210, vol = 0.18) => {
-    tone('sine', pitch, pitch * 0.55, start, 0.07, vol);
-    tone('triangle', pitch * 3.1, pitch * 2.4, start, 0.03, vol * 0.25);
-    hiss(start, 0.025, vol * 0.5, 2400, 1.4);
+    tone('sine', pitch * 1.4, pitch * 0.9, start, 0.045, vol * 0.7);
+    tone('triangle', pitch * 2.6, pitch * 2.1, start, 0.05, vol * 0.6);
+    tone('sine', pitch * 4.3, pitch * 3.6, start, 0.025, vol * 0.25);
+    hiss(start, 0.03, vol * 0.8, 1600, 1.2);
   };
 
   const bell = (start: number, f: number, vol: number, dur = 0.5) => {
@@ -164,8 +169,8 @@ export function createChessSfx(resolveCtor: () => Ctor | undefined = defaultCtor
 
   return {
     pick() {
-      tone('sine', 520, 640, 0, 0.05, 0.03);
-      hiss(0, 0.03, 0.02, 3800, 2);
+      tone('sine', 520, 640, 0, 0.05, 0.08);
+      hiss(0, 0.03, 0.05, 3800, 2);
     },
     play(cue) {
       switch (cue) {
@@ -198,7 +203,7 @@ export function createChessSfx(resolveCtor: () => Ctor | undefined = defaultCtor
       }
     },
     tick(urgent) {
-      tone('square', urgent ? 1760 : 1320, urgent ? 1760 : 1320, 0, 0.025, urgent ? 0.03 : 0.018);
+      tone('square', urgent ? 1760 : 1320, urgent ? 1760 : 1320, 0, 0.025, urgent ? 0.09 : 0.075);
     },
     win() {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => bell(0.1 + i * 0.11, f, 0.05, i === 3 ? 0.9 : 0.3));
