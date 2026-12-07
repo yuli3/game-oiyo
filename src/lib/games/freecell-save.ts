@@ -13,6 +13,8 @@ export interface FreeCellSaveV2 {
   // so a restored session hides those stats instead of claiming false ones.
   legacyMigrated: boolean;
   savedAtEpochMs: number;
+  /** The numbered deal this game started from (1-1,000,000); absent for older saves and random seeds. */
+  deal?: number;
 }
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -33,6 +35,7 @@ export function parseFreeCellSaveV2(raw: string | null, now = Date.now()): FreeC
     // suit/value/power/id fields, and rejects an already-won board.
     const parsedState = parseFreeCellSave({ version: 1, state: value.state });
     if (!parsedState) return null;
+    const deal = Number.isInteger(value.deal) && (value.deal as number) >= 1 && (value.deal as number) <= 1_000_000 ? (value.deal as number) : undefined;
     return {
       version: 2,
       state: parsedState.state,
@@ -40,6 +43,7 @@ export function parseFreeCellSaveV2(raw: string | null, now = Date.now()): FreeC
       elapsedSeconds: value.elapsedSeconds as number,
       legacyMigrated: value.legacyMigrated,
       savedAtEpochMs: value.savedAtEpochMs as number,
+      ...(deal !== undefined ? { deal } : {}),
     };
   } catch {
     return null;

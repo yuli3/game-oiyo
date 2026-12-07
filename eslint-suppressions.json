@@ -120,17 +120,6 @@
       "count": 4
     }
   },
-  "src/components/games/FreeCell.tsx": {
-    "shadcn/no-arbitrary-values": {
-      "count": 3
-    },
-    "shadcn/no-inline-styles": {
-      "count": 1
-    },
-    "shadcn/no-restyle": {
-      "count": 7
-    }
-  },
   "src/components/games/Gomoku.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1

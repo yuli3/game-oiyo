@@ -56,6 +56,20 @@ describe("freecell save v2 parser", () => {
     expect(parsed?.legacyMigrated).toBe(false);
   });
 
+  it("keeps a valid deal number and drops a bad one without rejecting the save", () => {
+    expect(parseFreeCellSaveV2(serializeFreeCellSaveV2(validSave({ deal: 617 })), NOW)?.deal).toBe(617);
+    for (const deal of [0, 1_000_001, 1.5, -3]) {
+      const parsed = parseFreeCellSaveV2(serializeFreeCellSaveV2(validSave({ deal })), NOW);
+      expect(parsed).not.toBeNull();
+      expect(parsed?.deal).toBeUndefined();
+    }
+    const raw = JSON.parse(serializeFreeCellSaveV2(validSave()));
+    raw.deal = "617";
+    expect(parseFreeCellSaveV2(JSON.stringify(raw), NOW)?.deal).toBeUndefined();
+    // An older save without a deal still loads.
+    expect(parseFreeCellSaveV2(serializeFreeCellSaveV2(validSave()), NOW)?.deal).toBeUndefined();
+  });
+
   it("fails closed on corrupt or foreign payloads", () => {
     expect(parseFreeCellSaveV2(null, NOW)).toBeNull();
     expect(parseFreeCellSaveV2("not json {", NOW)).toBeNull();
