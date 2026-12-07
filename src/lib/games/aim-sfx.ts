@@ -8,6 +8,9 @@
 //   go        the shot timer's long start beep
 //   lock      tracking mode: a steady servo hum while the reticle sits on the target
 //   result    the plates ringing out together; a new best adds a rising run
+//   cue       flash-dodge's own cues, voiced as a small plate at the pitch that mode asks for
+// Ambience: the range at night under the round, the buzz of the floodlights over a low wind,
+// on from the countdown to the result.
 // One AudioContext per trainer; sound is decoration, so every call swallows audio errors.
 
 type Ctor = new () => AudioContext;
@@ -19,6 +22,8 @@ export interface AimSfx {
   tick(): void;
   go(): void;
   setLock(on: boolean): void;
+  cue(frequency: number, duration?: number): void;
+  setAmbience(on: boolean): void;
   result(newBest: boolean): void;
   setMuted(muted: boolean): void;
   close(): void;
@@ -45,6 +50,8 @@ export function createAimSfx(resolveCtor: () => Ctor | undefined = defaultCtor):
   let muted = false;
   let lock: { nodes: AudioScheduledSourceNode[]; gain: GainNode } | null = null;
   let lockOn = false;
+  let air: { nodes: AudioScheduledSourceNode[]; gain: GainNode } | null = null;
+  let airWanted = false;
 
   const ensure = (): AudioContext | null => {
     try {
@@ -163,6 +170,57 @@ export function createAimSfx(resolveCtor: () => Ctor | undefined = defaultCtor):
     } catch { /* decoration */ }
   };
 
+  const startAir = () => {
+    const c = ensure();
+    if (!c || !master || !noise || air || muted) return;
+    try {
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.0001, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.014, c.currentTime + 1.2);
+      gain.connect(master);
+      // Floodlight ballast buzz: 120 Hz and its third harmonic, very quiet.
+      const buzz = [120, 360].map((f, i) => {
+        const o = c.createOscillator();
+        o.type = i === 0 ? 'sine' : 'triangle';
+        o.frequency.value = f;
+        const g = c.createGain();
+        g.gain.value = i === 0 ? 0.35 : 0.08;
+        o.connect(g).connect(gain);
+        o.start();
+        return o;
+      });
+      // Night wind: low-passed noise whose cutoff drifts with a slow LFO.
+      const wind = c.createBufferSource();
+      wind.buffer = noise;
+      wind.loop = true;
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 320;
+      const lfo = c.createOscillator();
+      lfo.frequency.value = 0.13;
+      const lfoGain = c.createGain();
+      lfoGain.gain.value = 140;
+      lfo.connect(lfoGain).connect(lp.frequency);
+      wind.connect(lp).connect(gain);
+      wind.start();
+      lfo.start();
+      air = { nodes: [...buzz, wind, lfo], gain };
+    } catch { /* decoration */ }
+  };
+
+  const stopAir = () => {
+    if (!air || !ctx) return;
+    const a = air;
+    air = null;
+    try {
+      const t = ctx.currentTime;
+      a.gain.gain.cancelScheduledValues(t);
+      a.gain.gain.setValueAtTime(Math.max(0.0001, a.gain.gain.value), t);
+      a.gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      a.nodes.forEach((n) => n.stop(t + 0.55));
+    } catch { /* decoration */ }
+  };
+
   return {
     hit(streak) {
       // The crack: a very short high band of noise, then the plate.
@@ -190,6 +248,14 @@ export function createAimSfx(resolveCtor: () => Ctor | undefined = defaultCtor):
       if (on) startLock();
       else stopLock();
     },
+    cue(frequency, duration = 0.05) {
+      plate(0, Math.max(80, frequency), 0.05, Math.max(0.12, duration * 3));
+    },
+    setAmbience(on) {
+      airWanted = on;
+      if (on) startAir();
+      else stopAir();
+    },
     result(newBest) {
       stopLock();
       [0, 4, 7].forEach((s, i) => plate(i * 0.07, 523.25 * 2 ** (s / 12), 0.05, 0.9));
@@ -197,11 +263,17 @@ export function createAimSfx(resolveCtor: () => Ctor | undefined = defaultCtor):
     },
     setMuted(m) {
       muted = m;
-      if (m) stopLock();
-      else if (lockOn) startLock();
+      if (m) {
+        stopLock();
+        stopAir();
+      } else {
+        if (lockOn) startLock();
+        if (airWanted) startAir();
+      }
     },
     close() {
       stopLock();
+      stopAir();
       const c = ctx;
       ctx = null;
       master = null;

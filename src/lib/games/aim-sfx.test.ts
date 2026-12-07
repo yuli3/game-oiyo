@@ -25,6 +25,9 @@ describe('createAimSfx', () => {
       sfx.tick();
       sfx.go();
       sfx.setLock(true);
+      sfx.setAmbience(true);
+      sfx.cue(880, 0.2);
+      sfx.setAmbience(false);
       sfx.setMuted(true);
       sfx.setLock(false);
       sfx.result(true);

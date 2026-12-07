@@ -509,22 +509,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
 
   const [recoveryObscured, setRecoveryObscured] = useState(false);
   const [shareCardCopied, setShareCardCopied] = useState(false);
-  const audioRef = useRef<AudioContext | null>(null);
 
-  const tone = useCallback((frequency: number, duration = 0.05) => {
-    if (muted || typeof window === "undefined") return;
-    const context = audioRef.current ?? new AudioContext();
-    audioRef.current = context;
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.frequency.value = frequency;
-    gain.gain.setValueAtTime(0.05, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + duration);
-    oscillator.connect(gain).connect(context.destination);
-    oscillator.start();
-    oscillator.stop(context.currentTime + duration);
-  }, [muted]);
-  useEffect(() => () => { void audioRef.current?.close(); }, []);
 
   // Range sound (aim-sfx.ts): steel plates, a berm, a shot timer. Created on first use, which is
   // always after a tap, so the browser lets it play.
@@ -542,6 +527,20 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
     sfxRef.current?.setMuted(muted);
   }, [muted]);
   useEffect(() => () => sfxRef.current?.close(), []);
+  // Flash-dodge voices its own cues through the same range sound, so all six modes share one palette.
+  const tone = useCallback((frequency: number, duration = 0.05) => sfx().cue(frequency, duration), [sfx]);
+  // The range ambience runs from the countdown to the result, and stops while the tab is hidden.
+  useEffect(() => {
+    const live = phase === "countdown" || phase === "playing";
+    if (!live) {
+      sfxRef.current?.setAmbience(false);
+      return;
+    }
+    const apply = () => sfx().setAmbience(!document.hidden);
+    apply();
+    document.addEventListener("visibilitychange", apply);
+    return () => document.removeEventListener("visibilitychange", apply);
+  }, [phase, sfx]);
 
   const playHitSound = useCallback((streak: number) => {
     if (streak >= 5) {
