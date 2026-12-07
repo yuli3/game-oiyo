@@ -567,19 +567,23 @@ export const CURATED_CLUSTERS: Record<string, string[]> = {
  * 1. Checks CURATED_CLUSTERS.
  * 2. Fills remaining quota from same category (cat).
  * 3. Fills any leftover quota from other catalog games.
- * 4. Filters out current game slug.
+ * 4. Filters out current game slug and any `exclude` slugs (games the page
+ *    already links elsewhere, e.g. its game-family siblings in GameGuide).
  */
 export function getGameRecommendations(
   currentSlug: string,
   locale: Locale,
-  count = 4
+  count = 4,
+  exclude: Iterable<string> = []
 ): GameRecommendation[] {
   const chosenSlugs = new Set<string>();
+  const skip = new Set<string>(exclude);
+  skip.add(currentSlug);
 
   // 1. Curated suggestions
   const curated = CURATED_CLUSTERS[currentSlug] ?? [];
   for (const s of curated) {
-    if (s !== currentSlug && CATALOG_GAMES[s] && chosenSlugs.size < count) {
+    if (!skip.has(s) && CATALOG_GAMES[s] && chosenSlugs.size < count) {
       chosenSlugs.add(s);
     }
   }
@@ -596,7 +600,7 @@ export function getGameRecommendations(
 
   // 2. Same category fallback
   const sameCatSlugs = Object.keys(CATALOG_GAMES).filter(
-    (s) => s !== currentSlug && CATALOG_GAMES[s].cat === targetCat && !chosenSlugs.has(s)
+    (s) => !skip.has(s) && CATALOG_GAMES[s].cat === targetCat && !chosenSlugs.has(s)
   );
   if (sameCatSlugs.length > 0) {
     const startIdx = hash % sameCatSlugs.length;
@@ -609,7 +613,7 @@ export function getGameRecommendations(
   // 3. Global catalog fallback if still under count
   if (chosenSlugs.size < count) {
     const allSlugs = Object.keys(CATALOG_GAMES).filter(
-      (s) => s !== currentSlug && !chosenSlugs.has(s)
+      (s) => !skip.has(s) && !chosenSlugs.has(s)
     );
     const startIdx = hash % allSlugs.length;
     for (let i = 0; i < allSlugs.length && chosenSlugs.size < count; i++) {
