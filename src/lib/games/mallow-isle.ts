@@ -235,3 +235,36 @@ export function parseMallowSave(raw: string | null): MallowIsleSave {
     return createDefaultMallowSave();
   }
 }
+
+export type IsleTool = SculptMode | DecorationType | "erase";
+export type IsleActionResult = "shaped" | "placed" | "erased" | "shore" | "crowded" | "full" | "none";
+
+/**
+ * One press of a tool at a point on the island (2026-12-07). The component and the goal bot
+ * both play through this, so the bot proves the goals with the rules the player has.
+ * "none" means nothing was there to tidy; "shore", "crowded" and "full" mean the move was blocked.
+ */
+export function applyIsleTool(
+  save: MallowIsleSave,
+  tool: IsleTool,
+  x: number,
+  z: number,
+  id: string,
+): { save: MallowIsleSave; result: IsleActionResult } {
+  if (tool === "raise" || tool === "lower") {
+    const heights = sculptTerrain(save.heights, x, z, tool);
+    if (heights === save.heights) return { save, result: "shore" };
+    const next = { ...save, heights, sculpted: Math.min(500, save.sculpted + 1) };
+    return { save: { ...next, cozy: cozyScore(next) }, result: "shaped" };
+  }
+  if (tool === "erase") {
+    const decorations = eraseDecoration(save.decorations, x, z);
+    if (decorations === save.decorations) return { save, result: "none" };
+    const next = { ...save, decorations };
+    return { save: { ...next, cozy: cozyScore(next) }, result: "erased" };
+  }
+  const reason = explainPlaceDecoration(save.decorations, tool, x, z);
+  if (reason) return { save, result: reason === "shore" ? "shore" : reason };
+  const next = { ...save, decorations: placeDecoration(save.decorations, tool, x, z, id) };
+  return { save: { ...next, cozy: cozyScore(next) }, result: "placed" };
+}

@@ -13,6 +13,7 @@ import {
   RotateCcw,
   Save,
   Share2,
+  Sparkle,
   Check,
   TreePine,
   Volume2,
@@ -33,21 +34,21 @@ import * as THREE from "three";
 import {
   MALLOW_ISLE_SAVE_KEY,
   TERRAIN_SIZE,
-  cozyScore,
+  applyIsleTool,
   createDefaultMallowSave,
-  eraseDecoration,
-  explainPlaceDecoration,
   movePlayer,
   parseMallowSave,
-  placeDecoration,
   sampleTerrainHeight,
-  sculptTerrain,
   terrainWorldPosition,
   type Decoration,
   type MallowIsleSave,
   type PlayerPose,
 } from "../../lib/games/mallow-isle";
-import { ISLE_GOALS, ISLE_GOAL_COUNT, ISLE_GOAL_SLUG, isleGoalMet, isleGoalText, isleGoalValue } from "../../lib/games/mallow-isle-goals";
+import { ISLE_GOALS, ISLE_GOAL_COUNT, ISLE_GOAL_SLUG, isleGoalText, isleGoalValue, nextIsleGoalToClear } from "../../lib/games/mallow-isle-goals";
+import { createMallowIsleSfx, type MallowIsleSfx } from "../../lib/games/mallow-isle-sfx";
+import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games/haptics";
+import { JUICE, createHitstop, type Hitstop } from "../../lib/games/juice";
+import { getPrefersReducedMotion } from "../../lib/games/reduced-motion";
 import { loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { celebrate } from "../../lib/games/celebration";
 import {
@@ -123,123 +124,13 @@ function useCoarsePointer(): boolean {
   return coarse;
 }
 
-function useLofiIslandAudio(enabled: boolean) {
-  useEffect(() => {
-    if (!enabled) return;
-    const AudioContextClass = window.AudioContext
-      ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioContextClass) return;
-
-    const context = new AudioContextClass();
-    const master = context.createGain();
-    const compressor = context.createDynamicsCompressor();
-    const warmFilter = context.createBiquadFilter();
-    master.gain.value = 0.17;
-    warmFilter.type = "lowpass";
-    warmFilter.frequency.value = 3_400;
-    warmFilter.Q.value = 0.35;
-    warmFilter.connect(compressor);
-    compressor.connect(master);
-    master.connect(context.destination);
-
-    const noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-    const noiseData = noiseBuffer.getChannelData(0);
-    let smooth = 0;
-    for (let index = 0; index < noiseData.length; index += 1) {
-      smooth = smooth * 0.93 + (Math.random() * 2 - 1) * 0.07;
-      noiseData[index] = smooth;
-    }
-    const breeze = context.createBufferSource();
-    const breezeFilter = context.createBiquadFilter();
-    const breezeGain = context.createGain();
-    breeze.buffer = noiseBuffer;
-    breeze.loop = true;
-    breezeFilter.type = "bandpass";
-    breezeFilter.frequency.value = 760;
-    breezeFilter.Q.value = 0.55;
-    breezeGain.gain.value = 0.035;
-    breeze.connect(breezeFilter);
-    breezeFilter.connect(breezeGain);
-    breezeGain.connect(warmFilter);
-    breeze.start();
-
-    const progressions = [
-      [146.83, 174.61, 220],
-      [130.81, 164.81, 196],
-      [110, 146.83, 174.61],
-      [123.47, 155.56, 196],
-    ];
-    let chordIndex = 0;
-    const playChord = () => {
-      const now = context.currentTime + 0.03;
-      const chord = progressions[chordIndex % progressions.length];
-      chordIndex += 1;
-      chord.forEach((frequency, noteIndex) => {
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        oscillator.type = noteIndex === 1 ? "triangle" : "sine";
-        oscillator.frequency.value = frequency;
-        oscillator.detune.value = (noteIndex - 1) * 3;
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.055 / (noteIndex + 1), now + 0.55);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 4.6);
-        oscillator.connect(gain);
-        gain.connect(warmFilter);
-        oscillator.start(now);
-        oscillator.stop(now + 4.8);
-      });
-      const click = context.createOscillator();
-      const clickGain = context.createGain();
-      click.type = "sine";
-      click.frequency.value = 72;
-      clickGain.gain.setValueAtTime(0.045, now);
-      clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-      click.connect(clickGain);
-      clickGain.connect(warmFilter);
-      click.start(now);
-      click.stop(now + 0.2);
-    };
-    playChord();
-    const chordTimer = window.setInterval(playChord, 4_800);
-
-    const chirp = () => {
-      const now = context.currentTime;
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      const panner = context.createStereoPanner();
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(1_180, now);
-      oscillator.frequency.exponentialRampToValueAtTime(1_780, now + 0.16);
-      oscillator.frequency.exponentialRampToValueAtTime(1_260, now + 0.36);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.018, now + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-      panner.pan.value = Math.random() * 1.6 - 0.8;
-      oscillator.connect(gain);
-      gain.connect(panner);
-      panner.connect(warmFilter);
-      oscillator.start(now);
-      oscillator.stop(now + 0.45);
-    };
-    const birdTimer = window.setInterval(chirp, 9_600);
-    void context.resume().catch(() => undefined);
-
-    return () => {
-      window.clearInterval(chordTimer);
-      window.clearInterval(birdTimer);
-      breeze.stop();
-      void context.close();
-    };
-  }, [enabled]);
-}
-
 export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, locale = "en" }: Props) {
   const [save, setSave] = useState<MallowIsleSave>(() => {
     if (typeof window === "undefined") return createDefaultMallowSave();
     return parseMallowSave(window.localStorage.getItem(MALLOW_ISLE_SAVE_KEY));
   });
   const [tool, setTool] = useState<ToolId>("roam");
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; blocked: boolean } | null>(null);
   const [clockMinutes, setClockMinutes] = useState(9 * 60 + 20);
   const [lastSaved, setLastSaved] = useState(false);
   const coarse = useCoarsePointer();
@@ -248,23 +139,58 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
   const dragRef = useRef<{ id: number; x: number; y: number } | null>(null);
   const idRef = useRef(0);
   const lastShapeRef = useRef(0);
-  useLofiIslandAudio(audioEnabled);
+  const saveRef = useRef(save);
+  saveRef.current = save;
+
+  // Sound, touch and hit-stop (indie bar 2-3). The scene only mounts after the player pressed
+  // start, so the AudioContext opens after a gesture.
+  const sfxRef = useRef<MallowIsleSfx | null>(null);
+  const hapticsRef = useRef<Haptics | null>(null);
+  const hitstop = useMemo<Hitstop>(() => createHitstop({ reducedMotion: getPrefersReducedMotion }), []);
+  const lastBlockedRef = useRef(0);
+  const lastShapeSoundRef = useRef(0);
+  useEffect(() => {
+    const sfx = createMallowIsleSfx();
+    sfxRef.current = sfx;
+    hapticsRef.current = createHaptics({ enabled: readHapticsEnabled() });
+    sfx.setAmbience(true);
+    return () => {
+      sfx.close();
+      sfxRef.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    sfxRef.current?.setMuted(!audioEnabled);
+  }, [audioEnabled]);
 
   // Island goals (2026-11-22): 20 stages in order on top of the sandbox.
   const goalText = isleGoalText(locale);
   const [clearedGoals, setClearedGoals] = useState<number[]>([]);
-  useEffect(() => { setClearedGoals(loadClearedStages(ISLE_GOAL_SLUG, ISLE_GOAL_COUNT)); }, []);
+  const [goalsLoaded, setGoalsLoaded] = useState(false);
+  // The goal-clear card: which goal was reached (indie bar 4). Null while building.
+  const [clearCard, setClearCard] = useState<{ index: number; all: boolean } | null>(null);
+  useEffect(() => {
+    setClearedGoals(loadClearedStages(ISLE_GOAL_SLUG, ISLE_GOAL_COUNT));
+    setGoalsLoaded(true);
+  }, []);
   const allGoalsDone = clearedGoals.length >= ISLE_GOAL_COUNT;
   const goalIndex = nextOpenStage(clearedGoals, ISLE_GOAL_COUNT);
   const goal = ISLE_GOALS[goalIndex];
   const goalValue = isleGoalValue(save, goal.metric);
   useEffect(() => {
-    if (allGoalsDone || !isleGoalMet(save, goalIndex)) return;
-    const next = markStageCleared(ISLE_GOAL_SLUG, goalIndex, ISLE_GOAL_COUNT);
+    if (!goalsLoaded) return;
+    const index = nextIsleGoalToClear(clearedGoals, save);
+    if (index < 0) return;
+    const next = markStageCleared(ISLE_GOAL_SLUG, index, ISLE_GOAL_COUNT);
     setClearedGoals(next);
-    const words = isleGoalText(locale);
-    setNotice(next.length >= ISLE_GOAL_COUNT ? words.allDone : words.reached(goalIndex + 1));
-  }, [save, goalIndex, allGoalsDone, locale]);
+    const all = next.length >= ISLE_GOAL_COUNT;
+    setClearCard({ index, all });
+    setNotice(null);
+    hitstop.trigger(JUICE.hitstop.boss);
+    if (all) sfxRef.current?.allGoals();
+    else sfxRef.current?.goal();
+    hapticsRef.current?.fire(all ? "win" : "success");
+  }, [save, clearedGoals, goalsLoaded, hitstop]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClockMinutes((value) => (value + 2) % 1_440), 1_600);
@@ -306,47 +232,52 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
 
   const actAt = useCallback((x: number, z: number) => {
     if (tool === "roam") return;
-    if (tool === "raise" || tool === "lower") {
-      const now = performance.now();
+    const now = performance.now();
+    const sculpting = tool === "raise" || tool === "lower";
+    if (sculpting) {
       if (now - lastShapeRef.current < 80) return;
       lastShapeRef.current = now;
-      setSave((current) => {
-        const heights = sculptTerrain(current.heights, x, z, tool);
-        if (heights === current.heights) {
-          setNotice(copy.notices.shoreline);
-          return current;
-        }
-        const next = { ...current, heights, sculpted: current.sculpted + 1 };
-        setNotice(copy.notices.shaped);
-        return { ...next, cozy: cozyScore(next) };
-      });
+    }
+    // Played through the same rule the goal bot uses (applyIsleTool), outside the state updater
+    // so sound and haptics fire once per press.
+    const { save: next, result } = applyIsleTool(saveRef.current, tool, x, z, `mallow-${tool}-${Date.now()}-${idRef.current++}`);
+    if (result === "none") return;
+    if (result === "shore" || result === "crowded" || result === "full") {
+      // Blocked: a short note says why, a muted knock and a light buzz; nothing changes.
+      setNotice({ text: result === "full" ? copy.notices.full : result === "shore" ? copy.notices.shoreline : copy.notices.crowded, blocked: true });
+      if (now - lastBlockedRef.current > 400) {
+        lastBlockedRef.current = now;
+        sfxRef.current?.blocked();
+        hapticsRef.current?.fire("fail");
+      }
       return;
     }
-    setSave((current) => {
-      if (tool === "erase") {
-        const decorations = eraseDecoration(current.decorations, x, z);
-        if (decorations === current.decorations) return current;
-        const next = { ...current, decorations };
-        setNotice(copy.notices.erased);
-        return { ...next, cozy: cozyScore(next) };
+    saveRef.current = next;
+    setSave(next);
+    setClearCard(null);
+    if (result === "shaped") {
+      setNotice({ text: copy.notices.shaped, blocked: false });
+      if (now - lastShapeSoundRef.current > 150) {
+        lastShapeSoundRef.current = now;
+        if (tool === "raise") sfxRef.current?.raise();
+        else sfxRef.current?.lower();
       }
-      const decorations = placeDecoration(
-        current.decorations,
-        tool,
-        x,
-        z,
-        `mallow-${tool}-${Date.now()}-${idRef.current++}`,
-      );
-      if (decorations === current.decorations) {
-        const reason = explainPlaceDecoration(current.decorations, tool, x, z);
-        setNotice(reason === "full" ? copy.notices.full : reason === "shore" ? copy.notices.shoreline : copy.notices.crowded);
-        return current;
-      }
-      const next = { ...current, decorations };
-      setNotice(copy.notices.placed);
-      return { ...next, cozy: cozyScore(next) };
-    });
+    } else if (result === "erased") {
+      setNotice({ text: copy.notices.erased, blocked: false });
+      sfxRef.current?.erase();
+      hapticsRef.current?.fire("tap");
+    } else {
+      setNotice({ text: copy.notices.placed, blocked: false });
+      sfxRef.current?.place(tool === "tree" || tool === "flowers" || tool === "bench" ? tool : "tree");
+      hapticsRef.current?.fire("place");
+    }
   }, [copy.notices, tool]);
+
+  const chooseTool = useCallback((id: ToolId) => {
+    setTool(id);
+    sfxRef.current?.tool();
+    hapticsRef.current?.fire("tap");
+  }, []);
 
   const reset = useCallback(() => {
     if (!window.confirm(copy.resetConfirm)) return;
@@ -403,9 +334,9 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
       score: `${copy.cozy} ${save.cozy}%`,
       slug: "mallow-isle",
       customStats: [
-        { label: "DECORATIONS", value: `${save.decorations.length}개` },
+        { label: "DECORATIONS", value: goalText.decorations(save.decorations.length) },
+        { label: "GOALS", value: `${clearedGoals.length}/${ISLE_GOAL_COUNT}` },
         { label: "TIME", value: `${hour}:${minute}` },
-        { label: "BREEZE", value: "2.4 m/s" },
       ],
     });
     const ok = await copyShareCardToClipboard(canvas);
@@ -415,7 +346,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
     } else {
       downloadShareCard(canvas, `mallow-isle-cozy${save.cozy}.png`);
     }
-  }, [copy.cozy, copy.islandName, hour, minute, save.cozy, save.decorations.length]);
+  }, [copy.cozy, copy.islandName, goalText, clearedGoals.length, hour, minute, save.cozy, save.decorations.length]);
 
   const lastCozyRef = useRef(save.cozy);
   useEffect(() => {
@@ -428,7 +359,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
   return (
     <div
       ref={containerRef}
-      className="relative h-full min-h-[680px] w-full select-none overflow-hidden bg-[#a8d8d3] text-[#3f554b] [touch-action:none]"
+      className="relative h-full w-full select-none overflow-hidden bg-[#a8d8d3] text-[#3f554b] [touch-action:none]"
       onPointerDown={beginCameraDrag}
       onPointerMove={moveCamera}
       onPointerUp={endCameraDrag}
@@ -455,6 +386,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
           cameraControls={cameraControls}
           actAt={actAt}
           coarse={coarse}
+          hitstop={hitstop}
         />
       </Canvas>
 
@@ -462,7 +394,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3 sm:p-5">
         <div className="max-w-[58%] border border-white/55 bg-[#fff9ef]/88 px-3 py-2 shadow-[0_8px_30px_rgba(64,93,78,.12)] backdrop-blur-md sm:px-4">
-          <p className="truncate text-[10px] font-black uppercase tracking-[0.2em] text-[#719071] sm:text-xs">
+          <p className="truncate text-xs font-black uppercase tracking-[0.2em] text-[#719071]">
             {copy.islandName}
           </p>
           <div className="mt-1 flex items-center gap-2">
@@ -480,7 +412,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5">
-          <div className="hidden border border-white/55 bg-[#fff9ef]/88 px-3 py-2 text-right text-[10px] font-bold shadow-[0_8px_30px_rgba(64,93,78,.1)] backdrop-blur-md sm:block">
+          <div className="hidden border border-white/55 bg-[#fff9ef]/88 px-3 py-2 text-right text-xs font-bold shadow-[0_8px_30px_rgba(64,93,78,.1)] backdrop-blur-md sm:block">
             <p>{copy.day} 1 · {hour}:{minute}</p>
             <p className="mt-0.5 flex items-center justify-end gap-1 text-[#719071]">
               <Wind className="size-3" aria-hidden="true" /> {copy.breeze} 2.4 m/s
@@ -490,8 +422,8 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
             type="button"
             onClick={handleShareCard}
             className="grid size-11 place-items-center border border-border bg-card/90 text-foreground shadow-sm transition hover:bg-muted"
-            aria-label={shareCardCopied ? "복사 완료!" : "결과 카드 공유"}
-            title={shareCardCopied ? "복사 완료!" : "결과 카드 공유"}
+            aria-label={shareCardCopied ? goalText.copied : goalText.share}
+            title={shareCardCopied ? goalText.copied : goalText.share}
           >
             {shareCardCopied ? <Check className="size-5 text-primary" /> : <Share2 className="size-5" />}
           </button>
@@ -516,19 +448,67 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
         </div>
       </header>
 
-      <div className="pointer-events-none absolute left-3 top-[112px] z-20 hidden max-w-56 border border-white/50 bg-[#fff9ef]/82 p-3 text-[11px] leading-relaxed shadow-[0_8px_25px_rgba(64,93,78,.1)] backdrop-blur-md sm:block">
+      <div className="pointer-events-none absolute left-3 top-[112px] z-20 hidden max-w-56 border border-white/50 bg-[#fff9ef]/82 p-3 text-xs leading-relaxed shadow-[0_8px_25px_rgba(64,93,78,.1)] backdrop-blur-md sm:block">
         <p className="font-bold">{tool === "roam" ? copy.walkHint : copy.sculptHint}</p>
         <p className="mt-1 text-[#719071]">{description}</p>
       </div>
 
       {notice && (
-        <div className="pointer-events-none absolute left-1/2 top-[108px] z-30 -translate-x-1/2 border border-white/65 bg-[#fff9ef]/94 px-4 py-2 text-xs font-black text-[#50705d] shadow-[0_10px_28px_rgba(64,93,78,.14)]">
-          {notice}
+        <div
+          role="status"
+          data-mallow-notice={notice.blocked ? "blocked" : "ok"}
+          className={`pointer-events-none absolute left-1/2 top-31 z-30 max-w-9/10 -translate-x-1/2 border px-4 py-2 text-center text-xs font-black shadow-lg sm:top-27 ${
+            notice.blocked ? "domino-reject border-warning bg-card/95 text-warning-foreground" : "border-white/65 bg-card/94 text-foreground"
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
+
+      {clearCard && (
+        <div className="pointer-events-none absolute inset-x-3 top-31 z-40 flex justify-center sm:top-27">
+          <div
+            role="dialog"
+            aria-live="polite"
+            aria-label={clearCard.all ? goalText.allDone : goalText.reached(clearCard.index + 1)}
+            data-mallow-clear={clearCard.all ? "all" : clearCard.index + 1}
+            className="pointer-events-auto w-full max-w-sm rounded-2xl border-2 border-primary bg-card/96 p-4 text-center text-foreground shadow-2xl backdrop-blur-md motion-safe:animate-in motion-safe:zoom-in-90 motion-safe:fade-in"
+          >
+            <Sparkle className="mx-auto size-6 text-primary" aria-hidden="true" />
+            <p className="mt-1 text-lg font-black">{clearCard.all ? goalText.allDone : goalText.reached(clearCard.index + 1)}</p>
+            <p className="mt-1 text-sm font-bold text-muted-foreground">{goalText.done(clearedGoals.length, ISLE_GOAL_COUNT)} · {copy.cozy} {save.cozy}%</p>
+            <div className="mx-auto mt-2 grid max-w-60 grid-cols-10 gap-1" aria-hidden="true">
+              {ISLE_GOALS.map((_, i) => (
+                <span key={i} className={`h-2 rounded-full ${clearedGoals.includes(i) ? "bg-primary" : "bg-muted"}`} />
+              ))}
+            </div>
+            {!clearCard.all && !allGoalsDone && (
+              <p className="mt-2 text-sm font-bold">
+                {goalText.next}: {goalText.metric(goal.metric)} {Math.min(goalValue, goal.target)}/{goal.target}
+              </p>
+            )}
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-center">
+              <button
+                type="button"
+                onClick={() => setClearCard(null)}
+                className="min-h-11 rounded-xl bg-primary px-4 text-sm font-black text-primary-foreground transition hover:opacity-90 active:scale-95"
+              >
+                {goalText.keepGoing}
+              </button>
+              <button
+                type="button"
+                onClick={() => { void handleShareCard(); }}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground transition hover:bg-muted active:scale-95"
+              >
+                <Share2 className="size-4" aria-hidden="true" /> {shareCardCopied ? goalText.copied : goalText.share}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
       {coarse && (
-        <div className="pointer-events-auto absolute bottom-[104px] left-3 z-30 grid grid-cols-3 gap-1">
+        <div className="pointer-events-auto absolute bottom-29.5 left-3 z-30 grid grid-cols-3 gap-1 sm:bottom-26">
           <span />
           <MoveButton label="↑" onChange={(value) => setMovement("z", value)} />
           <span />
@@ -539,7 +519,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
       )}
 
       <div className="pointer-events-auto absolute inset-x-2 bottom-2 z-30 flex items-end justify-center sm:inset-x-5 sm:bottom-5">
-        <div className="flex max-w-full items-stretch gap-1 overflow-x-auto border border-white/60 bg-[#fff9ef]/92 p-1.5 shadow-[0_14px_40px_rgba(64,93,78,.16)] backdrop-blur-lg sm:gap-2 sm:p-2">
+        <div className="grid w-full grid-cols-4 gap-1 border border-white/60 bg-[#fff9ef]/92 p-1 shadow-[0_14px_40px_rgba(64,93,78,.16)] backdrop-blur-lg sm:flex sm:w-auto sm:max-w-full sm:items-stretch sm:gap-2 sm:overflow-x-auto sm:p-2">
           {TOOL_ORDER.map((id) => {
             const Icon = TOOL_ICONS[id];
             const active = tool === id;
@@ -547,8 +527,8 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
               <button
                 type="button"
                 key={id}
-                onClick={() => setTool(id)}
-                className={`flex min-h-14 min-w-[58px] flex-col items-center justify-center gap-1 border px-2 text-[9px] font-black uppercase tracking-wide transition sm:min-w-[70px] sm:text-[10px] ${
+                onClick={() => chooseTool(id)}
+                className={`flex min-h-11 min-w-0 items-center justify-center gap-1 border px-1 text-xs font-black transition active:scale-95 sm:min-h-14 sm:min-w-17.5 sm:flex-col sm:px-2 sm:uppercase sm:tracking-wide ${
                   active
                     ? "border-[#6d9278] bg-[#dcebd4] text-[#3f6250]"
                     : "border-transparent bg-transparent text-[#6e8176] hover:border-[#cbdcc5] hover:bg-white/70"
@@ -556,15 +536,15 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
                 aria-pressed={active}
                 title={copy.descriptions[id]}
               >
-                <Icon className="size-5" strokeWidth={2.2} aria-hidden="true" />
-                <span>{copy.tools[id]}</span>
+                <Icon className="size-4 shrink-0 sm:size-5" strokeWidth={2.2} aria-hidden="true" />
+                <span className="truncate">{copy.tools[id]}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className={`pointer-events-none absolute bottom-[92px] right-3 z-20 flex items-center gap-1 text-[10px] font-bold text-white transition-opacity ${lastSaved ? "opacity-100" : "opacity-0"}`}>
+      <div className={`pointer-events-none absolute bottom-28 right-3 sm:bottom-23 z-20 flex items-center gap-1 text-xs font-bold text-white transition-opacity ${lastSaved ? "opacity-100" : "opacity-0"}`}>
         <Save className="size-3" aria-hidden="true" /> {copy.saved}
       </div>
     </div>
@@ -597,9 +577,10 @@ interface WorldProps {
   cameraControls: RefObject<CameraControls>;
   actAt: (x: number, z: number) => void;
   coarse: boolean;
+  hitstop: Hitstop;
 }
 
-function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse }: WorldProps) {
+function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hitstop }: WorldProps) {
   const { camera, scene } = useThree();
   const player = useRef<THREE.Group>(null);
   const pose = useRef<PlayerPose>({ x: 0, z: 5.1, heading: Math.PI });
@@ -624,7 +605,10 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse }: Wo
     );
   }, [hovered, save.heights]);
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
+    // Hit-stop on a goal clear: the rabbit and the camera hold for a beat (off with reduced motion).
+    const delta = hitstop.consume(rawDelta * 1000) / 1000;
+    if (delta <= 0) return;
     const controls = cameraControls.current;
     const input = movement.current;
     if (!controls || !input) return;
