@@ -52,6 +52,12 @@
   --color-snake-jade: #3fae8c;
   --color-snake-ink: #e8eefc;
   --color-snake-ink-muted: #a9bccf;
+  /* Spatial Memory: a night planetarium, ink-blue glass and brass (2026-12-07). Kept equal to
+     PLANETARIUM in src/lib/games/spatial-memory.ts by spatial-memory.test.ts. */
+  --color-planetarium-ink: #0b1430;
+  --color-planetarium-glass: #1a2656;
+  --color-planetarium-brass: #d4a94e;
+  --color-planetarium-star: #f1ead2;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;
