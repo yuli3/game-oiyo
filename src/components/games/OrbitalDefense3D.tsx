@@ -27,6 +27,7 @@ import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-u
 import { ORBITAL_DEFENSE_UI_SPRITES, getSpriteUrl } from '../../lib/games/sprites';
 
 import UnityEditionLabel, { UnityEditionBlurb } from "../ui/game/UnityEditionLabel";
+import { shareCardLabel } from "../../lib/games/share-labels";
 function TiltDefenseButton({
   children,
   onClick,
@@ -389,7 +390,7 @@ export default function OrbitalDefense3D({ locale = 'ko' }: Props) {
                 className="flex items-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted px-4 py-2.5 text-sm font-bold text-foreground shadow-xs"
               >
                 {shareCardCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
-                {shareCardCopied ? "복사됨!" : "결과 카드 공유"}
+                {shareCardLabel(locale, shareCardCopied)}
               </TiltDefenseButton>
               <TiltDefenseButton
                 onClick={handleRestart}

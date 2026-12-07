@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { Compass, Map, Maximize2, Minimize2, Music2, PackageOpen, Waves, Wind, Share2, Check } from "lucide-react";
 import { useThrottle } from "../../hooks/_oiyo-shared/useThrottle";
 import type { Locale } from "../../lib/i18n";
@@ -501,7 +502,7 @@ export default function WindwardHorizons({ locale }: { locale: Locale }) {
                   className="flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-card/80 hover:bg-muted px-5 py-2.5 text-xs font-bold text-foreground transition-colors shadow-xs"
                 >
                   {shareCardCopied ? <Check className="size-4 text-primary" /> : <Share2 className="size-4" />}
-                  <span>{shareCardCopied ? "복사 완료!" : "항해 결과 카드 공유"}</span>
+                  <span>{shareCardLabel(locale, shareCardCopied)}</span>
                 </button>
               </div>
             </div>

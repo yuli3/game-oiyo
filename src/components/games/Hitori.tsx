@@ -19,6 +19,7 @@ import { celebrate } from '../../lib/games/celebration';
 import { copyShareCardToClipboard, createShareCardCanvas, downloadShareCard } from '../../lib/games/share-card';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-unified';
+import { shareCardLabels } from '../../lib/games/share-labels';
 
 const SAVE = 'oiyo:hitori:v1';
 const COPY = {
@@ -440,12 +441,12 @@ export default function Hitori({ locale = 'ko' }: { locale?: string }) {
                   {shareStatus === 'copied' ? (
                     <>
                       <Check className="size-4 text-primary" />
-                      <span>복사됨!</span>
+                      <span>{shareCardLabels(locale).copied}</span>
                     </>
                   ) : (
                     <>
                       <Camera className="size-4" />
-                      <span>성과 카드</span>
+                      <span>{shareCardLabels(locale).share}</span>
                     </>
                   )}
                 </TiltHitoriButton>

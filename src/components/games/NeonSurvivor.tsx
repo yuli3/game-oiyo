@@ -55,6 +55,7 @@ import {
 } from '../../lib/games/share-card';
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
+import { shareCardLabel } from "../../lib/games/share-labels";
 interface Props {
   locale?: Locale;
 }
@@ -1681,7 +1682,7 @@ export default function NeonSurvivor({ locale = 'ko' }: Props) {
                 className="w-full min-h-11 rounded-xl border border-primary/40 bg-primary/10 shadow-xs text-xs font-black text-primary hover:bg-primary/20 transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {shareCardCopied ? <Check className="size-4 text-success" /> : <span>🖼️</span>}
-                <span>{shareCardCopied ? '카드 복사됨!' : '카드 공유 2.0'}</span>
+                <span>{shareCardLabel(locale, shareCardCopied)}</span>
               </button>
 
               <button

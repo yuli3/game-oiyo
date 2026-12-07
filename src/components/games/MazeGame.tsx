@@ -20,6 +20,7 @@ import {
 } from "../../lib/games/share-card";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
+import { shareCardLabel } from "../../lib/games/share-labels";
 
 function TiltMazeButton({
   children,
@@ -484,7 +485,7 @@ export default function MazeGame({ locale = "ko" }: { locale?: string }) {
                     className="min-h-12 rounded-full border border-border bg-card hover:bg-muted px-6 font-bold text-foreground flex items-center gap-1.5 transition-colors shadow-sm"
                   >
                     {shareCardCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
-                    <span>{shareCardCopied ? "복사됨!" : "결과 공유"}</span>
+                    <span>{shareCardLabel(locale, shareCardCopied)}</span>
                   </TiltMazeButton>
                   <TiltMazeButton
                     onClick={() => start()}

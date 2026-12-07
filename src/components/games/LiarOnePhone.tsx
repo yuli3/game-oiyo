@@ -20,6 +20,7 @@ import {
 } from "../../lib/games/share-card";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { LIAR_ONEPHONE_SPRITES } from "../../lib/games/sprites";
+import { shareCardLabel } from "../../lib/games/share-labels";
 
 function TiltLiarButton({
   children,
@@ -552,7 +553,7 @@ export default function LiarOnePhone({ locale }: { locale: Locale }) {
                     className={`${CONTROL} inline-flex items-center gap-1 border-border bg-card text-foreground hover:bg-muted`}
                   >
                     {shareCardCopied ? <Check className="size-4 text-primary" /> : <Share2 className="size-4" />}
-                    <span>{shareCardCopied ? "복사 완료!" : "결과 카드 공유"}</span>
+                    <span>{shareCardLabel(locale, shareCardCopied)}</span>
                   </TiltLiarButton>
                 </div>
               </div>

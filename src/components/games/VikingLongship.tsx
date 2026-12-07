@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { getSpriteUrl } from "../../lib/games/sprites";
@@ -845,7 +846,7 @@ export function VikingLongship({ locale = "ko" }: { locale?: string }) {
             className="px-3 py-1.5 text-xs font-semibold rounded-md border border-border bg-secondary hover:bg-secondary/80 transition-colors flex items-center gap-1.5"
           >
             {isCopied ? <Check className="w-3.5 h-3.5 text-primary" /> : <Camera className="w-3.5 h-3.5" />}
-            <span>{isCopied ? "복사 완료!" : "항해 카드 공유"}</span>
+            <span>{shareCardLabel(locale, isCopied)}</span>
           </TiltVikingButton>
           <TiltVikingButton
             type="button"
@@ -956,7 +957,7 @@ export function VikingLongship({ locale = "ko" }: { locale?: string }) {
                 className="px-4 py-2 font-semibold text-sm rounded-lg border border-border bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-colors flex items-center gap-1.5 shadow-sm"
               >
                 {isCopied ? <Check className="w-4 h-4 text-primary" /> : <Camera className="w-4 h-4" />}
-                <span>{isCopied ? "복사 완료!" : "항해 기록 공유"}</span>
+                <span>{shareCardLabel(locale, isCopied)}</span>
               </TiltVikingButton>
             </div>
           </div>

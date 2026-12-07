@@ -3,6 +3,7 @@
 // The fuse is play time, so reduced motion does not skip it.
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { Maximize2, Minimize2, Volume2, VolumeX, Share2, Check } from "lucide-react";
 import { GameContainer } from "../ui/game/GamePrimitives";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -431,10 +432,10 @@ export default function TwoHands({ locale }: { locale: Locale }) {
                   type="button"
                   onClick={handleShareCard}
                   className={`${CONTROL} inline-flex items-center gap-1.5 border-primary/50 bg-primary/20 text-primary hover:bg-primary/30`}
-                  title={shareCardCopied ? "복사됨!" : "결과 카드"}
+                  title={shareCardLabel(locale, shareCardCopied)}
                 >
                   {shareCardCopied ? <Check className="size-4" /> : <Share2 className="size-4" />}
-                  <span>{shareCardCopied ? "복사 완료" : "결과 카드"}</span>
+                  <span>{shareCardLabel(locale, shareCardCopied)}</span>
                 </button>
               </div>
             ) : null}

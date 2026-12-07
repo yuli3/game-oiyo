@@ -50,6 +50,7 @@ import {
 import { ISLE_GOALS, ISLE_GOAL_COUNT, ISLE_GOAL_SLUG, isleGoalMet, isleGoalText, isleGoalValue } from "../../lib/games/mallow-isle-goals";
 import { loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { celebrate } from "../../lib/games/celebration";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import {
   createShareCardCanvas,
   copyShareCardToClipboard,
@@ -490,8 +491,8 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
             type="button"
             onClick={handleShareCard}
             className="grid size-11 place-items-center border border-border bg-card/90 text-foreground shadow-sm transition hover:bg-muted"
-            aria-label={shareCardCopied ? "복사 완료!" : "결과 카드 공유"}
-            title={shareCardCopied ? "복사 완료!" : "결과 카드 공유"}
+            aria-label={shareCardLabel(locale, shareCardCopied)}
+            title={shareCardLabel(locale, shareCardCopied)}
           >
             {shareCardCopied ? <Check className="size-5 text-primary" /> : <Share2 className="size-5" />}
           </button>

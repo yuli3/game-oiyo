@@ -9,6 +9,7 @@ import { createShareCardCanvas, copyShareCardToClipboard, downloadShareCard } fr
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-unified';
 import { getSpriteUrl } from '../../lib/games/sprites';
+import { shareCardLabel } from '../../lib/games/share-labels';
 
 function TiltMarbleButton({
   children,
@@ -453,10 +454,10 @@ export default function MarbleMaze({ locale = 'ko' }: { locale?: Locale }) {
                   <TiltMarbleButton
                     onClick={handleShareCard}
                     className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/50 bg-primary/20 py-2.5 text-xs font-bold text-primary transition hover:bg-primary/30"
-                    title={shareCardCopied ? "복사됨!" : "결과 카드 공유"}
+                    title={shareCardLabel(locale, shareCardCopied)}
                   >
                     {shareCardCopied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-                    <span>{shareCardCopied ? "복사 완료" : "결과 카드 공유"}</span>
+                    <span>{shareCardLabel(locale, shareCardCopied)}</span>
                   </TiltMarbleButton>
                 )}
               </div>

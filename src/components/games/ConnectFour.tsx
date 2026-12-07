@@ -3,6 +3,7 @@ import {
   MobileHapticsPro,
   useGameJuicePro,
 } from "../../lib/games/engine-suite-unified";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Check, Maximize2, Minimize2, Volume2, VolumeX } from "lucide-react";
 import type { Locale } from "../../lib/i18n";
@@ -747,7 +748,7 @@ const ConnectFour: React.FC<Props> = ({ locale }) => {
               className="min-h-11 px-4 py-2 rounded-xl border border-primary/40 bg-primary/10 shadow-xs text-xs font-bold text-primary hover:bg-primary/20 transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {shareCardCopied ? <Check className="size-4 text-success" /> : <span>🖼️</span>}
-              <span>{shareCardCopied ? '카드 복사됨!' : '카드 공유 2.0'}</span>
+              <span>{shareCardLabel(locale, shareCardCopied)}</span>
             </button>
             <button
               type="button"

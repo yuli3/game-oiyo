@@ -78,6 +78,7 @@ import {
 } from "../../lib/games/isometric-city";
 import { CITY_GOALS, CITY_GOAL_COUNT, CITY_GOAL_SLUG, cityGoalMet, cityGoalText, cityGoalValue } from "../../lib/games/isometric-city-goals";
 import { loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
+import { shareCardLabel } from "../../lib/games/share-labels";
 
 const CELL_SIZE = 2;
 const WORLD_SIZE = GRID_SIZE * CELL_SIZE;
@@ -418,7 +419,7 @@ export default function IsometricCityScene({ copy, locale = "en" }: Props) {
             <ControlButton active={sound} label={copy.sound} onClick={() => setSound((value) => !value)}><span aria-hidden="true">♪</span></ControlButton>
             <ControlButton
               active={shareCardCopied}
-              label={shareCardCopied ? "복사 완료!" : "도시 공유 카드"}
+              label={shareCardLabel(locale, shareCardCopied)}
               onClick={handleShareCard}
             >
               {shareCardCopied ? <Check size={15} /> : <Share2 size={15} />}

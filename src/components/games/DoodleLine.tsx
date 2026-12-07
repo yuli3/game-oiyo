@@ -4,6 +4,7 @@
  * 화면 위가 북쪽이고 화면 오른쪽이 동쪽이다. 이 장의 기록은 화면에만 남긴다.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { Maximize2, Minimize2, Share2, Check } from "lucide-react";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
 import type { Locale } from "../../lib/i18n";
@@ -900,7 +901,7 @@ export default function DoodleLine({ locale = "en" }: { locale?: Locale }) {
               className="flex-1 py-3 px-4 rounded-xl border border-border bg-card hover:bg-muted font-bold text-sm text-foreground transition-colors flex items-center justify-center gap-1.5 shadow-sm"
             >
               {shareCardCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
-              {shareCardCopied ? "결과 복사 완료!" : "결과 카드 공유"}
+              {shareCardLabel(locale, shareCardCopied)}
             </TiltDoodleButton>
             <TiltDoodleButton
               className="flex-1 py-3 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-sm shadow-sm hover:bg-primary/90 transition-colors"

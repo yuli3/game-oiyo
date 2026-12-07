@@ -3,6 +3,7 @@
 // opts out of scrolling so a swipe is a step.
 
 import { useEffect, useRef, useState } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { Maximize2, Minimize2, Share2, Volume2, VolumeX } from "lucide-react";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { GameContainer } from "../ui/game/GamePrimitives";
@@ -444,7 +445,7 @@ export default function BlackoutCourier({ locale }: { locale: Locale }) {
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/20 px-4 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary/30 active:scale-95"
                   >
                     <Share2 className="size-4" />
-                    <span>{shareCopied ? "복사됨!" : "공유 카드"}</span>
+                    <span>{shareCardLabel(loc, shareCopied)}</span>
                   </button>
                 </div>
               </div>
