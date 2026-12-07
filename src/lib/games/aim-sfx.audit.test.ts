@@ -12,8 +12,8 @@ const CUES: CueSpec<AimSfx>[] = [
   { name: 'flash cue', maxDuration: 0.4, play: (s) => s.cue(660, 0.08) },
   { name: 'result', maxDuration: 1.2, play: (s) => s.result(false) },
   { name: 'result (new best)', maxDuration: 1.4, play: (s) => s.result(true) },
-  { name: 'tracking lock', maxDuration: 2, render: 1.5, ambience: true, play: (s) => s.setLock(true) },
-  { name: 'range ambience', maxDuration: 4, render: 3, ambience: true, play: (s) => s.setAmbience(true) },
+  { name: 'tracking lock', maxDuration: 2, render: 1.5, ambience: true, play: (s) => s.setLock(true), then: (s) => s.setLock(false), thenRender: 0.4 },
+  { name: 'range ambience', maxDuration: 4, render: 3, ambience: true, play: (s) => s.setAmbience(true), then: (s) => s.setAmbience(false), thenRender: 0.8 },
 ];
 
 describe('aim trainer sound audit', () => {

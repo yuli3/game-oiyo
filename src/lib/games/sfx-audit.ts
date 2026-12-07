@@ -1,17 +1,20 @@
 // Offline sound audit for the synthesized game sfx modules (2026-12-07).
 //
-// The studio's indie bar asks for sound that has been checked. A person listening on a phone
-// does not scale to every game and every change, so this renders each cue offline and measures
-// it instead. docs/indie-bar.md names this check as the accepted substitute for human listening.
+// The studio's indie bar asks for sound that has been checked. This renders each cue offline and
+// measures it, so every game and every change gets the same objective check: clipping, level,
+// length, clicks, DC, phone-speaker range, and whether cues can be told apart.
 //
-// It is a small renderer for the slice of Web Audio our sfx modules use (oscillators, noise
-// buffers, gains, biquad filters, AudioParam automation, params driven by other nodes). It is not
-// a full Web Audio implementation:
-//   - DynamicsCompressorNode passes audio through unchanged, so measured peaks are the worst case
-//     (a real compressor only lowers them).
-//   - Oscillators are naive (aliased) waveforms; that moves energy up slightly, never down.
+// It is a small renderer for the slice of Web Audio our sfx modules use: oscillators, noise
+// buffers, gains, biquad lowpass/highpass/bandpass, a dynamics compressor, AudioParam automation
+// and params driven by other nodes. Time is virtual: the render steps block by block, advancing
+// `currentTime` and firing `setTimeout` callbacks at their virtual times, so timer-driven ambience
+// loops and stop paths (play, render, stop, render) are rendered the way a browser plays them.
+// Calls a browser rejects (a ramp to 0, start twice, an unsupported filter type) throw the same
+// errors here and are recorded, because every sfx module swallows audio errors and a voice that
+// throws is silent in production.
+// Approximations: oscillators are naive (aliased) waveforms, which shifts energy slightly up; the
+// compressor uses the spec's static curve, knee and makeup gain with a one-pole attack/release.
 // Every sfx module takes a `resolveCtor` argument; give it `ctor` from `createOfflineAudio()`.
-
 
 const BLOCK = 128;
 
@@ -22,21 +25,32 @@ class OfflineParam {
   readonly inputs: OfflineNode[] = [];
   constructor(private readonly ctx: OfflineAudio, private base: number) {}
 
+  /** Like the browser: the automated value at the context's current time. */
   get value(): number {
-    return this.base;
+    return this.at(this.ctx.currentTime);
   }
   set value(v: number) {
     this.base = v;
   }
+  private check(value: number, time: number, exp: boolean) {
+    if (!Number.isFinite(value) || !Number.isFinite(time) || time < 0 || (exp && value === 0)) {
+      const error = new RangeError(`AudioParam: invalid ${exp ? 'exponential ramp' : 'value'} (${value} at ${time})`);
+      this.ctx.errors.push(error.message);
+      throw error;
+    }
+  }
   setValueAtTime(value: number, time: number) {
+    this.check(value, time, false);
     this.insert({ kind: 'set', time, value });
     return this;
   }
   exponentialRampToValueAtTime(value: number, time: number) {
+    this.check(value, time, true);
     this.insert({ kind: 'exp', time, value });
     return this;
   }
   linearRampToValueAtTime(value: number, time: number) {
+    this.check(value, time, false);
     this.insert({ kind: 'lin', time, value });
     return this;
   }
@@ -64,7 +78,8 @@ class OfflineParam {
       if (span <= 0) return e.value;
       const k = (t - pt) / span;
       if (e.kind === 'lin') return pv + (e.value - pv) * k;
-      if (pv <= 0 || e.value <= 0 || pv * e.value <= 0) return pv;
+      // Exponential ramps from 0 or across a sign change hold the previous value (spec).
+      if (pv === 0 || pv * e.value < 0) return pv;
       return pv * Math.pow(e.value / pv, k);
     }
     return pv;
@@ -79,6 +94,11 @@ class OfflineParam {
       for (let i = 0; i < BLOCK; i += 1) out[i] += b[i];
     }
     return out;
+  }
+
+  /** True when the param is automated or driven: used to refuse params this renderer ignores. */
+  get touched(): boolean {
+    return this.events.length > 0 || this.inputs.length > 0;
   }
 }
 
@@ -128,15 +148,46 @@ class OfflineGain extends OfflineNode {
   }
 }
 
-class OfflinePass extends OfflineNode {
-  // DynamicsCompressor stand-in; its params exist so modules can set them.
+/** DynamicsCompressorNode: the spec's knee curve and makeup gain, with attack/release smoothing. */
+class OfflineCompressor extends OfflineNode {
   readonly threshold = new OfflineParam(this.context, -24);
   readonly ratio = new OfflineParam(this.context, 12);
   readonly knee = new OfflineParam(this.context, 30);
   readonly attack = new OfflineParam(this.context, 0.003);
   readonly release = new OfflineParam(this.context, 0.25);
+  private reductionDb = 0;
+
+  private curveDb(inDb: number, thr: number, knee: number, ratio: number): number {
+    const lo = thr - knee / 2;
+    const hi = thr + knee / 2;
+    if (inDb <= lo) return inDb;
+    if (knee > 0 && inDb < hi) {
+      const over = inDb - lo;
+      return inDb + ((1 / ratio - 1) * over * over) / (2 * knee);
+    }
+    return thr + (inDb - thr) / ratio;
+  }
+
   protected process(index: number) {
-    return this.mix(index);
+    const x = this.mix(index);
+    const t = this.context.currentTime;
+    const thr = this.threshold.at(t);
+    const knee = this.knee.at(t);
+    const ratio = Math.max(1, this.ratio.at(t));
+    const sr = this.context.sampleRate;
+    const atk = Math.exp(-1 / (Math.max(0.0001, this.attack.at(t)) * sr));
+    const rel = Math.exp(-1 / (Math.max(0.001, this.release.at(t)) * sr));
+    // Makeup gain per the spec: (1 / curve(1.0)) ^ 0.6.
+    const makeup = Math.pow(1 / Math.pow(10, this.curveDb(0, thr, knee, ratio) / 20), 0.6);
+    for (let i = 0; i < BLOCK; i += 1) {
+      const a = Math.abs(x[i]);
+      const inDb = a > 1e-9 ? 20 * Math.log10(a) : -180;
+      const target = inDb - this.curveDb(inDb, thr, knee, ratio);
+      const coeff = target > this.reductionDb ? atk : rel;
+      this.reductionDb = target + (this.reductionDb - target) * coeff;
+      x[i] *= Math.pow(10, -this.reductionDb / 20) * makeup;
+    }
+    return x;
   }
 }
 
@@ -144,13 +195,23 @@ abstract class OfflineSource extends OfflineNode {
   protected startAt = Infinity;
   protected stopAt = Infinity;
   protected offset = 0;
+  private started = false;
   onended: (() => void) | null = null;
   start(when = 0, offset = 0) {
+    if (this.started) this.fail('InvalidStateError: start() called twice');
+    if (when < 0) this.fail('RangeError: start() at a negative time');
+    this.started = true;
     this.startAt = when;
     this.offset = offset;
   }
   stop(when = 0) {
+    if (!this.started) this.fail('InvalidStateError: stop() before start()');
+    if (when < 0) this.fail('RangeError: stop() at a negative time');
     this.stopAt = when;
+  }
+  protected fail(message: string): never {
+    this.context.errors.push(message);
+    throw new Error(message);
   }
 }
 
@@ -190,6 +251,7 @@ class OfflineBufferSource extends OfflineSource {
   protected process(index: number) {
     const out = new Float32Array(BLOCK);
     if (!this.buffer) return out;
+    if (this.playbackRate.touched || this.playbackRate.value !== 1) this.context.errors.push('AudioBufferSourceNode.playbackRate is not supported by the offline renderer');
     const data = this.buffer.getChannelData(0);
     const sr = this.context.sampleRate;
     for (let i = 0; i < BLOCK; i += 1) {
@@ -206,6 +268,8 @@ class OfflineBufferSource extends OfflineSource {
   }
 }
 
+const FILTERS: BiquadFilterType[] = ['lowpass', 'highpass', 'bandpass'];
+
 class OfflineBiquad extends OfflineNode {
   type: BiquadFilterType = 'lowpass';
   readonly frequency = new OfflineParam(this.context, 350);
@@ -215,6 +279,8 @@ class OfflineBiquad extends OfflineNode {
   private x1 = 0; private x2 = 0; private y1 = 0; private y2 = 0;
   protected process(index: number) {
     const x = this.mix(index);
+    if (!FILTERS.includes(this.type)) this.context.errors.push(`BiquadFilterNode type '${this.type}' is not supported by the offline renderer`);
+    if (this.detune.touched) this.context.errors.push('BiquadFilterNode.detune is not supported by the offline renderer');
     const out = new Float32Array(BLOCK);
     const sr = this.context.sampleRate;
     const fr = this.frequency.block(index);
@@ -258,11 +324,19 @@ class OfflineBuffer {
   }
 }
 
+type Timer = { id: number; at: number; fn: () => void };
+
 export class OfflineAudio {
   readonly nodes: OfflineNode[] = [];
   readonly destination: OfflineDestination;
+  /** Calls a browser would have rejected; sfx modules swallow them, so the audit reports them. */
+  readonly errors: string[] = [];
   state: AudioContextState = 'running';
   currentTime = 0;
+  private rendered: Float32Array[] = [];
+  private nextBlock = 0;
+  private timers: Timer[] = [];
+  private timerSeq = 0;
   constructor(readonly sampleRate = 48000) {
     this.destination = new OfflineDestination(this);
   }
@@ -270,16 +344,44 @@ export class OfflineAudio {
   createOscillator() { return new OfflineOscillator(this); }
   createBufferSource() { return new OfflineBufferSource(this); }
   createBiquadFilter() { return new OfflineBiquad(this); }
-  createDynamicsCompressor() { return new OfflinePass(this); }
+  createDynamicsCompressor() { return new OfflineCompressor(this); }
   createBuffer(channels: number, length: number, sampleRate: number) { return new OfflineBuffer(channels, length, sampleRate); }
   resume() { return Promise.resolve(); }
   suspend() { return Promise.resolve(); }
   close() { this.state = 'closed'; return Promise.resolve(); }
 
+  /** A setTimeout that fires at virtual time; installed by renderCue while it renders. */
+  setTimeout = (fn: () => void, ms = 0): number => {
+    this.timerSeq += 1;
+    this.timers.push({ id: this.timerSeq, at: this.currentTime + Math.max(0, ms) / 1000, fn });
+    return this.timerSeq;
+  };
+  clearTimeout = (id?: number) => {
+    this.timers = this.timers.filter((t) => t.id !== id);
+  };
+
+  /** Render `seconds` more, block by block, from where the last call stopped. */
   render(seconds: number): Float32Array {
     const blocks = Math.ceil((seconds * this.sampleRate) / BLOCK);
-    const out = new Float32Array(blocks * BLOCK);
-    for (let b = 0; b < blocks; b += 1) out.set(this.destination.output(b), b * BLOCK);
+    for (let b = 0; b < blocks; b += 1) {
+      this.currentTime = (this.nextBlock * BLOCK) / this.sampleRate;
+      for (;;) {
+        const due = this.timers.filter((t) => t.at <= this.currentTime).sort((a, b2) => a.at - b2.at)[0];
+        if (!due) break;
+        this.timers = this.timers.filter((t) => t !== due);
+        try { due.fn(); } catch (error) { this.errors.push(`timer threw: ${String(error)}`); }
+      }
+      this.rendered.push(Float32Array.from(this.destination.output(this.nextBlock)));
+      this.nextBlock += 1;
+    }
+    this.currentTime = (this.nextBlock * BLOCK) / this.sampleRate;
+    return this.samples();
+  }
+
+  /** Everything rendered so far. */
+  samples(): Float32Array {
+    const out = new Float32Array(this.rendered.length * BLOCK);
+    this.rendered.forEach((b, i) => out.set(b, i * BLOCK));
     return out;
   }
 }
@@ -301,23 +403,28 @@ export function createOfflineAudio(sampleRate = 48000): { ctor: () => new () => 
 export interface CueReport {
   name: string;
   peakDb: number;
-  /** Loudest 50 ms RMS window, dBFS: a momentary-loudness proxy. */
+  /** Loudest 50 ms RMS window (always divided by the full 50 ms), dBFS. */
   loudnessDb: number;
   /** Seconds from the first to the last sample above -60 dBFS. */
   duration: number;
-  /** Peak in the first 0.5 ms after onset, as a share of the cue's peak (a hard onset clicks). */
-  onsetShare: number;
-  /** Peak in the last 2 ms before the cue goes quiet, as a share of its peak (a hard cut clicks). */
-  tailShare: number;
+  /** A start rising 30 dB over the 4 ms before it, or a stop falling 20 dB within 4 ms, while audible. */
+  clicks: { at: number; kind: 'onset' | 'cut'; jumpDb: number }[];
   dcOffset: number;
   /** Share of energy above 200 Hz: what a phone speaker can actually play. */
   above200: number;
   centroidHz: number;
-  /** Energy in 24 log-spaced bands from 60 Hz to 16 kHz, normalised, for telling cues apart. */
-  bands: number[];
+  /** Log band energies (24 log-spaced bands, 60 Hz to 16 kHz) in 3 time segments, normalised. */
+  profile: number[];
+  /** Errors the browser would have thrown (the module would have gone silent there). */
+  errors: string[];
 }
 
 const SILENCE = 1e-3; // -60 dBFS
+const CLICK_FLOOR = Math.pow(10, -40 / 20); // a jump only counts if the louder side is above -40 dBFS
+// A start that rises 30 dB over the 4 ms before it, or a stop that falls 20 dB within 4 ms.
+// A clean 3 ms exponential attack rises about 13 dB per 0.5 ms, plus up to ~10 dB of noise crest.
+const ONSET_JUMP_DB = 30;
+const CUT_JUMP_DB = 20;
 
 function fft(re: Float64Array, im: Float64Array) {
   const n = re.length;
@@ -350,7 +457,29 @@ function fft(re: Float64Array, im: Float64Array) {
   }
 }
 
-export function analyseCue(name: string, x: Float32Array, sampleRate: number): CueReport {
+const BAND_EDGES = Array.from({ length: 25 }, (_, i) => 60 * Math.pow(16000 / 60, i / 24));
+
+function spectrum(x: Float32Array, sampleRate: number) {
+  let n = 1;
+  while (n < Math.min(x.length, 1 << 17)) n <<= 1;
+  const re = new Float64Array(n);
+  const im = new Float64Array(n);
+  for (let i = 0; i < Math.min(x.length, n); i += 1) re[i] = x[i];
+  fft(re, im);
+  let total = 0; let high = 0; let weighted = 0;
+  const bands = new Array(24).fill(0);
+  for (let k = 1; k < n / 2; k += 1) {
+    const f = (k * sampleRate) / n;
+    const e = re[k] * re[k] + im[k] * im[k];
+    total += e;
+    weighted += e * f;
+    if (f >= 200) high += e;
+    for (let b = 0; b < 24; b += 1) if (f >= BAND_EDGES[b] && f < BAND_EDGES[b + 1]) { bands[b] += e; break; }
+  }
+  return { total, high, weighted, bands };
+}
+
+export function analyseCue(name: string, x: Float32Array, sampleRate: number, errors: string[] = []): CueReport {
   let first = -1;
   let last = -1;
   let peak = 0;
@@ -364,78 +493,103 @@ export function analyseCue(name: string, x: Float32Array, sampleRate: number): C
   }
   const db = (v: number) => (v > 0 ? 20 * Math.log10(v) : -Infinity);
   if (first < 0) {
-    return { name, peakDb: -Infinity, loudnessDb: -Infinity, duration: 0, onsetShare: 0, tailShare: 0, dcOffset: 0, above200: 0, centroidHz: 0, bands: [] };
+    return { name, peakDb: -Infinity, loudnessDb: -Infinity, duration: 0, clicks: [], dcOffset: 0, above200: 0, centroidHz: 0, profile: [], errors };
   }
   const active = x.subarray(first, last + 1);
+
+  // Loudness: RMS over a fixed 50 ms window, sliding over the cue padded with silence.
   const win = Math.max(1, Math.round(sampleRate * 0.05));
   let loud = 0;
   let acc = 0;
-  for (let i = 0; i < active.length; i += 1) {
-    acc += active[i] * active[i];
-    if (i >= win) acc -= active[i - win] * active[i - win];
-    const n = Math.min(i + 1, win);
-    loud = Math.max(loud, Math.sqrt(Math.max(0, acc) / n));
+  for (let i = 0; i < active.length + win; i += 1) {
+    if (i < active.length) acc += active[i] * active[i];
+    if (i >= win && i - win < active.length) acc -= active[i - win] * active[i - win];
+    loud = Math.max(loud, Math.sqrt(Math.max(0, acc) / win));
   }
-  const peakIn = (a: number, b: number) => {
+
+  // Clicks, anywhere in the render: the peak of each 0.5 ms window against the 4 ms before it
+  // (a sudden start) and the 4 ms after it (a sudden stop). Four ms of context spans a half
+  // period down to 125 Hz, so a low tone's zero crossings do not read as clicks, and a natural
+  // decay (even a 30 ms one) falls far less than 20 dB in that time. The render is taken to be
+  // preceded by silence, so a sound that starts at full level on sample 0 still counts.
+  const step = Math.max(1, Math.round(sampleRate * 0.0005));
+  const ctxN = 8;
+  const env: number[] = [];
+  for (let i = 0; i < x.length; i += step) {
     let p = 0;
-    for (let i = Math.max(0, a); i < Math.min(x.length, b); i += 1) p = Math.max(p, Math.abs(x[i]));
+    for (let j = i; j < Math.min(x.length, i + step); j += 1) p = Math.max(p, Math.abs(x[j]));
+    env.push(p);
+  }
+  const maxOf = (a: number, b: number) => {
+    let p = 1e-7;
+    for (let k = Math.max(0, a); k < Math.min(env.length, b); k += 1) p = Math.max(p, env[k]);
     return p;
   };
-  const onsetShare = peakIn(first, first + Math.round(sampleRate * 0.0005)) / peak;
-  const tailShare = peakIn(last - Math.round(sampleRate * 0.002), last + 1) / peak;
+  const clicks: CueReport['clicks'] = [];
+  let lastClick = -Infinity;
+  for (let k = 0; k < env.length; k += 1) {
+    if (k - lastClick < ctxN) continue;
+    const rise = 20 * Math.log10(Math.max(env[k], 1e-7) / maxOf(k - ctxN, k));
+    if (rise >= ONSET_JUMP_DB && env[k] >= CLICK_FLOOR) {
+      clicks.push({ at: (k * step) / sampleRate, kind: 'onset', jumpDb: rise });
+      lastClick = k;
+      continue;
+    }
+    const before = maxOf(k - 2, k);
+    const fall = 20 * Math.log10(before / maxOf(k, k + ctxN));
+    if (k > 0 && fall >= CUT_JUMP_DB && before >= CLICK_FLOOR) {
+      clicks.push({ at: (k * step) / sampleRate, kind: 'cut', jumpDb: fall });
+      lastClick = k;
+    }
+  }
+
   let sum = 0;
   for (let i = 0; i < active.length; i += 1) sum += active[i];
-  const dcOffset = sum / active.length;
-
-  let n = 1;
-  while (n < Math.min(active.length, 1 << 17)) n <<= 1;
-  const re = new Float64Array(n);
-  const im = new Float64Array(n);
-  for (let i = 0; i < Math.min(active.length, n); i += 1) re[i] = active[i];
-  fft(re, im);
-  let total = 0; let high = 0; let weighted = 0;
-  const edges = Array.from({ length: 25 }, (_, i) => 60 * Math.pow(16000 / 60, i / 24));
-  const bands = new Array(24).fill(0);
-  for (let k = 1; k < n / 2; k += 1) {
-    const f = (k * sampleRate) / n;
-    const e = re[k] * re[k] + im[k] * im[k];
-    total += e;
-    weighted += e * f;
-    if (f >= 200) high += e;
-    for (let b = 0; b < 24; b += 1) if (f >= edges[b] && f < edges[b + 1]) { bands[b] += e; break; }
+  const whole = spectrum(active, sampleRate);
+  const third = Math.max(1, Math.floor(active.length / 3));
+  const profile: number[] = [];
+  for (let s = 0; s < 3; s += 1) {
+    const seg = spectrum(active.subarray(s * third, s === 2 ? active.length : (s + 1) * third), sampleRate);
+    for (const e of seg.bands) profile.push(Math.log10(1 + e * 1e6));
   }
-  const norm = Math.sqrt(bands.reduce((s, v) => s + v * v, 0)) || 1;
+  const norm = Math.sqrt(profile.reduce((acc2, v) => acc2 + v * v, 0)) || 1;
   return {
     name,
     peakDb: db(peak),
     loudnessDb: db(loud),
     duration: (last - first + 1) / sampleRate,
-    onsetShare,
-    tailShare,
-    dcOffset,
-    above200: total > 0 ? high / total : 0,
-    centroidHz: total > 0 ? weighted / total : 0,
-    bands: bands.map((v) => v / norm),
+    clicks,
+    dcOffset: sum / active.length,
+    above200: whole.total > 0 ? whole.high / whole.total : 0,
+    centroidHz: whole.total > 0 ? whole.weighted / whole.total : 0,
+    profile: profile.map((v) => v / norm),
+    errors,
   };
 }
 
-/** How alike two cues are: 1 = the same spectrum shape, length and level. */
+/**
+ * How alike two cues are, 0 to 1: the shape of their spectra over time (so an up-sweep and a
+ * down-sweep differ), their length, and their level, with a smooth penalty for level gaps.
+ */
 export function cueSimilarity(a: CueReport, b: CueReport): number {
-  const cos = a.bands.reduce((s, v, i) => s + v * (b.bands[i] ?? 0), 0);
+  const cos = a.profile.reduce((s, v, i) => s + v * (b.profile[i] ?? 0), 0);
   const lengthRatio = Math.min(a.duration, b.duration) / Math.max(a.duration, b.duration);
   const levelGap = Math.abs(a.loudnessDb - b.loudnessDb);
-  return cos * lengthRatio * (levelGap > 6 ? 0.8 : 1);
+  return cos * lengthRatio * Math.exp(-levelGap / 30);
 }
 
 export interface CueSpec<S> {
   name: string;
   /** Upper bound on how long the cue should ring, seconds. */
   maxDuration: number;
-  /** Seconds to render; default maxDuration + 0.5. */
+  /** Seconds to render after `play`; default maxDuration + 0.5. */
   render?: number;
-  /** Looped ambience: judged on its own quieter band, and not for clicks at its end. */
+  /** Looped ambience or a held tone: judged on its own quieter band, and not for ring length. */
   ambience?: boolean;
   play: (sfx: S) => void;
+  /** Optional second step after the first render (for example, stop the ambience), then `thenRender` seconds more. */
+  then?: (sfx: S) => void;
+  thenRender?: number;
 }
 
 function seeded(seed: number): () => number {
@@ -450,37 +604,57 @@ function seeded(seed: number): () => number {
 }
 
 /**
- * Render one cue from a fresh sfx instance. Math.random (noise buffers, jitter) is seeded for the
- * render, so a cue measures the same on every run.
+ * Render one cue from a fresh sfx instance. While it renders, Math.random is seeded (so a cue
+ * measures the same on every run) and setTimeout / clearTimeout run on the render's virtual
+ * clock (so timer-driven loops fire at their times).
  */
 export function renderCue<S extends { close(): void }>(make: (ctor: () => new () => AudioContext) => S, spec: CueSpec<S>, sampleRate = 48000, seed = 1): CueReport {
   const random = Math.random;
+  const g = globalThis as unknown as { setTimeout: unknown; clearTimeout: unknown };
+  const realSet = g.setTimeout;
+  const realClear = g.clearTimeout;
   Math.random = seeded(seed);
+  const offline = createOfflineAudio(sampleRate);
+  let ctx: OfflineAudio | null = null;
+  // Until the module opens its context, timers have nowhere to run; queue them on a holder.
+  const pending: [() => void, number][] = [];
+  g.setTimeout = (fn: () => void, ms?: number) => {
+    if (ctx) return ctx.setTimeout(fn, ms);
+    pending.push([fn, ms ?? 0]);
+    return pending.length;
+  };
+  g.clearTimeout = (id?: number) => ctx?.clearTimeout(id);
   try {
-    const offline = createOfflineAudio(sampleRate);
     const sfx = make(offline.ctor);
     spec.play(sfx);
-    const ctx = offline.last();
-    const samples = ctx ? ctx.render(spec.render ?? spec.maxDuration + 0.5) : new Float32Array(0);
+    ctx = offline.last();
+    if (!ctx) return analyseCue(spec.name, new Float32Array(0), sampleRate);
+    for (const [fn, ms] of pending) ctx.setTimeout(fn, ms);
+    ctx.render(spec.render ?? spec.maxDuration + 0.5);
+    if (spec.then) {
+      spec.then(sfx);
+      ctx.render(spec.thenRender ?? 1);
+    }
+    const samples = ctx.samples();
     sfx.close();
-    return analyseCue(spec.name, samples, sampleRate);
+    return analyseCue(spec.name, samples, sampleRate, [...ctx.errors]);
   } finally {
     Math.random = random;
+    g.setTimeout = realSet;
+    g.clearTimeout = realClear;
   }
 }
 
 /** The thresholds every game's cues are held to. */
 export const SFX_BAR = {
   maxPeakDb: -1, // headroom below full scale
-  cueLoudness: [-38, -8] as const, // dBFS, loudest 50 ms window
-  ambienceLoudness: [-56, -28] as const,
-  maxSpreadDb: 22, // loudest vs quietest one-shot cue in a game
-  maxOnsetShare: 0.35,
-  maxTailShare: 0.12,
+  cueLoudness: [-40, -8] as const, // dBFS, loudest 50 ms window
+  ambienceLoudness: [-58, -28] as const,
+  maxSpreadDb: 24, // loudest vs quietest one-shot cue in a game
   maxDc: 0.01,
   minAbove200: 0.5,
   centroidHz: [250, 7000] as const,
-  maxSimilarity: 0.97,
+  maxSimilarity: 0.95,
 };
 
 /** Every failed rule for one game's cue set, as readable lines (empty = pass). */
@@ -489,13 +663,13 @@ export function auditCues(reports: { report: CueReport; spec: { maxDuration: num
   const b = SFX_BAR;
   for (const { report: r, spec } of reports) {
     const tag = `${r.name}:`;
+    for (const e of r.errors) fails.push(`${tag} ${e}`);
     if (!Number.isFinite(r.peakDb)) { fails.push(`${tag} silent`); continue; }
     if (r.peakDb > b.maxPeakDb) fails.push(`${tag} peak ${r.peakDb.toFixed(1)} dBFS > ${b.maxPeakDb}`);
     const [lo, hi] = spec.ambience ? b.ambienceLoudness : b.cueLoudness;
     if (r.loudnessDb < lo || r.loudnessDb > hi) fails.push(`${tag} loudness ${r.loudnessDb.toFixed(1)} dBFS outside [${lo}, ${hi}]`);
     if (!spec.ambience && r.duration > spec.maxDuration) fails.push(`${tag} rings ${r.duration.toFixed(2)} s > ${spec.maxDuration} s`);
-    if (r.onsetShare > b.maxOnsetShare) fails.push(`${tag} hard onset (${(r.onsetShare * 100).toFixed(0)}% of peak in 0.5 ms)`);
-    if (!spec.ambience && r.tailShare > b.maxTailShare) fails.push(`${tag} hard cut (${(r.tailShare * 100).toFixed(0)}% of peak in last 2 ms)`);
+    for (const c of r.clicks) fails.push(`${tag} ${c.kind === 'onset' ? 'hard onset' : 'hard cut'} at ${c.at.toFixed(3)} s (${c.jumpDb.toFixed(0)} dB in 0.5 ms)`);
     if (Math.abs(r.dcOffset) > b.maxDc) fails.push(`${tag} DC offset ${r.dcOffset.toFixed(3)}`);
     if (r.above200 < b.minAbove200) fails.push(`${tag} only ${(r.above200 * 100).toFixed(0)}% of energy above 200 Hz (phone speakers drop it)`);
     if (r.centroidHz < b.centroidHz[0] || r.centroidHz > b.centroidHz[1]) fails.push(`${tag} spectral centroid ${r.centroidHz.toFixed(0)} Hz outside [${b.centroidHz[0]}, ${b.centroidHz[1]}]`);

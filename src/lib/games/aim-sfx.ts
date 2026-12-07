@@ -139,7 +139,7 @@ export function createAimSfx(resolveCtor: () => Ctor | undefined = defaultCtor):
     try {
       const gain = c.createGain();
       gain.gain.setValueAtTime(0.0001, c.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.03, c.currentTime + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.015, c.currentTime + 0.06);
       gain.connect(master);
       const lp = c.createBiquadFilter();
       lp.type = 'lowpass';

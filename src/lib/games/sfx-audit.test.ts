@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyseCue, auditCues, cueSimilarity, OfflineAudio } from './sfx-audit';
+import { analyseCue, auditCues, cueSimilarity, OfflineAudio, renderCue } from './sfx-audit';
 
 function sine(ctx: OfflineAudio, f: number, vol: number, attack: number, dur: number) {
   const o = ctx.createOscillator();
@@ -83,6 +83,21 @@ describe('the sound bar', () => {
     expect(auditCues([{ report: render(0.004, 80), spec: { maxDuration: 0.3 } }]).join()).toMatch(/above 200 Hz/);
   });
 
+  it('finds a click in the middle of a cue, not only at its start', () => {
+    const ctx = new OfflineAudio(48000);
+    sine(ctx, 1000, 0.3, 0.004, 0.3);
+    const late = ctx.createOscillator();
+    late.frequency.value = 1500;
+    const g = ctx.createGain();
+    g.gain.value = 0.3; // no attack
+    late.connect(g).connect(ctx.destination);
+    late.start(0.15);
+    late.stop(0.2); // and a hard cut
+    const r = analyseCue('late voice', ctx.render(0.5), 48000);
+    expect(r.clicks.map((c) => c.kind)).toEqual(expect.arrayContaining(['cut']));
+    expect(auditCues([{ report: r, spec: { maxDuration: 0.4 } }]).join()).toMatch(/hard cut/);
+  });
+
   it('flags clipping, over-long cues and two cues that sound alike', () => {
     expect(auditCues([{ report: render(0.004, 1000, 1.2), spec: { maxDuration: 0.3 } }]).join()).toMatch(/peak/);
     expect(auditCues([{ report: render(0.004), spec: { maxDuration: 0.05 } }]).join()).toMatch(/rings/);
@@ -90,5 +105,105 @@ describe('the sound bar', () => {
     const b = { ...render(0.004, 1010), name: 'twin' };
     expect(cueSimilarity(a, b)).toBeGreaterThan(0.97);
     expect(auditCues([{ report: a, spec: { maxDuration: 0.3 } }, { report: b, spec: { maxDuration: 0.3 } }]).join()).toMatch(/sound alike/);
+  });
+});
+
+describe('renderCue', () => {
+  // A minimal module in the shape of the real ones: a context from resolveCtor, errors swallowed.
+  const make = (resolve: () => new () => AudioContext) => {
+    let ctx: AudioContext | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let bed: { gain: GainNode; osc: OscillatorNode } | null = null;
+    const ensure = () => (ctx ??= new (resolve())());
+    const blip = (f: number, at: number, vol = 0.2) => {
+      const c = ensure();
+      try {
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, c.currentTime + at);
+        g.gain.exponentialRampToValueAtTime(vol, c.currentTime + at + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + at + 0.08);
+        o.connect(g).connect(c.destination);
+        o.start(c.currentTime + at);
+        o.stop(c.currentTime + at + 0.1);
+      } catch { /* decoration */ }
+    };
+    const tick = () => { blip(2000, 0, 0.05); timer = setTimeout(tick, 250); };
+    return {
+      blip,
+      badRamp() { const c = ensure(); try { c.createGain().gain.exponentialRampToValueAtTime(0, 1); } catch { /* swallowed */ } },
+      loop(on: boolean) {
+        if (on) tick();
+        else if (timer) clearTimeout(timer);
+      },
+      bedOn() {
+        const c = ensure();
+        const gain = c.createGain();
+        gain.gain.setValueAtTime(0.0001, 0);
+        gain.gain.exponentialRampToValueAtTime(0.1, 0.3);
+        const osc = c.createOscillator();
+        osc.frequency.value = 600;
+        osc.connect(gain).connect(c.destination);
+        osc.start(0);
+        bed = { gain, osc };
+      },
+      bedOff(hard: boolean) {
+        const c = ensure();
+        if (!bed) return;
+        const t = c.currentTime;
+        if (hard) { bed.osc.stop(t); return; }
+        bed.gain.gain.cancelScheduledValues(t);
+        bed.gain.gain.setValueAtTime(Math.max(0.0001, bed.gain.gain.value), t);
+        bed.gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        bed.osc.stop(t + 0.25);
+      },
+      close() { if (timer) clearTimeout(timer); },
+    };
+  };
+
+  it('fires a module\'s setTimeout loop on the virtual clock', () => {
+    const r = renderCue(make, { name: 'ticks', maxDuration: 2, render: 1, ambience: true, play: (s) => s.loop(true) });
+    // Ticks at 0, 0.25, 0.5, 0.75: the active span covers the whole second, not one tick.
+    expect(r.duration).toBeGreaterThan(0.75);
+  });
+
+  it('renders a stop path: a fade passes, a hard stop is caught', () => {
+    const soft = renderCue(make, { name: 'bed soft', maxDuration: 3, render: 1, ambience: true, play: (s) => s.bedOn(), then: (s) => s.bedOff(false), thenRender: 0.5 });
+    const hard = renderCue(make, { name: 'bed hard', maxDuration: 3, render: 1, ambience: true, play: (s) => s.bedOn(), then: (s) => s.bedOff(true), thenRender: 0.5 });
+    expect(soft.clicks).toEqual([]);
+    expect(hard.clicks.some((c) => c.kind === 'cut')).toBe(true);
+  });
+
+  it('reports a call the browser would reject, even though the module swallowed it', () => {
+    const r = renderCue(make, { name: 'bad', maxDuration: 0.3, play: (s) => { s.blip(800, 0); s.badRamp(); } });
+    expect(r.errors.join()).toMatch(/exponential ramp/);
+    expect(auditCues([{ report: r, spec: { maxDuration: 0.3 } }]).join()).toMatch(/exponential ramp/);
+  });
+
+  it('restores the real timers and Math.random afterwards', () => {
+    const before = [globalThis.setTimeout, Math.random];
+    renderCue(make, { name: 'x', maxDuration: 0.2, play: (s) => s.loop(true) });
+    expect([globalThis.setTimeout, Math.random]).toEqual(before);
+  });
+});
+
+describe('compressor', () => {
+  it('adds makeup gain to quiet audio and holds loud audio down', () => {
+    const run = (vol: number) => {
+      const ctx = new OfflineAudio(48000);
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.ratio.value = 4;
+      comp.connect(ctx.destination);
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      g.gain.value = vol;
+      o.connect(g).connect(comp);
+      o.start(0);
+      return analyseCue('c', ctx.render(0.5), 48000).peakDb - 20 * Math.log10(vol);
+    };
+    expect(run(0.01)).toBeGreaterThan(2); // well below threshold: makeup gain shows
+    expect(run(0.9)).toBeLessThan(run(0.01)); // above threshold: less gain than makeup alone
   });
 });
