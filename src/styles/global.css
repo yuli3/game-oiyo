@@ -394,8 +394,16 @@ main .aspect-square { max-width: min(100%, 92vw); }
 /* Canvas boards (chess, gomoku): edge to edge on phones; on wider screens never taller than the screen, since game
    cards fill the page width (main .not-prose). 2026-12-07 */
 main .game-board-fit { max-width: none; }
+/* Cap the board to the screen height on wider screens. svh (not dvh) so the
+   board does not resize while the mobile toolbar collapses on scroll; vh is the
+   fallback for browsers without svh; the 18rem floor keeps short landscape
+   viewports from shrinking the board below usable touch targets. */
 @media (min-width: 640px) {
-  main .game-board-fit { max-width: min(100%, calc(100dvh - 9rem)); margin-inline: auto; }
+  main .game-board-fit {
+    max-width: min(100%, max(18rem, 100vh - 9rem));
+    max-width: min(100%, max(18rem, 100svh - 9rem));
+    margin-inline: auto;
+  }
 }
 
 /* Shared dice roll animation (Die component) */

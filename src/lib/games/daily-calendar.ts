@@ -72,29 +72,23 @@ export function getDailyStreak(gameSlug: string, referenceDateStr = getTodayDate
   if (completed.size === 0) return 0;
 
   const refDate = new Date(`${referenceDateStr}T00:00:00`);
+  // A malformed reference date has no streak (it used to throw from toISOString()).
+  if (Number.isNaN(refDate.getTime())) return 0;
+  const localKey = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   let streak = 0;
 
-  // Check if today is completed, if not check if yesterday was completed
-  // Compare the local date string itself: toISOString() is UTC, so east of UTC it named yesterday and a clear
-  // made today counted as no streak at all (2026-12-07).
-  let checkDate = new Date(refDate);
-  if (!completed.has(referenceDateStr)) {
-    // If today is not completed yet, start checking from yesterday
+  // If today is not completed yet, start counting from yesterday. The check uses the same local y-m-d key as the
+  // walk below: the old toISOString() key was UTC, so east of UTC it named yesterday and a clear made today counted
+  // as no streak at all (2026-12-07).
+  const checkDate = new Date(refDate);
+  if (!completed.has(localKey(checkDate))) {
     checkDate.setDate(checkDate.getDate() - 1);
   }
 
-  while (true) {
-    const y = checkDate.getFullYear();
-    const m = String(checkDate.getMonth() + 1).padStart(2, "0");
-    const d = String(checkDate.getDate()).padStart(2, "0");
-    const formatted = `${y}-${m}-${d}`;
-
-    if (completed.has(formatted)) {
-      streak++;
-      checkDate.setDate(checkDate.getDate() - 1);
-    } else {
-      break;
-    }
+  while (completed.has(localKey(checkDate))) {
+    streak++;
+    checkDate.setDate(checkDate.getDate() - 1);
   }
 
   return streak;

@@ -182,7 +182,9 @@
    ],
    "deterministicResume": true,
    "nonSessionPersistence": [
-    "game-record"
+    "game-record",
+    "daily-streak",
+    "puzzle-progress"
    ]
   },
   {

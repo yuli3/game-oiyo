@@ -23,7 +23,19 @@ describe('mobile game interaction contracts', () => {
     expect(component).toContain('<GomokuBoardCanvas');
     expect(component).not.toContain('BOARD_PX');
     expect(board).toMatch(/className="relative -mx-3 aspect-square game-board-fit /);
-    expect(component).toMatch(/gomokuTapAction\(aim, index/);
+    // no fixed width on the board box: the canvas sizes itself from the measured box
+    expect(board).not.toMatch(/game-board-fit[^"]*\b(?:min-)?w-\[/);
+    expect(board).not.toMatch(/style=\{\{\s*width:/);
+    expect(board).toMatch(/const measure = \(\) => setSize\(Math\.round\(box\.clientWidth\)\)/);
+    expect(board).toContain('new ResizeObserver(measure)');
+    const css = source('../../styles/global.css');
+    expect(css).toMatch(/main \.game-board-fit \{ max-width: none; \}/);
+    // Height cap uses svh (stable while the mobile toolbar moves), a vh fallback and a floor.
+    expect(css).toMatch(/max-width: min\(100%, max\(18rem, 100vh - 9rem\)\);\n\s*max-width: min\(100%, max\(18rem, 100svh - 9rem\)\);/);
+    expect(css).not.toMatch(/game-board-fit[^}]*dvh/);
+    // touch and pen aim first; only a mouse or the keyboard places at once
+    expect(component).toMatch(/pointerRef\.current = event\.pointerType === 'touch' \|\| event\.pointerType === 'pen' \? event\.pointerType : 'mouse'/);
+    expect(component).toMatch(/gomokuTapAction\(aim, index, keyboard \? 'keyboard' : pointerRef\.current\)/);
   });
 
   it('keeps Connect Four mode and level targets at least 44px high', () => {
@@ -53,8 +65,13 @@ describe('mobile game interaction contracts', () => {
   it('keeps Gomoku board and result motion disabled when requested', () => {
     const component = source('../../components/games/Gomoku.tsx');
     const board = source('../../components/games/GomokuBoardCanvas.tsx');
-    expect(component).toContain('usePrefersReducedMotion');
+    expect(component).toMatch(/const reducedMotion = usePrefersReducedMotion\(\)/);
     expect(component).toContain('reducedMotion={reducedMotion}');
+    expect(board).toMatch(/const reduced = \(\) => propsRef\.current\.reducedMotion;/);
+    expect(board).toContain('createHitstop({ reducedMotion: reduced })');
+    expect(board).toMatch(/const k = reduced\(\) \? 1 :/);
+    expect(board).toMatch(/if \(!t \|\| reduced\(\)\) return;/);
+    expect(board).toMatch(/if \(!reduced\(\)\) \{\n\s*drop = /);
     expect(component).toMatch(/reducedMotion \? 0 : RESULT_DELAY_MS/);
     expect(component).toMatch(/motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95/);
     expect(board).toMatch(/gomokuDrop\(clock - drop\.start, reduced\(\)\)/);

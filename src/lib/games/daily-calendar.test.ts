@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   getCompletedDates,
@@ -48,10 +49,29 @@ describe("daily-calendar module", () => {
     expect(streak).toBe(3);
   });
 
-  it("counts a clear made on the reference day itself, in any time zone", () => {
+  it("counts a clear made on the reference day itself", () => {
     recordDailyPuzzleClear("gomoku", "2026-10-30");
     expect(getDailyStreak("gomoku", "2026-10-30")).toBe(1);
+    expect(getDailyStreak("gomoku", "2026-10-5x")).toBe(0);
   });
+
+  // The 2026-12-07 bug only shows east of UTC, and V8 reads TZ when the process starts, so check it in child
+  // processes pinned to zones on both sides of UTC; CI runners run in UTC.
+  it("counts today's clear in time zones east and west of UTC", () => {
+    const script = `
+      const store = {};
+      globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+      const { recordDailyPuzzleClear, getDailyStreak } = await import(${JSON.stringify(new URL("./daily-calendar.ts", import.meta.url).pathname)});
+      recordDailyPuzzleClear("z", "2026-10-29");
+      recordDailyPuzzleClear("z", "2026-10-30");
+      process.stdout.write(String(getDailyStreak("z", "2026-10-30")));
+    `;
+    const tsx = new URL("../../../node_modules/.bin/tsx", import.meta.url).pathname;
+    for (const tz of ["Asia/Seoul", "Pacific/Kiritimati", "UTC", "America/Los_Angeles"]) {
+      const out = execFileSync(tsx, ["--input-type=module", "-e", script], { env: { ...process.env, TZ: tz }, encoding: "utf8" });
+      expect(`${tz}: ${out.trim()}`).toBe(`${tz}: 2`);
+    }
+  }, 60_000);
 
   it("generates calendar days with completed stamps", () => {
     recordDailyPuzzleClear("tents", "2026-10-15");
