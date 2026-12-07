@@ -59,6 +59,26 @@ describe("sudoku save v2 parser", () => {
     expect(parseSudokuSaveV2(serializeSudokuSaveV2(free), TODAY, NOW)).not.toBeNull();
   });
 
+  it("keeps a replayed past daily from the calendar, but never a future one", () => {
+    const replay = validSave({ dailyDate: "2026-07-20", replay: true });
+    expect(parseSudokuSaveV2(serializeSudokuSaveV2(replay), TODAY, NOW)?.replay).toBe(true);
+    expect(parseSudokuSaveV2(serializeSudokuSaveV2(validSave({ dailyDate: "2026-08-02", replay: true })), TODAY, NOW)).toBeNull();
+    expect(parseSudokuSaveV2(serializeSudokuSaveV2(validSave({ dailyDate: TODAY, replay: true })), TODAY, NOW)).toBeNull();
+  });
+
+  it("round-trips notes and mistakes and rejects malformed ones", () => {
+    const notes = Array<number>(81).fill(0);
+    notes[3] = (1 << 2) | (1 << 7);
+    const parsed = parseSudokuSaveV2(serializeSudokuSaveV2(validSave({ notes, mistakes: 2, hints: 3 })), TODAY, NOW);
+    expect(parsed?.hints).toBe(3);
+    expect(parseSudokuSaveV2(serializeSudokuSaveV2(validSave({ hints: 1.5 })), TODAY, NOW)).toBeNull();
+    expect(parsed?.notes?.[3]).toBe((1 << 2) | (1 << 7));
+    expect(parsed?.mistakes).toBe(2);
+    expect(parseSudokuSaveV2(serializeSudokuSaveV2(validSave({ notes: notes.slice(1) })), TODAY, NOW)).toBeNull();
+    expect(parseSudokuSaveV2(serializeSudokuSaveV2(validSave({ notes: notes.map((n, i) => (i ? n : 1)) })), TODAY, NOW)).toBeNull();
+    expect(parseSudokuSaveV2(serializeSudokuSaveV2(validSave({ mistakes: -1 })), TODAY, NOW)).toBeNull();
+  });
+
   it("rejects entries that overwrite given cells or hold invalid digits", () => {
     const save = validSave();
     const { givens } = generateSudokuPuzzle("medium", save.seed);

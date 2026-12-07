@@ -70,7 +70,7 @@ const jsonLd = g ? [
 ] : null;
 
 // 첫 플레이 안내(2026-11-21): 실제 가이드가 있는 게임만, 자체 튜토리얼이 있는 게임은 제외.
-const OWN_TUTORIAL = new Set(["minesweeper", "skyward-atlas", "chess", "gomoku"]);
+const OWN_TUTORIAL = new Set(["minesweeper", "skyward-atlas", "chess", "gomoku", "sudoku"]);
 const coachHow = !OWN_TUTORIAL.has(slug) ? GAME_GUIDES[slug]?.how?.[locale] ?? "" : "";
 const COACH_OK = { ko: "알겠어요", en: "Got it", ja: "OK", zh: "知道了", fr: "Compris", es: "Entendido" } as Record<Locale, string>;
 ---

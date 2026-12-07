@@ -426,11 +426,6 @@
       "count": 10
     }
   },
-  "src/components/games/Sudoku.tsx": {
-    "shadcn/no-inline-styles": {
-      "count": 1
-    }
-  },
   "src/components/games/Tamagotchi.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
