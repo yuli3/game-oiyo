@@ -16,6 +16,7 @@ claims this bar copies the checklist into its body, ticks what it meets, and say
 - [ ] At least 6 distinct cues for the moves that matter (for example tap, place, cancel, combo or cascade, fail, clear). A cue is a different sound, not the same beep at another pitch.
 - [ ] Ambience or music under play, quiet by default.
 - [ ] A mute toggle that is remembered and also silences the ambience.
+- [ ] Every cue passes the offline sound audit (`src/lib/games/sfx-audit.ts`): no clipping, loudness inside the common band, length within its design bound, no click at the start or end, enough energy above 200 Hz for phone speakers, and no two cues that sound alike. The owner (CHOSEUN) chose on 2026-12-07 that this audit stands in place of a person listening on a phone. A person listening later is welcome feedback, not a gate.
 
 **3. Feel**
 - [ ] Every action answers within one frame: a press state, then an animation (pop, flip, slide or burst).
