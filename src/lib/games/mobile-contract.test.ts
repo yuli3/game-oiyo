@@ -15,9 +15,27 @@ describe('mobile game interaction contracts', () => {
     expect(component).toMatch(/className="overflow-x-auto[^\"]*"[^>]*tabIndex=\{-1\}[^>]*>\s*<div\s+className="relative mx-auto"\s+style=\{\{\s*width:/);
   });
 
-  it('keeps Gomoku fixed-cell board inside its own scroller', () => {
+  // 2026-12-07: the fixed 36 px board in its own scroller became a canvas board that fits the screen width, with a
+  // tap-to-aim, tap-again-to-place rule for the ~24 px points (gomoku-board-geometry.ts).
+  it('keeps the Gomoku board inside the screen width', () => {
     const component = source('../../components/games/Gomoku.tsx');
-    expect(component).toMatch(/className="overflow-x-auto[^\"]*"[^>]*>\s*<div\s+className="relative[^"]*"\s+style=\{\{\s*width: BOARD_PX/);
+    const board = source('../../components/games/GomokuBoardCanvas.tsx');
+    expect(component).toContain('<GomokuBoardCanvas');
+    expect(component).not.toContain('BOARD_PX');
+    expect(board).toMatch(/className="relative -mx-3 aspect-square game-board-fit /);
+    // no fixed width on the board box: the canvas sizes itself from the measured box
+    expect(board).not.toMatch(/game-board-fit[^"]*\b(?:min-)?w-\[/);
+    expect(board).not.toMatch(/style=\{\{\s*width:/);
+    expect(board).toMatch(/const measure = \(\) => setSize\(Math\.round\(box\.clientWidth\)\)/);
+    expect(board).toContain('new ResizeObserver(measure)');
+    const css = source('../../styles/global.css');
+    expect(css).toMatch(/main \.game-board-fit \{ max-width: none; \}/);
+    // Height cap uses svh (stable while the mobile toolbar moves), a vh fallback and a floor.
+    expect(css).toMatch(/max-width: min\(100%, max\(18rem, 100vh - 9rem\)\);\n\s*max-width: min\(100%, max\(18rem, 100svh - 9rem\)\);/);
+    expect(css).not.toMatch(/game-board-fit[^}]*dvh/);
+    // touch and pen aim first; only a mouse or the keyboard places at once
+    expect(component).toMatch(/pointerRef\.current = event\.pointerType === 'touch' \|\| event\.pointerType === 'pen' \? event\.pointerType : 'mouse'/);
+    expect(component).toMatch(/gomokuTapAction\(aim, index, keyboard \? 'keyboard' : pointerRef\.current\)/);
   });
 
   it('keeps Connect Four mode and level targets at least 44px high', () => {
@@ -26,11 +44,22 @@ describe('mobile game interaction contracts', () => {
     expect(component).toMatch(/min-h-11 px-2\.5 py-1\.5 rounded-lg[^`]*level === lv/);
   });
 
+  it('makes a Gomoku touch aim, zoom and prompt before any stone is placed', () => {
+    const component = source('../../components/games/Gomoku.tsx');
+    // The aim branch returns before place/puzzleMove can run, and zooms on touch.
+    expect(component).toMatch(/if \(action === 'aim'\) \{\n\s*setAim\(index\);\n\s*if \(zoomAt === null && pointerRef\.current !== 'mouse'\) setZoomAt\(index\);[\s\S]{0,120}?return;\n\s*\}\n\s*if \(mode === 'puzzle'\) puzzleMove\(index\);/);
+    // The ghost stone is drawn from the aim, and the "tap again" prompt shows whenever there is an aim.
+    expect(component).toContain('aim={aim !== null ? { index: aim, stone: aimStone } : null}');
+    expect(component).toMatch(/\{aim !== null && \(\n\s*<p[^>]*aria-live="polite">\{g\.tapAgain\}<\/p>/);
+    expect(component).toContain('zoom={zoomAt}');
+  });
+
   it('keeps Gomoku reset, mode, and level targets at least 44px high', () => {
     const component = source('../../components/games/Gomoku.tsx');
-    expect(component).toMatch(/onClick=\{reset\} className="min-h-11/);
-    expect(component).toMatch(/min-h-11 px-3 py-1\.5 text-xs font-bold[^`]*mode === m/);
-    expect(component).toMatch(/min-h-11 px-2\.5 py-1\.5 rounded-lg[^`]*level === lv/);
+    expect(component).toMatch(/const iconButton = "grid size-11 /);
+    expect(component).toMatch(/onClick=\{reset\} aria-label=[^>]*className=\{iconButton\}/);
+    expect(component).toMatch(/min-h-11 flex-1 px-2 text-xs font-bold[^`]*mode === m/);
+    expect(component).toMatch(/min-h-11 rounded-lg border px-2\.5 text-xs font-bold[^`]*level === lv/);
   });
 
   it('uses the shared preference hook to simplify Connect Four motion', () => {
@@ -45,9 +74,18 @@ describe('mobile game interaction contracts', () => {
 
   it('keeps Gomoku board and result motion disabled when requested', () => {
     const component = source('../../components/games/Gomoku.tsx');
-    expect(component).toMatch(/transition-opacity motion-reduce:transition-none/);
-    expect(component).toMatch(/animate-in zoom-in-75 motion-reduce:transform-none motion-reduce:transition-none motion-reduce:animate-none/);
-    expect(component).toMatch(/animate-in fade-in zoom-in-95 motion-reduce:animate-none/);
+    const board = source('../../components/games/GomokuBoardCanvas.tsx');
+    expect(component).toMatch(/const reducedMotion = usePrefersReducedMotion\(\)/);
+    expect(component).toContain('reducedMotion={reducedMotion}');
+    expect(board).toMatch(/const reduced = \(\) => propsRef\.current\.reducedMotion;/);
+    expect(board).toContain('createHitstop({ reducedMotion: reduced })');
+    expect(board).toMatch(/const k = reduced\(\) \? 1 :/);
+    expect(board).toMatch(/if \(!t \|\| reduced\(\)\) return;/);
+    expect(board).toMatch(/if \(!reduced\(\)\) \{\n\s*drop = /);
+    expect(component).toMatch(/reducedMotion \? 0 : RESULT_DELAY_MS/);
+    expect(component).toMatch(/motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95/);
+    expect(board).toMatch(/gomokuDrop\(clock - drop\.start, reduced\(\)\)/);
+    expect(board).toContain('createShake({ reducedMotion: reduced })');
   });
 
   // 2026-09-28 touch audit: width-only breakpoints hid hold controls on landscape phones (844px) and iPads.

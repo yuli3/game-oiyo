@@ -391,7 +391,7 @@ export default function ChessBoardCanvas(props: ChessBoardCanvasProps) {
   }, [props.board, props.flipped, props.selected, props.targets, props.lastMove, props.moveSerial, props.checkKing, props.mate]);
 
   return (
-    <div ref={boxRef} data-juice="off" className="relative -mx-3 aspect-square max-w-none! touch-manipulation select-none rounded-xl bg-chess-frame shadow-2xl sm:mx-0">
+    <div ref={boxRef} data-juice="off" className="relative -mx-3 aspect-square game-board-fit touch-manipulation select-none rounded-xl bg-chess-frame shadow-2xl sm:mx-0">
       <canvas ref={viewRef} aria-hidden="true" className="absolute inset-0 size-full rounded-xl" />
       {props.children}
     </div>
