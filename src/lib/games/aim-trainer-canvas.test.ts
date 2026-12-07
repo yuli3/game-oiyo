@@ -74,3 +74,35 @@ describe('AimTrainer Canvas Engine Helpers', () => {
     }
   });
 });
+
+describe('plate shards, impact flash and pop-in', () => {
+  it('throws shards outward and lets gravity pull them down', async () => {
+    const { createPlateShards, updatePlateShards } = await import('./aim-trainer-canvas');
+    const seq = [0.5, 0.5, 0.5, 0.5, 0.5];
+    let i = 0;
+    const rnd = () => seq[i++ % seq.length];
+    const shards = createPlateShards(100, 100, 20, '#fff', 4, rnd);
+    expect(shards).toHaveLength(4);
+    const vy0 = shards[0].vy;
+    const next = updatePlateShards(shards, 0.1);
+    expect(next[0].vy).toBeGreaterThan(vy0);
+    expect(next[0].x).not.toBe(shards[0].x);
+    expect(updatePlateShards(shards, 1)).toHaveLength(0);
+  });
+
+  it('keeps an impact flash for under a tenth of a second', async () => {
+    const { createHitFlash, updateHitFlashes } = await import('./aim-trainer-canvas');
+    const f = createHitFlash(0, 0, 10);
+    expect(updateHitFlashes([f], 0.05)).toHaveLength(1);
+    expect(updateHitFlashes([f], 0.1)).toHaveLength(0);
+  });
+
+  it('pops a new target in with an overshoot and settles at full size', async () => {
+    const { targetPopScale } = await import('./aim-trainer-canvas');
+    expect(targetPopScale(0)).toBeCloseTo(0.4, 5);
+    const peak = Math.max(...Array.from({ length: 12 }, (_, k) => targetPopScale(k * 10)));
+    expect(peak).toBeGreaterThan(1);
+    expect(targetPopScale(120)).toBe(1);
+    expect(targetPopScale(5000)).toBe(1);
+  });
+});
