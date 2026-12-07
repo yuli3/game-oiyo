@@ -9,6 +9,7 @@ import { ISLE_GOAL_COUNT, ISLE_GOAL_SLUG, isleGoalText } from "../../lib/games/m
 import { loadClearedStages } from "../../lib/games/stage-progress";
 import { readMallowMuted, writeMallowMuted } from "../../lib/games/mallow-isle-sfx";
 import { createShareCardCanvas, copyShareCardToClipboard, downloadShareCard } from "../../lib/games/share-card";
+import { MALLOW_ART } from "../../lib/games/mallow-isle-art";
 import type { MallowSceneCopy } from "./MallowIsleScene";
 
 const Scene = lazy(() => import("./MallowIsleScene"));
@@ -355,22 +356,32 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
                 tabIndex={-1}
               />
               <div className="pointer-events-none absolute inset-x-3 top-3 flex justify-center sm:top-8">
-                <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-border bg-card/92 p-4 text-foreground shadow-xl backdrop-blur-md sm:p-6">
+                <div
+                  className="pointer-events-auto w-full max-w-md rounded-2xl border-2 border-(--mi-blush) bg-(--mi-cream)/95 p-4 text-(--mi-ink) shadow-xl backdrop-blur-md sm:p-6"
+                  style={{
+                    "--mi-cream": MALLOW_ART.palette.cream,
+                    "--mi-ink": MALLOW_ART.palette.ink,
+                    "--mi-moss": MALLOW_ART.palette.moss,
+                    "--mi-sage": MALLOW_ART.palette.sage,
+                    "--mi-sage-edge": MALLOW_ART.palette.sageEdge,
+                    "--mi-blush": MALLOW_ART.palette.blush,
+                  } as React.CSSProperties}
+                >
                   <div className="flex items-center gap-2">
                     <img src={MALLOW_ISLE_UI_SPRITES.mallow} alt="" className="size-10 object-contain drop-shadow" />
-                    <p className="text-xs font-black uppercase tracking-widest text-primary">{words.done(goalsDone, ISLE_GOAL_COUNT)}</p>
+                    <p className="text-xs font-black uppercase tracking-widest text-(--mi-moss)">{words.done(goalsDone, ISLE_GOAL_COUNT)}</p>
                   </div>
                   <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">{copy.title}</h2>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.subtitle}</p>
+                  <p className="mt-2 text-sm leading-6 text-(--mi-moss)">{copy.subtitle}</p>
                   <TiltMallowButton
                     type="button"
                     onClick={begin}
-                    className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-black text-primary-foreground shadow-lg transition hover:opacity-90 active:scale-95 sm:w-auto"
+                    className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-(--mi-sage-edge) bg-(--mi-sage) px-6 py-3 text-sm font-black text-(--mi-ink) shadow-lg transition hover:opacity-90 active:scale-95 sm:w-auto"
                   >
                     <PawPrint className="size-4" aria-hidden="true" />
                     <span>{copy.start}</span>
                   </TiltMallowButton>
-                  <p className="mt-3 text-xs font-semibold text-muted-foreground">{copy.localOnly}</p>
+                  <p className="mt-3 text-xs font-semibold text-(--mi-moss)">{copy.localOnly}</p>
                   {unsupported && (
                     <p role="alert" className="mt-3 border-l-4 border-destructive bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
                       {copy.unavailable}

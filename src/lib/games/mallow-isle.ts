@@ -236,6 +236,27 @@ export function parseMallowSave(raw: string | null): MallowIsleSave {
   }
 }
 
+/**
+ * Reads the island the player left (2026-12-07). The scene calls this when it mounts, so a reload brings back the
+ * sculpted ground and decorations; a missing, blocked or invalid save gives the starting island.
+ */
+export function loadMallowIsle(): MallowIsleSave {
+  try {
+    return parseMallowSave(window.localStorage.getItem(MALLOW_ISLE_SAVE_KEY));
+  } catch {
+    return createDefaultMallowSave();
+  }
+}
+
+/** Writes the island under the same v1 key. Blocked storage (private mode) only means it is not remembered. */
+export function storeMallowIsle(save: MallowIsleSave): void {
+  try {
+    window.localStorage.setItem(MALLOW_ISLE_SAVE_KEY, JSON.stringify(save));
+  } catch {
+    // Storage blocked or full: keep playing in memory.
+  }
+}
+
 export type IsleTool = SculptMode | DecorationType | "erase";
 export type IsleActionResult = "shaped" | "placed" | "erased" | "shore" | "crowded" | "full" | "none";
 
