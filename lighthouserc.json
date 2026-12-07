@@ -12,7 +12,8 @@
         "http://localhost:8080/ko/game-2048/",
         "http://localhost:8080/ko/solitaire/",
         "http://localhost:8080/ko/freecell/",
-        "http://localhost:8080/ko/minesweeper/"
+        "http://localhost:8080/ko/minesweeper/",
+        "http://localhost:8080/ko/gomoku/"
       ],
       "numberOfRuns": 3,
       "settings": { "preset": "desktop" }

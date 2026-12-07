@@ -123,12 +123,6 @@
   "src/components/games/Gomoku.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
-    },
-    "shadcn/no-arbitrary-values": {
-      "count": 18
-    },
-    "shadcn/no-inline-styles": {
-      "count": 10
     }
   },
   "src/components/games/GravityGarden.tsx": {
