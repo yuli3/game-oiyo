@@ -32,7 +32,7 @@ describe('snake daily share link', () => {
 
   it('opens the sender\'s daily: same seed and apples, no augments, and the move count to beat', () => {
     const url = buildSnakeDailyShareUrl(page, '2026-12-07', 73);
-    expect(url).toBe('https://game.oiyo.net/ko/snake-game/?garden=2026-12-07&beat=73');
+    expect(url).toBe('https://game.oiyo.net/ko/snake-game/?garden=2026-12-07&beat=73&play=quick');
 
     const share = parseSnakeDailyShare(new URL(url).search);
     expect(share).toEqual({ key: '2026-12-07', seed: snakeDailySeed('2026-12-07'), number: snakeDailyForKey('2026-12-07').number, targetMoves: 73 });
@@ -66,8 +66,8 @@ describe('snake daily share link', () => {
   });
 
   it('builds without a move count when the run did not clear, and drops any old query', () => {
-    expect(buildSnakeDailyShareUrl(`${page}?seed=ABC#top`, '2026-12-07', null)).toBe(`${page}?garden=2026-12-07`);
-    expect(buildSnakeDailyShareUrl(page, '2026-12-07', 3)).toBe(`${page}?garden=2026-12-07`);
+    expect(buildSnakeDailyShareUrl(`${page}?seed=ABC#top`, '2026-12-07', null)).toBe(`${page}?garden=2026-12-07&play=quick`);
+    expect(buildSnakeDailyShareUrl(page, '2026-12-07', 3)).toBe(`${page}?garden=2026-12-07&play=quick`);
   });
 
   it('compares a finished daily with the friend\'s move count (fewer wins)', () => {

@@ -992,7 +992,9 @@ const SnakeGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
         : targetResult === 'beat' ? sc.beat(moves, targetMoves) : targetResult === 'tie' ? sc.tie(targetMoves) : sc.miss(targetMoves);
     return (
         // data-juice="off": this board stops and shakes itself (snake-feel.ts), so the shared default juice stays out.
-        <div data-juice="off" className="contents">
+        // The root must have a box: the page mounts this island with client:visible, and an IntersectionObserver
+        // never sees a display:contents element, so the game would never hydrate.
+        <div data-juice="off" className="block">
         <GameShell
             locale={loc}
             title={t.title}

@@ -183,6 +183,8 @@ export function buildSnakeDailyShareUrl(pageUrl: string, key: string, moves?: nu
   if (moves !== undefined && moves !== null && parseSnakeShareMoves(String(moves)) !== null) {
     params.set(SNAKE_SHARE_MOVES_PARAM, String(moves));
   }
+  // The page opens on the Unity 3D tab; the daily lives in the quick-play tab (UnityMainShell ?play=quick).
+  params.set('play', 'quick');
   return `${pageUrl.split(/[?#]/)[0]}?${params.toString()}`;
 }
 
