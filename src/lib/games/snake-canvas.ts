@@ -1,12 +1,41 @@
-import { drawSprite } from "./pixel-kit";
-import { APPLE, SNAKE_BACKDROP_TILES, SNAKE_BODY, SNAKE_HEAD, SNAKE_TAIL } from "./pixel-sprites";
-/**
- * 100% Canvas GPU 120fps Rendering & VFX Engine for Snake Game
- * Implements smooth sub-grid interpolation, procedural Argon neon aesthetics,
- * holographic food cores, and particle shockwaves.
- *
- * Date: 2026-10-17
- */
+import { drawSprite, tint } from "./pixel-kit";
+import { APPLE, SNAKE_BODY, SNAKE_HEAD, SNAKE_TAIL } from "./pixel-sprites";
+// ─── Snake board on a 2D canvas: "a moonlit pixel garden" (2026-12-07, court fix 3) ─────────────────────────────
+// Art direction to match the sound (snake-sfx.ts): a night garden under a pale moon. Palette and material live in
+// ONE object, MOONLIT_GARDEN, and SnakeGame.tsx reads the same object for the HUD chips, the ready card, the D-pad
+// and the clear/death banners, so the board, the HUD and the result screen share one face.
+// Material: "dew on moss under moonlight": blue-green moss tiles, a cool moon wash from the top right that darkens
+// toward the hedge, dew glints that twinkle, and on every panel night glass with a moss border and a moon-gold top
+// rim. The DOM side reads these through the --color-snake-* tokens in global.css (snake-art.test.ts keeps them equal). The snake is jade with a moonlit sheen and a moon-gold belly; apples are dusk-rose with a dew shine.
+// Death turns the hedge dusk-rose; a clear turns it moon-gold. Shake comes in as an offset (juice.ts createShake).
+
+export const MOONLIT_GARDEN = {
+  name: "moonlit pixel garden",
+  material: "dew on moss under moonlight",
+  night: "#0b1324",
+  mossA: "#1b3431",
+  mossB: "#172d2c",
+  /** Moss tufts on the board, and the border of every panel. */
+  moss: "#2f5a4a",
+  moonflowers: ["#e8eefc", "#b9c8f0", "#f2e7b6"],
+  moon: "#f2e7b6",
+  dew: "#9fd4e6",
+  dusk: "#e0607e",
+  jade: "#3fae8c",
+  hedge: "#0e1f1c",
+  ghost: "#b9c8f0",
+  /** Panel text (HUD chips, ready card, D-pad, banners sit on `night` with a `moss` border and a `moon` top rim). */
+  ink: "#e8eefc",
+  inkMuted: "#a9bccf",
+  snake: { o: "#0d2a26", g: "#3fae8c", l: "#a8f0d4", y: "#e9e2a8", w: "#f8fafc", k: "#0b1324", r: "#e0607e" },
+  apple: { k: "#4a3426", g: "#5fbf8f", r: "#d9465f", w: "#fbe3ea", d: "#8c2541" },
+  deathSparks: ["#e0607e", "#f2e7b6", "#9fd4e6", "#e8eefc"],
+} as const;
+
+const MOON_HEAD = tint(SNAKE_HEAD, MOONLIT_GARDEN.snake);
+const MOON_BODY = tint(SNAKE_BODY, MOONLIT_GARDEN.snake);
+const MOON_TAIL = tint(SNAKE_TAIL, MOONLIT_GARDEN.snake);
+const MOON_APPLE = tint(APPLE, MOONLIT_GARDEN.apple);
 
 import type { SnakeDirection, SnakePoint, SnakeStatus } from "./snake";
 
@@ -41,7 +70,10 @@ export interface SnakeRenderOptions {
   particles: SnakeParticle[];
   ripples: SnakeRipple[];
   now: number;
-  recoilShake: number;
+  /** This frame's shake offset in px (juice.ts createShake().sample). */
+  shake?: { x: number; y: number };
+  /** Outcome of a finished run: tints the hedge. */
+  outcome?: "dead" | "cleared" | null;
   gridSize?: number;
   activeTouchDir?: SnakeDirection | null;
 }
@@ -97,7 +129,7 @@ export function interpolateSnake(
 export function createEatSparks(
   pixelX: number,
   pixelY: number,
-  color = "#38bdf8",
+  color: string = MOONLIT_GARDEN.dew,
   count = 20
 ): SnakeParticle[] {
   const sparks: SnakeParticle[] = [];
@@ -129,7 +161,7 @@ export function createDeathExplosion(
   count = 36
 ): SnakeParticle[] {
   const fragments: SnakeParticle[] = [];
-  const colors = ["#ef4444", "#f97316", "#fbbf24", "#ffffff"];
+  const colors = MOONLIT_GARDEN.deathSparks;
   for (let i = 0; i < count; i++) {
     const angle = Math.random() * Math.PI * 2;
     const speed = 80 + Math.random() * 220;
@@ -184,7 +216,7 @@ export function updateSnakeParticles(
 export function createSnakeRipple(
   pixelX: number,
   pixelY: number,
-  color = "#38bdf8",
+  color: string = MOONLIT_GARDEN.dew,
   maxRadius = 48
 ): SnakeRipple {
   return {
@@ -285,62 +317,78 @@ export function renderSnakeCanvas(
     particles,
     ripples,
     now,
-    recoilShake,
+    shake,
+    outcome,
     gridSize = 20,
     activeTouchDir,
   } = options;
 
   ctx.save();
+  const G = MOONLIT_GARDEN;
 
-  // 1. Camera Trauma Shake
-  if (recoilShake > 0.01) {
-    const shakeMagnitude = Math.min(recoilShake, 12);
-    const offsetX = (Math.random() - 0.5) * shakeMagnitude * 2;
-    const offsetY = (Math.random() - 0.5) * shakeMagnitude * 2;
-    ctx.translate(offsetX, offsetY);
-  }
+  // 1. Shake offset from juice.ts (zero under reduced motion)
+  if (shake && (shake.x !== 0 || shake.y !== 0)) ctx.translate(shake.x, shake.y);
 
-  // 2. Pixel garden: checker grass with seeded tufts and flowers
+  // 2. Moss tiles with seeded tufts, moonflowers and dew glints
   const cellW = width / gridSize;
   const cellH = height / gridSize;
-  const T = SNAKE_BACKDROP_TILES;
+  ctx.fillStyle = G.night;
+  ctx.fillRect(-12, -12, width + 24, height + 24);
   for (let gy = 0; gy < gridSize; gy++) {
     for (let gx = 0; gx < gridSize; gx++) {
       const x0 = Math.floor(gx * cellW);
       const y0 = Math.floor(gy * cellH);
       const w = Math.ceil((gx + 1) * cellW) - x0;
       const h = Math.ceil((gy + 1) * cellH) - y0;
-      ctx.fillStyle = (gx + gy) % 2 === 0 ? T.light : T.dark;
+      ctx.fillStyle = (gx + gy) % 2 === 0 ? G.mossA : G.mossB;
       ctx.fillRect(x0, y0, w, h);
       const hsh = (gx * 73856093) ^ (gy * 19349663);
       const u = Math.max(2, Math.floor(Math.min(cellW, cellH) / 8));
       if ((hsh & 7) === 0) {
-        ctx.fillStyle = T.tuft;
+        ctx.fillStyle = G.moss;
         ctx.fillRect(x0 + u * 2, y0 + u * 4, u, u * 2);
         ctx.fillRect(x0 + u * 3, y0 + u * 3, u, u * 3);
         ctx.fillRect(x0 + u * 4, y0 + u * 4, u, u * 2);
       } else if ((hsh & 31) === 9) {
-        ctx.fillStyle = T.flower[(hsh >>> 5) % T.flower.length];
+        ctx.fillStyle = G.moonflowers[(hsh >>> 5) % G.moonflowers.length];
         ctx.fillRect(x0 + u * 3, y0 + u * 2, u, u);
         ctx.fillRect(x0 + u * 2, y0 + u * 3, u * 3, u);
         ctx.fillRect(x0 + u * 3, y0 + u * 4, u, u);
+      } else if ((hsh & 63) === 17) {
+        // dew: a pixel that catches the moon now and then
+        const twinkle = 0.35 + 0.65 * Math.max(0, Math.sin(now * 0.002 + (hsh & 255)));
+        ctx.globalAlpha = twinkle;
+        ctx.fillStyle = G.dew;
+        ctx.fillRect(x0 + u * 5, y0 + u * 2, u, u);
+        ctx.globalAlpha = 1;
       }
     }
   }
 
-  // 3. Hedge border (red when the run ends)
-  ctx.strokeStyle = status === "over" ? "#b91c1c" : "#1f3d17";
+  // Moon wash from the top right, darkening toward the hedge
+  const moonWash = ctx.createRadialGradient(width * 0.82, height * 0.12, 0, width * 0.82, height * 0.12, Math.max(width, height) * 1.05);
+  moonWash.addColorStop(0, "rgba(242, 231, 182, 0.16)");
+  moonWash.addColorStop(0.45, "rgba(159, 212, 230, 0.05)");
+  moonWash.addColorStop(1, "rgba(11, 19, 36, 0.42)");
+  ctx.fillStyle = moonWash;
+  ctx.fillRect(0, 0, width, height);
+
+  // 3. Hedge border: dusk-rose on death, moon-gold on a clear
+  ctx.strokeStyle = status === "over" ? (outcome === "cleared" ? G.moon : G.dusk) : G.hedge;
   ctx.lineWidth = 4;
   ctx.strokeRect(2, 2, width - 4, height - 4);
+  ctx.strokeStyle = "rgba(242, 231, 182, 0.18)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(4.5, 4.5, width - 9, height - 9);
 
-  // 4. Apple with a little hop
+  // 4. Apple with a little hop and a moon shadow
   const spriteScale = Math.max(1, Math.floor(Math.min(cellW, cellH) / 8));
   const foodPxX = (food.x + 0.5) * cellW;
   const foodPxY = (food.y + 0.5) * cellH;
   const hop = Math.round(Math.abs(Math.sin(now * 0.005)) * -spriteScale * 1.5);
-  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.fillStyle = "rgba(11, 19, 36, 0.45)";
   ctx.fillRect(Math.round(foodPxX - cellW * 0.3), Math.round(foodPxY + cellH * 0.32), Math.round(cellW * 0.6), Math.max(2, spriteScale));
-  drawSprite(ctx, APPLE, foodPxX, foodPxY + hop, { scale: spriteScale });
+  drawSprite(ctx, MOON_APPLE, foodPxX, foodPxY + hop, { scale: spriteScale });
 
   // 7. Shockwave Ripples
   for (let i = 0; i < ripples.length; i++) {
@@ -366,9 +414,9 @@ export function renderSnakeCanvas(
     const pxY = (pt.y + 0.5) * cellH;
     if (i === 0) {
       const dir = direction ?? { x: 1, y: 0 };
-      drawSprite(ctx, SNAKE_HEAD, pxX, pxY, { scale: spriteScale, rotate: Math.atan2(dir.y, dir.x) });
+      drawSprite(ctx, MOON_HEAD, pxX, pxY, { scale: spriteScale, rotate: Math.atan2(dir.y, dir.x) });
     } else {
-      drawSprite(ctx, i === snakeLen - 1 && snakeLen > 2 ? SNAKE_TAIL : SNAKE_BODY, pxX, pxY, { scale: spriteScale });
+      drawSprite(ctx, i === snakeLen - 1 && snakeLen > 2 ? MOON_TAIL : MOON_BODY, pxX, pxY, { scale: spriteScale });
     }
   }
 
@@ -391,10 +439,10 @@ export function renderSnakeCanvas(
     const arrowX = cx + activeTouchDir.x * (width * 0.28);
     const arrowY = cy + activeTouchDir.y * (height * 0.28);
 
-    ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.8)";
+    ctx.fillStyle = "rgba(242, 231, 182, 0.22)";
+    ctx.strokeStyle = "rgba(242, 231, 182, 0.8)";
     ctx.lineWidth = 3;
-    ctx.shadowColor = "#38bdf8";
+    ctx.shadowColor = MOONLIT_GARDEN.moon;
     ctx.shadowBlur = 12;
 
     ctx.beginPath();
