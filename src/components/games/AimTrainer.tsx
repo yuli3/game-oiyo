@@ -445,7 +445,7 @@ interface Props {
 const AimTrainer: React.FC<Props> = ({ locale }) => {
   const t = T[locale] ?? T.en;
   const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal({ locale });
-  const { shakeCssVars, addTrauma } = useGameJuicePro();
+  const { shakeCssVars, addTrauma: addJuiceTrauma } = useGameJuicePro();
 
   const [phase, setPhase] = useState<Phase>("menu");
   const [mode, setMode] = useState<Mode>("gridshot");
@@ -585,6 +585,10 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
   const flashesRef = useRef<HitFlash[]>([]);
   const lockSoundRef = useRef(false);
   const reducedMotion = usePrefersReducedMotion();
+  // The shared juice hook shakes regardless of the motion setting, so the game gates it here.
+  const addTrauma = useCallback((amount: number) => {
+    if (!reducedMotion) addJuiceTrauma(amount);
+  }, [reducedMotion, addJuiceTrauma]);
   const [countdown, setCountdown] = useState(3);
   const floatingLabelsRef = useRef<FloatingLabel[]>([]);
   const recoilShakeRef = useRef(0);
@@ -878,7 +882,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
         recoilShakeRef.current *= Math.pow(0.08, dt);
 
         const shakeAngle = Math.random() * Math.PI * 2;
-        const shakeMag = recoilShakeRef.current;
+        const shakeMag = reducedMotion ? 0 : recoilShakeRef.current;
         const shakeOffset = {
           x: Math.cos(shakeAngle) * shakeMag,
           y: Math.sin(shakeAngle) * shakeMag,
