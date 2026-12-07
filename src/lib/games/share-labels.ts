@@ -37,3 +37,38 @@ export function shareCardLabel(locale: string | undefined, copied: boolean): str
   const labels = shareCardLabels(locale);
   return copied ? labels.copied : labels.share;
 }
+
+/** Labels for a button that copies the result as plain text (no card image). */
+export const SHARE_TEXT_LABELS = {
+  ko: { share: "기록 공유", copied: "복사했어요!" },
+  en: { share: "Share result", copied: "Copied!" },
+  ja: { share: "記録を共有", copied: "コピーしました！" },
+  fr: { share: "Partager le résultat", copied: "Copié !" },
+  es: { share: "Compartir resultado", copied: "¡Copiado!" },
+  zh: { share: "分享成绩", copied: "已复制！" },
+} as const satisfies Record<string, ShareCardLabels>;
+
+/** Labels for a button that copies a challenge link for a friend to play the same board. */
+export const CHALLENGE_LINK_LABELS = {
+  ko: { share: "챌린지 공유", copied: "링크를 복사했어요!" },
+  en: { share: "Share challenge", copied: "Link copied!" },
+  ja: { share: "チャレンジを共有", copied: "リンクをコピーしました！" },
+  fr: { share: "Partager le défi", copied: "Lien copié !" },
+  es: { share: "Compartir reto", copied: "¡Enlace copiado!" },
+  zh: { share: "分享挑战", copied: "链接已复制！" },
+} as const satisfies Record<string, ShareCardLabels>;
+
+function pick(table: Record<KnownLocale, ShareCardLabels>, locale: string | undefined, copied: boolean): string {
+  const labels = locale && isKnownLocale(locale) ? table[locale] : table.en;
+  return copied ? labels.copied : labels.share;
+}
+
+/** Text for a plain-text result share button right now. */
+export function shareTextLabel(locale: string | undefined, copied: boolean): string {
+  return pick(SHARE_TEXT_LABELS, locale, copied);
+}
+
+/** Text for a challenge-link button right now. */
+export function challengeLinkLabel(locale: string | undefined, copied: boolean): string {
+  return pick(CHALLENGE_LINK_LABELS, locale, copied);
+}

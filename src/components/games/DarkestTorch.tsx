@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { shareCardLabel } from '../../lib/games/share-labels';
+import { shareTextLabel } from '../../lib/games/share-labels';
 import { playSyntheticTone } from '../../lib/games/audio-mixer';
 import {
   loadArcadePassProgress,
@@ -586,7 +586,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
             onClick={handleShare}
             className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow"
           >
-            {shareCardLabel(locale, copied)}
+            {shareTextLabel(locale, copied)}
           </TiltTorchButton>
         </div>
       )}
