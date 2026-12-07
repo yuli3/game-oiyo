@@ -1,6 +1,7 @@
-// Snake daily garden (2026-12-07, indie bar 5). Everyone gets the same apples on the same
-// calendar day: the food sequence comes from a seed made from the device-local date. The daily
-// has no augments (they roll with Math.random), so the run is the same board for everyone.
+// Snake daily garden (2026-12-07, indie bar 5). Today's garden comes from a seed made from the
+// device-local date (the site's daily convention), so the same date always gives the same apples;
+// a share link carries the date so a friend plays exactly that garden. The daily has no augments
+// (they roll with Math.random), so the run is the same board for both.
 // Goal: eat SNAKE_DAILY_GOAL apples. The fewer moves it takes, the better the clear.
 
 import { dayIndex, todayKey } from "./daily";
@@ -121,4 +122,98 @@ export function recordSnakeDailyRun(
 export function storeSnakeDaily(record: SnakeDailyRecord, storage: SnakeStorage | undefined = typeof localStorage === "undefined" ? undefined : localStorage): void {
   if (!storage) return;
   try { storage.setItem(SNAKE_DAILY_KEY, JSON.stringify(record)); } catch { /* best-effort */ }
+}
+
+// ─── Daily share link (2026-12-07, court fix 1) ───────────────────────────────────────────────────────────────────
+// A shared daily link carries the sender's day key (the seed is derived from it, so the friend gets the same apples)
+// and, after a clear, the sender's move count to beat: `?garden=YYYY-MM-DD&beat=73`. Opening it starts that daily
+// (25-apple clear, no augments) even when the friend's local date differs. Bad values are ignored: a bad day key
+// means no shared daily at all, a bad move count means a shared daily with nothing to beat.
+
+export const SNAKE_SHARE_DAY_PARAM = "garden";
+export const SNAKE_SHARE_MOVES_PARAM = "beat";
+/** Upper bound for a shared move count: far above any real clear on a 20 x 20 board. */
+export const SNAKE_SHARE_MAX_MOVES = 20_000;
+
+export interface SnakeDailyShare {
+  key: string;
+  seed: number;
+  number: number;
+  /** The sender's move count for a clear, or null when the link carries none (or a bad one). */
+  targetMoves: number | null;
+}
+
+/** True for a real calendar day "YYYY-MM-DD" between 2024-01-01 and 2099-12-31. */
+export function isSnakeDayKey(key: string): boolean {
+  if (!DAY_KEY.test(key)) return false;
+  const [y, m, d] = key.split("-").map(Number);
+  if (y < 2024 || y > 2099) return false;
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
+/** Daily number for a day key (#1 is 2024-01-01), the same count snakeDailyToday() shows. */
+export function snakeDailyNumberForKey(key: string): number {
+  const [y, m, d] = key.split("-").map(Number);
+  return snakeDailyNumber(new Date(y, m - 1, d));
+}
+
+export function snakeDailyForKey(key: string): { key: string; seed: number; number: number } {
+  return { key, seed: snakeDailySeed(key), number: snakeDailyNumberForKey(key) };
+}
+
+/** A clear needs at least one move per apple, so anything below the goal (or not a whole number) is not a real count. */
+export function parseSnakeShareMoves(raw: string | null): number | null {
+  if (raw === null || !/^\d{1,6}$/.test(raw)) return null;
+  const n = Number(raw);
+  return n >= SNAKE_DAILY_GOAL && n <= SNAKE_SHARE_MAX_MOVES ? n : null;
+}
+
+export function parseSnakeDailyShare(search: string | URLSearchParams): SnakeDailyShare | null {
+  const params = typeof search === "string" ? new URLSearchParams(search) : search;
+  const key = params.get(SNAKE_SHARE_DAY_PARAM);
+  if (!key || !isSnakeDayKey(key)) return null;
+  return { ...snakeDailyForKey(key), targetMoves: parseSnakeShareMoves(params.get(SNAKE_SHARE_MOVES_PARAM)) };
+}
+
+/** Share link for a daily: `pageUrl` is the page without a query (origin + path). Moves only for a clear. */
+export function buildSnakeDailyShareUrl(pageUrl: string, key: string, moves?: number | null): string {
+  const params = new URLSearchParams();
+  params.set(SNAKE_SHARE_DAY_PARAM, key);
+  if (moves !== undefined && moves !== null && parseSnakeShareMoves(String(moves)) !== null) {
+    params.set(SNAKE_SHARE_MOVES_PARAM, String(moves));
+  }
+  return `${pageUrl.split(/[?#]/)[0]}?${params.toString()}`;
+}
+
+export interface SnakeRunPlan {
+  mode: SnakeMode;
+  /** Day key for a daily run, "" for endless. */
+  dailyKey: string;
+  dailyNumber: number;
+  seed: number;
+  /** Augment drafts roll in endless only. */
+  augments: boolean;
+  /** Move count to beat (a shared daily), or null. */
+  targetMoves: number | null;
+}
+
+/**
+ * What a new run plays. A daily run uses the shared day from a link when there is one, else today's.
+ * `endlessSeed` is the seed for an endless run (a ?seed= challenge, or a fresh one).
+ */
+export function planSnakeRun(mode: SnakeMode, opts: { share?: SnakeDailyShare | null; endlessSeed: number; now?: Date }): SnakeRunPlan {
+  if (mode === "daily") {
+    const day = opts.share ?? { ...snakeDailyToday(opts.now), targetMoves: null };
+    return { mode, dailyKey: day.key, dailyNumber: day.number, seed: day.seed, augments: false, targetMoves: day.targetMoves };
+  }
+  return { mode, dailyKey: "", dailyNumber: 0, seed: opts.endlessSeed >>> 0, augments: true, targetMoves: null };
+}
+
+/** How a finished daily compares with the shared target: fewer moves win. */
+export function compareSnakeTarget(run: { cleared: boolean; moves: number }, targetMoves: number | null): "beat" | "tie" | "miss" | null {
+  if (targetMoves === null) return null;
+  if (!run.cleared) return "miss";
+  if (run.moves < targetMoves) return "beat";
+  return run.moves === targetMoves ? "tie" : "miss";
 }

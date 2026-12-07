@@ -43,6 +43,15 @@
   /* Aim Trainer: the night range behind the plates, and the ink drawn on it (2026-12-07). */
   --color-aim-range: #080b12;
   --color-aim-range-ink: #e2e8f0;
+  /* Snake "moonlit pixel garden": mirrors MOONLIT_GARDEN in lib/games/snake-canvas.ts (snake-art.test.ts). 2026-12-07 */
+  --color-snake-night: #0b1324;
+  --color-snake-moss: #2f5a4a;
+  --color-snake-moon: #f2e7b6;
+  --color-snake-dew: #9fd4e6;
+  --color-snake-dusk: #e0607e;
+  --color-snake-jade: #3fae8c;
+  --color-snake-ink: #e8eefc;
+  --color-snake-ink-muted: #a9bccf;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;
