@@ -20,6 +20,7 @@ import {
 } from "../../lib/games/share-card";
 import { createHaptics } from "../../lib/games/haptics";
 import { LINE_SURF_SPRITES } from "../../lib/games/sprites";
+import { shareCardLabel } from "../../lib/games/share-labels";
 
 function TiltSurfButton({
   children,
@@ -732,7 +733,7 @@ export default function LineSurf({ locale }: { locale: Locale }) {
                   className={`${BUTTON} flex-1 flex items-center justify-center gap-1.5`}
                 >
                   {shareCardCopied ? <Check className="size-4 text-primary" /> : <Share2 className="size-4" />}
-                  {shareCardCopied ? "복사됨!" : "결과 카드 공유"}
+                  {shareCardLabel(locale, shareCardCopied)}
                 </TiltSurfButton>
                 <TiltSurfButton
                   onClick={practiceWave}

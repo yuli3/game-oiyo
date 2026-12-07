@@ -30,6 +30,7 @@ import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 import { MAHJONG_SPRITES, MAHJONG_UI_SPRITES, mahjongTileSrc, getSpriteUrl } from "../../lib/games/sprites";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
+import { shareCardLabel } from "../../lib/games/share-labels";
 
 const AI_DELAY = 700;
 
@@ -494,7 +495,7 @@ const Mahjong: React.FC<{ locale?: Locale }> = ({ locale = "ko" }) => {
                 className="flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs font-bold text-foreground shadow-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <Share2 className="h-3.5 w-3.5 text-primary" />
-                <span>{shareCardCopied ? "✓ 복사됨" : "결과 카드 복사"}</span>
+                <span>{shareCardLabel(locale, shareCardCopied)}</span>
               </TiltMahjongButton>
               <TiltMahjongButton
                 onClick={newGame}

@@ -24,6 +24,7 @@ import {
   rhythmRecordExtra,
   scoreForJudgement,
 } from "../../lib/games/rhythm-beatmap";
+import { shareCardLabel } from "../../lib/games/share-labels";
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Rhythm Tap — a 4-lane falling-note rhythm game. Tap the lane (touch) or press
@@ -533,10 +534,10 @@ const RhythmTap: React.FC<Props> = ({ locale }) => {
                   <TiltRhythmButton
                     onClick={handleShareCard}
                     className="flex min-h-10 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/20 px-5 text-xs font-bold text-primary shadow-xs hover:bg-primary/30 transition-colors"
-                    title={shareCardCopied ? "복사됨!" : "결과 카드"}
+                    title={shareCardLabel(locale, shareCardCopied)}
                   >
                     {shareCardCopied ? <Check className="size-3.5" /> : <Share2 className="size-3.5" />}
-                    <span>{shareCardCopied ? "복사 완료" : "결과 카드"}</span>
+                    <span>{shareCardLabel(locale, shareCardCopied)}</span>
                   </TiltRhythmButton>
                 )}
               </div>

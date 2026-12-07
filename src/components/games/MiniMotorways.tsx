@@ -24,6 +24,7 @@ import { getSpriteUrl, MINI_MOTORWAYS_SPRITES } from '../../lib/games/sprites';
 import { Share2, Check, Maximize2, Minimize2 } from 'lucide-react';
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
+import { shareCardLabels } from "../../lib/games/share-labels";
 function TiltMotorButton({
   children,
   onClick,
@@ -311,8 +312,8 @@ export default function MiniMotorways({ locale }: Props) {
           <TiltMotorButton
             onClick={handleShareCard}
             className="p-2 rounded-xl border border-border bg-background hover:bg-muted"
-            title="공유 카드"
-            ariaLabel="공유 카드"
+            title={shareCardLabels(locale).share}
+            ariaLabel={shareCardLabels(locale).share}
           >
             {shareCardCopied ? <Check className="size-4 text-success" /> : <Share2 className="size-4" />}
           </TiltMotorButton>

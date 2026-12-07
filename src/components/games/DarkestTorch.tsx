@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { shareTextLabel } from '../../lib/games/share-labels';
 import { playSyntheticTone } from '../../lib/games/audio-mixer';
 import {
   loadArcadePassProgress,
@@ -585,13 +586,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
             onClick={handleShare}
             className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow"
           >
-            {copied
-              ? isKo
-                ? '클립보드 복사됨!'
-                : 'Copied!'
-              : isKo
-                ? '원정 기록 공유'
-                : 'Share Result'}
+            {shareTextLabel(locale, copied)}
           </TiltTorchButton>
         </div>
       )}

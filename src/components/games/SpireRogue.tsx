@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-unified';
 import { getSpriteUrl, SPIRE_ROGUE_SPRITES } from '../../lib/games/sprites';
@@ -1166,7 +1167,7 @@ export default function SpireRogue({ lang = 'ko' }: SpireRogueProps) {
               className="inline-flex items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition"
             >
               {shareCardCopied ? <Check className="size-4" /> : <Camera className="size-4" />}
-              <span>{shareCardCopied ? "카드 복사됨!" : "스냅샷 카드"}</span>
+              <span>{shareCardLabel(locale, shareCardCopied)}</span>
             </TiltSpireCardButton>
           </div>
         </div>

@@ -7,6 +7,7 @@
  * 관제 음성은 두지 않는다. 끝난 뒤의 설명은 글만 남긴다.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { Maximize2, Minimize2, Share2, Check } from "lucide-react";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
 import type { Locale } from "../../lib/i18n";
@@ -871,7 +872,7 @@ export default function DeepPhotographer({ locale = "en" }: { locale?: Locale })
               className="flex-1 py-3 px-4 rounded-xl border border-border bg-card hover:bg-muted font-bold text-sm text-foreground transition-colors flex items-center justify-center gap-1.5 shadow-sm"
             >
               {shareCardCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
-              {shareCardCopied ? "결과 복사 완료!" : "결과 카드 공유"}
+              {shareCardLabel(locale, shareCardCopied)}
             </button>
             <button
               type="button"

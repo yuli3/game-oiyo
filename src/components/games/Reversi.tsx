@@ -16,6 +16,7 @@ import {
     copyShareCardToClipboard,
     downloadShareCard,
 } from '../../lib/games/share-card';
+import { shareCardLabel } from '../../lib/games/share-labels';
 
 function TiltReversiButton({
   children,
@@ -453,7 +454,7 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                                     className="min-h-11 px-4 py-2 rounded-xl border border-primary/40 bg-primary/10 shadow-xs text-xs font-bold text-primary hover:bg-primary/20 transition-colors flex items-center gap-1.5"
                                 >
                                     {shareCardCopied ? <Check className="size-4 text-primary" /> : <span>🖼️</span>}
-                                    <span>{shareCardCopied ? '카드 복사됨!' : '카드 공유 2.0'}</span>
+                                    <span>{shareCardLabel(locale, shareCardCopied)}</span>
                                 </TiltReversiButton>
                                 <TiltReversiButton onClick={initGame} className="min-h-11 rounded-xl bg-primary px-5 font-black text-primary-foreground">
                                     {t.reset}

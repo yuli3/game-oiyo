@@ -31,6 +31,7 @@ import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-u
 import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
 import { getSpriteUrl, QUIET_HUNT_UI_SPRITES } from "../../lib/games/sprites";
 import QuietHuntScene, { type FieldGlide } from "./QuietHuntScene";
+import { shareCardLabel } from "../../lib/games/share-labels";
 
 function TiltHuntButton({
   children,
@@ -796,7 +797,7 @@ export default function QuietHunt({ locale = "en" }: { locale?: Locale }) {
             className="flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-bold text-secondary-foreground shadow-sm transition hover:bg-muted"
           >
             {shareCardCopied ? <Check className="h-4 w-4 text-primary" /> : <Share2 className="h-4 w-4" />}
-            <span>{shareCardCopied ? "복사 완료!" : "결과 카드 공유"}</span>
+            <span>{shareCardLabel(locale, shareCardCopied)}</span>
           </TiltHuntButton>
         </div>
       )}

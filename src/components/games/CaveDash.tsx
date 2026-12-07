@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { Maximize2, Minimize2, Share2, Volume2, VolumeX } from "lucide-react";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { celebrate } from "../../lib/games/celebration";
@@ -622,7 +623,7 @@ const CaveDash: React.FC<Props> = ({ locale }) => {
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/20 px-4 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary/30 active:scale-95"
                     >
                       <Share2 className="h-4 w-4" />
-                      <span>{shareCopied ? "복사됨!" : "공유 카드"}</span>
+                      <span>{shareCardLabel(locale, shareCopied)}</span>
                     </button>
                     <TiltCaveActionButton onClick={() => seedRef.current !== null ? begin(seedRef.current) : begin()} className="min-h-11 rounded-full border border-white/40 px-6 py-2.5 font-bold text-white hover:bg-white/10">{t.retrySame}</TiltCaveActionButton>
                   </>

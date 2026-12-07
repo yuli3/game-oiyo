@@ -5,6 +5,7 @@
  * 방향은 카메라가 아니라 하늘의 축이다. 카드는 이 방문의 화면에만 남긴다.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { Maximize2, Minimize2, Share2, Check } from "lucide-react";
 import { celebrate } from "../../lib/games/celebration";
 import {
@@ -784,7 +785,7 @@ export default function CloudSculptor({ locale = "en" }: { locale?: Locale }) {
               className="flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-bold text-secondary-foreground shadow-sm transition hover:bg-muted"
             >
               {shareCardCopied ? <Check className="h-4 w-4 text-primary" /> : <Share2 className="h-4 w-4" />}
-              <span>{shareCardCopied ? "복사 완료!" : "결과 카드 공유"}</span>
+              <span>{shareCardLabel(locale, shareCardCopied)}</span>
             </button>
           </div>
         </div>

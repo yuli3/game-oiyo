@@ -24,6 +24,7 @@ import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { GRAVITY_ROLLER_3D_UI_SPRITES } from '../../lib/games/sprites';
 
 import UnityEditionLabel, { UnityEditionBlurb } from "../ui/game/UnityEditionLabel";
+import { shareCardLabel } from '../../lib/games/share-labels';
 interface Props {
   locale?: string;
 }
@@ -457,7 +458,7 @@ export default function GravityRoller3D({ locale = 'ko' }: Props) {
                 className="flex items-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted px-4 py-2 text-xs font-bold text-foreground transition-colors shadow-xs"
               >
                 {shareCardCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
-                {shareCardCopied ? "복사됨!" : "결과 카드 공유"}
+                {shareCardLabel(locale, shareCardCopied)}
               </TiltRollerButton>
               <TiltRollerButton
                 onClick={() => {
@@ -493,7 +494,7 @@ export default function GravityRoller3D({ locale = 'ko' }: Props) {
                 className="flex items-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted px-4 py-2 text-xs font-bold text-foreground transition-colors shadow-xs"
               >
                 {shareCardCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
-                {shareCardCopied ? "복사됨!" : "결과 카드 공유"}
+                {shareCardLabel(locale, shareCardCopied)}
               </TiltRollerButton>
               <TiltRollerButton
                 onClick={() => {
