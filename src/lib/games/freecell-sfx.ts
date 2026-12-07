@@ -54,6 +54,10 @@ export function createFreeCellSfx(resolveCtor: () => Ctor | undefined = defaultC
   const ensure = (): AudioContext | null => {
     try {
       if (!ctx) {
+        // No sound before the player has touched the page: browsers block it, and opening an
+        // AudioContext during load costs main-thread time on slow phones.
+        const activation = typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+        if (activation && !activation.hasBeenActive) return null;
         const C = resolveCtor();
         if (!C) return null;
         ctx = new C();

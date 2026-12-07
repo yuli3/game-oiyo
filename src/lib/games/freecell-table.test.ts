@@ -37,6 +37,21 @@ describe('FreeCell table layout', () => {
     }
   });
 
+  it('gives every free cell and foundation a hit area of at least 44 x 44 px', () => {
+    const state = createNumberedFreeCellDeal(1);
+    for (const width of [358, 373, 388]) {
+      const layout = freeCellLayout(width, Math.round(width * 1.25));
+      for (let i = 0; i < 8; i += 1) {
+        const want = i < 4 ? { type: 'free', index: i } : { type: 'foundation', index: i - 4 };
+        const centre = layout.left + i * layout.pitch + layout.cardW / 2;
+        // Probe a 44 x 44 square around the slot's centre, starting at the table's top.
+        for (const dx of [-21, 0, 21]) for (const y of [1, 22, 43]) {
+          expect(freeCellHitTest(layout, state, centre + dx, y), `${width}px slot ${i} at dx ${dx}, y ${y}`).toEqual(want);
+        }
+      }
+    }
+  });
+
   it('squeezes a long column so its last card stays on the table', () => {
     const layout = freeCellLayout(373, 466);
     for (const cards of [1, 7, 13, 19, 25]) {

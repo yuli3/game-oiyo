@@ -44,7 +44,7 @@ type Copy = {
   undo: string; hint: string; newDeal: string; moves: string; time: string; record: string;
   proven: string; checking: string; unproven: string; start: string; startHow: string;
   won: string; wonSub: string; best: string; firstWin: string; newBest: string; streak: string;
-  stuck: string; stuckSub: string; deadEnd: string; retry: string; share: string; copied: string;
+  stuck: string; lost: string; keepLooking: string; stuckSub: string; deadEnd: string; retry: string; share: string; copied: string;
   noHint: string; hintText: string; invalid: string; dealsWon: (n: number) => string; untimed: string;
   freeArea: string; foundationArea: string; tableauArea: string; tableLabel: string;
   emptyCell: (i: number) => string; cellCard: (i: number, card: string) => string;
@@ -62,7 +62,7 @@ const COPY: Record<Locale, Copy> = {
     undo: '되돌리기', hint: '힌트', newDeal: '새 딜', moves: '이동', time: '시간', record: '전적',
     proven: '풀 수 있는 딜', checking: '확인 중…', unproven: '확인 못 함', start: '카드를 눌러 옮기세요', startHow: '한 번 누르면 갈 수 있는 곳으로, 끌면 원하는 곳으로 가요',
     won: '모든 무늬를 완성했어요!', wonSub: '딜 #{n} 클리어', best: '이 딜 최고 기록', firstWin: '이 딜을 처음 깼어요', newBest: '최고 기록 경신!', streak: '오늘의 딜 연속 {n}일',
-    stuck: '더 옮길 카드가 없어요', stuckSub: '되돌려서 다른 길을 찾아보세요', deadEnd: '이 상태로는 더 이상 이길 수 없어요. 되돌려 보세요.', retry: '같은 딜 다시', share: '결과 카드 공유', copied: '카드를 복사했어요',
+    stuck: '더 옮길 카드가 없어요', lost: '이 판은 더 이상 이길 수 없어요', keepLooking: '계속 보기', stuckSub: '되돌려서 다른 길을 찾아보세요', deadEnd: '이 상태로는 더 이상 이길 수 없어요. 되돌려 보세요.', retry: '같은 딜 다시', share: '결과 카드 공유', copied: '카드를 복사했어요',
     noHint: '지금은 힌트를 찾지 못했어요', hintText: '{card} → {where}', invalid: '이 카드는 지금 갈 곳이 없어요', dealsWon: (n) => `깬 딜 ${n}개`, untimed: '이전 버전에서 이어진 판이라 시간 기록은 남지 않아요.',
     freeArea: '프리셀', foundationArea: '기초 더미', tableauArea: '게임 열', tableLabel: '프리셀 테이블',
     emptyCell: (i) => `빈 프리셀 ${i}`, cellCard: (i, c) => `프리셀 ${i}: ${c}`, foundation: (s, n) => `${s} 기초 더미, ${n}장`, column: (i, n, top, run) => `${i}열, ${n}장, 맨 위 ${top}${run > 1 ? `, ${run}장 묶음` : ''}`,
@@ -75,7 +75,7 @@ const COPY: Record<Locale, Copy> = {
     undo: 'Undo', hint: 'Hint', newDeal: 'New deal', moves: 'Moves', time: 'Time', record: 'Record',
     proven: 'Winnable deal', checking: 'Checking…', unproven: 'Not checked', start: 'Tap a card to move it', startHow: 'One tap sends it where it can go; drag to put it anywhere',
     won: 'All four suits are home!', wonSub: 'Deal #{n} cleared', best: 'Best on this deal', firstWin: 'First win on this deal', newBest: 'New best!', streak: "Today's deal: {n}-day streak",
-    stuck: 'No moves left', stuckSub: 'Undo and look for another way', deadEnd: 'This position can no longer be won. Try undoing.', retry: 'Retry this deal', share: 'Share result card', copied: 'Card copied',
+    stuck: 'No moves left', lost: 'This deal can no longer be won', keepLooking: 'Keep looking', stuckSub: 'Undo and look for another way', deadEnd: 'This position can no longer be won. Try undoing.', retry: 'Retry this deal', share: 'Share result card', copied: 'Card copied',
     noHint: 'No hint found right now', hintText: '{card} → {where}', invalid: 'This card has nowhere to go right now', dealsWon: (n) => `${n} deal${n === 1 ? '' : 's'} won`, untimed: 'This game continued from an older version, so no time record is kept.',
     freeArea: 'Free cells', foundationArea: 'Foundations', tableauArea: 'Tableau', tableLabel: 'FreeCell table',
     emptyCell: (i) => `Empty free cell ${i}`, cellCard: (i, c) => `Free cell ${i}: ${c}`, foundation: (s, n) => `${s} foundation, ${n} card${n === 1 ? '' : 's'}`, column: (i, n, top, run) => `Column ${i}, ${n} card${n === 1 ? '' : 's'}, top ${top}${run > 1 ? `, run of ${run}` : ''}`,
@@ -88,7 +88,7 @@ const COPY: Record<Locale, Copy> = {
     undo: '戻す', hint: 'ヒント', newDeal: '新しい配り', moves: '手数', time: '時間', record: '戦績',
     proven: '解ける配り', checking: '確認中…', unproven: '未確認', start: 'カードをタップして移動', startHow: 'タップで行ける場所へ、ドラッグで好きな場所へ',
     won: '4つのスートが完成しました！', wonSub: '配り #{n} クリア', best: 'この配りのベスト', firstWin: 'この配りを初クリア', newBest: 'ベスト更新！', streak: '今日の配り {n}日連続',
-    stuck: '動かせるカードがありません', stuckSub: '戻して別の道を探しましょう', deadEnd: 'この局面からはもう勝てません。戻してみましょう。', retry: '同じ配りで再挑戦', share: '結果カードを共有', copied: 'カードをコピーしました',
+    stuck: '動かせるカードがありません', lost: 'この局面からはもう勝てません', keepLooking: '盤面を見る', stuckSub: '戻して別の道を探しましょう', deadEnd: 'この局面からはもう勝てません。戻してみましょう。', retry: '同じ配りで再挑戦', share: '結果カードを共有', copied: 'カードをコピーしました',
     noHint: '今はヒントが見つかりません', hintText: '{card} → {where}', invalid: 'このカードは今は動かせる場所がありません', dealsWon: (n) => `クリアした配り ${n}`, untimed: '旧バージョンから続いた盤面のため、時間記録は残りません。',
     freeArea: 'フリーセル', foundationArea: '組札', tableauArea: '場札', tableLabel: 'フリーセルのテーブル',
     emptyCell: (i) => `空のフリーセル ${i}`, cellCard: (i, c) => `フリーセル ${i}: ${c}`, foundation: (s, n) => `${s}の組札、${n}枚`, column: (i, n, top, run) => `${i}列目、${n}枚、一番上 ${top}${run > 1 ? `、${run}枚の列` : ''}`,
@@ -101,7 +101,7 @@ const COPY: Record<Locale, Copy> = {
     undo: '撤销', hint: '提示', newDeal: '新牌局', moves: '步数', time: '时间', record: '战绩',
     proven: '可解牌局', checking: '确认中…', unproven: '未确认', start: '点击纸牌即可移动', startHow: '点一下移到可去的位置，拖动可放到任意位置',
     won: '四种花色全部完成！', wonSub: '牌局 #{n} 通关', best: '本局最佳', firstWin: '首次通关本局', newBest: '刷新最佳！', streak: '今日牌局连续 {n} 天',
-    stuck: '没有可移动的牌了', stuckSub: '撤销后换一条路试试', deadEnd: '当前局面已无法获胜，试试撤销。', retry: '重玩本局', share: '分享结果卡', copied: '已复制卡片',
+    stuck: '没有可移动的牌了', lost: '这一局已无法获胜', keepLooking: '继续查看', stuckSub: '撤销后换一条路试试', deadEnd: '当前局面已无法获胜，试试撤销。', retry: '重玩本局', share: '分享结果卡', copied: '已复制卡片',
     noHint: '暂时没有找到提示', hintText: '{card} → {where}', invalid: '这张牌现在无处可去', dealsWon: (n) => `已通关 ${n} 局`, untimed: '此局从旧版本延续，因此不保留时间记录。',
     freeArea: '自由单元', foundationArea: '基础牌堆', tableauArea: '游戏牌列', tableLabel: '空当接龙牌桌',
     emptyCell: (i) => `空的自由单元 ${i}`, cellCard: (i, c) => `自由单元 ${i}：${c}`, foundation: (s, n) => `${s}基础牌堆，${n} 张`, column: (i, n, top, run) => `第 ${i} 列，${n} 张，顶部 ${top}${run > 1 ? `，${run} 张牌组` : ''}`,
@@ -114,7 +114,7 @@ const COPY: Record<Locale, Copy> = {
     undo: 'Annuler', hint: 'Indice', newDeal: 'Nouvelle donne', moves: 'Coups', time: 'Temps', record: 'Bilan',
     proven: 'Donne gagnable', checking: 'Vérification…', unproven: 'Non vérifiée', start: 'Touchez une carte pour la déplacer', startHow: 'Un toucher l’envoie où elle peut aller ; glissez pour la poser ailleurs',
     won: 'Les quatre couleurs sont complètes !', wonSub: 'Donne n° {n} réussie', best: 'Meilleur sur cette donne', firstWin: 'Première victoire sur cette donne', newBest: 'Nouveau record !', streak: 'Donne du jour : {n} jours d’affilée',
-    stuck: 'Plus aucun coup possible', stuckSub: 'Annulez et cherchez une autre voie', deadEnd: 'Cette position ne peut plus être gagnée. Essayez d’annuler.', retry: 'Rejouer cette donne', share: 'Partager la carte', copied: 'Carte copiée',
+    stuck: 'Plus aucun coup possible', lost: 'Cette donne ne peut plus être gagnée', keepLooking: 'Continuer à regarder', stuckSub: 'Annulez et cherchez une autre voie', deadEnd: 'Cette position ne peut plus être gagnée. Essayez d’annuler.', retry: 'Rejouer cette donne', share: 'Partager la carte', copied: 'Carte copiée',
     noHint: 'Aucun indice trouvé pour l’instant', hintText: '{card} → {where}', invalid: 'Cette carte ne peut aller nulle part pour l’instant', dealsWon: (n) => `${n} donne${n > 1 ? 's' : ''} réussie${n > 1 ? 's' : ''}`, untimed: 'Partie reprise d’une ancienne version : aucun temps n’est enregistré.',
     freeArea: 'Cellules libres', foundationArea: 'Fondations', tableauArea: 'Tableau', tableLabel: 'Table de FreeCell',
     emptyCell: (i) => `Cellule libre vide ${i}`, cellCard: (i, c) => `Cellule libre ${i} : ${c}`, foundation: (s, n) => `Fondation ${s}, ${n} carte${n > 1 ? 's' : ''}`, column: (i, n, top, run) => `Colonne ${i}, ${n} carte${n > 1 ? 's' : ''}, dessus ${top}${run > 1 ? `, suite de ${run}` : ''}`,
@@ -127,7 +127,7 @@ const COPY: Record<Locale, Copy> = {
     undo: 'Deshacer', hint: 'Pista', newDeal: 'Nuevo reparto', moves: 'Jugadas', time: 'Tiempo', record: 'Historial',
     proven: 'Reparto ganable', checking: 'Comprobando…', unproven: 'Sin comprobar', start: 'Toca una carta para moverla', startHow: 'Un toque la lleva adonde puede ir; arrástrala para dejarla donde quieras',
     won: '¡Los cuatro palos están completos!', wonSub: 'Reparto n.º {n} superado', best: 'Mejor en este reparto', firstWin: 'Primera victoria en este reparto', newBest: '¡Nuevo récord!', streak: 'Reparto del día: racha de {n} días',
-    stuck: 'No quedan movimientos', stuckSub: 'Deshaz y busca otro camino', deadEnd: 'Esta posición ya no se puede ganar. Prueba a deshacer.', retry: 'Repetir este reparto', share: 'Compartir tarjeta', copied: 'Tarjeta copiada',
+    stuck: 'No quedan movimientos', lost: 'Esta partida ya no se puede ganar', keepLooking: 'Seguir mirando', stuckSub: 'Deshaz y busca otro camino', deadEnd: 'Esta posición ya no se puede ganar. Prueba a deshacer.', retry: 'Repetir este reparto', share: 'Compartir tarjeta', copied: 'Tarjeta copiada',
     noHint: 'No hay pista por ahora', hintText: '{card} → {where}', invalid: 'Esta carta no tiene adónde ir ahora', dealsWon: (n) => `${n} reparto${n === 1 ? '' : 's'} superado${n === 1 ? '' : 's'}`, untimed: 'Esta partida continuó de una versión anterior, así que no se guarda el tiempo.',
     freeArea: 'Celdas libres', foundationArea: 'Bases', tableauArea: 'Tablero', tableLabel: 'Mesa de FreeCell',
     emptyCell: (i) => `Celda libre vacía ${i}`, cellCard: (i, c) => `Celda libre ${i}: ${c}`, foundation: (s, n) => `Base de ${s}, ${n} carta${n === 1 ? '' : 's'}`, column: (i, n, top, run) => `Columna ${i}, ${n} carta${n === 1 ? '' : 's'}, arriba ${top}${run > 1 ? `, secuencia de ${run}` : ''}`,
@@ -481,7 +481,11 @@ const FreeCell: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
   }, [stuck]);
 
   useEffect(() => {
-    if (deadEnd) sfx.current?.deadEnd();
+    if (!deadEnd || isWon) return;
+    // The solver proved the position lost: show the fail screen (the player may still look around).
+    sfx.current?.deadEnd();
+    haptic('fail');
+    setResultOpen(true);
   }, [deadEnd]);
 
   useEffect(() => () => {
@@ -648,7 +652,7 @@ const FreeCell: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
           </div>
 
           {!started && !resultOpen && (
-            <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-2xl bg-black/60 px-4 py-3 text-center text-white shadow-xl motion-safe:animate-in motion-safe:fade-in">
+            <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-2xl bg-black/60 px-4 py-3 text-center text-white shadow-xl">
               <p className="text-sm font-black">{dealKind === 'daily' ? t.daily : t.deal} #{deal} — {t.start}</p>
               <p className="mt-0.5 text-xs font-bold opacity-90">{t.startHow}</p>
             </div>
@@ -661,7 +665,7 @@ const FreeCell: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             </div>
           )}
 
-          {resultOpen && (isWon || stuck) && (
+          {resultOpen && (isWon || stuck || deadEnd) && (
             <div className="absolute inset-0 z-20 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="freecell-result-title">
               {isWon ? (
                 <div className="w-full max-w-sm rounded-3xl border-2 border-warning bg-card p-5 text-center shadow-2xl motion-safe:animate-in motion-safe:zoom-in-95">
@@ -685,12 +689,13 @@ const FreeCell: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                 </div>
               ) : (
                 <div className="w-full max-w-sm rounded-3xl border-2 border-muted-foreground/40 bg-card p-5 text-center shadow-2xl motion-safe:animate-in motion-safe:fade-in">
-                  <h3 id="freecell-result-title" className="text-xl font-black text-foreground">{t.stuck}</h3>
+                  <h3 id="freecell-result-title" className="text-xl font-black text-foreground">{stuck ? t.stuck : t.lost}</h3>
                   <p className="mt-1 text-xs font-bold text-muted-foreground">{t.stuckSub} · {t.moves} {moves}</p>
                   <div className="mt-4 flex flex-wrap justify-center gap-2">
                     <button type="button" autoFocus onClick={undo} className="flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-6 font-black text-primary-foreground shadow-lg active:scale-95"><Undo2 className="size-4" />{t.undo}</button>
-                    <button type="button" onClick={() => deal !== null && startDeal(deal, dealKind)} className="min-h-11 rounded-full bg-secondary px-5 text-xs font-bold text-secondary-foreground active:scale-95">{t.retry}</button>
+                    {deal !== null && <button type="button" onClick={() => startDeal(deal, dealKind)} className="min-h-11 rounded-full bg-secondary px-5 text-xs font-bold text-secondary-foreground active:scale-95">{t.retry}</button>}
                     <button type="button" onClick={() => startDeal(randomFreeCellDeal(), 'random')} className="min-h-11 rounded-full bg-secondary px-5 text-xs font-bold text-secondary-foreground active:scale-95">{t.newDeal}</button>
+                    {!stuck && <button type="button" onClick={() => setResultOpen(false)} className="min-h-11 rounded-full px-4 text-xs font-bold text-muted-foreground underline-offset-4 hover:underline">{t.keepLooking}</button>}
                   </div>
                 </div>
               )}
