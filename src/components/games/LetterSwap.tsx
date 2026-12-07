@@ -39,6 +39,7 @@ import { createHaptics } from "../../lib/games/haptics";
 import { celebrate } from "../../lib/games/celebration";
 import { LETTER_SWAP_SPRITES, LETTER_SWAP_UI_SPRITES } from "../../lib/games/sprites";
 import LetterSwapCanvas from "./LetterSwapCanvas";
+import { shareCardLabel } from "../../lib/games/share-labels";
 
 function TiltSwapButton({
   children,
@@ -630,10 +631,10 @@ export default function LetterSwap({ locale }: { locale: Locale }) {
               <TiltSwapButton
                 onClick={handleShareCard}
                 className={`${CONTROL} inline-flex items-center gap-1 border-primary/50 bg-primary/20 text-primary hover:bg-primary/30`}
-                title={shareCardCopied ? "복사됨!" : "결과 카드"}
+                title={shareCardLabel(locale, shareCardCopied)}
               >
                 {shareCardCopied ? <Check className="size-4" /> : <Share2 className="size-4" />}
-                <span>{shareCardCopied ? "복사 완료" : "결과 카드"}</span>
+                <span>{shareCardLabel(locale, shareCardCopied)}</span>
               </TiltSwapButton>
               <TiltSwapButton
                 onClick={() => {

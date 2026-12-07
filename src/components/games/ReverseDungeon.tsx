@@ -35,6 +35,7 @@ import { useArcadePortal } from "../../lib/games/arcade-portal";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { REVERSE_DUNGEON_UI_SPRITES } from "../../lib/games/sprites";
 import ReverseDungeonScene, { type DungeonSpin } from "./ReverseDungeonScene";
+import { shareCardLabel } from "../../lib/games/share-labels";
 
 function TiltDungeonButton({
   children,
@@ -784,7 +785,7 @@ export default function ReverseDungeon({ locale = "en" }: { locale?: Locale }) {
               className="flex-1 sm:flex-none py-2.5 px-4 rounded-xl border border-border bg-card hover:bg-muted font-bold text-xs text-foreground transition-colors flex items-center justify-center gap-1.5 shadow-sm"
             >
               {shareCardCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
-              <span>{shareCardCopied ? "결과 복사 완료!" : "결과 카드 공유"}</span>
+              <span>{shareCardLabel(locale, shareCardCopied)}</span>
             </TiltDungeonButton>
             <TiltDungeonButton
               className="flex-1 sm:flex-none py-2.5 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs shadow-sm hover:bg-primary/90 transition-colors"

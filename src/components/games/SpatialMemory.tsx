@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { useCelebration } from "../../lib/games/celebration";
 import type { Locale } from "../../lib/i18n";
 import { getBest, recordBest } from "../../lib/games/records";
@@ -482,7 +483,7 @@ export default function SpatialMemory({ locale }: { locale: Locale }) {
                   className="inline-flex items-center gap-2 min-h-11 px-4 py-3 rounded-2xl border border-primary/40 bg-primary/10 text-xs font-bold text-primary hover:bg-primary/20 transition-all"
                 >
                   {shareCardCopied ? <Check className="size-4" /> : <Camera className="size-4" />}
-                  <span>{shareCardCopied ? "카드 복사됨!" : "스냅샷 카드"}</span>
+                  <span>{shareCardLabel(locale, shareCardCopied)}</span>
                 </TiltSpatialButton>
               )}
             </div>

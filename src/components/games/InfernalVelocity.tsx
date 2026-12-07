@@ -10,6 +10,7 @@ import { useArcadePortal } from "../../lib/games/arcade-portal";
 import { celebrate } from "../../lib/games/celebration";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { INFERNAL_VELOCITY_UI_SPRITES } from "../../lib/games/sprites";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import {
   createShareCardCanvas,
   copyShareCardToClipboard,
@@ -262,7 +263,7 @@ export default function InfernalVelocity({ locale }: { locale: Locale }) {
                   className="flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-card/80 hover:bg-muted px-5 py-2.5 text-xs font-bold text-foreground shadow-xs"
                 >
                   {shareCardCopied ? <Check className="size-4 text-primary" /> : <Share2 className="size-4" />}
-                  <span>{shareCardCopied ? "복사 완료!" : "전투 결과 카드 공유"}</span>
+                  <span>{shareCardLabel(locale, shareCardCopied)}</span>
                 </TiltInfernalButton>
               </div>
             </>

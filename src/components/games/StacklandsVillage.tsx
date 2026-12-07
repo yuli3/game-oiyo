@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import { shareCardLabel, shareCardLabels } from "../../lib/games/share-labels";
 import { useAudioContext } from "../../lib/games/use-audio-context";
 import { GameStatTile } from "../ui/game/GameStatTile";
 import { playSyntheticTone } from "../../lib/games/audio-mixer";
@@ -299,7 +300,7 @@ export default function StacklandsVillage({ locale = "en" }: Props) {
           </TiltVillageButton>
           <TiltVillageButton
             onClick={handleShareCard}
-            title={isKo ? "생존 기록 공유" : "Share Score"}
+            title={shareCardLabels(locale).share}
             className="rounded-xl border border-border bg-background p-1.5 text-foreground hover:bg-muted"
           >
             {isCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
@@ -496,13 +497,7 @@ export default function StacklandsVillage({ locale = "en" }: Props) {
           >
             {isCopied ? <Check className="w-4 h-4 text-primary-foreground" /> : <Share2 className="w-4 h-4" />}
             <span>
-              {isCopied
-                ? isKo
-                  ? "복사됨!"
-                  : "Copied!"
-                : isKo
-                  ? "생존 기록 공유"
-                  : "Share Result"}
+              {shareCardLabel(locale, isCopied)}
             </span>
           </TiltVillageButton>
         </div>

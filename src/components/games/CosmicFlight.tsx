@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
+import { shareCardLabel } from '../../lib/games/share-labels';
 import { Rocket, Trophy, RefreshCw, Volume2, VolumeX, Flame, Zap, Play, AlertCircle, Maximize2, Minimize2, Share2, Check } from 'lucide-react';
 import type { Locale } from '../../lib/i18n';
 import { getBest, recordBest } from '../../lib/games/records';
@@ -430,10 +431,10 @@ export default function CosmicFlight({ locale = 'ko' }: { locale?: Locale }) {
                   type="button"
                   onClick={handleShareCard}
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/50 bg-primary/20 py-2.5 text-xs font-bold text-primary transition hover:bg-primary/30"
-                  title={shareCardCopied ? "복사됨!" : "비행 결과 카드"}
+                  title={shareCardLabel(locale, shareCardCopied)}
                 >
                   {shareCardCopied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-                  <span>{shareCardCopied ? "복사 완료" : "비행 결과 카드 공유"}</span>
+                  <span>{shareCardLabel(locale, shareCardCopied)}</span>
                 </button>
               </div>
             </div>

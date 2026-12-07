@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { Share2, Check } from 'lucide-react';
 import { TentsIsland3DScene, type CellMark } from './TentsIsland3DScene';
 import {
@@ -362,7 +363,7 @@ export function TentsIsland3D({ lang = 'ko' }: Props) {
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-border bg-card py-3 text-sm font-black text-foreground shadow-sm transition-colors hover:bg-muted"
               >
                 {shareCardCopied ? <Check className="h-4 w-4 text-primary" /> : <Share2 className="h-4 w-4" />}
-                <span>{shareCardCopied ? "복사 완료!" : "결과 카드 공유"}</span>
+                <span>{shareCardLabel(lang, shareCardCopied)}</span>
               </button>
               <button
                 type="button"

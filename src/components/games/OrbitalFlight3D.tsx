@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import type { Locale } from '../../lib/i18n';
+import { shareCardLabel } from '../../lib/games/share-labels';
 import { useRunRecord } from "../../lib/games/use-run-record";
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Maximize2, Minimize2, Volume2, VolumeX, Share2, Check } from 'lucide-react';
@@ -143,7 +145,7 @@ function createOrbitalAudio() {
   };
 }
 
-export default function OrbitalFlight3D() {
+export default function OrbitalFlight3D({ locale = 'en' }: { locale?: Locale }) {
   const [gameState, setGameState] = useState<OrbitalFlightState>(createInitialOrbitalState);
   const [muted, setMuted] = useState(() => {
     try {
@@ -158,7 +160,7 @@ export default function OrbitalFlight3D() {
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
 
-  const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal();
+  const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal({ locale });
   const [shareCardCopied, setShareCardCopied] = useState(false);
   useRunRecord("orbital-flight-3d", gameState.gameOver, gameState.score);
 
@@ -549,7 +551,7 @@ export default function OrbitalFlight3D() {
                 onClick={handleShareCard}
                 className="flex-1 py-3.5 rounded-xl border border-border bg-card hover:bg-muted font-bold text-sm text-foreground flex items-center justify-center gap-1.5 shadow-xs"
               >
-                {shareCardCopied ? "✓ 복사 완료!" : "결과 카드 공유"}
+                {shareCardLabel(locale, shareCardCopied)}
               </TiltFlightButton>
               <TiltFlightButton
                 onClick={handleRestart}

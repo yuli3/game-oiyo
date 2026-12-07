@@ -33,6 +33,7 @@ import { loadHighScore, saveHighScore } from '../../lib/games/game-save';
 import { getSpriteUrl, MINI_GOLF_SPRITES } from '../../lib/games/sprites';
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
+import { shareCardLabel } from "../../lib/games/share-labels";
 function TiltGolfButton({
   children,
   onClick,
@@ -665,7 +666,7 @@ export default function MiniGolf({ locale }: Props) {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary/50 bg-primary/20 px-4 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary/30"
               >
                 <Share2 className="w-4 h-4" />
-                <span>{shareCopied ? "복사됨!" : "공유 카드"}</span>
+                <span>{shareCardLabel(locale, shareCopied)}</span>
               </TiltGolfButton>
               <TiltGolfButton
                 onClick={handleNextHole}
@@ -710,7 +711,7 @@ export default function MiniGolf({ locale }: Props) {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary/50 bg-primary/20 px-4 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary/30"
               >
                 <Share2 className="w-4 h-4" />
-                <span>{shareCopied ? "복사됨!" : "공유 카드"}</span>
+                <span>{shareCardLabel(locale, shareCopied)}</span>
               </TiltGolfButton>
               <TiltGolfButton
                 onClick={handleRestart}

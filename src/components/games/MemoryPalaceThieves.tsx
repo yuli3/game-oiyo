@@ -14,6 +14,7 @@ import {
   downloadShareCard,
 } from "../../lib/games/share-card";
 import { Share2, Check, Maximize2, Minimize2, Volume2, VolumeX } from "lucide-react";
+import { shareCardLabels } from "../../lib/games/share-labels";
 
 function TiltThiefButton({
   label,
@@ -157,8 +158,8 @@ export default function MemoryPalaceThieves({locale="ko"}:{locale?:string}){cons
                 type="button"
                 onClick={handleShareCard}
                 className="p-2 rounded-xl border border-border bg-card text-foreground hover:bg-muted"
-                title="공유 카드"
-                aria-label="공유 카드"
+                title={shareCardLabels(locale).share}
+                aria-label={shareCardLabels(locale).share}
               >
                 {shareCardCopied ? <Check className="size-4 text-success" /> : <Share2 className="size-4" />}
               </button>
