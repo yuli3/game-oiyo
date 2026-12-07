@@ -28,8 +28,9 @@ import {
 import type { AiLevel } from "../../lib/games/ai/types";
 import { chooseRummyAction } from "../../lib/games/ai/rummy";
 import { kstDateKey } from "../../lib/games/todays-game";
+import { TILE_RUMMY_RESUME_KEY, parseTileRummySnapshot, shouldSaveHand, type TileRummySnapshot } from "../../lib/games/tile-rummy-resume";
 import { previousDayKey } from "../../lib/games/daily";
-import { createCuePlayer, type CuePlayer, type CueTable } from "../../lib/games/game-audio";
+import { createTileRummySfx, type TileRummySfx } from "../../lib/games/tile-rummy-sfx";
 import { createHaptics, readHapticsEnabled, writeHapticsEnabled } from "../../lib/games/haptics";
 import {
   COLOR_MARK,
@@ -84,6 +85,15 @@ const GAME_ID = "tile-rummy";
 const DAILY_LEVEL: AiLevel = 2;
 /** Viewer preferences only; the game record keeps its own keys in records.ts. */
 const THEME_KEY = "tile-rummy:theme";
+const SHARE_CARD_LABEL: Record<Locale, { idle: string; done: string }> = {
+  ko: { idle: "공유 카드", done: "복사됨!" },
+  en: { idle: "Share card", done: "Copied!" },
+  ja: { idle: "シェアカード", done: "コピーしました!" },
+  zh: { idle: "分享卡片", done: "已复制!" },
+  fr: { idle: "Carte à partager", done: "Copiée !" },
+  es: { idle: "Tarjeta para compartir", done: "¡Copiada!" },
+};
+const RESUME_LABEL: Record<Locale, string> = { ko: "이어서 하기", en: "Resume hand", ja: "続きから", zh: "继续这局", fr: "Reprendre la main", es: "Continuar la mano" };
 const MUTE_KEY = "tile-rummy:muted";
 
 /** League copy (stage range 2026-11-23). */
@@ -102,15 +112,6 @@ type Phase = "title" | "setup" | "augment" | "countdown" | "play";
 type FxInput = { kind: "lay"; ids: number[]; combo: number } | { kind: "error" } | { kind: "win" };
 type Sfx = "tap" | "place" | "meld" | "error" | "draw" | "win" | "lose";
 
-const RUMMY_CUES: CueTable<Sfx> = {
-  tap: [[0, 720, 0.04, 0.02]],
-  place: [[0, 1250, 0.03, 0.03], [30, 820, 0.05, 0.03]],
-  meld: [[0, 523, 0.09, 0.03], [60, 659, 0.09, 0.03], [120, 784, 0.14, 0.03]],
-  error: [[0, 170, 0.12, 0.04], [90, 120, 0.16, 0.04]],
-  draw: [[0, 330, 0.06, 0.025], [40, 392, 0.06, 0.02]],
-  win: [[0, 523, 0.16, 0.035], [110, 659, 0.16, 0.035], [220, 784, 0.16, 0.035], [330, 1047, 0.3, 0.035]],
-  lose: [[0, 392, 0.18, 0.03], [160, 330, 0.18, 0.03], [320, 262, 0.3, 0.03]],
-};
 
 interface Copy {
   title: string;
@@ -685,6 +686,10 @@ function writePref(key: string, value: string) {
   try { window.localStorage.setItem(key, value); } catch { /* private mode */ }
 }
 
+function removePref(key: string) {
+  try { window.localStorage.removeItem(key); } catch { /* private mode */ }
+}
+
 /** Available viewport minus notch insets. Denominator for the 70% play board. */
 function useAvailableViewport(): number {
   const [px, setPx] = useState(0);
@@ -752,11 +757,14 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
   const [league, setLeague] = useState<number | null>(null);
   const [leagueCleared, setLeagueCleared] = useState<number[]>([]);
   const [playedLeague, setPlayedLeague] = useState<number | null>(null);
+  const [resumable, setResumable] = useState<TileRummySnapshot | null>(null);
   const prevOpenedRef = useRef(false);
   const recordedDeal = useRef<number | null>(null);
   const pendingSeed = useRef<number>(1);
   const fxSeq = useRef(0);
-  const cuesRef = useRef<CuePlayer<Sfx> | null>(null);
+  // Club-room sound (tile-rummy-sfx.ts): bakelite tiles, a mahogany marimba, the room under play.
+  const cuesRef = useRef<TileRummySfx | null>(null);
+  const mutedRef = useRef(false);
   const haptics = useMemo(() => createHaptics(), []);
   const timers = useRef<number[]>([]);
 
@@ -771,9 +779,37 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
 
   const sfx = useCallback((kind: Sfx, step = 1) => {
     if (muted) return;
-    cuesRef.current ??= createCuePlayer({ cues: RUMMY_CUES });
-    cuesRef.current.play(kind, { step });
+    if (!cuesRef.current) {
+      cuesRef.current = createTileRummySfx();
+      cuesRef.current.setMuted(mutedRef.current);
+    }
+    cuesRef.current.play(kind, step);
   }, [muted]);
+
+  useEffect(() => {
+    mutedRef.current = muted;
+    cuesRef.current?.setMuted(muted);
+  }, [muted]);
+
+  // The club room murmurs while a hand is in play, and goes quiet on pause, at the end of a hand
+  // and while the tab is hidden.
+  const handLive = phase === "play" && game?.status === "playing" && !paused;
+  useEffect(() => {
+    if (!handLive || muted) {
+      cuesRef.current?.setAmbience(false);
+      return;
+    }
+    const apply = () => {
+      if (!cuesRef.current) {
+        cuesRef.current = createTileRummySfx();
+        cuesRef.current.setMuted(mutedRef.current);
+      }
+      cuesRef.current.setAmbience(!document.hidden);
+    };
+    apply();
+    document.addEventListener("visibilitychange", apply);
+    return () => document.removeEventListener("visibilitychange", apply);
+  }, [handLive, muted]);
 
   const pushFx = useCallback((next: FxInput) => {
     fxSeq.current += 1;
@@ -836,6 +872,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
     setGame(preview);
     setDraft(freshDraft(preview));
     try { setRecord(getRecord(GAME_ID)); } catch { /* private mode */ }
+    setResumable(parseTileRummySnapshot(readPref(TILE_RUMMY_RESUME_KEY), kstDateKey()));
     const savedTheme = readPref(THEME_KEY);
     if (savedTheme === "felt" || savedTheme === "walnut" || savedTheme === "midnight") setTheme(savedTheme);
     setMuted(readPref(MUTE_KEY) === "1");
@@ -856,6 +893,67 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
     document.addEventListener("visibilitychange", onHide);
     return () => document.removeEventListener("visibilitychange", onHide);
   }, [phase]);
+  // Save the hand at the start of each of the player's turns; a finished hand clears the save.
+  useEffect(() => {
+    if (phase !== "play" || !game) return;
+    if (game.status === "over") {
+      removePref(TILE_RUMMY_RESUME_KEY);
+      setResumable(null);
+      return;
+    }
+    if (!shouldSaveHand(game, true)) return;
+    const snapshot: TileRummySnapshot = {
+      v: 1,
+      setup,
+      game,
+      tableLevel,
+      augment,
+      chaos,
+      owned,
+      streak,
+      runIndex,
+      league: playedLeague,
+      mulliganUsed,
+      pendingSeed: pendingSeed.current >>> 0,
+      elapsedMs: startedAt.current ? Math.max(0, Date.now() - startedAt.current) : 0,
+    };
+    writePref(TILE_RUMMY_RESUME_KEY, JSON.stringify(snapshot));
+    setResumable(snapshot);
+  }, [augment, chaos, game, mulliganUsed, owned, phase, playedLeague, runIndex, setup, streak, tableLevel]);
+
+  const resume = () => {
+    const snap = resumable;
+    if (!snap) return;
+    if (!isImmersive) togglePortal();
+    setSetup(snap.setup);
+    setTableLevel(snap.tableLevel);
+    setAugment(snap.augment);
+    setChaos(snap.chaos);
+    setOwned(snap.owned);
+    setStreak(snap.streak);
+    setRunIndex(snap.runIndex);
+    setPlayedLeague(snap.league);
+    if (snap.league !== null) setLeague(snap.league);
+    setMulliganUsed(snap.mulliganUsed);
+    pendingSeed.current = snap.pendingSeed;
+    recordedDeal.current = null;
+    startedAt.current = Date.now() - snap.elapsedMs;
+    setGame(snap.game);
+    setDraft(freshDraft(snap.game));
+    setSelected([]);
+    setNotice(null);
+    setPaused(false);
+    setNewBest(false);
+    setActorSeat(null);
+    setCombo(0);
+    setDealId((id) => id + 1);
+    if (snap.game.mode === "daily" && snap.game.dateKey) setBest(getBestForConditions(GAME_ID, dailyBestConditions(snap.game.dateKey)));
+    else setBest(null);
+    setPhase("play");
+    emit("game_enter");
+    sfx("draw");
+  };
+
   const wins = record?.w ?? 0;
   const tier = titleTier(wins);
   const nextStep = TITLE_STEPS[tier + 1];
@@ -1205,7 +1303,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
     const canvas = createShareCardCanvas({
       title: "Tile Rummy",
       subtitle: `${outcomeLabel} · ${"★".repeat(starsCount)} (${setup.mode})`,
-      score: outcome === "w" ? "RUMMIKUB CLEAR!" : `Penalty ${handPenalty(game.hands[0])}`,
+      score: outcome === "w" ? "TILES CLEAR!" : `Penalty ${handPenalty(game.hands[0])}`,
       slug: "tile-rummy",
       customStats: [
         { label: "Opponents", value: `${setup.opponents}` },
@@ -1317,8 +1415,20 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
         )}
 
         <div className="relative">
-          {game && (
-            <div className={phase === "title" ? "absolute inset-0 overflow-hidden rounded-2xl" : undefined}>
+          {phase === "title" && (
+            // The title shows a still of the felt, not the live table: starting Pixi (WebGL
+            // context, shader compile, texture upload) behind a panel nobody plays on cost
+            // ~1.3 s of main thread on software GL. The table starts when the player enters.
+            <img
+              src={TILE_RUMMY_SPRITES.felt}
+              alt=""
+              aria-hidden="true"
+              data-tile-poster
+              className="absolute inset-0 h-full w-full rounded-2xl object-cover"
+            />
+          )}
+          {game && phase !== "title" && (
+            <div>
               <TileRummyCanvas
                 table={shownTable}
                 loose={loose}
@@ -1364,6 +1474,16 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
               >
                 {m.enter}
               </button>
+              {resumable && (
+                <button
+                  type="button"
+                  onClick={resume}
+                  data-tile-resume
+                  className={`${CONTROL} w-full max-w-xs border-border bg-card text-foreground`}
+                >
+                  {RESUME_LABEL[loc]}
+                </button>
+              )}
             </div>
           )}
 
@@ -1485,9 +1605,14 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
           )}
 
           {over && game && (
-            <div className={OVERLAY}>
-              <img src={TILE_RUMMY_UI_SPRITES.trophy} alt="" className="size-12 object-contain drop-shadow-md" />
-              <p className="text-4xl font-black text-foreground">{outcome === "w" ? t.win : outcome === "l" ? t.loss : t.drawGame}</p>
+            <div className={OVERLAY} data-tile-result={outcome ?? "d"}>
+              {outcome === "w" ? (
+                <img src={TILE_RUMMY_UI_SPRITES.trophy} alt="" className="size-16 object-contain drop-shadow-md" />
+              ) : (
+                // A loss or draw keeps the rack you were left holding, dimmed: no trophy.
+                <img src={TILE_RUMMY_UI_SPRITES.rack} alt="" className="size-12 object-contain opacity-60 grayscale" />
+              )}
+              <p className={`text-4xl font-black ${outcome === "w" ? "text-primary" : "text-muted-foreground"}`}>{outcome === "w" ? t.win : outcome === "l" ? t.loss : t.drawGame}</p>
               <p className="text-3xl tracking-widest text-primary" aria-label={m.stars(stars)}>{"★".repeat(stars)}{"☆".repeat(3 - stars)}</p>
               {newBest && <p className="text-sm font-black text-primary">{m.newBest}</p>}
               {playedLeague !== null && (
@@ -1517,7 +1642,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary/50 bg-primary/20 px-4 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary/30 active:scale-95"
                 >
                   <Share2 className="size-4" />
-                  <span>{shareCardCopied ? "복사됨!" : "공유 카드"}</span>
+                  <span>{shareCardCopied ? SHARE_CARD_LABEL[loc].done : SHARE_CARD_LABEL[loc].idle}</span>
                 </button>
                 <button type="button" onClick={() => void share()} className={`${CONTROL} border-border bg-card text-foreground`}>{t.share}</button>
                 <button type="button" onClick={toTitle} className={`${CONTROL} border-border bg-card text-foreground`}>{m.exit}</button>

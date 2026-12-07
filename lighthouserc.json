@@ -14,7 +14,8 @@
         "http://localhost:8080/ko/freecell/",
         "http://localhost:8080/ko/minesweeper/",
         "http://localhost:8080/ko/gomoku/",
-        "http://localhost:8080/ko/aim-trainer/"
+        "http://localhost:8080/ko/aim-trainer/",
+        "http://localhost:8080/ko/tile-rummy/"
       ],
       "numberOfRuns": 3,
       "settings": { "preset": "desktop" }
