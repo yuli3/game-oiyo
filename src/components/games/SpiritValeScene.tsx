@@ -19,6 +19,7 @@ import { spiritById } from "../../lib/games/spirit-vale";
 import SpiritModel, { type SpiritAction } from "./SpiritModel";
 import type { SpiritDetail } from "./spirit-vale-geometry";
 import { KEY_LIGHT, TOON_CHUNK, WIND_CHUNK } from "./spirit-vale-toon";
+import { SPIRIT_VALE_PALETTE as PAL } from "../../lib/games/spirit-vale-palette";
 
 /* ────────────────────────────────────────────────────────────────────────────
  * The WebGL layer. This module — and only this module — imports three.js, and
@@ -58,14 +59,26 @@ export interface SceneProps {
   partyAction?: SpiritAction;
   /** Bumped each turn so a repeated action replays. */
   actionKey?: number;
+  /** performance.now() until which the battle creatures hold their pose (hit-stop). */
+  freezeRef?: { current: number };
+  /** The keyboard grid's focused cell (centre and side in metres), outlined for sighted keyboard players. */
+  focusCell?: { x: number; z: number; size: number } | null;
 }
 
 /* ── Palette ───────────────────────────────────────────────────────────────
- * A dusk-leaning midday: warm key, cool shadow, and a sky that the fog matches
- * so distant geometry dissolves instead of ending on a hard line.
+ * "A misty valley shrine" (spirit-vale-palette.ts): a dusk-leaning midday with a
+ * warm key and cool shadow, and a mist sky that the fog matches so distant
+ * geometry dissolves instead of ending on a hard line. The HUD and the result
+ * screens read the same palette object.
  * ────────────────────────────────────────────────────────────────────────── */
-const SKY = "#bfe4f2";
-const FOG = new THREE.Color("#cfe8f0");
+const SKY = PAL.sky;
+const FOG = new THREE.Color(PAL.fog);
+
+/** A palette hex taken as-is into the working space, matching the float tints this scene always used. */
+function rawTint(hex: string): THREE.Color {
+  const n = parseInt(hex.slice(1), 16);
+  return new THREE.Color().setRGB(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, THREE.LinearSRGBColorSpace);
+}
 
 function useToonUniforms(reducedMotion: boolean) {
   return useMemo(
@@ -99,9 +112,9 @@ function SkyGradient() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const grad = ctx.createLinearGradient(0, 0, 0, height);
-    grad.addColorStop(0, "#a6d4ea"); // zenith — a shade deeper than the old flat sky
-    grad.addColorStop(0.58, "#c3e3ef");
-    grad.addColorStop(1, "#d9edf0"); // horizon, landing on the fog colour
+    grad.addColorStop(0, PAL.mistZenith); // zenith — a shade deeper than the old flat sky
+    grad.addColorStop(0.58, PAL.mistMid);
+    grad.addColorStop(1, PAL.mistHorizon); // horizon, landing on the fog colour
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 4, height);
     const texture = new THREE.CanvasTexture(canvas);
@@ -634,19 +647,15 @@ function Player({
  * to find spirits" stops being a readable instruction.
  * ────────────────────────────────────────────────────────────────────────── */
 
-const ZONE_TINT: Record<string, [number, number, number]> = {
-  wood: [0.38, 0.72, 0.36],
-  fire: [0.86, 0.42, 0.28],
-  earth: [0.78, 0.63, 0.32],
-  metal: [0.74, 0.78, 0.82],
-  water: [0.34, 0.58, 0.82],
-};
+const ZONE_TINT: Record<string, THREE.Color> = Object.fromEntries(
+  Object.entries(PAL.thicket).map(([element, hex]) => [element, rawTint(hex)]),
+);
 
 function ZoneMarkers({ zones }: { zones: TallGrassZone[] }) {
   return (
     <>
       {zones.map((zone, i) => {
-        const tint = ZONE_TINT[zone.element] ?? [1, 1, 1];
+        const tint = ZONE_TINT[zone.element] ?? new THREE.Color(1, 1, 1);
         return (
           <mesh
             key={i}
@@ -655,7 +664,7 @@ function ZoneMarkers({ zones }: { zones: TallGrassZone[] }) {
           >
             <circleGeometry args={[zone.radius, 32]} />
             <meshBasicMaterial
-              color={new THREE.Color(...tint)}
+              color={tint}
               transparent
               opacity={0.17}
               depthWrite={false}
@@ -664,6 +673,25 @@ function ZoneMarkers({ zones }: { zones: TallGrassZone[] }) {
         );
       })}
     </>
+  );
+}
+
+/* ── Keyboard focus ────────────────────────────────────────────────────────
+ * The hidden role="grid" moves the wanderer a cell at a time. A sighted
+ * keyboard player sees which cell has focus as a gold-leaf square on the
+ * ground, drawn over the grass so hills never hide it.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+const FOCUS_GOLD = new THREE.Color(PAL.gold);
+
+function FocusMarker({ x, z, size }: { x: number; z: number; size: number }) {
+  // A four-segment ring rotated 45 degrees is a square; its outer radius is half the diagonal.
+  const outer = (size / 2) * Math.SQRT2 * 0.94;
+  return (
+    <mesh position={[x, terrainHeight(x, z) + 0.25, z]} rotation={[-Math.PI / 2, 0, Math.PI / 4]} renderOrder={10}>
+      <ringGeometry args={[outer - 0.6, outer, 4, 1]} />
+      <meshBasicMaterial color={FOCUS_GOLD} transparent opacity={0.85} depthTest={false} depthWrite={false} />
+    </mesh>
   );
 }
 
@@ -744,6 +772,7 @@ function Combatants({
   wildAction,
   partyAction,
   actionKey,
+  freezeRef,
 }: {
   playerX: number;
   playerZ: number;
@@ -756,6 +785,7 @@ function Combatants({
   wildAction?: SpiritAction;
   partyAction?: SpiritAction;
   actionKey?: number;
+  freezeRef?: { current: number };
 }) {
   const wild = wildSpiritId ? spiritById(wildSpiritId) : null;
   const mine = partySpiritId ? spiritById(partySpiritId) : null;
@@ -792,6 +822,7 @@ function Combatants({
             reducedMotion={reducedMotion}
             action={wildAction}
             actionKey={actionKey}
+            freezeRef={freezeRef}
             detail={detail}
           />
         </>
@@ -806,6 +837,7 @@ function Combatants({
             reducedMotion={reducedMotion}
             action={partyAction}
             actionKey={actionKey}
+            freezeRef={freezeRef}
             detail={detail}
           />
         </>
@@ -826,6 +858,8 @@ function Valley({
   wildAction,
   partyAction,
   actionKey,
+  freezeRef,
+  focusCell,
   ...player
 }: SceneProps) {
   const uniforms = useToonUniforms(reducedMotion);
@@ -862,6 +896,7 @@ function Valley({
       <ZoneMarkers zones={world.zones} />
       <GrassField blades={world.blades} uniforms={uniforms} />
       <Trees trees={world.trees} uniforms={uniforms} />
+      {focusCell && !encounterActive && <FocusMarker x={focusCell.x} z={focusCell.z} size={focusCell.size} />}
       <ContactShadow x={player.playerX} z={player.playerZ} radius={0.5} />
       <Player
         x={player.playerX}
@@ -884,6 +919,7 @@ function Valley({
           wildAction={wildAction}
           partyAction={partyAction}
           actionKey={actionKey}
+          freezeRef={freezeRef}
         />
       )}
     </>

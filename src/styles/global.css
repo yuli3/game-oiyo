@@ -146,6 +146,20 @@
   --color-field-sand: #e8d3a6;
   --color-field-dusk: #fef3c7;
   --color-field-blast: #fca5a5;
+  /* Spirit Vale "misty valley shrine" (2026-12-07): washi paper panels with sumi ink, moss,
+     vermilion lacquer and gold leaf. Mirrors SPIRIT_VALE_PALETTE in
+     src/lib/games/spirit-vale-palette.ts, which the 3D scene reads; a test keeps them equal. */
+  --color-vale-mist-horizon: #d9edf0;
+  --color-vale-washi: #f7f1e3;
+  --color-vale-washi-edge: #d9c9a8;
+  --color-vale-ink: #2a2b22;
+  --color-vale-ink-soft: #5b5a4c;
+  --color-vale-moss: #3f6b3a;
+  --color-vale-moss-deep: #2c4d29;
+  --color-vale-lacquer: #b5432c;
+  --color-vale-lacquer-deep: #8f321f;
+  --color-vale-gold: #c99a2e;
+  --color-vale-gold-deep: #a57c1f;
 }
 
 :root {
