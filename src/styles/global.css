@@ -35,6 +35,7 @@
 @theme inline {
   /* Chess board frame (walnut), matches the canvas frame in ChessBoardCanvas.tsx. 2026-12-07 */
   --color-chess-frame: #3b2618;
+  --color-freecell-felt: #22553e;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;
@@ -389,6 +390,13 @@ html, body { overflow-x: clip; max-width: 100%; }
 main .not-prose { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 /* 정사각형 보드(체스·오목·리버시 등)는 폭에 맞춰 축소되도록 */
 main .aspect-square { max-width: min(100%, 92vw); }
+/* FreeCell table: 4:5 on phones, 4:3 from 640 px, never taller than the screen
+   (svh so it does not resize while the mobile toolbar moves; vh as a fallback). */
+.freecell-table { width: auto; aspect-ratio: 4 / 5; max-height: calc(100vh - 7rem); max-height: calc(100svh - 7rem); min-height: 20rem; }
+@media (min-width: 640px) { .freecell-table { aspect-ratio: 4 / 3; max-width: 56rem; } }
+/* The game mounts client-only; reserve a lower bound of its height so the guide below does not jump. */
+.freecell-slot { min-height: calc(min(125vw - 3rem, 100vh - 7rem) + 13rem); min-height: calc(min(125vw - 3rem, 100svh - 7rem) + 13rem); }
+@media (min-width: 640px) { .freecell-slot { min-height: calc(min(75vw - 3rem, 42rem, 100vh - 7rem) + 13rem); min-height: calc(min(75vw - 3rem, 42rem, 100svh - 7rem) + 13rem); } }
 
 /* Shared dice roll animation (Die component) */
 @keyframes dice-roll {
