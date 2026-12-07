@@ -255,7 +255,7 @@ export default function TileRummyCanvas(props: TileRummyCanvasProps) {
         }
         drawStar(chrome, pile.x + pile.w / 2, pile.y + pile.h / 2, pile.w * 0.2, pile.w * 0.08);
         chrome.fill({ color: 0x9fb2ef, alpha: 0.7 });
-        label(p.labels.pool, pile.x - 6, pile.y + pile.h + 4, 11);
+        label(p.labels.pool, pile.x - 6, pile.y + pile.h + 4, 12);
         // Section labels and meld trays.
         label(p.labels.table, current.tableBox.x, current.tableBox.y - 18);
         current.melds.forEach((box) => {
@@ -292,7 +292,7 @@ export default function TileRummyCanvas(props: TileRummyCanvasProps) {
           const dots = new PIXI.Graphics();
           const info = new PIXI.Text({
             text: `${p.labels.rival(seat)} · ${p.rivals[index]?.tiles ?? 0}${p.rivals[index]?.opened ? " ✓" : ""}`,
-            style: { fontFamily: "system-ui, sans-serif", fontSize: 10, fontWeight: "700", fill: 0xf4efe2 },
+            style: { fontFamily: "system-ui, sans-serif", fontSize: 12, fontWeight: "700", fill: 0xf4efe2 },
           });
           info.anchor.set(0.5, 0);
           info.position.set(0, 28);

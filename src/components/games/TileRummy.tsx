@@ -85,6 +85,14 @@ const GAME_ID = "tile-rummy";
 const DAILY_LEVEL: AiLevel = 2;
 /** Viewer preferences only; the game record keeps its own keys in records.ts. */
 const THEME_KEY = "tile-rummy:theme";
+const SHARE_CARD_LABEL: Record<Locale, { idle: string; done: string }> = {
+  ko: { idle: "공유 카드", done: "복사됨!" },
+  en: { idle: "Share card", done: "Copied!" },
+  ja: { idle: "シェアカード", done: "コピーしました!" },
+  zh: { idle: "分享卡片", done: "已复制!" },
+  fr: { idle: "Carte à partager", done: "Copiée !" },
+  es: { idle: "Tarjeta para compartir", done: "¡Copiada!" },
+};
 const RESUME_LABEL: Record<Locale, string> = { ko: "이어서 하기", en: "Resume hand", ja: "続きから", zh: "继续这局", fr: "Reprendre la main", es: "Continuar la mano" };
 const MUTE_KEY = "tile-rummy:muted";
 
@@ -1295,7 +1303,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
     const canvas = createShareCardCanvas({
       title: "Tile Rummy",
       subtitle: `${outcomeLabel} · ${"★".repeat(starsCount)} (${setup.mode})`,
-      score: outcome === "w" ? "RUMMIKUB CLEAR!" : `Penalty ${handPenalty(game.hands[0])}`,
+      score: outcome === "w" ? "TILES CLEAR!" : `Penalty ${handPenalty(game.hands[0])}`,
       slug: "tile-rummy",
       customStats: [
         { label: "Opponents", value: `${setup.opponents}` },
@@ -1585,9 +1593,14 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
           )}
 
           {over && game && (
-            <div className={OVERLAY}>
-              <img src={TILE_RUMMY_UI_SPRITES.trophy} alt="" className="size-12 object-contain drop-shadow-md" />
-              <p className="text-4xl font-black text-foreground">{outcome === "w" ? t.win : outcome === "l" ? t.loss : t.drawGame}</p>
+            <div className={OVERLAY} data-tile-result={outcome ?? "d"}>
+              {outcome === "w" ? (
+                <img src={TILE_RUMMY_UI_SPRITES.trophy} alt="" className="size-16 object-contain drop-shadow-md" />
+              ) : (
+                // A loss or draw keeps the rack you were left holding, dimmed: no trophy.
+                <img src={TILE_RUMMY_UI_SPRITES.rack} alt="" className="size-12 object-contain opacity-60 grayscale" />
+              )}
+              <p className={`text-4xl font-black ${outcome === "w" ? "text-primary" : "text-muted-foreground"}`}>{outcome === "w" ? t.win : outcome === "l" ? t.loss : t.drawGame}</p>
               <p className="text-3xl tracking-widest text-primary" aria-label={m.stars(stars)}>{"★".repeat(stars)}{"☆".repeat(3 - stars)}</p>
               {newBest && <p className="text-sm font-black text-primary">{m.newBest}</p>}
               {playedLeague !== null && (
@@ -1617,7 +1630,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary/50 bg-primary/20 px-4 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary/30 active:scale-95"
                 >
                   <Share2 className="size-4" />
-                  <span>{shareCardCopied ? "복사됨!" : "공유 카드"}</span>
+                  <span>{shareCardCopied ? SHARE_CARD_LABEL[loc].done : SHARE_CARD_LABEL[loc].idle}</span>
                 </button>
                 <button type="button" onClick={() => void share()} className={`${CONTROL} border-border bg-card text-foreground`}>{t.share}</button>
                 <button type="button" onClick={toTitle} className={`${CONTROL} border-border bg-card text-foreground`}>{m.exit}</button>
