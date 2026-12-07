@@ -40,19 +40,31 @@ export function gomokuDrop(elapsed: number, reduced: boolean): { lift: number; s
   return { lift: 1 - ease, scale: 1 + 0.18 * (1 - ease) - 0.04 * Math.sin(t * Math.PI), done: false };
 }
 
+/** Zoom levels the board offers on touch, smallest first. */
+export const GOMOKU_ZOOM_LEVELS = [2, 2.5, 3] as const;
+export type GomokuZoomLevel = (typeof GOMOKU_ZOOM_LEVELS)[number];
+
+/** The smallest zoom that makes a point at least 48 px (44 px target plus margin), up to 3x. */
+export function gomokuZoomScale(boardPx: number): GomokuZoomLevel {
+  const cell = boardPx / GOMOKU_SIZE;
+  return GOMOKU_ZOOM_LEVELS.find((k) => cell * k >= 48) ?? 3;
+}
+
 /**
- * CSS transform-origin for the 2x touch zoom. It sits on the tapped point, so
- * the point stays under the finger, but is clamped so the whole zoomed point
- * stays on screen at the board's edges (scaling about O maps [a, b] to
- * [2a - O, 2b - O]).
+ * CSS transform-origin for the touch zoom (scale k). It sits on the tapped
+ * point, so the point stays under the finger, but is clamped so the whole
+ * zoomed point stays on screen at the board's edges: scaling about O maps
+ * x to k*x - (k-1)*O.
  */
-export function gomokuZoomOrigin(index: number | null): string {
+export function gomokuZoomOrigin(index: number | null, k: number = 2): string {
   if (index === null) return '50% 50%';
   const axis = (line: number) => {
     const a = (line / GOMOKU_SIZE) * 100;
     const b = ((line + 1) / GOMOKU_SIZE) * 100;
     const centre = (a + b) / 2;
-    return Math.min(Math.max(centre, 2 * b - 100), 2 * a).toFixed(3);
+    const low = (k * b - 100) / (k - 1);
+    const high = (k * a) / (k - 1);
+    return Math.min(Math.max(centre, low), high).toFixed(3);
   };
   return `${axis(index % GOMOKU_SIZE)}% ${axis(Math.floor(index / GOMOKU_SIZE))}%`;
 }

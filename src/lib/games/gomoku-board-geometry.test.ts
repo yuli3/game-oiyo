@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOMOKU_DROP_MS, GOMOKU_STAR_POINTS, gomokuCoordinate, gomokuDrop, gomokuPointCenter, gomokuTapAction, gomokuZoomOrigin } from "./gomoku-board-geometry";
+import { GOMOKU_DROP_MS, GOMOKU_STAR_POINTS, gomokuCoordinate, gomokuDrop, gomokuPointCenter, gomokuTapAction, gomokuZoomOrigin, gomokuZoomScale } from "./gomoku-board-geometry";
 import { gomokuClackPitch } from "./gomoku-sfx";
 
 describe("gomoku board geometry", () => {
@@ -54,21 +54,29 @@ describe("gomoku sound plan", () => {
     expect(gomokuZoomOrigin(112)).toBe("50.000% 50.000%");
     expect(gomokuZoomOrigin(0)).toBe("0.000% 0.000%");
     expect(gomokuZoomOrigin(224)).toBe("100.000% 100.000%");
-    // Every zoomed point stays fully on the board and keeps the tapped spot under the finger.
-    for (let index = 0; index < 225; index += 1) {
-      const col = index % 15;
-      const [ox] = gomokuZoomOrigin(index).split(" ").map(parseFloat);
-      const a = (col / 15) * 100;
-      const b = ((col + 1) / 15) * 100;
-      const left = 2 * a - ox;
-      const right = 2 * b - ox;
-      expect(left).toBeGreaterThanOrEqual(-1e-6);
-      expect(right).toBeLessThanOrEqual(100 + 1e-6);
-      const centre = (a + b) / 2;
-      expect(centre).toBeGreaterThanOrEqual(left - 1e-6);
-      expect(centre).toBeLessThanOrEqual(right + 1e-6);
+    // At every zoom level, every zoomed point stays fully on the board and the
+    // tapped spot (the point's centre before zooming) stays inside the zoomed point.
+    for (const k of [2, 2.5, 3]) {
+      for (let line = 0; line < 15; line += 1) {
+        const [ox] = gomokuZoomOrigin(line, k).split(" ").map(parseFloat);
+        const a = (line / 15) * 100;
+        const b = ((line + 1) / 15) * 100;
+        const left = k * a - (k - 1) * ox;
+        const right = k * b - (k - 1) * ox;
+        expect(left).toBeGreaterThanOrEqual(-1e-3);
+        expect(right).toBeLessThanOrEqual(100 + 1e-3);
+        const centre = (a + b) / 2;
+        expect(centre).toBeGreaterThanOrEqual(left - 1e-3);
+        expect(centre).toBeLessThanOrEqual(right + 1e-3);
+      }
     }
-    // A 373 px phone board zoomed 2x gives each point about 50 px, above the 44 px target.
-    expect((373 / 15) * 2).toBeGreaterThan(44);
+    // The zoom picks the smallest level that makes a point at least 48 px.
+    expect(gomokuZoomScale(373)).toBe(2); // portrait phone: 49.7 px
+    expect(gomokuZoomScale(358)).toBe(2.5); // 360 px phone: 59.7 px
+    expect(gomokuZoomScale(288)).toBe(2.5); // landscape phone: 48 px
+    expect(gomokuZoomScale(200)).toBe(3);
+    for (const board of [288, 300, 330, 358, 373, 420]) {
+      expect((board / 15) * gomokuZoomScale(board)).toBeGreaterThanOrEqual(44);
+    }
   });
 });
