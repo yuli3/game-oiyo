@@ -1415,8 +1415,20 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
         )}
 
         <div className="relative">
-          {game && (
-            <div className={phase === "title" ? "absolute inset-0 overflow-hidden rounded-2xl" : undefined}>
+          {phase === "title" && (
+            // The title shows a still of the felt, not the live table: starting Pixi (WebGL
+            // context, shader compile, texture upload) behind a panel nobody plays on cost
+            // ~1.3 s of main thread on software GL. The table starts when the player enters.
+            <img
+              src={TILE_RUMMY_SPRITES.felt}
+              alt=""
+              aria-hidden="true"
+              data-tile-poster
+              className="absolute inset-0 h-full w-full rounded-2xl object-cover"
+            />
+          )}
+          {game && phase !== "title" && (
+            <div>
               <TileRummyCanvas
                 table={shownTable}
                 loose={loose}
