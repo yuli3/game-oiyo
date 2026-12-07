@@ -14,7 +14,7 @@ import {
 import { SPIRIT_VALE_SPRITES } from "../../lib/games/sprites";
 import { celebrate } from "../../lib/games/celebration";
 import { createShareCardCanvas, copyShareCardToClipboard, downloadShareCard } from "../../lib/games/share-card";
-import { Maximize2, Minimize2, Camera, Check } from "lucide-react";
+import { Maximize2, Minimize2, Camera, Check, Link2 } from "lucide-react";
 import {
   ENCOUNTER_CHANCE,
   ENCOUNTER_STEP_DISTANCE,
@@ -46,9 +46,11 @@ import {
   dailyValleySeed,
   loadRun,
   loadSave,
+  parseSharedValleyDay,
   recordCatch,
   saveRun,
   valleyDayKey,
+  valleyShareUrl,
   xpOf,
   type SpiritValeRun,
   type ValleyMode,
@@ -62,6 +64,19 @@ import {
   type Stage,
 } from "../../lib/games/spirit-vale-evolution";
 import { recordResult } from "../../lib/games/records";
+import {
+  VALLEY_CELL,
+  buildValleyGrid,
+  cellCenter,
+  cellOf,
+  gridKeyAction,
+  nearestThicket,
+  searchCell,
+  stepOnGrid,
+  type GridDirection,
+  type ValleyCell,
+  type ValleyCellKind,
+} from "../../lib/games/spirit-vale-grid";
 import type { SceneProps } from "./SpiritValeScene";
 import type { SpiritAction } from "./SpiritModel";
 import { pickLocaleText } from "../../lib/games/game-text";
@@ -99,6 +114,16 @@ function TiltSpiritButton({ children, className = '', ...props }: React.ButtonHT
 
 const WALK_SPEED = 7.2; // metres per second
 const GAME_KEY = "spirit-vale";
+
+/**
+ * Press state within one frame for every button (indie bar, Feel): the press
+ * applies with no transition (active:duration-0), so the first frame after the
+ * touch already shows it; the release eases back. Reduced motion keeps the
+ * darkening and drops the shrink.
+ */
+const PRESS = "transition active:scale-95 active:brightness-90 active:duration-0 motion-reduce:active:scale-100";
+/** Washi paper with its fibre edge: the material of every panel and quiet button. */
+const WASHI = "border border-vale-washi-edge bg-vale-washi text-vale-ink";
 
 type Phase = "menu" | "explore" | "encounter";
 
@@ -654,12 +679,229 @@ const COPY: Record<
   },
 };
 
+/* ── Keyboard and screen-reader valley ────────────────────────────────────
+ * Copy for the hidden role="grid" (see spirit-vale-grid.ts) and the dated
+ * valley link. Kept apart from COPY so the grid's words sit together.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+interface GridCopy {
+  gridLabel: string;
+  kind: Record<ValleyCellKind, string>;
+  thicketOf: (element: string) => string;
+  here: string;
+  cellName: (row: number, col: number) => string;
+  hint: (rows: number, cols: number, element: string) => string;
+  noThicket: string;
+  blocked: string;
+  searchNothing: string;
+  appeared: (name: string, element: string) => string;
+  result: { won: string; lost: string; caught: (name: string) => string; fled: string; exhausted: string };
+  gridHelp: string;
+  sharedBadge: (day: string) => string;
+  copyLink: string;
+  linkCopied: string;
+  linkNote: string;
+}
+
+const GRID_COPY: Record<Locale, GridCopy> = {
+  ko: {
+    gridLabel: "골짜기 지도. 방향키로 한 칸씩 걷고, 수풀 칸에서 Enter를 누르면 정령을 찾아요",
+    kind: { clearing: "출발 빈터", thicket: "수풀", meadow: "풀밭", woods: "숲", rim: "골짜기 가장자리, 갈 수 없어요" },
+    thicketOf: (element) => `${element} 수풀`,
+    here: "지금 여기",
+    cellName: (row, col) => `${row + 1}행 ${col + 1}열`,
+    hint: (rows, cols, element) => {
+      const parts = [rows < 0 ? `위로 ${-rows}칸` : rows > 0 ? `아래로 ${rows}칸` : "", cols < 0 ? `왼쪽으로 ${-cols}칸` : cols > 0 ? `오른쪽으로 ${cols}칸` : ""].filter(Boolean);
+      return `가까운 ${element} 수풀: ${parts.join(", ")}`;
+    },
+    noThicket: "이 골짜기에는 수풀이 없어요",
+    blocked: "더 갈 수 없어요. 골짜기 가장자리예요",
+    searchNothing: "여기는 수풀이 아니에요. 수풀 칸에서 Enter를 눌러 주세요",
+    appeared: (name, element) => `야생 ${name}(${element})이(가) 나타났어요`,
+    result: { won: "승리했어요", lost: "내 정령이 쓰러졌어요", caught: (name) => `${name}을(를) 잡았어요`, fled: "물러났어요", exhausted: "승부가 나지 않았어요" },
+    gridHelp: "방향키로 한 칸씩 걷고 Enter로 수풀을 살펴요",
+    sharedBadge: (day) => `${day}의 골짜기`,
+    copyLink: "이 골짜기 링크 복사",
+    linkCopied: "링크를 복사했어요",
+    linkNote: "링크에 날짜가 들어 있어서, 받은 친구도 같은 골짜기를 걸어요",
+  },
+  en: {
+    gridLabel: "Valley map. Arrow keys walk one cell; press Enter on a thicket to look for a spirit",
+    kind: { clearing: "starting clearing", thicket: "thicket", meadow: "meadow", woods: "woods", rim: "valley rim, cannot go there" },
+    thicketOf: (element) => `${element} thicket`,
+    here: "you are here",
+    cellName: (row, col) => `row ${row + 1}, column ${col + 1}`,
+    hint: (rows, cols, element) => {
+      const parts = [rows < 0 ? `${-rows} up` : rows > 0 ? `${rows} down` : "", cols < 0 ? `${-cols} left` : cols > 0 ? `${cols} right` : ""].filter(Boolean);
+      return `Nearest ${element} thicket: ${parts.join(", ")}`;
+    },
+    noThicket: "This valley has no thicket",
+    blocked: "You can't go further. That's the valley rim",
+    searchNothing: "This isn't a thicket. Press Enter on a thicket cell",
+    appeared: (name, element) => `A wild ${name} (${element}) appeared`,
+    result: { won: "You won", lost: "Your spirit fainted", caught: (name) => `You caught ${name}`, fled: "You backed off", exhausted: "No one won" },
+    gridHelp: "Arrow keys walk a cell; Enter searches a thicket",
+    sharedBadge: (day) => `Valley of ${day}`,
+    copyLink: "Copy this valley's link",
+    linkCopied: "Link copied",
+    linkNote: "The link carries the date, so a friend who opens it walks the same valley",
+  },
+  ja: {
+    gridLabel: "谷の地図。矢印キーで1マスずつ歩き、草むらのマスでEnterを押すと精霊を探します",
+    kind: { clearing: "出発の空き地", thicket: "草むら", meadow: "草原", woods: "林", rim: "谷の縁、進めません" },
+    thicketOf: (element) => `${element}の草むら`,
+    here: "現在地",
+    cellName: (row, col) => `${row + 1}行${col + 1}列`,
+    hint: (rows, cols, element) => {
+      const parts = [rows < 0 ? `上へ${-rows}マス` : rows > 0 ? `下へ${rows}マス` : "", cols < 0 ? `左へ${-cols}マス` : cols > 0 ? `右へ${cols}マス` : ""].filter(Boolean);
+      return `近くの${element}の草むら：${parts.join("、")}`;
+    },
+    noThicket: "この谷には草むらがありません",
+    blocked: "これ以上進めません。谷の縁です",
+    searchNothing: "ここは草むらではありません。草むらのマスでEnterを押してください",
+    appeared: (name, element) => `野生の${name}（${element}）が現れました`,
+    result: { won: "勝ちました", lost: "自分の精霊が倒れました", caught: (name) => `${name}を捕まえました`, fled: "退きました", exhausted: "決着がつきませんでした" },
+    gridHelp: "矢印キーで1マス歩き、Enterで草むらを調べます",
+    sharedBadge: (day) => `${day}の谷`,
+    copyLink: "この谷のリンクをコピー",
+    linkCopied: "リンクをコピーしました",
+    linkNote: "リンクに日付が入っているので、受け取った友だちも同じ谷を歩けます",
+  },
+  zh: {
+    gridLabel: "山谷地图。方向键一次走一格，在草丛格按 Enter 寻找精灵",
+    kind: { clearing: "出发空地", thicket: "草丛", meadow: "草地", woods: "树林", rim: "山谷边缘，无法前往" },
+    thicketOf: (element) => `${element}草丛`,
+    here: "当前位置",
+    cellName: (row, col) => `第${row + 1}行第${col + 1}列`,
+    hint: (rows, cols, element) => {
+      const parts = [rows < 0 ? `向上${-rows}格` : rows > 0 ? `向下${rows}格` : "", cols < 0 ? `向左${-cols}格` : cols > 0 ? `向右${cols}格` : ""].filter(Boolean);
+      return `最近的${element}草丛：${parts.join("，")}`;
+    },
+    noThicket: "这个山谷没有草丛",
+    blocked: "无法再前进，这里是山谷边缘",
+    searchNothing: "这里不是草丛。请在草丛格按 Enter",
+    appeared: (name, element) => `野生的${name}（${element}）出现了`,
+    result: { won: "获胜了", lost: "我的精灵倒下了", caught: (name) => `抓到了${name}`, fled: "撤退了", exhausted: "未分胜负" },
+    gridHelp: "方向键走一格，Enter 查看草丛",
+    sharedBadge: (day) => `${day}的山谷`,
+    copyLink: "复制这个山谷的链接",
+    linkCopied: "已复制链接",
+    linkNote: "链接里带有日期，收到的朋友也会走同一个山谷",
+  },
+  fr: {
+    gridLabel: "Carte de la vallée. Les flèches avancent d'une case ; Entrée sur un fourré cherche un esprit",
+    kind: { clearing: "clairière de départ", thicket: "fourré", meadow: "prairie", woods: "bois", rim: "bord de la vallée, inaccessible" },
+    thicketOf: (element) => `fourré ${element}`,
+    here: "vous êtes ici",
+    cellName: (row, col) => `ligne ${row + 1}, colonne ${col + 1}`,
+    hint: (rows, cols, element) => {
+      const parts = [rows < 0 ? `${-rows} vers le haut` : rows > 0 ? `${rows} vers le bas` : "", cols < 0 ? `${-cols} à gauche` : cols > 0 ? `${cols} à droite` : ""].filter(Boolean);
+      return `Fourré ${element} le plus proche : ${parts.join(", ")}`;
+    },
+    noThicket: "Cette vallée n'a pas de fourré",
+    blocked: "Impossible d'aller plus loin : c'est le bord de la vallée",
+    searchNothing: "Ce n'est pas un fourré. Appuyez sur Entrée sur une case de fourré",
+    appeared: (name, element) => `Un ${name} sauvage (${element}) apparaît`,
+    result: { won: "Victoire", lost: "Votre esprit est tombé", caught: (name) => `${name} capturé`, fled: "Vous vous êtes retiré", exhausted: "Personne n'a gagné" },
+    gridHelp: "Les flèches avancent d'une case ; Entrée fouille un fourré",
+    sharedBadge: (day) => `Vallée du ${day}`,
+    copyLink: "Copier le lien de cette vallée",
+    linkCopied: "Lien copié",
+    linkNote: "Le lien contient la date : un ami qui l'ouvre parcourt la même vallée",
+  },
+  es: {
+    gridLabel: "Mapa del valle. Las flechas avanzan una casilla; Intro en un matorral busca un espíritu",
+    kind: { clearing: "claro de salida", thicket: "matorral", meadow: "pradera", woods: "bosque", rim: "borde del valle, no se puede ir" },
+    thicketOf: (element) => `matorral de ${element}`,
+    here: "estás aquí",
+    cellName: (row, col) => `fila ${row + 1}, columna ${col + 1}`,
+    hint: (rows, cols, element) => {
+      const parts = [rows < 0 ? `${-rows} arriba` : rows > 0 ? `${rows} abajo` : "", cols < 0 ? `${-cols} a la izquierda` : cols > 0 ? `${cols} a la derecha` : ""].filter(Boolean);
+      return `Matorral de ${element} más cercano: ${parts.join(", ")}`;
+    },
+    noThicket: "Este valle no tiene matorrales",
+    blocked: "No puedes seguir: es el borde del valle",
+    searchNothing: "Esto no es un matorral. Pulsa Intro en una casilla de matorral",
+    appeared: (name, element) => `¡Apareció un ${name} salvaje (${element})!`,
+    result: { won: "Has ganado", lost: "Tu espíritu cayó", caught: (name) => `Has capturado a ${name}`, fled: "Te retiraste", exhausted: "Nadie ganó" },
+    gridHelp: "Las flechas avanzan una casilla; Intro registra un matorral",
+    sharedBadge: (day) => `Valle del ${day}`,
+    copyLink: "Copiar el enlace de este valle",
+    linkCopied: "Enlace copiado",
+    linkNote: "El enlace lleva la fecha: un amigo que lo abra recorre el mismo valle",
+  },
+};
+
+/** What a cell says to a screen reader, in the page's language. */
+export function valleyCellLabel(cell: ValleyCell, g: GridCopy, locale: Locale, isHere: boolean): string {
+  const what = cell.kind === "thicket" && cell.element ? g.thicketOf(ELEMENT_LABEL[cell.element][locale]) : g.kind[cell.kind];
+  return `${g.cellName(cell.row, cell.col)}, ${what}${isHere ? `, ${g.here}` : ""}`;
+}
+
+/**
+ * The hidden keyboard and screen-reader valley (indie bar, Look): a role="grid"
+ * of the valley's cells with one focusable cell, the wanderer's. Visually
+ * hidden but not display:none, so it stays in the accessibility tree and in the
+ * tab order; the 3D scene draws a gold square on the focused cell.
+ */
+export function ValleyGrid({
+  grid,
+  here,
+  locale,
+  onKey,
+  onCell,
+  onFocusChange,
+  cellRef,
+}: {
+  grid: ValleyCell[][];
+  here: { row: number; col: number };
+  locale: Locale;
+  onKey?: (event: React.KeyboardEvent<HTMLDivElement>) => void;
+  onCell?: (row: number, col: number) => void;
+  onFocusChange?: (focused: boolean) => void;
+  cellRef?: (node: HTMLDivElement | null) => void;
+}) {
+  const g = GRID_COPY[locale] ?? GRID_COPY.en;
+  return (
+    <div
+      role="grid"
+      aria-label={g.gridLabel}
+      data-valley-grid=""
+      className="sr-only"
+      onKeyDown={onKey}
+      onFocus={() => onFocusChange?.(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onFocusChange?.(false);
+      }}
+    >
+      {grid.map((cells, row) => (
+        <div key={row} role="row">
+          {cells.map((cell) => {
+            const isHere = cell.row === here.row && cell.col === here.col;
+            return (
+              <div
+                key={cell.col}
+                role="gridcell"
+                tabIndex={isHere ? 0 : -1}
+                aria-selected={isHere}
+                aria-label={valleyCellLabel(cell, g, locale, isHere)}
+                ref={isHere ? cellRef : undefined}
+                onClick={() => onCell?.(cell.row, cell.col)}
+              />
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function HealthBar({ hp, max, color, label }: { hp: number; max: number; color: string; label?: string }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (hp / max) * 100)) : 0;
   return (
     <div className="mt-1.5">
       <div
-        className="h-2 w-full overflow-hidden rounded-full bg-slate-200"
+        className="h-2 w-full overflow-hidden rounded-full bg-vale-washi-edge/60"
         role="progressbar"
         aria-valuenow={hp}
         aria-valuemin={0}
@@ -670,7 +912,7 @@ function HealthBar({ hp, max, color, label }: { hp: number; max: number; color: 
           style={{ width: `${pct}%`, background: color }}
         />
       </div>
-      <p className="mt-0.5 text-right text-xs font-bold tabular-nums text-muted-foreground">
+      <p className="mt-0.5 text-right text-xs font-bold tabular-nums text-vale-ink-soft">
         {label ?? `${hp} / ${max}`}
       </p>
     </div>
@@ -753,16 +995,18 @@ interface RunMeta {
 
 function StatTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-xl bg-muted px-2 py-1.5 text-center">
-      <p className="truncate text-xs text-muted-foreground">{label}</p>
-      <p className="truncate text-base font-black tabular-nums text-foreground">{value}</p>
+    <div className="min-w-0 rounded-xl border border-vale-washi-edge bg-vale-mist-horizon/50 px-2 py-1.5 text-center">
+      <p className="truncate text-xs text-vale-ink-soft">{label}</p>
+      <p className="truncate text-base font-black tabular-nums text-vale-ink">{value}</p>
     </div>
   );
 }
 
 /**
  * The end of a battle, one screen per outcome: a capture, a win and a loss each
- * look different, show what the fight was worth, and offer the next step.
+ * look different, show what the fight was worth, and offer the next step. All
+ * three are the same washi sheet; the banner's colour names the outcome (gold
+ * leaf for a capture, moss for a win, gate lacquer for a loss).
  */
 function BattleResultPanel({
   battle,
@@ -792,8 +1036,9 @@ function BattleResultPanel({
   const why = explainBattleEnd(battle);
   const note =
     why.faintMatchup === "overcomes" ? t.logSuper : why.faintMatchup === "overcomeBy" ? t.logWeak : why.faintMatchup === "generates" ? t.logFeed : null;
-  const primary = "min-h-11 w-full rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90";
-  const secondary = "min-h-11 w-full rounded-xl border border-border bg-card px-4 py-2 text-sm font-bold text-foreground hover:bg-muted";
+  const primary = `min-h-11 w-full rounded-xl bg-vale-lacquer px-4 py-2 text-sm font-bold text-vale-washi hover:bg-vale-lacquer-deep ${PRESS}`;
+  const secondary = `min-h-11 w-full rounded-xl px-4 py-2 text-sm font-bold hover:bg-vale-mist-horizon ${WASHI} ${PRESS}`;
+  const banner = "flex items-center justify-center gap-2 rounded-xl px-3 py-1.5";
   const shareButton = (
     <button type="button" onClick={onShare} className={secondary}>
       {shareCopied ? pickLocaleText(locale, { ko: "복사됨!", en: "Copied!", ja: "コピーしました!", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" }) : t.share}
@@ -803,9 +1048,9 @@ function BattleResultPanel({
   if (battle.phase === "caught") {
     return (
       <div role="status" aria-live="polite">
-        <div className="flex items-center justify-center gap-2">
+        <div className={`${banner} bg-vale-gold text-vale-ink`}>
           <img src={SPIRIT_VALE_SPRITES.talisman} alt="" className="size-7 object-contain" draggable={false} />
-          <p className="text-base font-black text-primary">{t.resultCaught(wildName)}</p>
+          <p className="text-base font-black">{t.resultCaught(wildName)}</p>
         </div>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           <StatTile label={t.collectionCount} value={`${met}/${SPIRITS.length}`} />
@@ -813,7 +1058,7 @@ function BattleResultPanel({
           <StatTile label={t.captureOddsAtThrow} value={result?.odds != null ? `${Math.round(result.odds * 100)}%` : "—"} />
         </div>
         <div className="mt-2 grid grid-cols-2 gap-1.5">
-          <button type="button" onClick={onContinue} className={primary}>
+          <button type="button" data-battle-action="" onClick={onContinue} className={primary}>
             {t.continueExplore}
           </button>
           {shareButton}
@@ -829,13 +1074,13 @@ function BattleResultPanel({
     const left = xpToNextStage(total);
     return (
       <div role="status" aria-live="polite">
-        <div className="flex items-center justify-center gap-2">
+        <div className={`${banner} bg-vale-moss text-vale-washi`}>
           <img src={SPIRIT_VALE_SPRITES.trophy} alt="" className="size-7 object-contain" draggable={false} />
-          <p className="text-base font-black text-success">{t.resultWin}</p>
-          <p className="truncate text-xs font-semibold text-muted-foreground">{t.won}</p>
+          <p className="text-base font-black">{t.resultWin}</p>
+          <p className="truncate text-xs font-semibold text-vale-washi/85">{t.won}</p>
         </div>
         {evolved && (
-          <p className="mt-1.5 rounded-xl bg-success/10 p-1.5 text-center text-xs font-black text-success">
+          <p className="mt-1.5 rounded-xl border border-vale-moss/40 bg-vale-moss/10 p-1.5 text-center text-xs font-black text-vale-moss-deep">
             {t.evolved(SPIRITS.find((s) => s.id === evolved.id)?.name[locale] ?? evolved.id, evolved.stage)}
           </p>
         )}
@@ -853,7 +1098,7 @@ function BattleResultPanel({
           />
         )}
         <div className="mt-2 grid grid-cols-2 gap-1.5">
-          <button type="button" onClick={onContinue} className={primary}>
+          <button type="button" data-battle-action="" onClick={onContinue} className={primary}>
             {t.continueExplore}
           </button>
           {shareButton}
@@ -865,14 +1110,14 @@ function BattleResultPanel({
   if (battle.phase === "lost") {
     return (
       <div role="status" aria-live="polite">
-        <p className="text-center text-base font-black text-destructive">{t.resultLost}</p>
+        <p className={`${banner} bg-vale-lacquer text-base font-black text-vale-washi`}>{t.resultLost}</p>
         <div className="mt-2 grid grid-cols-2 gap-1.5">
           <StatTile label={t.wildLeft} value={`${battle.wild.hp}/${battle.wild.maxHp}`} />
           <StatTile label={t.turns} value={`${battle.turn}`} />
         </div>
-        <p className="mt-1.5 text-center text-xs font-bold text-muted-foreground">{note ?? t.lostHint}</p>
+        <p className="mt-1.5 text-center text-xs font-bold text-vale-ink-soft">{note ?? t.lostHint}</p>
         <div className="mt-2 grid grid-cols-2 gap-1.5">
-          <button type="button" onClick={onRematch} className={primary}>
+          <button type="button" data-battle-action="" onClick={onRematch} className={primary}>
             {t.rematch}
           </button>
           <button type="button" onClick={onContinue} className={secondary}>
@@ -885,8 +1130,8 @@ function BattleResultPanel({
 
   return (
     <div role="status" aria-live="polite">
-      <p className="text-center text-sm font-black text-foreground">{battle.phase === "fled" ? t.fledAway : t.exhausted}</p>
-      <button type="button" onClick={onContinue} className={`mt-2 ${primary}`}>
+      <p className="text-center text-sm font-black text-vale-ink">{battle.phase === "fled" ? t.fledAway : t.exhausted}</p>
+      <button type="button" data-battle-action="" onClick={onContinue} className={`mt-2 ${primary}`}>
         {t.continueExplore}
       </button>
     </div>
@@ -895,15 +1140,21 @@ function BattleResultPanel({
 
 export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
   const t = COPY[locale] ?? COPY.en;
+  const g = GRID_COPY[locale] ?? GRID_COPY.en;
   const reducedMotion = usePrefersReducedMotion();
   const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal({ locale: (locale as any) || "en" });
   const [shareCardCopied, setShareCardCopied] = useState(false);
 
   const [phase, setPhase] = useState<Phase>("menu");
   const [seed, setSeed] = useState(7);
-  /** "free" is the original random valley per visit; "daily" is the same valley for everyone today. */
+  /** "free" is the original random valley per visit; "daily" is the valley of one date (today, or a shared link's). */
   const [mode, setMode] = useState<ValleyMode>("free");
   const [dayKey, setDayKey] = useState("");
+  const [today, setToday] = useState("");
+  const [linkCopied, setLinkCopied] = useState(false);
+  /** The polite live line: grid moves, encounters and battle results. A serial makes a repeat re-announce. */
+  const [announce, setAnnounceState] = useState({ text: "", serial: 0 });
+  const setAnnounce = useCallback((text: string) => setAnnounceState((a) => ({ text, serial: a.serial + 1 })), []);
   const [tally, setTally] = useState({ wins: 0, catches: 0 });
   const [resumed, setResumed] = useState(false);
   const [webgl, setWebgl] = useState<boolean | null>(null);
@@ -1134,7 +1385,18 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
     const save = loadSave();
     setMet(save.caught);
     setXp(save.xp);
-    const run = loadRun(valleyDayKey());
+    setToday(valleyDayKey());
+    // A shared link names a dated valley; it wins over a saved walk in another valley.
+    const shared = parseSharedValleyDay(window.location.search);
+    const run = loadRun(shared ?? valleyDayKey());
+    if (shared && !(run && run.mode === "daily" && run.day === shared)) {
+      const sharedSeed = dailyValleySeed(shared);
+      runRef.current = { mode: "daily", seed: sharedSeed, day: shared, wins: 0, catches: 0 };
+      setMode("daily");
+      setDayKey(shared);
+      setSeed(sharedSeed);
+      return;
+    }
     if (run) {
       restoreRef.current = run;
       runRef.current = { mode: run.mode, seed: run.seed, day: run.day, wins: run.wins, catches: run.catches };
@@ -1154,6 +1416,8 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
     const zones = generateTallGrassZones(seed);
     return { zones, trees: generateTrees(seed, zones) };
   }, [seed]);
+  /** The same valley as cells, for the hidden keyboard and screen-reader grid. */
+  const grid = useMemo(() => buildValleyGrid(world.zones, world.trees), [world]);
 
   // Grass budget scales with the device: a phone gets a third of the blades,
   // which is the difference between 60fps and a slideshow.
@@ -1180,11 +1444,20 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
     setRender({ x: at.x, z: at.z, facing: at.facing, moving: false });
   }, [seed]);
 
-  /** Switch valleys. The daily valley is the same for everyone today; a free one is new each time. */
+  /**
+   * Switch valleys. Today's valley follows the player's local date and the
+   * address bar carries that date, so a copied link opens the same valley; a
+   * free one is new each time and drops the date from the address.
+   */
   const newValley = useCallback((next: ValleyMode) => {
     const day = valleyDayKey();
+    try {
+      window.history.replaceState(window.history.state, "", valleyShareUrl(window.location.href, next === "daily" ? day : null));
+    } catch {
+      // Some embedded browsers refuse replaceState; the valley still switches.
+    }
     const nextSeed = next === "daily" ? dailyValleySeed(day) : Math.floor(Math.random() * 1_000_000);
-    if (next === "daily" && runRef.current.mode === "daily" && runRef.current.seed === nextSeed) return;
+    if (next === "daily" && runRef.current.mode === "daily" && runRef.current.seed === nextSeed && runRef.current.day === day) return;
     restoreRef.current = null;
     runRef.current = { mode: next, seed: nextSeed, day: next === "daily" ? day : "", wins: 0, catches: 0 };
     setMode(next);
@@ -1226,7 +1499,8 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
     setPhase("encounter");
     haptic("place");
     sfx().encounter();
-  }, [haptic, sfx]);
+    setAnnounce(g.appeared(spirit.name[locale] ?? spirit.name.en, ELEMENT_LABEL[spirit.element][locale]));
+  }, [haptic, sfx, setAnnounce, g, locale]);
 
   /* ── Input ─────────────────────────────────────────────────────────────
    * Arrow keys are captured so the page doesn't scroll under the valley.
@@ -1236,6 +1510,8 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
   useEffect(() => {
     if (phase !== "explore") return;
     const down = (e: KeyboardEvent) => {
+      // The hidden grid walks a cell per key press itself; it must not also start a continuous walk.
+      if (e.target instanceof Element && e.target.closest("[data-valley-grid]")) return;
       if (e.key.startsWith("Arrow")) e.preventDefault();
       keys.current.add(e.code);
     };
@@ -1362,6 +1638,119 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
     drag.current = null;
   }, []);
 
+  /* ── Keyboard and screen-reader walk ───────────────────────────────────
+   * The hidden grid's arrow keys step the wanderer one cell through
+   * resolveMovement (stepOnGrid), and Enter searches a thicket with the same
+   * rollSpirit the walk uses. Focus follows the wanderer's cell; the scene
+   * draws a gold square on it while the grid has focus.
+   */
+  const [gridFocused, setGridFocused] = useState(false);
+  const gridCellRef = useRef<HTMLDivElement | null>(null);
+  /** Set when a battle was opened from the grid, so focus goes to the battle and comes back after. */
+  const keyboardBattleRef = useRef(false);
+  const here = cellOf({ x: render.x, z: render.z });
+  const hereCell = grid[here.row][here.col];
+
+  const describeWayOn = useCallback(
+    (cell: ValleyCell): string => {
+      if (cell.kind === "thicket") return g.gridHelp;
+      const near = nearestThicket(grid, cell.row, cell.col);
+      return near ? g.hint(near.rows, near.cols, ELEMENT_LABEL[near.element][locale]) : g.noThicket;
+    },
+    [g, grid, locale],
+  );
+
+  const gridMove = useCallback(
+    (dir: GridDirection) => {
+      const step = stepOnGrid(pos.current, dir, grid, world.trees);
+      if (!step.moved) {
+        haptic("fail");
+        setAnnounce(g.blocked);
+        return;
+      }
+      const facing = Math.atan2(step.to.x - pos.current.x, step.to.z - pos.current.z);
+      pos.current = step.to;
+      facingRef.current = facing;
+      walked.current = 0;
+      const zone = tallGrassZoneAt(step.to.x, step.to.z, world.zones);
+      setInThicket(Boolean(zone));
+      if (zone) sfx().rustle();
+      haptic("tap");
+      setRender({ x: step.to.x, z: step.to.z, facing, moving: false });
+      persistRun();
+      setAnnounce(describeWayOn(step.cell));
+    },
+    [describeWayOn, g, grid, haptic, persistRun, setAnnounce, sfx, world],
+  );
+
+  const gridAct = useCallback(() => {
+    const spirit = searchCell(hereCell, world.zones, rng.current);
+    if (!spirit) {
+      setAnnounce(`${g.searchNothing}. ${describeWayOn(hereCell)}`);
+      return;
+    }
+    keyboardBattleRef.current = true;
+    persistRun();
+    startBattle(spirit);
+  }, [describeWayOn, g, hereCell, persistRun, setAnnounce, startBattle, world]);
+
+  const onGridKey = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const action = gridKeyAction(event.key);
+      if (!action) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (action.type === "move") gridMove(action.dir);
+      else gridAct();
+    },
+    [gridAct, gridMove],
+  );
+
+  /** A screen reader's click on a cell: act here, or take one step toward it. */
+  const onGridCell = useCallback(
+    (row: number, col: number) => {
+      if (row === here.row && col === here.col) return gridAct();
+      const dRow = row - here.row;
+      const dCol = col - here.col;
+      if (Math.abs(dRow) >= Math.abs(dCol)) gridMove(dRow < 0 ? "up" : "down");
+      else gridMove(dCol < 0 ? "left" : "right");
+    },
+    [gridAct, gridMove, here.col, here.row],
+  );
+
+  // Focus rides along with the wanderer's cell while the grid has it.
+  useEffect(() => {
+    if (gridFocused) gridCellRef.current?.focus();
+  }, [gridFocused, here.row, here.col]);
+
+  // A battle opened from the grid takes focus to its first button, then to the
+  // result's first button, then back to the wanderer's cell.
+  useEffect(() => {
+    if (!keyboardBattleRef.current) return;
+    const id = requestAnimationFrame(() => {
+      if (phase === "explore") {
+        gridCellRef.current?.focus();
+        keyboardBattleRef.current = false;
+      } else if (phase === "encounter") {
+        stageRef.current?.querySelector<HTMLElement>("[data-battle-action]")?.focus();
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [phase, battle?.phase]);
+
+  const copyValleyLink = useCallback(async () => {
+    if (!dayKey) return;
+    const url = valleyShareUrl(window.location.href, dayKey);
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      setAnnounce(g.linkCopied);
+      window.setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      setAnnounce(url);
+    }
+  }, [dayKey, g, setAnnounce]);
+
   const act = useCallback(
     (action: BattleAction) => {
       haptic("tap");
@@ -1436,10 +1825,20 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
         } else if (next.phase !== "active") {
           setResult({ xpGained: 0, fighterId: null, xpTotal: 0, odds: null });
         }
+        if (next.phase !== "active") {
+          const wildName = next.wild.spirit.name[locale] ?? next.wild.spirit.name.en;
+          const said =
+            next.phase === "caught" ? g.result.caught(wildName)
+            : next.phase === "won" ? g.result.won
+            : next.phase === "lost" ? g.result.lost
+            : next.phase === "fled" ? g.result.fled
+            : g.result.exhausted;
+          setAnnounce(said);
+        }
         return next;
       });
     },
-    [containerRef, haptic, persistRun, playBattleEvents, sfx],
+    [containerRef, g, haptic, locale, persistRun, playBattleEvents, setAnnounce, sfx],
   );
 
   const leaveBattle = useCallback(() => {
@@ -1475,6 +1874,7 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
     partyAction: anim.party,
     actionKey: anim.key,
     freezeRef,
+    focusCell: gridFocused && phase === "explore" ? { ...cellCenter(here.row, here.col), size: VALLEY_CELL } : null,
   };
 
   return (
@@ -1497,7 +1897,7 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
           <button
             type="button"
             onClick={handleShareCard}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:bg-muted transition"
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:bg-muted ${PRESS}`}
             title={t.shareTitle}
           >
             {shareCardCopied ? <Check className="size-3.5 text-primary" /> : <Camera className="size-3.5" />}
@@ -1508,15 +1908,21 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
             onClick={togglePortal}
             aria-label={isImmersive ? portalLabels.exit : portalLabels.enter}
             title={`${isImmersive ? portalLabels.exit : portalLabels.enter} (F)`}
-            className="min-h-11 min-w-11 rounded-lg border border-border bg-card p-1.5 text-foreground hover:bg-muted transition flex items-center justify-center"
+            className={`min-h-11 min-w-11 rounded-lg border border-border bg-card p-1.5 text-foreground hover:bg-muted flex items-center justify-center ${PRESS}`}
           >
             {isImmersive ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
           </button>
         </div>
       </header>
 
+      {/* One polite line for grid moves, encounters and battle results. */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {announce.text}
+        {announce.serial % 2 ? "\u200b" : ""}
+      </p>
+
       {webgl === false ? (
-        <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+        <p className="rounded-2xl border border-vale-washi-edge bg-vale-washi p-4 text-sm leading-6 text-vale-ink">
           {t.noWebgl}
         </p>
       ) : (
@@ -1530,7 +1936,7 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
             onPointerCancel={onPointerUp}
           >
             {phase === "menu" ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-b from-sky-100 to-emerald-100 px-4 text-center sm:gap-3 sm:px-6">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-b from-vale-mist-horizon to-vale-washi px-4 text-center sm:gap-3 sm:px-6">
                 <div className="relative flex size-12 items-center justify-center sm:mb-2 sm:size-20">
                   <img
                     src={SPIRIT_VALE_SPRITES.trophy}
@@ -1539,27 +1945,27 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
                     loading="lazy"
                   />
                 </div>
-                <p className="max-w-sm text-xs leading-5 text-emerald-950 font-medium">
+                <p className="max-w-sm text-xs leading-5 text-vale-ink font-medium">
                   <span className="hidden sm:inline">{t.controls}</span>
                   <span className="sm:hidden">{t.walkPrompt}</span>
                 </p>
-                {resumed && <p className="text-xs font-bold text-emerald-800">{t.resume}</p>}
+                {resumed && <p className="text-xs font-bold text-vale-moss">{t.resume}</p>}
                 <TiltSpiritButton
                   onClick={() => {
                     haptic("tap");
                     setPhase("explore");
                   }}
-                  className="min-h-11 rounded-full bg-emerald-700 px-8 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-emerald-800"
+                  className={`min-h-11 rounded-full bg-vale-lacquer px-8 py-3 text-sm font-bold text-vale-washi shadow-lg hover:-translate-y-0.5 hover:bg-vale-lacquer-deep ${PRESS}`}
                 >
                   {t.start}
                 </TiltSpiritButton>
-                {/* Two valleys: a new one each visit (the original), or the one everyone gets today. */}
+                {/* Two valleys: a new one each visit (the original), or today's dated valley, whose link a friend can open. */}
                 <div className="flex flex-wrap justify-center gap-2" role="group" aria-label={t.dailyValley}>
                   <button
                     type="button"
                     aria-pressed={mode === "free"}
                     onClick={() => mode !== "free" && newValley("free")}
-                    className={`min-h-11 rounded-full border px-4 text-xs font-bold transition ${mode === "free" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted"}`}
+                    className={`min-h-11 rounded-full border px-4 text-xs font-bold ${PRESS} ${mode === "free" ? "border-vale-moss bg-vale-moss text-vale-washi" : "border-vale-washi-edge bg-vale-washi text-vale-ink hover:bg-vale-mist-horizon"}`}
                   >
                     {t.freeValley}
                   </button>
@@ -1567,7 +1973,7 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
                     type="button"
                     aria-pressed={mode === "daily"}
                     onClick={() => newValley("daily")}
-                    className={`min-h-11 rounded-full border px-4 text-xs font-bold transition ${mode === "daily" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted"}`}
+                    className={`min-h-11 rounded-full border px-4 text-xs font-bold ${PRESS} ${mode === "daily" ? "border-vale-moss bg-vale-moss text-vale-washi" : "border-vale-washi-edge bg-vale-washi text-vale-ink hover:bg-vale-mist-horizon"}`}
                   >
                     {t.dailyValley}
                   </button>
@@ -1576,13 +1982,27 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
             ) : (
               <Suspense
                 fallback={
-                  <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-sky-100 to-emerald-100">
-                    <p className="text-sm font-semibold text-emerald-800">{t.loading}</p>
+                  <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-vale-mist-horizon to-vale-washi">
+                    <p className="text-sm font-semibold text-vale-ink">{t.loading}</p>
                   </div>
                 }
               >
                 <Scene {...sceneProps} />
               </Suspense>
+            )}
+
+            {phase === "explore" && (
+              <ValleyGrid
+                grid={grid}
+                here={here}
+                locale={locale}
+                onKey={onGridKey}
+                onCell={onGridCell}
+                onFocusChange={setGridFocused}
+                cellRef={(node) => {
+                  gridCellRef.current = node;
+                }}
+              />
             )}
 
             {/* Status strip — tells the player whether they are somewhere a
@@ -1591,10 +2011,13 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
               <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center p-3">
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-bold backdrop-blur-sm ${
-                    inThicket ? "bg-emerald-900/75 text-emerald-50" : "bg-white/75 text-emerald-900"
+                    inThicket ? "bg-vale-moss-deep/85 text-vale-washi" : "border border-vale-washi-edge bg-vale-washi/85 text-vale-ink"
                   }`}
                 >
-                  {inThicket ? t.inThicket : t.walkPrompt}
+                  {/* A sighted keyboard player sees where the grid's focus is, in words as well as the gold square. */}
+                  {gridFocused && phase === "explore"
+                    ? `${valleyCellLabel(hereCell, g, locale, false)} · ${describeWayOn(hereCell)}`
+                    : inThicket ? t.inThicket : t.walkPrompt}
                 </span>
               </div>
             )}
@@ -1604,9 +2027,9 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
               <>
                 {/* Wild spirit's bar, top */}
                 <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center p-3">
-                  <div className="w-full max-w-xs rounded-2xl bg-white/85 px-3 py-2 shadow-lg backdrop-blur-sm">
+                  <div className="w-full max-w-xs rounded-2xl border border-vale-washi-edge bg-vale-washi/90 px-3 py-2 shadow-lg backdrop-blur-sm">
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className="truncate text-sm font-black text-emerald-950">
+                      <p className="truncate text-sm font-black text-vale-ink">
                         {encounter.name[locale] ?? encounter.name.en}
                       </p>
                       <span
@@ -1630,7 +2053,7 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
                     {battle.log.slice(-2).map((entry, i) => (
                       <li
                         key={battle.log.length - 2 + i}
-                        className="inline-block rounded-full bg-emerald-950/70 px-3 py-1 text-xs font-semibold text-emerald-50"
+                        className="inline-block rounded-full bg-vale-ink/75 px-3 py-1 text-xs font-semibold text-vale-washi"
                       >
                         {describeLog(entry, t, locale)}
                       </li>
@@ -1640,10 +2063,10 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
 
                 {/* Controls, bottom */}
                 <div className="absolute inset-x-0 bottom-0 p-3">
-                  <div className="mx-auto w-full max-w-md rounded-2xl bg-white/92 p-3 shadow-xl backdrop-blur-sm">
+                  <div className="mx-auto w-full max-w-md rounded-2xl border border-vale-washi-edge bg-vale-washi/95 p-3 shadow-xl backdrop-blur-sm">
                     {battle.phase !== "active" ? null : battle.player ? (
                       <div className="mb-2 flex items-center gap-2">
-                        <p className="shrink-0 text-xs font-black text-emerald-950">
+                        <p className="shrink-0 text-xs font-black text-vale-ink">
                           {battle.player.spirit.name[locale] ?? battle.player.spirit.name.en}
                         </p>
                         <div className="min-w-0 flex-1">
@@ -1655,7 +2078,7 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
                         </div>
                       </div>
                     ) : (
-                      <p className="mb-2 rounded-xl bg-amber-50 p-2 text-xs leading-4 text-amber-900">
+                      <p className="mb-2 rounded-xl bg-vale-gold/15 p-2 text-xs leading-4 text-vale-ink">
                         {t.barehanded}
                       </p>
                     )}
@@ -1668,11 +2091,12 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
                             {skillsFor(battle.player.spirit, battle.player.stage).map((skill) => (
                               <TiltSpiritButton
                                 key={skill.id}
+                                data-battle-action=""
                                 onClick={() => act({ type: "skill", skillId: skill.id })}
-                                className="min-h-11 rounded-xl bg-emerald-700 px-2 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+                                className={`min-h-11 rounded-xl bg-vale-moss px-2 py-2 text-xs font-bold text-vale-washi hover:bg-vale-moss-deep ${PRESS}`}
                               >
                                 <span className="block truncate">{t.skillName(skill.id)}</span>
-                                <span className="block text-xs font-semibold text-emerald-200">
+                                <span className="block text-xs font-semibold text-vale-washi/80">
                                   {Math.round(skill.accuracy * 100)}%
                                 </span>
                               </TiltSpiritButton>
@@ -1681,15 +2105,17 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
                         )}
                         <div className="mt-1.5 grid grid-cols-2 gap-1.5">
                           <TiltSpiritButton
+                            data-battle-action=""
                             onClick={() => act({ type: "capture" })}
-                            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-3 py-2 text-xs font-bold text-white hover:bg-amber-700"
+                            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-vale-gold px-3 py-2 text-xs font-bold text-vale-ink hover:bg-vale-gold-deep ${PRESS}`}
                           >
                             <img src={SPIRIT_VALE_SPRITES.talisman} alt="" className="size-4 object-contain" draggable={false} />
                             <span>{t.capture} · {Math.round(captureChance(battle.wild, battle.captureBonus) * 100)}%</span>
                           </TiltSpiritButton>
                           <TiltSpiritButton
+                            data-battle-action=""
                             onClick={() => act({ type: "flee" })}
-                            className="min-h-11 rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-50"
+                            className={`min-h-11 rounded-xl px-3 py-2 text-xs font-bold hover:bg-vale-mist-horizon ${WASHI} ${PRESS}`}
                           >
                             {t.flee}
                           </TiltSpiritButton>
@@ -1716,23 +2142,34 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
           </div>
 
           {phase !== "menu" && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-100 bg-white/70 px-4 py-2.5">
-              <div className="text-xs text-emerald-800/80">
-                <p className="font-bold text-foreground">
-                  {mode === "daily" ? t.dailyBadge(dayKey) : t.valleyTally(tally.wins, tally.catches)}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-vale-washi-edge bg-vale-washi px-4 py-2.5">
+              <div className="text-xs text-vale-ink-soft">
+                <p className="font-bold text-vale-ink">
+                  {mode === "daily" ? (dayKey === today ? t.dailyBadge(dayKey) : g.sharedBadge(dayKey)) : t.valleyTally(tally.wins, tally.catches)}
                 </p>
                 {mode === "daily" && <p>{t.valleyTally(tally.wins, tally.catches)}</p>}
+                {mode === "daily" && <p>{g.linkNote}</p>}
                 <p>
                   <span className="hidden sm:inline">{t.controls}</span>
                   <span className="sm:hidden">{t.touchHint}</span>
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                {mode === "daily" && (
+                  <button
+                    type="button"
+                    onClick={copyValleyLink}
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold hover:bg-vale-mist-horizon ${WASHI} ${PRESS}`}
+                  >
+                    {linkCopied ? <Check className="size-3.5" aria-hidden="true" /> : <Link2 className="size-3.5" aria-hidden="true" />}
+                    <span>{linkCopied ? g.linkCopied : g.copyLink}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={toggleMuted}
                   aria-pressed={muted}
-                  className="min-h-11 min-w-11 rounded-full border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-50"
+                  className={`min-h-11 min-w-11 rounded-full px-3 py-1 text-xs font-bold hover:bg-vale-mist-horizon ${WASHI} ${PRESS}`}
                 >
                   <span aria-hidden="true">{muted ? "🔇" : "🔊"}</span>
                   <span className="sr-only">{t.sound}</span>
@@ -1740,7 +2177,7 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
                 <button
                   type="button"
                   onClick={() => newValley("free")}
-                  className="min-h-11 rounded-full border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-50"
+                  className={`min-h-11 rounded-full px-3 py-1 text-xs font-bold hover:bg-vale-mist-horizon ${WASHI} ${PRESS}`}
                 >
                   {t.reroll}
                 </button>
@@ -1750,7 +2187,7 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
                     persistRun();
                     setPhase("menu");
                   }}
-                  className="min-h-11 rounded-full border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-50"
+                  className={`min-h-11 rounded-full px-3 py-1 text-xs font-bold hover:bg-vale-mist-horizon ${WASHI} ${PRESS}`}
                 >
                   {t.exit}
                 </button>
@@ -1763,7 +2200,7 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
       {/* Collection — also the no-WebGL fallback's main content, so the twelve
           spirits and the matchup rules stay readable without a GPU. */}
       <section className="mt-6">
-        <h3 className="text-sm font-black text-emerald-950">
+        <h3 className="text-sm font-black text-vale-ink">
           {t.collection} · {met.length}/{SPIRITS.length}
         </h3>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -1773,7 +2210,7 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
               <div
                 key={spirit.id}
                 className={`rounded-2xl border p-3 transition-colors ${
-                  seen ? "border-emerald-200 bg-card" : "border-dashed border-border bg-card"
+                  seen ? "border-vale-washi-edge bg-vale-washi" : "border-dashed border-vale-washi-edge bg-card"
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -1783,22 +2220,22 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
                   />
                   <p
                     className={`truncate text-sm font-bold ${
-                      seen ? "text-emerald-950" : "text-slate-400"
+                      seen ? "text-vale-ink" : "text-vale-ink-soft"
                     }`}
                   >
                     {seen ? spirit.name[locale] ?? spirit.name.en : "???"}
                   </p>
                 </div>
-                <p className="mt-1 text-xs font-semibold text-muted-foreground">
+                <p className="mt-1 text-xs font-semibold text-vale-ink-soft">
                   {ELEMENT_LABEL[spirit.element][locale]}
                   {seen && ` · ${t.stageTitle(stageOf(xp[spirit.id] ?? 0))}`}
                 </p>
                 {/* Growth bar — the only place outside a battle where a player
                     can see how close a spirit is to its next stage. */}
                 {seen && (
-                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-vale-washi-edge/60">
                     <div
-                      className="h-full rounded-full bg-amber-500"
+                      className="h-full rounded-full bg-vale-gold"
                       style={{ width: `${stageProgress(xp[spirit.id] ?? 0) * 100}%` }}
                     />
                   </div>
@@ -1807,13 +2244,13 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
             );
           })}
         </div>
-        {met.length === 0 && <p className="mt-2 text-xs text-muted-foreground">{t.empty}</p>}
+        {met.length === 0 && <p className="mt-2 text-xs text-vale-ink-soft">{t.empty}</p>}
       </section>
 
       {/* The matchup table, stated rather than hidden — 오행 has two cycles, and
           a player who can't see both can't reason about the third relation. */}
-      <section className="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
-        <h3 className="flex items-center gap-2 text-sm font-black text-emerald-950">
+      <section className="mt-6 rounded-2xl border border-vale-washi-edge bg-vale-mist-horizon/40 p-4">
+        <h3 className="flex items-center gap-2 text-sm font-black text-vale-ink">
           <img src={SPIRIT_VALE_SPRITES.wheel} alt="" className="size-5 object-contain" draggable={false} />
           <span>{t.cycleTitle}</span>
         </h3>
@@ -1826,26 +2263,26 @@ export default function SpiritVale({ locale = "en" }: { locale?: Locale }) {
               (other) => matchup(el, other) === "overcomeBy",
             );
             return (
-              <div key={el} className="rounded-xl bg-card p-3">
+              <div key={el} className="rounded-xl border border-vale-washi-edge bg-vale-washi p-3">
                 <div className="flex items-center gap-2">
                   <span
                     className="h-2.5 w-2.5 rounded-full"
                     style={{ background: ELEMENT_COLOR[el] }}
                   />
-                  <p className="text-sm font-bold text-emerald-950">{ELEMENT_LABEL[el][locale]}</p>
+                  <p className="text-sm font-bold text-vale-ink">{ELEMENT_LABEL[el][locale]}</p>
                 </div>
-                <p className="mt-1.5 text-xs text-slate-600">
-                  <span className="font-bold text-emerald-700">{t.strongAgainst}</span>{" "}
+                <p className="mt-1.5 text-xs text-vale-ink-soft">
+                  <span className="font-bold text-vale-moss">{t.strongAgainst}</span>{" "}
                   {strong.map((s) => ELEMENT_LABEL[s][locale]).join(", ")}
                   {" · "}
-                  <span className="font-bold text-rose-600">{t.weakAgainst}</span>{" "}
+                  <span className="font-bold text-vale-lacquer">{t.weakAgainst}</span>{" "}
                   {weak.map((s) => ELEMENT_LABEL[s][locale]).join(", ")}
                 </p>
               </div>
             );
           })}
         </div>
-        <p className="mt-3 text-xs leading-5 text-emerald-900/70">
+        <p className="mt-3 text-xs leading-5 text-vale-ink-soft">
           {t.overcomes} ×{MATCHUP_MULTIPLIER.overcomes} · {t.generates} ×
           {MATCHUP_MULTIPLIER.generates}
         </p>

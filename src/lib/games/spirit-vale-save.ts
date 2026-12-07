@@ -129,7 +129,11 @@ export function valleyDayKey(date: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
-/** Everyone gets the same valley on the same day: an FNV-1a hash of the day key. */
+/**
+ * One valley per calendar date: an FNV-1a hash of the day key. "Today" is the
+ * player's local date, so two players in different time zones can be on
+ * different days; a shared link carries the date itself (see below).
+ */
 export function dailyValleySeed(dayKey: string): number {
   let h = 0x811c9dc5;
   const text = `spirit-vale:${dayKey}`;
@@ -138,6 +142,33 @@ export function dailyValleySeed(dayKey: string): number {
     h = Math.imul(h, 0x01000193);
   }
   return (h >>> 0) % 1_000_000;
+}
+
+/** Query parameter that carries a dated valley in a shared link. */
+export const VALLEY_PARAM = "valley";
+
+/** The dated valley a link asks for (?valley=YYYY-MM-DD, a real calendar date), or null. */
+export function parseSharedValleyDay(search: string): string | null {
+  let value: string | null = null;
+  try {
+    value = new URLSearchParams(search).get(VALLEY_PARAM);
+  } catch {
+    return null;
+  }
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [y, m, d] = value.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  if (y < 2020 || y > 2100 || date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+  return value;
+}
+
+/** The page address with the dated valley set (or removed for a free valley), keeping every other parameter. */
+export function valleyShareUrl(href: string, day: string | null): string {
+  const url = new URL(href);
+  if (day) url.searchParams.set(VALLEY_PARAM, day);
+  else url.searchParams.delete(VALLEY_PARAM);
+  url.hash = "";
+  return url.toString();
 }
 
 const inWorld = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= WORLD.size;

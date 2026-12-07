@@ -202,3 +202,24 @@ describe("the daily valley", () => {
     expect(valleyDayKey(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
   });
 });
+
+describe("dated valley links", () => {
+  it("reads only a real calendar date from ?valley=", async () => {
+    const { parseSharedValleyDay } = await import("./spirit-vale-save");
+    expect(parseSharedValleyDay("?valley=2026-12-07")).toBe("2026-12-07");
+    expect(parseSharedValleyDay("?utm=x&valley=2027-01-31")).toBe("2027-01-31");
+    expect(parseSharedValleyDay("?valley=2026-02-30")).toBeNull();
+    expect(parseSharedValleyDay("?valley=12345")).toBeNull();
+    expect(parseSharedValleyDay("?valley=1999-01-01")).toBeNull();
+    expect(parseSharedValleyDay("")).toBeNull();
+  });
+
+  it("puts the date in the link a friend opens, and the friend gets the same seed", async () => {
+    const { parseSharedValleyDay, valleyShareUrl, dailyValleySeed } = await import("./spirit-vale-save");
+    const link = valleyShareUrl("https://game.oiyo.net/ko/spirit-vale/?ref=a#top", "2026-12-07");
+    expect(link).toBe("https://game.oiyo.net/ko/spirit-vale/?ref=a&valley=2026-12-07");
+    const day = parseSharedValleyDay(new URL(link).search)!;
+    expect(dailyValleySeed(day)).toBe(dailyValleySeed("2026-12-07"));
+    expect(valleyShareUrl(link, null)).toBe("https://game.oiyo.net/ko/spirit-vale/?ref=a");
+  });
+});
