@@ -11,7 +11,8 @@ import { PLAY_START_EVENT, sendPlayEvent } from "@/lib/games/play-telemetry";
  * once, on top of the board, the first time a player starts the game.
  *
  * It listens for the play-start event that useArcadePortal sends, and for the
- * first press inside the game area, so it covers games without touching each one.
+ * first press inside the game area (shown once that press has ended), so it
+ * covers games without touching each one.
  * The card never blocks input: only the card itself takes pointer events.
  */
 
@@ -38,6 +39,43 @@ function markSeen(slug: string): void {
   }
 }
 
+const IGNORED_PRESS = "[data-game-guide], header, nav, footer, a, [data-first-play-coach]";
+
+/**
+ * Calls `onPress` after the first press inside the game area (not on the guide,
+ * header or links) has finished. It waits for the press to end and for its click
+ * to be delivered: the card covers the bottom of the screen, and showing it on
+ * pointerdown put it over a start button on phones, so the tap's click landed on
+ * the card and the first tap did nothing.
+ */
+export function watchFirstPress(root: EventTarget, onPress: () => void, defer: (run: () => void) => void = (run) => window.setTimeout(run, 0)): () => void {
+  const capture = { capture: true };
+  let pending = false;
+  const finish = () => {
+    root.removeEventListener("pointerup", finish, capture);
+    root.removeEventListener("pointercancel", finish, capture);
+    defer(() => {
+      pending = false;
+      onPress();
+    });
+  };
+  const onDown = (event: Event) => {
+    if (pending) return;
+    const target = event.target as Element | null;
+    if (!target || typeof target.closest !== "function" || !target.closest("main")) return;
+    if (target.closest(IGNORED_PRESS)) return;
+    pending = true;
+    root.addEventListener("pointerup", finish, capture);
+    root.addEventListener("pointercancel", finish, capture);
+  };
+  root.addEventListener("pointerdown", onDown, capture);
+  return () => {
+    root.removeEventListener("pointerdown", onDown, capture);
+    root.removeEventListener("pointerup", finish, capture);
+    root.removeEventListener("pointercancel", finish, capture);
+  };
+}
+
 interface Props {
   slug: string;
   title: string;
@@ -59,19 +97,11 @@ export default function FirstPlayCoach({ slug, title, how, okLabel }: Props) {
       setVisible(true);
       sendPlayEvent("game_coach_shown", { game_id: slug });
     };
-    // Games that never enter the shared immersive mode still get the card on the
-    // first press inside the game area (not on the guide, header or links).
-    const onPress = (event: PointerEvent) => {
-      const target = event.target instanceof Element ? event.target : null;
-      if (!target || !target.closest("main")) return;
-      if (target.closest("[data-game-guide], header, nav, footer, a, [data-first-play-coach]")) return;
-      onStart();
-    };
     window.addEventListener(PLAY_START_EVENT, onStart);
-    document.addEventListener("pointerdown", onPress, true);
+    const stopWatching = watchFirstPress(document, onStart);
     return () => {
       window.removeEventListener(PLAY_START_EVENT, onStart);
-      document.removeEventListener("pointerdown", onPress, true);
+      stopWatching();
     };
   }, [slug, how]);
 
