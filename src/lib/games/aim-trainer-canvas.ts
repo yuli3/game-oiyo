@@ -107,6 +107,107 @@ export function updateSparks(sparks: HitSpark[], dt: number): HitSpark[] {
 }
 
 /**
+ * A piece of a shot plate. Shards spin and fall under gravity, unlike sparks, which only drag,
+ * so a hit reads as something breaking rather than as a burst of light.
+ */
+export interface PlateShard {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  spin: number;
+  size: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
+
+/** A white-hot disc on the hit point for the first frames after a hit (the "impact frame"). */
+export interface HitFlash {
+  x: number;
+  y: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+}
+
+const SHARD_GRAVITY = 900; // px/s²
+
+/** Breaks a target of radius r into shards thrown outward from its rim. */
+export function createPlateShards(
+  x: number,
+  y: number,
+  r: number,
+  color: string,
+  count = 8,
+  random: () => number = Math.random
+): PlateShard[] {
+  const shards: PlateShard[] = [];
+  for (let i = 0; i < count; i++) {
+    const angle = (i * Math.PI * 2) / count + (random() - 0.5) * 0.6;
+    const speed = 140 + random() * 160;
+    shards.push({
+      x: x + Math.cos(angle) * r * 0.5,
+      y: y + Math.sin(angle) * r * 0.5,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 120,
+      angle: random() * Math.PI * 2,
+      spin: (random() - 0.5) * 24,
+      size: Math.max(3, r * (0.22 + random() * 0.18)),
+      life: 0.5,
+      maxLife: 0.5,
+      color,
+    });
+  }
+  return shards;
+}
+
+export function updatePlateShards(shards: PlateShard[], dt: number): PlateShard[] {
+  const result: PlateShard[] = [];
+  for (const s of shards) {
+    const nextLife = s.life - dt;
+    if (nextLife > 0) {
+      result.push({
+        ...s,
+        x: s.x + s.vx * dt,
+        y: s.y + s.vy * dt,
+        vx: s.vx * 0.97,
+        vy: s.vy + SHARD_GRAVITY * dt,
+        angle: s.angle + s.spin * dt,
+        life: nextLife,
+      });
+    }
+  }
+  return result;
+}
+
+export function createHitFlash(x: number, y: number, r: number): HitFlash {
+  return { x, y, radius: r, life: 0.09, maxLife: 0.09 };
+}
+
+export function updateHitFlashes(flashes: HitFlash[], dt: number): HitFlash[] {
+  const result: HitFlash[] = [];
+  for (const f of flashes) {
+    const nextLife = f.life - dt;
+    if (nextLife > 0) result.push({ ...f, life: nextLife });
+  }
+  return result;
+}
+
+/**
+ * Scale of a target that has just appeared: it pops in with a small overshoot over 120 ms, so a
+ * new target catches the eye without moving its hit area (the hit test always uses full size).
+ */
+export function targetPopScale(ageMs: number): number {
+  if (ageMs >= 120) return 1;
+  const t = Math.max(0, ageMs) / 120;
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 0.4 + 0.6 * (1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2));
+}
+
+/**
  * Creates an expanding shockwave ripple at the specified coordinates.
  */
 export function createRipple(
@@ -208,7 +309,8 @@ export function renderAimField(
   sparks: HitSpark[],
   ripples: RippleRing[],
   labels: FloatingLabel[],
-  shakeOffset: { x: number; y: number }
+  shakeOffset: { x: number; y: number },
+  extras: { shards?: PlateShard[]; flashes?: HitFlash[]; reducedMotion?: boolean } = {}
 ): void {
   ctx.save();
   ctx.clearRect(0, 0, width, height);
@@ -316,7 +418,7 @@ export function renderAimField(
     for (const tg of targets) {
       const tx = (tg.x / 100) * width;
       const ty = (tg.y / 100) * height;
-      const r = tg.size / 2;
+      const r = (tg.size / 2) * (extras.reducedMotion ? 1 : targetPopScale(now - tg.born));
 
       ctx.save();
       ctx.shadowColor = theme.glow;
@@ -368,12 +470,49 @@ export function renderAimField(
   }
 
   // 4. Hit Sparks
+  // Drawn as short motion streaks along their velocity, the way hot fragments read on camera.
+  ctx.lineCap = 'round';
   for (const s of sparks) {
     ctx.save();
-    ctx.fillStyle = s.color;
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.size;
     ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
     ctx.beginPath();
-    ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+    ctx.moveTo(s.x, s.y);
+    ctx.lineTo(s.x - s.vx * 0.035, s.y - s.vy * 0.035);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 4b. Plate shards: spinning triangles in the mode colour, edged in white.
+  for (const sh of extras.shards ?? []) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, (sh.life / sh.maxLife) * 1.6));
+    ctx.translate(sh.x, sh.y);
+    ctx.rotate(sh.angle);
+    ctx.fillStyle = sh.color;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(sh.size * 0.6, 0);
+    ctx.lineTo(-sh.size * 0.4, sh.size * 0.45);
+    ctx.lineTo(-sh.size * 0.3, -sh.size * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 4c. Impact frames: a white disc that shrinks away in under a tenth of a second.
+  for (const f of extras.flashes ?? []) {
+    const k = Math.max(0, f.life / f.maxLife);
+    ctx.save();
+    ctx.globalAlpha = k;
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#ffffff';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.radius * (0.55 + 0.6 * (1 - k)), 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }

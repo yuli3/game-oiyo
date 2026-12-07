@@ -41,7 +41,15 @@ import {
   createFloatingLabel,
   updateFloatingLabels,
   renderAimField,
+  type PlateShard,
+  type HitFlash,
+  createPlateShards,
+  updatePlateShards,
+  createHitFlash,
+  updateHitFlashes,
 } from "../../lib/games/aim-trainer-canvas";
+import { createAimSfx, type AimSfx } from "../../lib/games/aim-sfx";
+import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 
 import UnityEditionLabel, { UnityEditionBlurb } from "../ui/game/UnityEditionLabel";
 /* ────────────────────────────────────────────────────────────────────────────
@@ -52,7 +60,7 @@ import UnityEditionLabel, { UnityEditionBlurb } from "../ui/game/UnityEditionLab
 
 type Mode = AimMode;
 type Diff = AimDifficulty;
-type Phase = "menu" | "playing" | "result";
+type Phase = "menu" | "countdown" | "playing" | "result";
 
 const MODES: Mode[] = ["gridshot", "flick", "tracking", "precision", "recovery", "flash"];
 const DIFFS: Diff[] = ["easy", "normal", "hard", "expert"];
@@ -132,6 +140,8 @@ interface I18n {
   chooseDiff: string;
   start: string;
   modeName: Record<Mode, string>;
+  ready: string;
+  go: string;
   modeDesc: Record<Mode, string>;
   diffName: Record<Diff, string>;
   timeLeft: string;
@@ -181,6 +191,8 @@ const T: Record<Locale, I18n> = {
     chooseDiff: "난이도",
     start: "훈련 시작",
     modeName: { gridshot: "그리드샷", flick: "플릭샷", tracking: "트래킹", precision: "정밀샷", recovery: "회복 훈련", flash: "삥 피하기" },
+    ready: "준비하세요",
+    go: "시작!",
     modeDesc: {
       gridshot: "동시에 뜬 여러 타깃을 빠르게 제거 — 전체 속도와 처리량",
       flick: "한 번에 하나, 순간적으로 조준해 클릭 — 플릭 반응속도",
@@ -221,6 +233,8 @@ const T: Record<Locale, I18n> = {
     chooseDiff: "Difficulty",
     start: "Start training",
     modeName: { gridshot: "Gridshot", flick: "Flick", tracking: "Tracking", precision: "Precision", recovery: "Recovery", flash: "Flash Dodge" },
+    ready: "Get ready",
+    go: "Go!",
     modeDesc: {
       gridshot: "Clear many targets on screen at once — raw speed & throughput",
       flick: "One at a time, snap and click — flick reaction speed",
@@ -261,6 +275,8 @@ const T: Record<Locale, I18n> = {
     chooseDiff: "難易度",
     start: "練習開始",
     modeName: { gridshot: "グリッドショット", flick: "フリック", tracking: "トラッキング", precision: "精密", recovery: "リカバリー", flash: "フラッシュ回避" },
+    ready: "準備して",
+    go: "スタート!",
     modeDesc: {
       gridshot: "同時に出る複数のターゲットを素早く撃破 — 速度と処理量",
       flick: "一度に一つ、瞬時に狙ってクリック — フリック反応",
@@ -301,6 +317,8 @@ const T: Record<Locale, I18n> = {
     chooseDiff: "Difficulté",
     start: "Commencer",
     modeName: { gridshot: "Gridshot", flick: "Flick", tracking: "Tracking", precision: "Précision", recovery: "Récupération", flash: "Esquive de flash" },
+    ready: "Préparez-vous",
+    go: "Partez !",
     modeDesc: {
       gridshot: "Éliminez plusieurs cibles à la fois — vitesse et débit",
       flick: "Une à la fois, visez et cliquez — vitesse de flick",
@@ -341,6 +359,8 @@ const T: Record<Locale, I18n> = {
     chooseDiff: "Dificultad",
     start: "Empezar",
     modeName: { gridshot: "Gridshot", flick: "Flick", tracking: "Tracking", precision: "Precisión", recovery: "Recuperación", flash: "Esquivar flash" },
+    ready: "Prepárate",
+    go: "¡Ya!",
     modeDesc: {
       gridshot: "Elimina varios objetivos a la vez — velocidad y volumen",
       flick: "Uno a la vez, apunta y haz clic — velocidad de flick",
@@ -381,6 +401,8 @@ const T: Record<Locale, I18n> = {
     chooseDiff: "难度",
     start: "开始训练",
     modeName: { gridshot: "网格射击", flick: "急甩", tracking: "跟踪", precision: "精准", recovery: "恢复训练", flash: "闪光躲避" },
+    ready: "准备",
+    go: "开始！",
     modeDesc: {
       gridshot: "同时清除多个目标 — 速度与处理量",
       flick: "一次一个，瞬间瞄准点击 — 急甩反应",
@@ -450,22 +472,23 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
   const [best, setBest] = useState<number | null>(null);
   const [isNewBest, setIsNewBest] = useState(false);
   const [finalScore, setFinalScore] = useState(0);
-  const [muted, setMuted] = useState<boolean>(() => {
-    try {
-      if (typeof window !== "undefined" && window.localStorage) {
-        return window.localStorage.getItem("aim_trainer_sound_muted") === "true";
-      }
-    } catch {
-      // ignore
-    }
-    return false;
-  });
-
+  // Read after mount: the server render cannot know it, and reading it in the initial state
+  // would make the first client render disagree with the server's (a hydration mismatch).
+  const [muted, setMuted] = useState(false);
+  const mutedLoaded = useRef(false);
   useEffect(() => {
     try {
-      if (typeof window !== "undefined" && window.localStorage) {
-        window.localStorage.setItem("aim_trainer_sound_muted", String(muted));
-      }
+      if (window.localStorage.getItem("aim_trainer_sound_muted") === "true") setMuted(true);
+    } catch {
+      // storage blocked: keep sound on
+    }
+    mutedLoaded.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!mutedLoaded.current) return;
+    try {
+      window.localStorage.setItem("aim_trainer_sound_muted", String(muted));
     } catch {}
   }, [muted]);
 
@@ -503,18 +526,22 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
   }, [muted]);
   useEffect(() => () => { void audioRef.current?.close(); }, []);
 
-  const getAudioContext = useCallback(() => {
-    if (muted || typeof window === "undefined") return null;
-    try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!Ctx) return null;
-      if (!audioRef.current) audioRef.current = new Ctx();
-      if (audioRef.current.state === "suspended") audioRef.current.resume();
-      return audioRef.current;
-    } catch {
-      return null;
+  // Range sound (aim-sfx.ts): steel plates, a berm, a shot timer. Created on first use, which is
+  // always after a tap, so the browser lets it play.
+  const sfxRef = useRef<AimSfx | null>(null);
+  const mutedRef = useRef(muted);
+  const sfx = useCallback((): AimSfx => {
+    if (!sfxRef.current) {
+      sfxRef.current = createAimSfx();
+      sfxRef.current.setMuted(mutedRef.current);
     }
+    return sfxRef.current;
+  }, []);
+  useEffect(() => {
+    mutedRef.current = muted;
+    sfxRef.current?.setMuted(muted);
   }, [muted]);
+  useEffect(() => () => sfxRef.current?.close(), []);
 
   const playHitSound = useCallback((streak: number) => {
     if (streak >= 5) {
@@ -524,57 +551,13 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
     } else {
       MobileHapticsPro.light();
     }
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1318.51, 1567.98];
-    const freq = scale[Math.min(streak, scale.length - 1)];
-
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + 0.05);
-
-    // Layer 2: Sub-bass punch & acoustic tick for tactile feedback
-    const osc2 = ctx.createOscillator();
-    const gain2 = ctx.createGain();
-    osc2.type = "triangle";
-    osc2.frequency.setValueAtTime(freq * 0.5, now);
-    gain2.gain.setValueAtTime(0.07, now);
-    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-    osc2.connect(gain2).connect(ctx.destination);
-    osc2.start();
-    osc2.stop(now + 0.07);
-
-    gain.gain.setValueAtTime(0.09, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.06);
-  }, [getAudioContext]);
+    sfx().hit(streak);
+  }, [sfx]);
 
   const playMissSound = useCallback(() => {
     MobileHapticsPro.warning();
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(130, now);
-    osc.frequency.exponentialRampToValueAtTime(45, now + 0.07);
-
-    gain.gain.setValueAtTime(0.06, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.07);
-  }, [getAudioContext]);
+    sfx().miss();
+  }, [sfx]);
 
   const vibrate = useCallback((pattern: number | number[]) => {
     if (typeof window !== "undefined" && "vibrate" in navigator) {
@@ -599,6 +582,11 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
   const targetsRef = useRef<Target[]>([]);
   const sparksRef = useRef<HitSpark[]>([]);
   const ripplesRef = useRef<RippleRing[]>([]);
+  const shardsRef = useRef<PlateShard[]>([]);
+  const flashesRef = useRef<HitFlash[]>([]);
+  const lockSoundRef = useRef(false);
+  const reducedMotion = usePrefersReducedMotion();
+  const [countdown, setCountdown] = useState(3);
   const floatingLabelsRef = useRef<FloatingLabel[]>([]);
   const recoilShakeRef = useRef(0);
   const streakRef = useRef(0);
@@ -616,6 +604,8 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
   const ttl = cfg.ttl > 0 ? cfg.ttl * dc.ttl : 0;
 
   const stop = useCallback(() => {
+    lockSoundRef.current = false;
+    sfxRef.current?.setLock(false);
     if (timerRef.current) clearInterval(timerRef.current);
     if (recoveryTimerRef.current) clearTimeout(recoveryTimerRef.current);
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -697,12 +687,12 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
       MobileHapticsPro.medium();
       addTrauma(0.2);
     }
-    tone(beat && score > 0 ? 880 : 440, beat && score > 0 ? 0.22 : 0.15);
+    sfx().result(beat && score > 0);
     if (beat && score > 0 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       celebrate(shellRef.current, { preset: "sparks", colors: ["#f87171", "#fde68a", "#ffffff"], origin: { x: 0.5, y: 0.5 } });
     }
     setPhase("result");
-  }, [addTrauma, stop, mode, hits, misses, key, diff, t.diffName, tone, track, course]);
+  }, [addTrauma, stop, mode, hits, misses, key, diff, t.diffName, sfx, track, course]);
 
   // keep finish() fresh inside the interval without re-subscribing
   const finishRef = useRef(finish);
@@ -710,9 +700,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
     finishRef.current = finish;
   }, [finish]);
 
-  const begin = useCallback(() => {
-    // Studio X2: the start tap is the gesture that opens the full-screen play view.
-    if (!isImmersive) togglePortal();
+  const startRound = useCallback(() => {
     stop();
     completedRef.current = false;
     setHits(0);
@@ -725,6 +713,8 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
     lastTargetRenderRef.current = 0;
     sparksRef.current = [];
     ripplesRef.current = [];
+    shardsRef.current = [];
+    flashesRef.current = [];
     floatingLabelsRef.current = [];
     recoilShakeRef.current = 0;
     streakRef.current = 0;
@@ -754,7 +744,32 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
       setTimeLeft(Math.ceil(remaining));
       if (remaining <= 0) finishRef.current();
     }, 100);
-  }, [stop, track, mode, diff, targetSize, gridCount, spawnMany, scheduleRecoveryTarget, isImmersive, togglePortal]);
+  }, [stop, track, mode, diff, targetSize, gridCount, spawnMany, scheduleRecoveryTarget]);
+
+  // A shot-timer count of three before the clock runs: the player gets the field in view and a
+  // hand on the mouse before the first target, instead of losing the first second to finding it.
+  const begin = useCallback(() => {
+    // Studio X2: the start tap is the gesture that opens the full-screen play view.
+    if (!isImmersive) togglePortal();
+    stop();
+    setCountdown(3);
+    setPhase("countdown");
+    sfx().tick();
+  }, [isImmersive, togglePortal, stop, sfx]);
+
+  useEffect(() => {
+    if (phase !== "countdown") return;
+    const id = setTimeout(() => {
+      if (countdown > 1) {
+        setCountdown(countdown - 1);
+        sfx().tick();
+      } else {
+        sfx().go();
+        startRound();
+      }
+    }, 600);
+    return () => clearTimeout(id);
+  }, [phase, countdown, sfx, startRound]);
 
   useEffect(() => {
     targetsRef.current = targets;
@@ -763,7 +778,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
   // The menu is taller than the play field, and Start sits at its bottom. On a phone the field
   // that replaces it would otherwise open above the visible area, with the clock already running.
   useEffect(() => {
-    if (phase !== "playing") return;
+    if (phase !== "countdown") return;
     const shell = shellRef.current;
     if (!shell) return;
     const rect = shell.getBoundingClientRect();
@@ -776,6 +791,8 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
       const now = performance.now();
       if (document.hidden && pausedAtRef.current === null) {
         pausedAtRef.current = now;
+        lockSoundRef.current = false;
+        sfxRef.current?.setLock(false);
         lastFrameRef.current = null;
         if (mode === "recovery") {
           if (recoveryTimerRef.current) clearTimeout(recoveryTimerRef.current);
@@ -830,6 +847,10 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
           const tk = trkTarget.current;
           isTrackingLocked = isPointerOnTrackingTarget(pointer.current.x, pointer.current.y, pointer.current.inside, tk, rect.width, rect.height);
           if (isTrackingLocked) trkOnMs.current += Math.min(deltaMs, 50);
+          if (isTrackingLocked !== lockSoundRef.current) {
+            lockSoundRef.current = isTrackingLocked;
+            sfx().setLock(isTrackingLocked);
+          }
         } else if (ttl > 0) {
           // Precision mode: check expired targets
           const now = performance.now();
@@ -838,7 +859,8 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
           if (expired > 0) {
             setMisses((m) => m + expired);
             streakRef.current = 0;
-            playMissSound();
+            MobileHapticsPro.warning();
+            sfx().expire();
             vibrate(25);
             recoilShakeRef.current = 6;
             // Spawn replacements
@@ -851,6 +873,8 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
         // 2. Update VFX
         sparksRef.current = updateSparks(sparksRef.current, dt);
         ripplesRef.current = updateRipples(ripplesRef.current, dt);
+        shardsRef.current = updatePlateShards(shardsRef.current, dt);
+        flashesRef.current = updateHitFlashes(flashesRef.current, dt);
         floatingLabelsRef.current = updateFloatingLabels(floatingLabelsRef.current, dt);
         recoilShakeRef.current *= Math.pow(0.08, dt);
 
@@ -881,7 +905,8 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
             sparksRef.current,
             ripplesRef.current,
             floatingLabelsRef.current,
-            shakeOffset
+            shakeOffset,
+            { shards: shardsRef.current, flashes: flashesRef.current, reducedMotion }
           );
           ctx.restore();
         }
@@ -894,7 +919,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [phase, mode, ttl, cfg.speed, dc.speed, targetSize, spawn, timeLeft, recoveryObscured, playMissSound, vibrate]);
+  }, [phase, mode, ttl, cfg.speed, dc.speed, targetSize, spawn, timeLeft, recoveryObscured, sfx, vibrate, reducedMotion]);
 
   useEffect(() => () => stop(), [stop]);
 
@@ -959,6 +984,8 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
       const hitPxX = (hitTg.x / 100) * rect.width;
       const hitPxY = (hitTg.y / 100) * rect.height;
       sparksRef.current.push(...createHitSparks(hitPxX, hitPxY, hitColor, 12));
+      if (!reducedMotion) shardsRef.current.push(...createPlateShards(hitPxX, hitPxY, hitTg.size / 2, hitColor, 7));
+      flashesRef.current.push(createHitFlash(hitPxX, hitPxY, hitTg.size / 2));
       ripplesRef.current.push(createRipple(hitPxX, hitPxY, hitColor, 40));
       floatingLabelsRef.current.push(createFloatingLabel(`${reactionTime}ms`, hitPxX, hitPxY - 12, hitColor));
 
@@ -981,7 +1008,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
       MobileHapticsPro.error();
       ripplesRef.current.push(createRipple(clickX, clickY, "rgba(239, 68, 68, 0.7)", 26));
     }
-  }, [addTrauma, phase, mode, recoveryObscured, playHitSound, playMissSound, vibrate, scheduleRecoveryTarget, spawn, targetSize]);
+  }, [addTrauma, phase, mode, recoveryObscured, playHitSound, playMissSound, vibrate, scheduleRecoveryTarget, spawn, targetSize, reducedMotion]);
 
   const flashHit = useCallback((reactionMs: number) => {
     reactionsRef.current.push(reactionMs);
@@ -1056,12 +1083,12 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
       <div className="mb-4 flex items-center justify-between gap-2">
         <div>
           <div className="text-sm font-black uppercase tracking-widest text-primary">{t.title}</div>
-          <div className="text-[11px] text-muted-foreground">{t.subtitle}</div>
+          <div className="text-xs text-muted-foreground">{t.subtitle}</div>
         </div>
         {phase === "playing" && (
           <div className="flex items-center gap-3 text-xs font-bold">
-            <span>{t.timeLeft} <b className={timeLeft <= 5 ? "text-red-500" : "text-primary"}>{timeLeft}{t.sec}</b></span>
-            {mode !== "tracking" && <span className="text-green-500">{hits}</span>}
+            <span>{t.timeLeft} <b className={timeLeft <= 5 ? "text-destructive" : "text-primary"}>{timeLeft}{t.sec}</b></span>
+            {mode !== "tracking" && <span className="text-primary">{hits}</span>}
           </div>
         )}
         <div className="flex items-center gap-1.5">
@@ -1090,24 +1117,6 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
         </div>
       </div>
 
-      {/* Unity 3D edition link: hidden in the full-screen play view (studio X3) */}
-      {!isImmersive && (
-      <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-3 w-full">
-        <div className="flex items-center gap-2.5">
-          <span className="text-2xl select-none" aria-hidden="true">🎯</span>
-          <UnityEditionBlurb />
-        </div>
-        <a
-          href="/prototypes/aim-trainer-unity/index.html"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-colors shrink-0"
-        >
-          <UnityEditionLabel />
-        </a>
-      </div>
-      )}
-
       {/* ── MENU ── */}
       {phase === "menu" && (
         <div className={`space-y-5 py-2 ${isImmersive ? "my-auto w-full max-w-md mx-auto overflow-y-auto max-h-full" : ""}`}>
@@ -1124,7 +1133,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
                 </button>
               )}
             </div>
-            <div className="max-h-28 overflow-y-auto">
+            <div className="max-h-24 overflow-y-auto">
               <StageBar
                 count={AIM_COURSE_COUNT}
                 current={course ?? nextOpenStage(courseCleared, AIM_COURSE_COUNT)}
@@ -1144,9 +1153,26 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
                   })}`}
             </p>
           </div>
+          {/* Start sits above the loadout so it is on a phone's first screen; the line under it says
+              what the tap will start. */}
+          <div>
+            <button
+              type="button"
+              onClick={begin}
+              data-aim-start
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary py-3 font-bold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+            >
+              <img src="/assets/sprites/aim-trainer/target-64.png" alt="" width="24" height="24" draggable={false} className="size-6 select-none" />
+              {t.start}
+            </button>
+            <p className="mt-1.5 text-center text-xs text-muted-foreground">
+              {t.modeName[mode]} · {t.diffName[diff]}
+              {best !== null && <> · {t.best} <b className="text-primary">{best}{mode === "tracking" ? "%" : ""}</b></>}
+            </p>
+          </div>
           <div>
             <div className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{t.chooseMode}</div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {MODES.map((m) => (
                 <TiltAimCardButton
                   key={m}
@@ -1155,23 +1181,23 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
                     setCourse(null);
                   }}
                   ariaPressed={mode === m}
-                  className={`rounded-2xl border p-3 text-left transition-colors ${mode === m ? "border-primary bg-primary/10 shadow-sm" : "border-border hover:border-primary/40 bg-muted/20"}`}
+                  className={`min-h-11 rounded-xl border px-2 py-2 text-left transition-colors ${mode === m ? "border-primary bg-primary/10 shadow-sm" : "border-border hover:border-primary/40 bg-muted/20"}`}
                 >
-                  <div className="flex items-center gap-2 font-bold">
+                  <div className="flex items-center gap-1.5 text-xs font-bold">
                     <img
                       src={`/assets/sprites/aim-trainer/target-${m === "precision" ? 64 : m === "tracking" ? 256 : 128}.png`}
                       alt=""
-                      width="28"
-                      height="28"
+                      width="20"
+                      height="20"
                       draggable={false}
-                      className={`size-7 select-none object-contain ${m === "tracking" ? "animate-pulse" : ""}`}
+                      className="size-5 shrink-0 select-none object-contain"
                     />
                     {t.modeName[m]}
                   </div>
-                  <div className="mt-1 text-[11px] leading-snug text-muted-foreground">{t.modeDesc[m]}</div>
                 </TiltAimCardButton>
               ))}
             </div>
+            <p className="mt-2 text-xs leading-snug text-muted-foreground" data-aim-mode-desc>{t.modeDesc[mode]}</p>
           </div>
           <div>
             <div className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{t.chooseDiff}</div>
@@ -1205,19 +1231,40 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
               />
             </>
           )}
-          {best !== null && (
-            <div className="text-center text-xs text-muted-foreground">
-              {t.best}: <b className="text-primary">{best}{mode === "tracking" ? "%" : ""}</b>
+          <p className="text-center text-xs italic text-muted-foreground">{t.tip}</p>
+          {/* Unity 3D edition link: hidden in the full-screen play view (studio X3) */}
+          {!isImmersive && (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-3">
+              <div className="flex items-center gap-2.5">
+                <span className="select-none text-2xl" aria-hidden="true">🎯</span>
+                <UnityEditionBlurb />
+              </div>
+              <a
+                href="/prototypes/aim-trainer-unity/index.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
+              >
+                <UnityEditionLabel />
+              </a>
             </div>
           )}
-          <button
-            onClick={begin}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-violet-500 py-3 font-bold text-white transition-colors hover:bg-violet-600"
-          >
-            <img src="/assets/sprites/aim-trainer/target-64.png" alt="" width="24" height="24" draggable={false} className="size-6 select-none" />
-            {t.start}
-          </button>
-          <p className="text-center text-[11px] italic text-muted-foreground">{t.tip}</p>
+        </div>
+      )}
+
+      {/* ── COUNTDOWN ── the field's own frame, so nothing jumps when the targets arrive */}
+      {phase === "countdown" && (
+        <div
+          role="status"
+          aria-live="assertive"
+          className={`relative mx-auto flex aspect-5/4 w-full select-none flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-border bg-aim-range text-center shadow-xl ${
+            isImmersive ? "min-h-0 max-h-full flex-1" : ""
+          }`}
+        >
+          <div className="text-xs font-bold uppercase tracking-widest text-aim-range-ink/70">{t.ready}</div>
+          <div key={countdown} className="aim-count text-8xl font-black tabular-nums text-aim-range-ink">{countdown}</div>
+          <div className="max-w-xs px-4 text-sm font-bold text-aim-range-ink">{t.modeName[mode]} · {t.diffName[diff]}</div>
+          <p className="max-w-xs px-4 text-xs leading-snug text-aim-range-ink/70">{t.modeDesc[mode]}</p>
         </div>
       )}
 
@@ -1233,7 +1280,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
           onPointerLeave={onPointerLeave}
           onPointerUp={onPointerEnd}
           onPointerCancel={onPointerEnd}
-          className={`relative mx-auto overflow-hidden rounded-2xl border border-border bg-[#080b12] touch-none cursor-crosshair w-full aspect-5/4 select-none block shadow-xl ${
+          className={`relative mx-auto overflow-hidden rounded-2xl border border-border bg-aim-range touch-none cursor-crosshair w-full aspect-5/4 select-none block shadow-xl ${
             isImmersive ? "flex-1 min-h-0 max-h-full" : ""
           }`}
         />
@@ -1243,7 +1290,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
       {phase === "result" && (
         <div className={`flex flex-col items-center gap-4 py-6 ${isImmersive ? "my-auto w-full max-w-md mx-auto" : ""}`}>
           <img src={AIM_TRAINER_UI_SPRITES.trophy} alt="" className="size-16 object-contain drop-shadow-md animate-bounce" />
-          {isNewBest && <div className="text-sm font-black text-violet-500">{t.newBest}</div>}
+          {isNewBest && <div className="text-sm font-black text-primary">{t.newBest}</div>}
           {course !== null && (
             <div className="text-center text-sm font-bold" data-aim-course-result>
               {coursePassed
