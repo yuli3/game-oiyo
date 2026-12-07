@@ -55,6 +55,27 @@ function makesFive(board: Board, index: number, player: GomokuPlayer): boolean {
   return false;
 }
 
+/**
+ * Five points of `player` on the four lines through `index`, within four of it. Right after a stone lands on
+ * `index`, these are the only new five points it can have made, so the solver checks ~32 points, not all 225.
+ */
+export function fivePointsThrough(board: Board, index: number, player: GomokuPlayer): number[] {
+  const x = index % GOMOKU_SIZE;
+  const y = Math.floor(index / GOMOKU_SIZE);
+  const out: number[] = [];
+  for (const [dx, dy] of DIRS) {
+    for (let d = -4; d <= 4; d += 1) {
+      if (d === 0) continue;
+      const nx = x + dx * d;
+      const ny = y + dy * d;
+      if (nx < 0 || ny < 0 || nx >= GOMOKU_SIZE || ny >= GOMOKU_SIZE) continue;
+      const point = ny * GOMOKU_SIZE + nx;
+      if (board[point] === null && !out.includes(point) && makesFive(board, point, player)) out.push(point);
+    }
+  }
+  return out;
+}
+
 /** Empty points within two of any stone: the only places a four can be made. */
 function nearPoints(board: Board): number[] {
   const out: number[] = [];
@@ -107,7 +128,9 @@ export function vcfWithin(board: GomokuCell[], moves: number, attacker: GomokuPl
   if (fivePoints(board, defender).length > 0) return false;
   for (const point of nearPoints(board)) {
     board[point] = attacker;
-    const fives = fivePoints(board, attacker);
+    // The attacker had no five point before this move (checked above), so any five point now lies on a line
+    // through it.
+    const fives = fivePointsThrough(board, point, attacker);
     let win = false;
     if (fives.length >= 2) {
       win = true;
