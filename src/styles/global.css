@@ -411,6 +411,12 @@ main .game-board-fit { max-width: none; }
 /* Sudoku page: square, capped so on a phone the page header, the board and the keypad all fit the first screen
    (svh so it does not resize while the mobile toolbar moves; vh as a fallback). */
 .sudoku-board { width: 100%; aspect-ratio: 1; min-width: 17rem; max-width: min(34rem, max(17rem, 100vh - 22rem)); max-width: min(34rem, max(17rem, 100svh - 22rem)); }
+/* Phones: run to the card's edges (past its 0.75rem padding) when the height allows, for the biggest cells a 375 px screen can give. */
+@media (max-width: 639px) {
+  .sudoku-board { --sudoku-cap: min(34rem, max(17rem, 100vh - 22rem)); }
+  @supports (height: 100svh) { .sudoku-board { --sudoku-cap: min(34rem, max(17rem, 100svh - 22rem)); } }
+  .sudoku-board { max-width: none; width: min(100% + 1.5rem, var(--sudoku-cap)); margin-inline: calc((100% - min(100% + 1.5rem, var(--sudoku-cap))) / 2); }
+}
 
 /* Shared dice roll animation (Die component) */
 @keyframes dice-roll {

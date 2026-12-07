@@ -48,7 +48,11 @@ export function sudokuDifficultyFor(mode: SudokuMode): SudokuDifficultyId {
   return mode === "daily" ? SUDOKU_DAILY_DIFFICULTY : mode;
 }
 
-export function parseSudokuSaveV2(raw: string | null, expectedDailyDate: string, nowEpochMs = Date.now()): SudokuSaveV2 | null {
+/**
+ * `options.anyDay` checks the shape only and skips the "is this still today's daily" expiry,
+ * for code that moves a save around (the session envelope) rather than resuming it.
+ */
+export function parseSudokuSaveV2(raw: string | null, expectedDailyDate: string, nowEpochMs = Date.now(), options: { anyDay?: boolean } = {}): SudokuSaveV2 | null {
   if (!raw || !validCivilDate(expectedDailyDate) || !Number.isFinite(nowEpochMs)) return null;
   try {
     const value: unknown = JSON.parse(raw);
@@ -58,7 +62,7 @@ export function parseSudokuSaveV2(raw: string | null, expectedDailyDate: string,
     const replay = mode === "daily" && value.replay === true;
     if (!validCivilDate(value.dailyDate)) return null;
     // Today's daily expires at midnight; a replayed past daily keeps its own date (never a future one).
-    if (mode === "daily" && (replay ? value.dailyDate >= expectedDailyDate : value.dailyDate !== expectedDailyDate)) return null;
+    if (mode === "daily" && !options.anyDay && (replay ? value.dailyDate >= expectedDailyDate : value.dailyDate !== expectedDailyDate)) return null;
     if (!Number.isInteger(value.seed) || (value.seed as number) < -0x8000_0000 || (value.seed as number) > 0x7fff_ffff) return null;
     if (!Number.isInteger(value.seconds) || (value.seconds as number) < 0) return null;
     if (!Number.isInteger(value.savedAtEpochMs) || (value.savedAtEpochMs as number) < 0 || (value.savedAtEpochMs as number) > nowEpochMs + 300_000) return null;

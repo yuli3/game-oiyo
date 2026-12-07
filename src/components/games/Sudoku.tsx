@@ -487,7 +487,8 @@ const Sudoku: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
     setNote("");
     setSerials((s) => ({ ...s, write: { cell, serial: nextSerial() } }));
     if (digit !== solution[r][c]) {
-      const count = mistakes + 1;
+      // Capped: only "reached the limit" matters, and the save keeps the count in range.
+      const count = Math.min(99, mistakes + 1);
       setMistakes(count);
       setSerials((s) => ({ ...s, invalid: { cell, serial: nextSerial() } }));
       sound("wrong");
@@ -749,7 +750,14 @@ const Sudoku: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
           </div>
 
           {status === "loading" && (
-            <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-sm font-bold text-sudoku-ink" role="status">{t.preparing}</p>
+            <p className="absolute inset-x-0 top-1/3 text-center text-sm font-bold text-sudoku-ink" role="status">{t.preparing}</p>
+          )}
+
+          {(status === "loading" || (status === "play" && !timerRunning && selected === null)) && (
+            <div className="pointer-events-none absolute inset-x-3 bottom-3 rounded-2xl bg-black/70 px-4 py-2.5 text-center text-white shadow-xl">
+              <p className="text-sm font-black">{modeLabel}</p>
+              <p className="mt-0.5 text-xs font-bold">{t.start}</p>
+            </div>
           )}
 
           {status === "paused" && (
@@ -795,7 +803,7 @@ const Sudoku: React.FC<{ locale?: string }> = ({ locale = "ko" }) => {
           )}
         </SudokuBoardCanvas>
 
-        <p className="mt-1.5 text-xs font-bold text-foreground" aria-live="polite">{note || (status === "loading" || (status === "play" && !timerRunning && selected === null) ? t.start : "")}</p>
+        <p className="mt-1.5 text-xs font-bold text-foreground" aria-live="polite">{note}</p>
 
         <div className="mt-1.5 grid grid-cols-5 gap-1.5">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (

@@ -403,7 +403,7 @@ const sudokuAdapter: Adapter<SudokuSaveV2> = {
   modes: RESTORABLE_GAME_CAPABILITIES.sudoku.modes, difficulties: RESTORABLE_GAME_CAPABILITIES.sudoku.difficulties,
   parsePayload: (value) => {
     if (!isRecord(value) || typeof value.dailyDate !== "string" || typeof value.savedAtEpochMs !== "number") return null;
-    const parsed = parseSudokuSaveV2(JSON.stringify(value), value.dailyDate, value.savedAtEpochMs);
+    const parsed = parseSudokuSaveV2(JSON.stringify(value), value.dailyDate, value.savedAtEpochMs, { anyDay: true });
     return parsed ? { ...parsed, entries: parsed.entries.map((row) => [...row]) } : null;
   },
   payloadDifficulty: (value) => value.mode === "daily" ? "daily" : value.mode,
