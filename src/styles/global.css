@@ -43,6 +43,12 @@
   /* Aim Trainer: the night range behind the plates, and the ink drawn on it (2026-12-07). */
   --color-aim-range: #080b12;
   --color-aim-range-ink: #e2e8f0;
+  /* Spatial Memory: a night planetarium, ink-blue glass and brass (2026-12-07). Kept equal to
+     PLANETARIUM in src/lib/games/spatial-memory.ts by spatial-memory.test.ts. */
+  --color-planetarium-ink: #0b1430;
+  --color-planetarium-glass: #1a2656;
+  --color-planetarium-brass: #d4a94e;
+  --color-planetarium-star: #f1ead2;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;
