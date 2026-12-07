@@ -12,7 +12,7 @@ import {
   type GomokuPuzzle,
 } from "./gomoku-puzzles";
 import { GOMOKU_DAILY_CODES, GOMOKU_STAGE_CODES } from "./gomoku-puzzles-data";
-import { fivePoints, judgeVcfMove, vcfFirstMove, vcfLength } from "./gomoku-vcf";
+import { fivePoints, fivePointsThrough, judgeVcfMove, vcfFirstMove, vcfLength } from "./gomoku-vcf";
 
 const at = (x: number, y: number) => y * 15 + x;
 
@@ -68,6 +68,35 @@ describe("continuous-four solver", () => {
     expect(judgeVcfMove(board, at(5, 7), 2)).toEqual({ kind: "wrong", reason: "white-wins" });
     const quiet = boardWith([at(6, 7), at(7, 7)]);
     expect(judgeVcfMove(quiet, at(9, 9), 3)).toEqual({ kind: "wrong", reason: "not-four" });
+  });
+});
+
+describe("solver shortcut", () => {
+  it("after a move on a board with no five point, the five points through that move are all the five points", () => {
+    let seed = 11;
+    const random = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    let checked = 0;
+    let fours = 0;
+    for (let k = 0; k < 4000; k += 1) {
+      const board = createGomokuBoard();
+      const stones = 6 + Math.floor(random() * 16);
+      for (let s = 0; s < stones; s += 1) board[(3 + Math.floor(random() * 9)) * 15 + 3 + Math.floor(random() * 9)] = s % 2 === 0 ? 1 : 2;
+      if (fivePoints(board, 1).length > 0) continue;
+      const empty = board.map((cell, i) => (cell === null ? i : -1)).filter((i) => i >= 0);
+      // Mostly next to Black's own stones, so many moves make a four.
+      const near = empty.filter((i) => [-16, -15, -14, -1, 1, 14, 15, 16].some((d) => board[i + d] === 1));
+      const pool = near.length && random() < 0.8 ? near : empty;
+      const move = pool[Math.floor(random() * pool.length)];
+      board[move] = 1;
+      if (getGomokuResult(board, move) === 1) continue;
+      const all = fivePoints(board, 1).sort((a, b) => a - b);
+      expect(fivePointsThrough(board, move, 1).sort((a, b) => a - b)).toEqual(all);
+      checked += 1;
+      if (all.length > 0) fours += 1;
+    }
+    expect(checked).toBeGreaterThan(2000);
+    // The case that matters: moves that did make a four.
+    expect(fours).toBeGreaterThan(40);
   });
 });
 
