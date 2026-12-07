@@ -44,6 +44,16 @@ describe('mobile game interaction contracts', () => {
     expect(component).toMatch(/min-h-11 px-2\.5 py-1\.5 rounded-lg[^`]*level === lv/);
   });
 
+  it('makes a Gomoku touch aim, zoom and prompt before any stone is placed', () => {
+    const component = source('../../components/games/Gomoku.tsx');
+    // The aim branch returns before place/puzzleMove can run, and zooms on touch.
+    expect(component).toMatch(/if \(action === 'aim'\) \{\n\s*setAim\(index\);\n\s*if \(zoomAt === null && pointerRef\.current !== 'mouse'\) setZoomAt\(index\);[\s\S]{0,120}?return;\n\s*\}\n\s*if \(mode === 'puzzle'\) puzzleMove\(index\);/);
+    // The ghost stone is drawn from the aim, and the "tap again" prompt shows whenever there is an aim.
+    expect(component).toContain('aim={aim !== null ? { index: aim, stone: aimStone } : null}');
+    expect(component).toMatch(/\{aim !== null && \(\n\s*<p[^>]*aria-live="polite">\{g\.tapAgain\}<\/p>/);
+    expect(component).toContain('zoom={zoomAt}');
+  });
+
   it('keeps Gomoku reset, mode, and level targets at least 44px high', () => {
     const component = source('../../components/games/Gomoku.tsx');
     expect(component).toMatch(/const iconButton = "grid size-11 /);

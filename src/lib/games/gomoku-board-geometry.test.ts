@@ -79,4 +79,17 @@ describe("gomoku sound plan", () => {
       expect((board / 15) * gomokuZoomScale(board)).toBeGreaterThanOrEqual(44);
     }
   });
+
+  it("never places a stone on a single touch: the first touch on any point only aims", () => {
+    for (const pointer of ["touch", "pen"] as const) {
+      for (let index = 0; index < 225; index += 1) {
+        expect(gomokuTapAction(null, index, pointer)).toBe("aim");
+        // A touch on a different point than the aimed one only moves the aim.
+        expect(gomokuTapAction((index + 1) % 225, index, pointer)).toBe("aim");
+        // Only a second touch on the aimed (now zoomed) point places.
+        expect(gomokuTapAction(index, index, pointer)).toBe("place");
+      }
+    }
+  });
 });
+
