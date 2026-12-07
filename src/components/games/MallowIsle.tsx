@@ -7,6 +7,7 @@ import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-u
 import { getSpriteUrl, MALLOW_ISLE_UI_SPRITES } from "../../lib/games/sprites";
 import { createShareCardCanvas, copyShareCardToClipboard, downloadShareCard } from "../../lib/games/share-card";
 import type { MallowSceneCopy } from "./MallowIsleScene";
+import { shareCardLabel, shareCardLabels } from "../../lib/games/share-labels";
 
 const Scene = lazy(() => import("./MallowIsleScene"));
 
@@ -285,10 +286,10 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
               type="button"
               onClick={handleShareCard}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground hover:bg-muted transition"
-              title="결과 카드 공유"
+              title={shareCardLabels(locale).share}
             >
               {shareCardCopied ? <Check className="size-3.5 text-primary" /> : <Camera className="size-3.5" />}
-              <span className="hidden sm:inline">{shareCardCopied ? "복사됨!" : "스냅샷"}</span>
+              <span className="hidden sm:inline">{shareCardLabel(locale, shareCardCopied)}</span>
             </button>
             <button
               type="button"

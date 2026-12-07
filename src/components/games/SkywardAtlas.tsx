@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { CloudSun, Gauge, Headphones, Maximize2, Minimize2, Mountain, Plane, Volume2, VolumeX, Wind, Share2, Check } from "lucide-react";
 import type { Locale } from "../../lib/i18n";
 import { getBest, recordAchievementEvent, recordBest } from "../../lib/games/records";
@@ -238,10 +239,10 @@ export default function SkywardAtlas({ locale }: { locale: Locale }) {
                   type="button"
                   onClick={handleShareCard}
                   className="flex min-h-11 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/20 px-5 text-sm font-bold text-primary shadow-xs hover:bg-primary/30 transition-colors"
-                  title={shareCardCopied ? "복사됨!" : "비행 기록 공유"}
+                  title={shareCardLabel(locale, shareCardCopied)}
                 >
                   {shareCardCopied ? <Check className="size-4" /> : <Share2 className="size-4" />}
-                  <span>{shareCardCopied ? "복사 완료" : "비행 기록 카드 공유"}</span>
+                  <span>{shareCardLabel(locale, shareCardCopied)}</span>
                 </button>
               </div>
             )}

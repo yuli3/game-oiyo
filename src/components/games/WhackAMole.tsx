@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { celebrate } from "../../lib/games/celebration";
 import { WHACK_A_MOLE_UI_SPRITES } from "../../lib/games/sprites";
 import { createShareCardCanvas, copyShareCardToClipboard, downloadShareCard } from "../../lib/games/share-card";
@@ -641,10 +642,10 @@ const WhackAMole = ({ locale }: { locale: Locale }) => {
                   type="button"
                   onClick={handleShareCard}
                   className="flex min-h-11 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/20 px-5 text-sm font-bold text-primary shadow-xs hover:bg-primary/30 transition-colors"
-                  title={shareCardCopied ? "복사됨!" : "결과 카드"}
+                  title={shareCardLabel(locale, shareCardCopied)}
                 >
                   {shareCardCopied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
-                  <span>{shareCardCopied ? "복사 완료" : "결과 카드"}</span>
+                  <span>{shareCardLabel(locale, shareCardCopied)}</span>
                 </button>
               )}
               {game && (

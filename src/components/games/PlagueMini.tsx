@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import type { Locale } from '../../lib/i18n';
+import { shareCardLabel } from '../../lib/games/share-labels';
 import { useOutcomeRecord } from "../../lib/games/use-run-record";
 import {
   PlagueEngine,
@@ -91,7 +93,7 @@ interface Particle {
   maxLife: number;
 }
 
-export const PlagueMini: React.FC = () => {
+export const PlagueMini: React.FC<{ locale?: Locale }> = ({ locale = 'en' }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<PlagueEngine | null>(null);
   const animFrameRef = useRef<number | null>(null);
@@ -124,7 +126,7 @@ export const PlagueMini: React.FC = () => {
   useOutcomeRecord("outbreak-map", gameOver ? (victory ? "w" : "l") : null);
   const [shareCardCopied, setShareCardCopied] = useState(false);
 
-  const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal();
+  const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal({ locale });
 
   const handleShareCard = useCallback(async () => {
     const canvas = createShareCardCanvas({
@@ -784,7 +786,7 @@ export const PlagueMini: React.FC = () => {
                 className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground shadow-xs hover:bg-muted"
               >
                 {shareCardCopied ? <Check className="size-4 text-primary" /> : <Share2 className="size-4" />}
-                <span>{shareCardCopied ? "복사됨!" : "결과 카드"}</span>
+                <span>{shareCardLabel(locale, shareCardCopied)}</span>
               </TiltPlagueButton>
             </div>
           </div>

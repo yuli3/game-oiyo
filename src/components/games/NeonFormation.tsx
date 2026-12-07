@@ -15,6 +15,7 @@ import {
 } from "../../lib/games/share-card";
 import { useCardTiltPro, MobileHapticsPro } from "@/lib/games/engine-suite-unified";
 import { getSpriteUrl } from "../../lib/games/sprites";
+import { shareCardLabel } from "../../lib/games/share-labels";
 
 function TiltNeonButton({
   children,
@@ -244,7 +245,7 @@ export default function NeonFormation({ locale }: { locale: Locale }) {
                   className="flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted px-5 py-2.5 text-xs font-bold text-foreground shadow-xs"
                 >
                   {shareCardCopied ? <Check className="size-4 text-primary" /> : <Share2 className="size-4" />}
-                  <span>{shareCardCopied ? "복사 완료!" : "출격 결과 카드 공유"}</span>
+                  <span>{shareCardLabel(locale, shareCardCopied)}</span>
                 </TiltNeonButton>
               </div>
             </div>

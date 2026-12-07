@@ -37,6 +37,7 @@ import { LOGIC_CELL_SPRITES, KURODOKO_UI_SPRITES } from '../../lib/games/sprites
 import StageBar from './StageBar';
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from '../../lib/games/stage-progress';
 import { KURODOKO_STAGE_COUNT, KURODOKO_STAGE_SLUG, kurodokoStage, kurodokoStageForSeed } from '../../lib/games/kurodoko-stages';
+import { challengeLinkLabel, shareCardLabel } from '../../lib/games/share-labels';
 
 /** Stage copy (stage range 2026-11-22). */
 const STAGE_COPY: Record<string, { tab: string; next: string }> = {
@@ -575,17 +576,17 @@ const Kurodoko: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                             <TiltKurodokoButton
                                 onClick={handleShareCard}
                                 className="min-h-11 px-4 py-2 rounded-xl border border-primary/50 bg-primary/20 shadow-xs text-xs font-bold text-primary hover:bg-primary/30 transition-colors flex items-center gap-1.5"
-                                title={shareCardCopied ? "복사됨!" : "결과 카드"}
+                                title={shareCardLabel(locale, shareCardCopied)}
                             >
                                 {shareCardCopied ? <Check className="size-4" /> : <Share2 className="size-4" />}
-                                <span>{shareCardCopied ? "복사 완료" : "결과 카드"}</span>
+                                <span>{shareCardLabel(locale, shareCardCopied)}</span>
                             </TiltKurodokoButton>
                             <TiltKurodokoButton
                                 onClick={handleCopyChallenge}
                                 className="min-h-11 px-4 py-2 rounded-xl border border-border bg-background shadow-xs text-xs font-bold text-foreground hover:bg-muted transition-colors flex items-center gap-1.5"
                             >
                                 {copied ? <Check className="size-4 text-primary" /> : <Share2 className="size-4" />}
-                                <span>{copied ? '링크 복사됨!' : '챌린지 공유'}</span>
+                                <span>{challengeLinkLabel(locale, copied)}</span>
                             </TiltKurodokoButton>
                             <TiltKurodokoButton
                                 onClick={() => setShowQrModal(true)}

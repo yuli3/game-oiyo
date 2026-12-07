@@ -21,6 +21,7 @@ import {
 } from "../../lib/games/share-card";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { LATE_PRESS_SPRITES } from "../../lib/games/sprites";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import {
   GAME_ID,
   NEED,
@@ -429,7 +430,7 @@ export default function LatePress({ locale }: { locale: Locale }) {
                     className="min-h-11 px-4 py-2 bg-secondary text-secondary-foreground rounded-xl font-bold flex items-center gap-1.5 text-xs hover:bg-secondary/80"
                   >
                     {shareCopied ? <Check className="size-4" /> : <Share2 className="size-4" />}
-                    <span>{shareCopied ? '복사 완료!' : '결과 카드 공유'}</span>
+                    <span>{shareCardLabel(locale, shareCopied)}</span>
                   </TiltPressButton>
                   <TiltPressButton onClick={again} className={`${CONTROL} border-primary bg-primary text-primary-foreground hover:opacity-90`}>{t.again}</TiltPressButton>
                 </div>

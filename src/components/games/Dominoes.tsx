@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { GameContainer } from "../ui/game/GamePrimitives";
 import { pipSprite, DOMINOES_UI_SPRITES } from "../../lib/games/sprites";
 import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
@@ -510,7 +511,7 @@ const Dominoes: React.FC<{ locale?: Locale }> = ({ locale = "ko" }) => {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-6 text-sm font-bold text-foreground shadow-md hover:bg-muted"
               >
                 {shareCardCopied ? <Check className="size-4 text-primary" /> : <Share2 className="size-4" />}
-                <span>{shareCardCopied ? "복사됨!" : "기록 공유"}</span>
+                <span>{shareCardLabel(locale, shareCardCopied)}</span>
               </TiltDominoButton>
             </div>
           </div>

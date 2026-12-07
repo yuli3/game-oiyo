@@ -25,6 +25,7 @@ import {
   type SimilarityTable,
 } from "../../lib/games/korean-semantle";
 import { getStreak, recordStreak, type StreakStats } from "../../lib/games/records";
+import { shareCardLabel } from "../../lib/games/share-labels";
 
 function TiltSemantleButton({
   children,
@@ -670,10 +671,10 @@ const KoreanSemantle: React.FC<{ locale?: UILocale }> = ({ locale = "ko" }) => {
               <TiltSemantleButton
                 onClick={handleShareCard}
                 className="flex min-h-11 items-center gap-1.5 rounded-xl border border-primary/50 bg-primary/20 px-5 text-sm font-bold text-primary shadow-xs hover:bg-primary/30 transition-colors"
-                title={shareCardCopied ? "복사됨!" : "결과 카드"}
+                title={shareCardLabel(locale, shareCardCopied)}
               >
                 {shareCardCopied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
-                <span>{shareCardCopied ? "복사 완료" : "결과 카드"}</span>
+                <span>{shareCardLabel(locale, shareCardCopied)}</span>
               </TiltSemantleButton>
               <TiltSemantleButton onClick={share} className="min-h-11 px-5 py-2.5 rounded-xl border border-border bg-card text-foreground font-black hover:bg-muted transition-colors">
                 {copied ? t.copied : t.share}

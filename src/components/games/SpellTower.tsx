@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { shareCardLabel } from "@/lib/games/share-labels";
 import { Button } from "@/components/ui/button";
 import {
   initSpellTower,
@@ -512,7 +513,7 @@ export const SpellTower: React.FC<SpellTowerProps> = ({ locale = "ko" }) => {
                 onClick={handleShareCard}
               >
                 {shareCardCopied ? <Check className="size-4" /> : <Camera className="size-4" />}
-                <span>{shareCardCopied ? "복사됨!" : "스냅샷 카드"}</span>
+                <span>{shareCardLabel(locale, shareCardCopied)}</span>
               </button>
             </div>
           </div>

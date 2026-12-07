@@ -18,6 +18,7 @@ import {
   copyShareCardToClipboard,
   downloadShareCard,
 } from '../../lib/games/share-card';
+import { shareCardLabel } from '../../lib/games/share-labels';
 
 interface Props {
   locale: Locale;
@@ -482,7 +483,7 @@ export default function MazeRunner({ locale }: Props) {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/20 px-4 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary/30 active:scale-95"
               >
                 <Share2 className="w-4 h-4" />
-                <span>{shareCopied ? "복사됨!" : "공유 카드"}</span>
+                <span>{shareCardLabel(locale, shareCopied)}</span>
               </button>
               <button
                 type="button"
@@ -508,7 +509,7 @@ export default function MazeRunner({ locale }: Props) {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/20 px-4 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary/30 active:scale-95"
               >
                 <Share2 className="w-4 h-4" />
-                <span>{shareCopied ? "복사됨!" : "공유 카드"}</span>
+                <span>{shareCardLabel(locale, shareCopied)}</span>
               </button>
               <button
                 type="button"

@@ -12,6 +12,7 @@ import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { celebrate } from '../../lib/games/celebration';
 import { createShareCardCanvas, copyShareCardToClipboard, downloadShareCard } from '../../lib/games/share-card';
 import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-unified';
+import { shareCardLabel } from '../../lib/games/share-labels';
 
 function TiltLightUpButton({
   children,
@@ -377,10 +378,10 @@ export default function LightUp({ locale = 'ko' }: { locale?: string }) {
         <TiltLightUpButton
          onClick={handleShareCard}
          className="flex min-h-11 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/20 px-5 text-sm font-bold text-primary shadow-xs hover:bg-primary/30 transition-colors"
-         title={shareCardCopied ? "복사됨!" : "결과 카드"}
+         title={shareCardLabel(locale, shareCardCopied)}
         >
          {shareCardCopied ? <Check className="size-4" /> : <Share2 className="size-4" />}
-         <span>{shareCardCopied ? "복사 완료" : "결과 카드"}</span>
+         <span>{shareCardLabel(locale, shareCardCopied)}</span>
         </TiltLightUpButton>
        </div>
       </div>

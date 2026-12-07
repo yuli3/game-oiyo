@@ -16,6 +16,7 @@ import {
   copyShareCardToClipboard,
   downloadShareCard,
 } from '../../lib/games/share-card';
+import { shareCardLabel } from '../../lib/games/share-labels';
 
 function TiltPuzzleButton({
   children,
@@ -433,7 +434,7 @@ const Puzzle15: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                                     className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/20 px-4 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary/30"
                                 >
                                     <Share2 className="w-4 h-4" />
-                                    <span>{shareCardCopied ? "복사됨!" : "공유 카드"}</span>
+                                    <span>{shareCardLabel(locale, shareCardCopied)}</span>
                                 </TiltPuzzleButton>
                                 <TiltPuzzleButton
                                     onClick={() => restart()}
