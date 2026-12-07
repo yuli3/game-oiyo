@@ -46,6 +46,12 @@ export const BOT_PROOF_FILES: Readonly<Record<string, BotProofFile>> = {
     reason:
       "The run module holds the levels and the daily, so its proof sits in the run tests; the next test shows a random picker fails almost every run.",
   },
+  snake: {
+    file: "src/lib/games/snake-daily.test.ts",
+    test: "a bot clears the daily goal on every sampled day",
+    reason:
+      "Snake has no stages; its goal is the daily garden, so the proof sits in the daily tests: a greedy bot reaches the daily apple goal on every sampled day through the game's own step rules, and the next test shows random play fails the daily.",
+  },
   aim: {
     file: "src/lib/games/aim-trainer.test.ts",
     test: "ships 30 stages whose target score lands exactly on the required rank",
