@@ -67,6 +67,53 @@ jobs:
           path: dist/sitemap*.xml
           retention-days: 1
 
+  # docs/indie-bar.md: where stages exist, a bot clears every stage and random
+  # play fails at least sometimes. These proofs also run inside Validate's unit
+  # tests; this job makes them a check of their own and fails when an indie-bar
+  # game ships without one (src/lib/games/bot-coverage.ts).
+  bots:
+    name: Bot clear
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Bot clear proofs
+        run: npm run test:bots -- --reporter=default --reporter=json --outputFile.json=bots-report.json
+
+      - name: Summary
+        if: always()
+        run: |
+          node -e '
+            const fs = require("fs");
+            const out = [];
+            if (!fs.existsSync("bots-report.json")) {
+              out.push("## Bot clear", "", "No report: the run stopped before Vitest wrote one.");
+            } else {
+              const r = JSON.parse(fs.readFileSync("bots-report.json", "utf8"));
+              const root = process.cwd() + "/";
+              out.push("## Bot clear " + (r.success ? "passed" : "FAILED"), "");
+              out.push(`${r.numPassedTests}/${r.numTotalTests} tests passed in ${r.testResults.length} files.`, "");
+              out.push("| File | Tests | Result |", "| --- | --- | --- |");
+              for (const f of r.testResults) {
+                const passed = f.assertionResults.filter((a) => a.status === "passed").length;
+                out.push(`| ${f.name.replace(root, "")} | ${passed}/${f.assertionResults.length} | ${f.status === "passed" ? "pass" : "FAIL"} |`);
+              }
+            }
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, out.join("\n") + "\n");
+          '
+
   sitemap-submit:
     name: Submit Sitemap (GSC + Bing + IndexNow)
     runs-on: ubuntu-latest
