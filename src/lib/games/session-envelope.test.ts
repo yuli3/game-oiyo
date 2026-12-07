@@ -427,6 +427,20 @@ describe("GameSessionEnvelope v1", () => {
     }
   });
 
+  it("carries a replayed past sudoku daily with notes, mistakes and hints through the envelope", async () => {
+    const { generateSudokuPuzzle } = await import("./sudoku");
+    const givens = generateSudokuPuzzle("medium", 42).givens;
+    const entries = Array.from({ length: 9 }, () => Array<number | null>(9).fill(null));
+    const row = givens.findIndex((r) => r.includes(null));
+    entries[row][givens[row].indexOf(null)] = 5;
+    const notes = Array<number>(81).fill(0);
+    notes[0] = 1 << 4;
+    const payload = { version: 2, mode: "daily", dailyDate: "2026-07-20", replay: true, seed: 42, entries, seconds: 42, savedAtEpochMs: Date.now() - 5_000, notes, mistakes: 1, hints: 2 };
+    const envelope = adaptActiveGameSaveToSession("sudoku", payload, TIMING);
+    expect(envelope).not.toBeNull();
+    expect(parseGameSessionEnvelope(serializeGameSessionEnvelope(envelope!)!)).toEqual(envelope);
+  });
+
   it("rejects tampered sudoku givens and already-solved puzzle15 boards", async () => {
     const { parsePuzzle15Save } = await import("./active-game-save");
     const { parseSudokuSaveV2 } = await import("./sudoku-save");
