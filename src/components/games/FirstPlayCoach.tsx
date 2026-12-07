@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PLAY_START_EVENT, sendPlayEvent } from "@/lib/games/play-telemetry";
 
@@ -11,8 +11,10 @@ import { PLAY_START_EVENT, sendPlayEvent } from "@/lib/games/play-telemetry";
  * once, on top of the board, the first time a player starts the game.
  *
  * It listens for the play-start event that useArcadePortal sends, and for the
- * first press inside the game area, so it covers games without touching each one.
- * The card never blocks input: only the card itself takes pointer events.
+ * first press inside the game area (shown once that press has ended), so it
+ * covers games without touching each one.
+ * The card never blocks input: only its OK button takes pointer events, so a tap on a game control under the
+ * card still reaches the control.
  */
 
 const SEEN_PREFIX = "oiyo:first-play-coach:";
@@ -38,6 +40,75 @@ function markSeen(slug: string): void {
   }
 }
 
+const IGNORED_PRESS = "[data-game-guide], header, nav, footer, a, [data-first-play-coach]";
+/** How long to wait for the click after a press ends; a press whose click was cancelled never sends one. */
+const CLICK_WAIT_MS = 500;
+
+type Defer = (run: () => void, ms: number) => () => void;
+
+const timeoutDefer: Defer = (run, ms) => {
+  const id = window.setTimeout(run, ms);
+  return () => window.clearTimeout(id);
+};
+
+/**
+ * Calls `onPress` once, after the first finished tap or click inside the game area (not on the guide, header or
+ * links), then stops listening. It waits for that tap's click to be delivered first: showing the card on
+ * pointerdown put it over a start button on phones, so the click landed on the card and the first tap did
+ * nothing. A cancelled press (a scroll or pan) does not count, and only the primary pointer is followed.
+ */
+export function watchFirstPress(root: EventTarget, onPress: () => void, defer: Defer = timeoutDefer): () => void {
+  const capture = { capture: true };
+  let pointerId: number | null = null;
+  let cancelWait: (() => void) | null = null;
+  let done = false;
+
+  const fire = () => {
+    if (done) return;
+    stop();
+    onPress();
+  };
+  const onClick = () => {
+    root.removeEventListener("click", onClick, capture);
+    cancelWait?.();
+    // The click is being delivered now; show the card on the next turn, after it reached its target.
+    cancelWait = defer(fire, 0);
+  };
+  const onUp = (event: Event) => {
+    if ((event as PointerEvent).pointerId !== pointerId) return;
+    pointerId = null;
+    root.addEventListener("click", onClick, capture);
+    cancelWait = defer(() => {
+      root.removeEventListener("click", onClick, capture);
+      fire();
+    }, CLICK_WAIT_MS);
+  };
+  const onCancel = (event: Event) => {
+    if ((event as PointerEvent).pointerId === pointerId) pointerId = null;
+  };
+  const onDown = (event: Event) => {
+    const press = event as PointerEvent;
+    if (pointerId !== null || cancelWait || press.isPrimary === false || (press.button ?? 0) !== 0) return;
+    const target = event.target as Element | null;
+    if (!target || typeof target.closest !== "function" || !target.closest("main")) return;
+    if (target.closest(IGNORED_PRESS)) return;
+    pointerId = press.pointerId;
+  };
+  function stop() {
+    done = true;
+    cancelWait?.();
+    cancelWait = null;
+    root.removeEventListener("pointerdown", onDown, capture);
+    root.removeEventListener("pointerup", onUp, capture);
+    root.removeEventListener("pointercancel", onCancel, capture);
+    root.removeEventListener("click", onClick, capture);
+  }
+  root.addEventListener("pointerdown", onDown, capture);
+  root.addEventListener("pointerup", onUp, capture);
+  root.addEventListener("pointercancel", onCancel, capture);
+  return stop;
+}
+
 interface Props {
   slug: string;
   title: string;
@@ -48,30 +119,25 @@ interface Props {
 export default function FirstPlayCoach({ slug, title, how, okLabel }: Props) {
   const [visible, setVisible] = useState(false);
   const [host, setHost] = useState<Element | null>(null);
+  // Guards against repeat shows when storage is blocked and markSeen cannot stick.
+  const shownRef = useRef(false);
 
   useEffect(() => {
     if (!how || hasSeen(slug)) return;
     const onStart = () => {
-      if (hasSeen(slug)) return;
+      if (shownRef.current || hasSeen(slug)) return;
+      shownRef.current = true;
       markSeen(slug);
       // Inside real fullscreen only the fullscreen element is painted.
       setHost(document.fullscreenElement ?? document.body);
       setVisible(true);
       sendPlayEvent("game_coach_shown", { game_id: slug });
     };
-    // Games that never enter the shared immersive mode still get the card on the
-    // first press inside the game area (not on the guide, header or links).
-    const onPress = (event: PointerEvent) => {
-      const target = event.target instanceof Element ? event.target : null;
-      if (!target || !target.closest("main")) return;
-      if (target.closest("[data-game-guide], header, nav, footer, a, [data-first-play-coach]")) return;
-      onStart();
-    };
     window.addEventListener(PLAY_START_EVENT, onStart);
-    document.addEventListener("pointerdown", onPress, true);
+    const stopWatching = watchFirstPress(document, onStart);
     return () => {
       window.removeEventListener(PLAY_START_EVENT, onStart);
-      document.removeEventListener("pointerdown", onPress, true);
+      stopWatching();
     };
   }, [slug, how]);
 
@@ -93,14 +159,14 @@ export default function FirstPlayCoach({ slug, title, how, okLabel }: Props) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border border-border bg-card/95 p-4 text-card-foreground shadow-2xl backdrop-blur-md"
+        className="pointer-events-none flex w-full max-w-md items-start gap-3 rounded-2xl border border-border bg-card/95 p-4 text-card-foreground shadow-2xl backdrop-blur-md"
       >
         <span aria-hidden="true" className="text-xl leading-none">
           💡
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold">{title}</p>
-          <p className="mt-1 max-h-32 overflow-y-auto text-sm leading-relaxed text-muted-foreground">{how}</p>
+          <p className="mt-1 line-clamp-4 text-sm leading-relaxed text-muted-foreground">{how}</p>
         </div>
         <button
           type="button"
@@ -108,7 +174,7 @@ export default function FirstPlayCoach({ slug, title, how, okLabel }: Props) {
             setVisible(false);
             sendPlayEvent("game_coach_dismiss", { game_id: slug });
           }}
-          className="min-h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground"
+          className="pointer-events-auto min-h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground"
         >
           {okLabel}
         </button>

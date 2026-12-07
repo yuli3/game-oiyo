@@ -988,7 +988,8 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
       const hitPxY = (hitTg.y / 100) * rect.height;
       sparksRef.current.push(...createHitSparks(hitPxX, hitPxY, hitColor, 12));
       if (!reducedMotion) shardsRef.current.push(...createPlateShards(hitPxX, hitPxY, hitTg.size / 2, hitColor, 7));
-      flashesRef.current.push(createHitFlash(hitPxX, hitPxY, hitTg.size / 2));
+      // The white impact disc is target-sized (well under the WCAG flash area) but still skipped under reduced motion.
+      if (!reducedMotion) flashesRef.current.push(createHitFlash(hitPxX, hitPxY, hitTg.size / 2));
       ripplesRef.current.push(createRipple(hitPxX, hitPxY, hitColor, 40));
       floatingLabelsRef.current.push(createFloatingLabel(`${reactionTime}ms`, hitPxX, hitPxY - 12, hitColor));
 
