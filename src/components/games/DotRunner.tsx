@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { shareCardLabels } from '../../lib/games/share-labels';
 import { Camera, Check, Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
 import { celebrate } from "../../lib/games/celebration";
 import { copyShareCardToClipboard, createShareCardCanvas, downloadShareCard } from "../../lib/games/share-card";
@@ -655,12 +656,12 @@ const DotRunner: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                                         {shareStatus === "copied" ? (
                                             <>
                                                 <Check className="size-4 text-primary" />
-                                                <span>복사됨!</span>
+                                                <span>{shareCardLabels(locale).copied}</span>
                                             </>
                                         ) : (
                                             <>
                                                 <Camera className="size-4" />
-                                                <span>성과 카드</span>
+                                                <span>{shareCardLabels(locale).share}</span>
                                             </>
                                         )}
                                     </button>

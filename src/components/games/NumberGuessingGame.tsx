@@ -10,6 +10,7 @@ import { createShareCardCanvas, copyShareCardToClipboard, downloadShareCard } fr
 import { useCardTiltPro, MobileHapticsPro } from '@/lib/games/engine-suite-unified';
 import { getSpriteUrl, NUMBER_GUESSING_UI_SPRITES } from '@/lib/games/sprites';
 import NumberLineDial from './NumberLineDial';
+import { shareCardLabel } from '../../lib/games/share-labels';
 
 function TiltGuessButton({
   children,
@@ -332,10 +333,10 @@ const NumberGuessingGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) =>
                   <TiltGuessButton
                     onClick={handleShareCard}
                     className="flex min-h-11 items-center gap-1.5 rounded-xl border border-primary/50 bg-primary/20 px-4 text-sm font-bold text-primary shadow-xs hover:bg-primary/30"
-                    title={shareCardCopied ? "복사됨!" : "결과 카드"}
+                    title={shareCardLabel(locale, shareCardCopied)}
                   >
                     {shareCardCopied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-                    <span>{shareCardCopied ? "복사 완료" : "결과 카드"}</span>
+                    <span>{shareCardLabel(locale, shareCardCopied)}</span>
                   </TiltGuessButton>
                   <TiltGuessButton
                     onClick={() => setState(null)}

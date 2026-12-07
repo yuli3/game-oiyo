@@ -1,4 +1,5 @@
 import { ENDLESS_STAGE_CAP, finaleLabel, isFinalStage, nextCappedStage } from "@/lib/games/stage-progress";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { useRunRecord } from "../../lib/games/use-run-record";
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-unified';
@@ -535,7 +536,7 @@ export default function BlockBreaker({ locale }: Props) {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/20 px-4 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary/30 active:scale-95"
               >
                 <Share2 className="h-4 w-4" />
-                <span>{shareCopied ? "복사됨!" : "공유 카드"}</span>
+                <span>{shareCardLabel(locale, shareCopied)}</span>
               </button>
               <button
                 type="button"
@@ -563,7 +564,7 @@ export default function BlockBreaker({ locale }: Props) {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/20 px-4 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary/30 active:scale-95"
               >
                 <Share2 className="h-4 w-4" />
-                <span>{shareCopied ? "복사됨!" : "공유 카드"}</span>
+                <span>{shareCardLabel(locale, shareCopied)}</span>
               </button>
               <button
                 type="button"

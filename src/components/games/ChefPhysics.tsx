@@ -4,6 +4,7 @@
 // The twenty-second clock is play time, so reduced motion does not skip it.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import { Maximize2, Minimize2, Share2, Volume2, VolumeX } from "lucide-react";
 import { GameContainer } from "../ui/game/GamePrimitives";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -566,7 +567,7 @@ export default function ChefPhysics({ locale }: { locale: Locale }) {
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-warning/40 bg-warning/20 px-4 py-2 text-xs font-bold text-warning transition-colors hover:bg-warning/30 active:scale-95"
                 >
                   <Share2 className="size-4" />
-                  <span>{shareCopied ? "복사됨!" : "공유 카드"}</span>
+                  <span>{shareCardLabel(loc, shareCopied)}</span>
                 </button>
               </div>
             ) : null}

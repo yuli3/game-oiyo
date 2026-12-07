@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import {
   Maximize2,
   Minimize2,
@@ -1434,7 +1435,7 @@ export function BlockBurst({ locale = "ko" }: { locale?: string }) {
                       className="mt-2 min-h-11 w-full rounded-full border border-primary/40 bg-primary/10 px-4 py-2 font-black text-primary hover:bg-primary/20 text-xs flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <span>📸</span>
-                      <span>{shareCardCopied ? "✓ 카드 복사됨" : "결과 카드 복사"}</span>
+                      <span>{shareCardLabel(locale, shareCardCopied)}</span>
                     </button>
                   )}
                 </div>

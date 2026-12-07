@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from "react";
+import { shareCardLabel } from "../../lib/games/share-labels";
 import{useCelebration}from"../../lib/games/celebration";
 import {GameContainer} from "../ui/game/GamePrimitives";
 import {recordAchievementEvent,recordBestForConditions} from "../../lib/games/records";
@@ -244,7 +245,7 @@ export default function RivalsMind({locale="ko"}:{locale?:string}){const{ref:sta
           className="flex-1 py-3 px-4 rounded-xl border border-primary/40 bg-primary/10 hover:bg-primary/20 font-bold text-xs text-primary transition-colors flex items-center justify-center gap-1.5 shadow-sm"
         >
           {shareCardCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
-          <span>{shareCardCopied ? "결과 복사 완료!" : "결과 카드 공유"}</span>
+          <span>{shareCardLabel(locale, shareCardCopied)}</span>
         </button>
         <button onClick={reset} className="flex-1 rounded-xl bg-primary px-5 py-3 font-bold text-xs text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors">
           {t.again}

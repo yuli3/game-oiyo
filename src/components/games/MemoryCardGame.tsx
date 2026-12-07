@@ -14,6 +14,7 @@ import { createMemoryGame, flipMemoryCard, MEMORY_GRID_CONFIG, memoryPairCount, 
 import { clearMemoryCardSave, loadMemoryCardSave, storeMemoryCardSave } from '@/lib/games/memory-card-game-save';
 import { MEMORY_SPRITES, MEMORY_CARD_GAME_UI_SPRITES, memoryFaceName, memoryFaceSrc, getSpriteUrl } from '@/lib/games/sprites';
 import { useCardTiltPro, MobileHapticsPro } from '@/lib/games/engine-suite-unified';
+import { shareCardLabel } from '../../lib/games/share-labels';
 
 function TiltMemoryButton({
   children,
@@ -422,7 +423,7 @@ const MemoryCardGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary/50 bg-primary/20 px-4 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary/30 active:scale-95"
                 >
                   <Share2 className="w-4 h-4" />
-                  <span>{shareCardCopied ? "복사됨!" : "공유 카드"}</span>
+                  <span>{shareCardLabel(locale, shareCardCopied)}</span>
                 </TiltMemoryButton>
                 <TiltMemoryButton
                   onClick={() => startGame(state.gridSize)}

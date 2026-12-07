@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { shareTextLabel } from '../../lib/games/share-labels';
 import {
   loadArcadePassProgress,
   reportMissionProgress,
@@ -687,13 +688,7 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
             onClick={handleShare}
             className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow"
           >
-            {copied
-              ? isKo
-                ? '클립보드 복사됨!'
-                : 'Copied!'
-              : isKo
-                ? '생존 기록 공유'
-                : 'Share Result'}
+            {shareTextLabel(locale, copied)}
           </TiltFrostButton>
         </div>
       )}
