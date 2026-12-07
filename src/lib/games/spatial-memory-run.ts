@@ -8,7 +8,7 @@ import { MAX_SPATIAL_LEVEL, generateSequence, judgeStep, spatialDifficulty } fro
 
 export type SpatialMode = "free" | "daily";
 
-/** FNV-1a: a stable 32-bit seed from the day key, so everyone gets the same daily. */
+/** FNV-1a: a stable 32-bit seed from the day key, so the same day key always gives the same daily. */
 export function dailySeed(day: string): number {
   let hash = 0x811c9dc5;
   for (let i = 0; i < day.length; i += 1) {
@@ -134,6 +134,26 @@ export function dailyShareLine(title: string, day: string, cleared: number, scor
   const n = Math.max(0, Math.min(DAILY_LEVELS, Math.floor(cleared)));
   const bar = "■".repeat(n) + "□".repeat(DAILY_LEVELS - n);
   return `${title} ${day} · ${n}/${DAILY_LEVELS} ${bar} · ${Math.max(0, Math.floor(score))} · ${url}`;
+}
+
+/**
+ * The share link carries the day, so a friend who opens it plays that exact daily even when their
+ * local date differs. The day is the player's local date (todayKey), not a worldwide one.
+ */
+export function dailyShareUrl(base: string, day: string): string {
+  return DAY_RE.test(day) ? `${base}?day=${day}` : base;
+}
+
+/** The day a shared link asks for, or null. A real calendar day, never more than one day ahead of `today`. */
+export function parseDailyLinkDay(search: string, today: string): string | null {
+  const day = new URLSearchParams(search).get("day");
+  if (!day || !DAY_RE.test(day)) return null;
+  const at = Date.parse(`${day}T00:00:00Z`);
+  const now = Date.parse(`${today}T00:00:00Z`);
+  if (!Number.isFinite(at) || !Number.isFinite(now)) return null;
+  if (new Date(at).toISOString().slice(0, 10) !== day) return null; // 2026-02-31 and friends
+  if (at - now > 86_400_000) return null;
+  return day;
 }
 
 // ── Storage (validated) ──────────────────────────────────────────────────────

@@ -168,17 +168,46 @@ export function keyboardOrder(level: number): number[] {
 }
 
 /**
- * Art direction "a night planetarium": glass beacons in a dark dome. Idle beacons are cool
- * indigo glass, a lit one burns lime, a confirmed one keeps a low lime glow, a wrong pick
- * turns rose and the beacon that was due glows amber, so a miss always shows the answer.
+ * Art direction "a night planetarium: ink-blue glass and brass" (2026-12-07). One palette and one
+ * material for the whole game: the dome is deep ink blue, the beacons are faceted glass, and every
+ * rim, frame and focus mark is warm brass. The 3D field (SpatialMemoryScene), the HUD, the title
+ * and the round-clear / game-over panels (SpatialMemory) all read from this object. The DOM side
+ * reaches the same values through the --color-planetarium-* tokens in src/styles/global.css,
+ * which spatial-memory.test.ts keeps equal to this object.
+ *
+ * Beacons: idle beacons are cool indigo glass, a lit one burns lime, a confirmed one keeps a low
+ * lime glow, a wrong pick turns rose and the beacon that was due glows amber, so a miss always
+ * shows the answer.
  */
-export const SPATIAL_BEACON_COLORS = {
-  idle: "#6366f1",
-  lit: "#a3e635",
-  entered: "#65a30d",
-  wrong: "#f43f5e",
-  expected: "#fbbf24",
+export const PLANETARIUM = {
+  name: "night planetarium: ink-blue glass and brass",
+  /** The dome: board background and the darkest panel tone. */
+  ink: "#0b1430",
+  /** The sky gradient behind the beacons, top to horizon. */
+  dome: ["#03040c", "#070c22", "#0b1430", "#131d48"] as [string, string, string, string],
+  /** Glass panels over the dome (HUD tiles, result screens). */
+  glass: "#1a2656",
+  /** Brass: rims, frames, the keyboard focus ring, headings. */
+  brass: "#d4a94e",
+  /** Starlight: text on ink. */
+  star: "#f1ead2",
+  beacon: {
+    idle: "#6366f1",
+    lit: "#a3e635",
+    entered: "#65a30d",
+    wrong: "#f43f5e",
+    expected: "#fbbf24",
+  },
+  /** The material: glass beacons (low roughness, faceted) on brass rims (metallic). */
+  material: {
+    glassRoughness: 0.12,
+    glassMetalness: 0.05,
+    brassRoughness: 0.32,
+    brassMetalness: 0.9,
+  },
 } as const;
+
+export const SPATIAL_BEACON_COLORS = PLANETARIUM.beacon;
 
 export type SpatialBeaconState = keyof typeof SPATIAL_BEACON_COLORS;
 
@@ -189,4 +218,70 @@ export function spatialBeaconState(index: number, view: { lit: number | null; en
   if (view.lit === index) return "lit";
   if (view.entered.includes(index)) return "entered";
   return "idle";
+}
+
+// ── Keyboard grid (indie bar line 11, 2026-12-07) ───────────────────────────
+// The 3D field has a visually hidden role="grid" laid over it. Its rows follow
+// keyboardOrder (top to bottom), each row read left to right, so arrow keys walk
+// the beacons the way the eye scans the dome.
+
+/** Beacons per grid row: a near-square grid for any beacon count. */
+export function spatialGridColumns(markers: number): number {
+  return Math.max(1, Math.ceil(Math.sqrt(markers)));
+}
+
+/** The beacon indices laid out as grid rows. Every beacon appears exactly once. */
+export function spatialGridRows(level: number): number[][] {
+  const positions = markerPositions(level);
+  const order = keyboardOrder(level);
+  const columns = spatialGridColumns(order.length);
+  const rows: number[][] = [];
+  for (let start = 0; start < order.length; start += columns) {
+    rows.push(order.slice(start, start + columns).sort((a, b) => positions[a].x - positions[b].x));
+  }
+  return rows;
+}
+
+export type SpatialGridKey = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight" | "Home" | "End";
+
+export function isSpatialGridKey(key: string): key is SpatialGridKey {
+  return key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight" || key === "Home" || key === "End";
+}
+
+/** Where focus goes from `current` on one key. Stops at the edges; a short last row clamps the column. */
+export function moveSpatialFocus(rows: readonly (readonly number[])[], current: number, key: SpatialGridKey): number {
+  const r = rows.findIndex((row) => row.includes(current));
+  if (r < 0) return rows[0]?.[0] ?? current;
+  const c = rows[r].indexOf(current);
+  switch (key) {
+    case "ArrowLeft": return rows[r][Math.max(0, c - 1)];
+    case "ArrowRight": return rows[r][Math.min(rows[r].length - 1, c + 1)];
+    case "Home": return rows[r][0];
+    case "End": return rows[r][rows[r].length - 1];
+    case "ArrowUp": {
+      if (r === 0) return current;
+      const row = rows[r - 1];
+      return row[Math.min(row.length - 1, c)];
+    }
+    case "ArrowDown": {
+      if (r === rows.length - 1) return current;
+      const row = rows[r + 1];
+      return row[Math.min(row.length - 1, c)];
+    }
+  }
+}
+
+/** Depth of a beacon toward the camera after the dome is turned by `yaw` (three.js rotation about y). */
+export function facingDepth(position: MarkerPosition, yaw: number): number {
+  return -position.x * Math.sin(yaw) + position.z * Math.cos(yaw);
+}
+
+/**
+ * The yaw, nearest to `current`, that turns `position` to face the camera. Used when the keyboard
+ * focus lands on a beacon behind the player, so the focus ring is always on screen.
+ */
+export function yawToFace(position: MarkerPosition, current: number): number {
+  const target = -Math.atan2(position.x, position.z);
+  const turns = Math.round((current - target) / (Math.PI * 2));
+  return target + turns * Math.PI * 2;
 }
