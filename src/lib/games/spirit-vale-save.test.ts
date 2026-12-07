@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { SPIRITS } from "./spirit-vale";
-import { addXp, clearSave, completion, loadSave, recordCatch, xpOf } from "./spirit-vale-save";
+import { addXp, clearSave, completion, dailyValleySeed, loadRun, loadSave, recordCatch, saveRun, valleyDayKey, xpOf } from "./spirit-vale-save";
 
 const KEY = "oiyo:spirit-vale:v1";
 
@@ -144,5 +144,61 @@ describe("completion", () => {
     for (const s of SPIRITS) recordCatch(s.id);
     const done = completion(loadSave());
     expect(done.caught).toBe(done.total);
+  });
+});
+
+describe("the walk in progress", () => {
+  const RUN_KEY = "oiyo:spirit-vale:run:v1";
+  const today = "2026-12-07";
+
+  it("has no run until one is saved", () => {
+    expect(loadRun(today)).toBeNull();
+  });
+
+  it("restores a free valley with its position", () => {
+    saveRun({ mode: "free", seed: 4242, day: "", x: 12.5, z: -30, facing: 1.2, wins: 3, catches: 1 });
+    expect(loadRun(today)).toEqual({ mode: "free", seed: 4242, day: "", x: 12.5, z: -30, facing: 1.2, wins: 3, catches: 1 });
+  });
+
+  it("restores today's daily valley but not yesterday's", () => {
+    saveRun({ mode: "daily", seed: dailyValleySeed(today), day: today, x: 1, z: 2, facing: 0, wins: 0, catches: 0 });
+    expect(loadRun(today)?.mode).toBe("daily");
+    expect(loadRun("2026-12-08")).toBeNull();
+  });
+
+  it("rejects a daily run whose seed was edited", () => {
+    saveRun({ mode: "daily", seed: 1, day: today, x: 1, z: 2, facing: 0, wins: 0, catches: 0 });
+    expect(loadRun(today)).toBeNull();
+  });
+
+  it("rejects positions outside the valley and damaged fields", () => {
+    installStorage({ [RUN_KEY]: JSON.stringify({ mode: "free", seed: 3, x: 9999, z: 0 }) });
+    expect(loadRun(today)).toBeNull();
+    installStorage({ [RUN_KEY]: JSON.stringify({ mode: "walk", seed: 3, x: 0, z: 0 }) });
+    expect(loadRun(today)).toBeNull();
+    installStorage({ [RUN_KEY]: "{not json" });
+    expect(loadRun(today)).toBeNull();
+  });
+
+  it("fills counters an older or edited run lacks", () => {
+    installStorage({ [RUN_KEY]: JSON.stringify({ mode: "free", seed: 3, x: 0, z: 0, wins: -2 }) });
+    expect(loadRun(today)).toEqual({ mode: "free", seed: 3, day: "", x: 0, z: 0, facing: 0, wins: 0, catches: 0 });
+  });
+
+  it("leaves the collection key untouched", () => {
+    recordCatch(SPIRITS[0].id);
+    saveRun({ mode: "free", seed: 5, day: "", x: 0, z: 0, facing: 0, wins: 0, catches: 0 });
+    expect(loadSave().caught).toEqual([SPIRITS[0].id]);
+  });
+});
+
+describe("the daily valley", () => {
+  it("is the same all day and changes the next day", () => {
+    expect(dailyValleySeed("2026-12-07")).toBe(dailyValleySeed("2026-12-07"));
+    expect(dailyValleySeed("2026-12-07")).not.toBe(dailyValleySeed("2026-12-08"));
+  });
+
+  it("uses the local calendar date", () => {
+    expect(valleyDayKey(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
   });
 });

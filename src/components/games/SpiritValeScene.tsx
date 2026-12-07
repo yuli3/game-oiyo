@@ -58,6 +58,8 @@ export interface SceneProps {
   partyAction?: SpiritAction;
   /** Bumped each turn so a repeated action replays. */
   actionKey?: number;
+  /** performance.now() until which the battle creatures hold their pose (hit-stop). */
+  freezeRef?: { current: number };
 }
 
 /* ── Palette ───────────────────────────────────────────────────────────────
@@ -744,6 +746,7 @@ function Combatants({
   wildAction,
   partyAction,
   actionKey,
+  freezeRef,
 }: {
   playerX: number;
   playerZ: number;
@@ -756,6 +759,7 @@ function Combatants({
   wildAction?: SpiritAction;
   partyAction?: SpiritAction;
   actionKey?: number;
+  freezeRef?: { current: number };
 }) {
   const wild = wildSpiritId ? spiritById(wildSpiritId) : null;
   const mine = partySpiritId ? spiritById(partySpiritId) : null;
@@ -792,6 +796,7 @@ function Combatants({
             reducedMotion={reducedMotion}
             action={wildAction}
             actionKey={actionKey}
+            freezeRef={freezeRef}
             detail={detail}
           />
         </>
@@ -806,6 +811,7 @@ function Combatants({
             reducedMotion={reducedMotion}
             action={partyAction}
             actionKey={actionKey}
+            freezeRef={freezeRef}
             detail={detail}
           />
         </>
@@ -826,6 +832,7 @@ function Valley({
   wildAction,
   partyAction,
   actionKey,
+  freezeRef,
   ...player
 }: SceneProps) {
   const uniforms = useToonUniforms(reducedMotion);
@@ -884,6 +891,7 @@ function Valley({
           wildAction={wildAction}
           partyAction={partyAction}
           actionKey={actionKey}
+          freezeRef={freezeRef}
         />
       )}
     </>
