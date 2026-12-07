@@ -28,6 +28,7 @@ import {
 import type { AiLevel } from "../../lib/games/ai/types";
 import { chooseRummyAction } from "../../lib/games/ai/rummy";
 import { kstDateKey } from "../../lib/games/todays-game";
+import { TILE_RUMMY_RESUME_KEY, parseTileRummySnapshot, shouldSaveHand, type TileRummySnapshot } from "../../lib/games/tile-rummy-resume";
 import { previousDayKey } from "../../lib/games/daily";
 import { createTileRummySfx, type TileRummySfx } from "../../lib/games/tile-rummy-sfx";
 import { createHaptics, readHapticsEnabled, writeHapticsEnabled } from "../../lib/games/haptics";
@@ -84,6 +85,7 @@ const GAME_ID = "tile-rummy";
 const DAILY_LEVEL: AiLevel = 2;
 /** Viewer preferences only; the game record keeps its own keys in records.ts. */
 const THEME_KEY = "tile-rummy:theme";
+const RESUME_LABEL: Record<Locale, string> = { ko: "이어서 하기", en: "Resume hand", ja: "続きから", zh: "继续这局", fr: "Reprendre la main", es: "Continuar la mano" };
 const MUTE_KEY = "tile-rummy:muted";
 
 /** League copy (stage range 2026-11-23). */
@@ -676,6 +678,10 @@ function writePref(key: string, value: string) {
   try { window.localStorage.setItem(key, value); } catch { /* private mode */ }
 }
 
+function removePref(key: string) {
+  try { window.localStorage.removeItem(key); } catch { /* private mode */ }
+}
+
 /** Available viewport minus notch insets. Denominator for the 70% play board. */
 function useAvailableViewport(): number {
   const [px, setPx] = useState(0);
@@ -743,6 +749,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
   const [league, setLeague] = useState<number | null>(null);
   const [leagueCleared, setLeagueCleared] = useState<number[]>([]);
   const [playedLeague, setPlayedLeague] = useState<number | null>(null);
+  const [resumable, setResumable] = useState<TileRummySnapshot | null>(null);
   const prevOpenedRef = useRef(false);
   const recordedDeal = useRef<number | null>(null);
   const pendingSeed = useRef<number>(1);
@@ -857,6 +864,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
     setGame(preview);
     setDraft(freshDraft(preview));
     try { setRecord(getRecord(GAME_ID)); } catch { /* private mode */ }
+    setResumable(parseTileRummySnapshot(readPref(TILE_RUMMY_RESUME_KEY), kstDateKey()));
     const savedTheme = readPref(THEME_KEY);
     if (savedTheme === "felt" || savedTheme === "walnut" || savedTheme === "midnight") setTheme(savedTheme);
     setMuted(readPref(MUTE_KEY) === "1");
@@ -877,6 +885,67 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
     document.addEventListener("visibilitychange", onHide);
     return () => document.removeEventListener("visibilitychange", onHide);
   }, [phase]);
+  // Save the hand at the start of each of the player's turns; a finished hand clears the save.
+  useEffect(() => {
+    if (phase !== "play" || !game) return;
+    if (game.status === "over") {
+      removePref(TILE_RUMMY_RESUME_KEY);
+      setResumable(null);
+      return;
+    }
+    if (!shouldSaveHand(game, true)) return;
+    const snapshot: TileRummySnapshot = {
+      v: 1,
+      setup,
+      game,
+      tableLevel,
+      augment,
+      chaos,
+      owned,
+      streak,
+      runIndex,
+      league: playedLeague,
+      mulliganUsed,
+      pendingSeed: pendingSeed.current >>> 0,
+      elapsedMs: startedAt.current ? Math.max(0, Date.now() - startedAt.current) : 0,
+    };
+    writePref(TILE_RUMMY_RESUME_KEY, JSON.stringify(snapshot));
+    setResumable(snapshot);
+  }, [augment, chaos, game, mulliganUsed, owned, phase, playedLeague, runIndex, setup, streak, tableLevel]);
+
+  const resume = () => {
+    const snap = resumable;
+    if (!snap) return;
+    if (!isImmersive) togglePortal();
+    setSetup(snap.setup);
+    setTableLevel(snap.tableLevel);
+    setAugment(snap.augment);
+    setChaos(snap.chaos);
+    setOwned(snap.owned);
+    setStreak(snap.streak);
+    setRunIndex(snap.runIndex);
+    setPlayedLeague(snap.league);
+    if (snap.league !== null) setLeague(snap.league);
+    setMulliganUsed(snap.mulliganUsed);
+    pendingSeed.current = snap.pendingSeed;
+    recordedDeal.current = null;
+    startedAt.current = Date.now() - snap.elapsedMs;
+    setGame(snap.game);
+    setDraft(freshDraft(snap.game));
+    setSelected([]);
+    setNotice(null);
+    setPaused(false);
+    setNewBest(false);
+    setActorSeat(null);
+    setCombo(0);
+    setDealId((id) => id + 1);
+    if (snap.game.mode === "daily" && snap.game.dateKey) setBest(getBestForConditions(GAME_ID, dailyBestConditions(snap.game.dateKey)));
+    else setBest(null);
+    setPhase("play");
+    emit("game_enter");
+    sfx("draw");
+  };
+
   const wins = record?.w ?? 0;
   const tier = titleTier(wins);
   const nextStep = TITLE_STEPS[tier + 1];
@@ -1385,6 +1454,16 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
               >
                 {m.enter}
               </button>
+              {resumable && (
+                <button
+                  type="button"
+                  onClick={resume}
+                  data-tile-resume
+                  className={`${CONTROL} w-full max-w-xs border-border bg-card text-foreground`}
+                >
+                  {RESUME_LABEL[loc]}
+                </button>
+              )}
             </div>
           )}
 
