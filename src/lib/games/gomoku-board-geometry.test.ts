@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOMOKU_DROP_MS, GOMOKU_STAR_POINTS, gomokuCoordinate, gomokuDrop, gomokuPointCenter, gomokuTapAction } from "./gomoku-board-geometry";
+import { GOMOKU_DROP_MS, GOMOKU_STAR_POINTS, gomokuCoordinate, gomokuDrop, gomokuPointCenter, gomokuTapAction, gomokuZoomOrigin } from "./gomoku-board-geometry";
 import { gomokuClackPitch } from "./gomoku-sfx";
 
 describe("gomoku board geometry", () => {
@@ -47,5 +47,28 @@ describe("gomoku sound plan", () => {
     const high = gomokuClackPitch(2, () => 0);
     expect(low).toBeLessThan(high);
     expect(gomokuClackPitch(1, () => 0)).toBeCloseTo(2100 * 0.94);
+  });
+
+  it("zooms around the tapped point so it stays under the finger and the view stays on the board", () => {
+    expect(gomokuZoomOrigin(null)).toBe("50% 50%");
+    expect(gomokuZoomOrigin(112)).toBe("50.000% 50.000%");
+    expect(gomokuZoomOrigin(0)).toBe("0.000% 0.000%");
+    expect(gomokuZoomOrigin(224)).toBe("100.000% 100.000%");
+    // Every zoomed point stays fully on the board and keeps the tapped spot under the finger.
+    for (let index = 0; index < 225; index += 1) {
+      const col = index % 15;
+      const [ox] = gomokuZoomOrigin(index).split(" ").map(parseFloat);
+      const a = (col / 15) * 100;
+      const b = ((col + 1) / 15) * 100;
+      const left = 2 * a - ox;
+      const right = 2 * b - ox;
+      expect(left).toBeGreaterThanOrEqual(-1e-6);
+      expect(right).toBeLessThanOrEqual(100 + 1e-6);
+      const centre = (a + b) / 2;
+      expect(centre).toBeGreaterThanOrEqual(left - 1e-6);
+      expect(centre).toBeLessThanOrEqual(right + 1e-6);
+    }
+    // A 373 px phone board zoomed 2x gives each point about 50 px, above the 44 px target.
+    expect((373 / 15) * 2).toBeGreaterThan(44);
   });
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { GOMOKU_SIZE, type GomokuCell } from '../../lib/games/gomoku';
 import { JUICE, createHitstop, createShake } from '../../lib/games/juice';
-import { GOMOKU_STAR_POINTS, gomokuDrop, gomokuPointCenter } from '../../lib/games/gomoku-board-geometry';
+import { GOMOKU_STAR_POINTS, gomokuDrop, gomokuPointCenter, gomokuZoomOrigin } from '../../lib/games/gomoku-board-geometry';
 
 // ─── Gomoku board on a 2D canvas (2026-12-07, indie bar) ───────────────────────────────────────────────────────────
 // Art direction "a kaya board on a rainy veranda": warm kaya wood with a fine straight grain, ink lines and star
@@ -29,6 +29,11 @@ export interface GomokuBoardCanvasProps {
   threat: { index: number; serial: number } | null;
   dimmed: boolean;
   reducedMotion: boolean;
+  /** Touch zoom: the point the board is magnified around (2x), or null. */
+  zoom: number | null;
+  /** The input layer (the role="grid" buttons); it zooms with the board. */
+  grid: ReactNode;
+  /** Overlays (title, hints, result card); they stay put while zoomed. */
   children: ReactNode;
 }
 
@@ -63,6 +68,11 @@ export default function GomokuBoardCanvas(props: GomokuBoardCanvasProps) {
   const propsRef = useRef(props);
   propsRef.current = props;
   const [size, setSize] = useState(0);
+  const zoomRef = useRef<HTMLDivElement | null>(null);
+  // Keep the origin while zooming out, so the board shrinks back from where it grew.
+  useEffect(() => {
+    if (props.zoom !== null && zoomRef.current) zoomRef.current.style.transformOrigin = gomokuZoomOrigin(props.zoom);
+  }, [props.zoom]);
   const engine = useRef<{ redraw: () => void; wake: () => void; onMove: (prev: number) => void; onWrong: () => void; onThreat: () => void } | null>(null);
   const lastSerial = useRef(props.moveSerial);
   const lastWrong = useRef(props.wrong?.serial ?? 0);
@@ -81,7 +91,10 @@ export default function GomokuBoardCanvas(props: GomokuBoardCanvasProps) {
   useEffect(() => {
     const view = viewRef.current;
     if (!view || size <= 0) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // Touch screens zoom the board 2x to place a stone, so they keep twice the
+    // pixels to stay sharp while zoomed.
+    const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    const dpr = Math.min(coarse ? 4 : 2, (window.devicePixelRatio || 1) * (coarse ? 2 : 1));
     view.width = Math.round(size * dpr);
     view.height = Math.round(size * dpr);
     const vctx = view.getContext('2d');
@@ -435,8 +448,15 @@ export default function GomokuBoardCanvas(props: GomokuBoardCanvasProps) {
   }, [props.threat]);
 
   return (
-    <div ref={boxRef} data-juice="off" className="relative -mx-3 aspect-square game-board-fit touch-manipulation select-none rounded-lg bg-gomoku-wood shadow-2xl sm:mx-0">
-      <canvas ref={viewRef} aria-hidden="true" className="absolute inset-0 size-full rounded-lg" />
+    <div ref={boxRef} data-juice="off" className="relative -mx-3 aspect-square game-board-fit touch-manipulation select-none overflow-hidden rounded-lg bg-gomoku-wood shadow-2xl sm:mx-0">
+      <div
+        ref={zoomRef}
+        data-zoomed={props.zoom !== null ? 'true' : 'false'}
+        className="absolute inset-0 transition-transform duration-200 ease-out data-[zoomed=true]:scale-200 motion-reduce:transition-none"
+      >
+        <canvas ref={viewRef} aria-hidden="true" className="absolute inset-0 size-full rounded-lg" />
+        {props.grid}
+      </div>
       {props.children}
     </div>
   );

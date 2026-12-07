@@ -39,3 +39,20 @@ export function gomokuDrop(elapsed: number, reduced: boolean): { lift: number; s
   const ease = 1 - (1 - t) ** 3;
   return { lift: 1 - ease, scale: 1 + 0.18 * (1 - ease) - 0.04 * Math.sin(t * Math.PI), done: false };
 }
+
+/**
+ * CSS transform-origin for the 2x touch zoom. It sits on the tapped point, so
+ * the point stays under the finger, but is clamped so the whole zoomed point
+ * stays on screen at the board's edges (scaling about O maps [a, b] to
+ * [2a - O, 2b - O]).
+ */
+export function gomokuZoomOrigin(index: number | null): string {
+  if (index === null) return '50% 50%';
+  const axis = (line: number) => {
+    const a = (line / GOMOKU_SIZE) * 100;
+    const b = ((line + 1) / GOMOKU_SIZE) * 100;
+    const centre = (a + b) / 2;
+    return Math.min(Math.max(centre, 2 * b - 100), 2 * a).toFixed(3);
+  };
+  return `${axis(index % GOMOKU_SIZE)}% ${axis(Math.floor(index / GOMOKU_SIZE))}%`;
+}

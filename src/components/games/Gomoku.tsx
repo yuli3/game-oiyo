@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Maximize2, Minimize2, RotateCcw, Share2, Volume2, VolumeX } from 'lucide-react';
+import { Check, Maximize2, Minimize2, RotateCcw, Share2, Volume2, VolumeX, ZoomOut } from 'lucide-react';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import type { Locale } from '../../lib/i18n';
 import { gomokuBestMove, gomokuThreatAt, type GomokuThreat } from '../../lib/games/ai/gomoku';
@@ -49,18 +49,18 @@ const AI_INFO: Record<Locale, { difficulty:string; level:Record<AiLevel,string>;
 
 // Copy added with the 2026-12-07 rebuild (indie bar), in all six locales.
 const G: Record<Locale, {
-    start: string; startAi: string; startLocal: string; tapAgain: string; puzzles: string; stages: string; daily: string;
+    start: string; startAi: string; startLocal: string; tapAgain: string; zoomOut: string; puzzles: string; stages: string; daily: string;
     stage: string; winIn: string; rule: string; notFour: string; whiteWins: string; noWin: string; right: string;
     solved: string; next: string; retry: string; hint: string; locked: string; dailyDone: string; streak: string;
     share: string; copied: string; playAgain: string; resume: string; restored: string; paused: string; moves: string;
     lostTitle: string; winSub: string; loseSub: string; drawSub: string; loading: string; allClear: string;
 }> = {
-    ko: { start: "흑이 먼저 둬요", startAi: "아무 교차점이나 눌러 AI와 대국을 시작하세요", startLocal: "흑부터 번갈아 두세요", tapAgain: "같은 자리를 한 번 더 누르면 놓여요", puzzles: "묘수풀이", stages: "단계", daily: "오늘의 문제", stage: "단계", winIn: "{n}수 안에 이기기", rule: "흑은 매 수마다 4를 만들어야 해요. 백은 막을 곳이 하나뿐이라 알아서 막아요.", notFour: "4가 아니에요. 매 수가 4여야 해요", whiteWins: "백이 먼저 오목을 만들어요", noWin: "막히면 더 이어지지 않아요", right: "좋아요! 백이 막았어요", solved: "풀었어요!", next: "다음 단계", retry: "다시 풀기", hint: "힌트", locked: "잠김", dailyDone: "오늘의 문제 완료", streak: "연속 {n}일", share: "결과 카드 공유", copied: "카드를 복사했어요", playAgain: "다시 대국", resume: "계속하기", restored: "저장된 대국을 불러왔어요", paused: "대국 일시정지", moves: "수", lostTitle: "패배", winSub: "다섯 개를 이었어요", loseSub: "AI가 다섯 개를 이었어요", drawSub: "판이 가득 찼어요", loading: "문제를 불러오는 중…", allClear: "모든 단계를 풀었어요" },
-    en: { start: "Black moves first", startAi: "Tap any point to start against the AI", startLocal: "Take turns, Black first", tapAgain: "Tap the same point again to place", puzzles: "Puzzles", stages: "Stages", daily: "Today's puzzle", stage: "Stage", winIn: "Win in {n} moves", rule: "Every Black move must make a four. White has one place to block and blocks it for you.", notFour: "Not a four. Every move must be a four", whiteWins: "White makes five first", noWin: "Once blocked, it leads nowhere", right: "Good! White blocked", solved: "Solved!", next: "Next stage", retry: "Try again", hint: "Hint", locked: "Locked", dailyDone: "Today's puzzle solved", streak: "{n}-day streak", share: "Share result card", copied: "Card copied", playAgain: "Play again", resume: "Resume", restored: "Saved match restored", paused: "Match paused", moves: "moves", lostTitle: "Defeat", winSub: "Five in a row", loseSub: "The AI made five", drawSub: "The board is full", loading: "Loading puzzles…", allClear: "Every stage solved" },
-    ja: { start: "黒が先手です", startAi: "どこかの交点を押してAIとの対局を始めましょう", startLocal: "黒から交互に打ちます", tapAgain: "同じ場所をもう一度押すと置けます", puzzles: "詰め五目", stages: "ステージ", daily: "今日の問題", stage: "ステージ", winIn: "{n}手以内に勝つ", rule: "黒は毎手四を作ります。白は止める場所が一つだけなので自動で止めます。", notFour: "四ではありません。毎手四が必要です", whiteWins: "白が先に五を作ります", noWin: "止められると続きません", right: "いいですね！白が止めました", solved: "解けました！", next: "次のステージ", retry: "もう一度", hint: "ヒント", locked: "ロック中", dailyDone: "今日の問題クリア", streak: "{n}日連続", share: "結果カードを共有", copied: "カードをコピーしました", playAgain: "もう一局", resume: "再開", restored: "保存した対局を復元しました", paused: "対局を一時停止", moves: "手", lostTitle: "敗北", winSub: "五つ並びました", loseSub: "AIが五つ並べました", drawSub: "盤が埋まりました", loading: "問題を読み込み中…", allClear: "全ステージクリア" },
-    zh: { start: "黑方先行", startAi: "点击任意交叉点开始与 AI 对局", startLocal: "黑方先，轮流落子", tapAgain: "再点一次同一位置即可落子", puzzles: "残局", stages: "关卡", daily: "今日一题", stage: "关卡", winIn: "{n} 步内取胜", rule: "黑方每一步都必须成四。白方只有一处可挡，会自动去挡。", notFour: "不是四。每一步都必须成四", whiteWins: "白方先连成五", noWin: "被挡住后无法继续", right: "很好！白方挡住了", solved: "解开了！", next: "下一关", retry: "再试一次", hint: "提示", locked: "未解锁", dailyDone: "今日一题已完成", streak: "连续 {n} 天", share: "分享结果卡", copied: "已复制卡片", playAgain: "再来一局", resume: "继续", restored: "已恢复保存的对局", paused: "对局已暂停", moves: "步", lostTitle: "失败", winSub: "连成五子", loseSub: "AI 连成五子", drawSub: "棋盘已满", loading: "正在加载题目…", allClear: "全部关卡已完成" },
-    fr: { start: "Les Noirs commencent", startAi: "Touchez un point pour commencer contre l'IA", startLocal: "Jouez à tour de rôle, Noirs d'abord", tapAgain: "Touchez à nouveau le même point pour poser", puzzles: "Problèmes", stages: "Niveaux", daily: "Problème du jour", stage: "Niveau", winIn: "Gagner en {n} coups", rule: "Chaque coup noir doit former un quatre. Les Blancs n'ont qu'une parade et la jouent pour vous.", notFour: "Ce n'est pas un quatre. Chaque coup doit en être un", whiteWins: "Les Blancs alignent cinq d'abord", noWin: "Une fois bloqué, cela ne mène nulle part", right: "Bien ! Les Blancs ont bloqué", solved: "Résolu !", next: "Niveau suivant", retry: "Réessayer", hint: "Indice", locked: "Verrouillé", dailyDone: "Problème du jour résolu", streak: "{n} jours d'affilée", share: "Partager la carte", copied: "Carte copiée", playAgain: "Rejouer", resume: "Reprendre", restored: "Partie enregistrée restaurée", paused: "Partie en pause", moves: "coups", lostTitle: "Défaite", winSub: "Cinq alignés", loseSub: "L'IA a aligné cinq", drawSub: "Le plateau est plein", loading: "Chargement des problèmes…", allClear: "Tous les niveaux résolus" },
-    es: { start: "Empiezan las negras", startAi: "Toca un punto para empezar contra la IA", startLocal: "Por turnos, primero las negras", tapAgain: "Toca otra vez el mismo punto para colocar", puzzles: "Problemas", stages: "Niveles", daily: "Problema del día", stage: "Nivel", winIn: "Gana en {n} jugadas", rule: "Cada jugada negra debe formar un cuatro. Las blancas solo tienen un bloqueo y lo juegan por ti.", notFour: "No es un cuatro. Cada jugada debe serlo", whiteWins: "Las blancas hacen cinco antes", noWin: "Una vez bloqueado, no lleva a nada", right: "¡Bien! Las blancas bloquearon", solved: "¡Resuelto!", next: "Siguiente nivel", retry: "Reintentar", hint: "Pista", locked: "Bloqueado", dailyDone: "Problema del día resuelto", streak: "Racha de {n} días", share: "Compartir tarjeta", copied: "Tarjeta copiada", playAgain: "Jugar otra vez", resume: "Continuar", restored: "Partida guardada restaurada", paused: "Partida en pausa", moves: "jugadas", lostTitle: "Derrota", winSub: "Cinco en línea", loseSub: "La IA hizo cinco", drawSub: "El tablero está lleno", loading: "Cargando problemas…", allClear: "Todos los niveles resueltos" },
+    ko: { start: "흑이 먼저 둬요", startAi: "아무 교차점이나 눌러 AI와 대국을 시작하세요", startLocal: "흑부터 번갈아 두세요", tapAgain: "같은 자리를 한 번 더 누르면 놓여요", zoomOut: "전체 보기", puzzles: "묘수풀이", stages: "단계", daily: "오늘의 문제", stage: "단계", winIn: "{n}수 안에 이기기", rule: "흑은 매 수마다 4를 만들어야 해요. 백은 막을 곳이 하나뿐이라 알아서 막아요.", notFour: "4가 아니에요. 매 수가 4여야 해요", whiteWins: "백이 먼저 오목을 만들어요", noWin: "막히면 더 이어지지 않아요", right: "좋아요! 백이 막았어요", solved: "풀었어요!", next: "다음 단계", retry: "다시 풀기", hint: "힌트", locked: "잠김", dailyDone: "오늘의 문제 완료", streak: "연속 {n}일", share: "결과 카드 공유", copied: "카드를 복사했어요", playAgain: "다시 대국", resume: "계속하기", restored: "저장된 대국을 불러왔어요", paused: "대국 일시정지", moves: "수", lostTitle: "패배", winSub: "다섯 개를 이었어요", loseSub: "AI가 다섯 개를 이었어요", drawSub: "판이 가득 찼어요", loading: "문제를 불러오는 중…", allClear: "모든 단계를 풀었어요" },
+    en: { start: "Black moves first", startAi: "Tap any point to start against the AI", startLocal: "Take turns, Black first", tapAgain: "Tap the same point again to place", zoomOut: "Show whole board", puzzles: "Puzzles", stages: "Stages", daily: "Today's puzzle", stage: "Stage", winIn: "Win in {n} moves", rule: "Every Black move must make a four. White has one place to block and blocks it for you.", notFour: "Not a four. Every move must be a four", whiteWins: "White makes five first", noWin: "Once blocked, it leads nowhere", right: "Good! White blocked", solved: "Solved!", next: "Next stage", retry: "Try again", hint: "Hint", locked: "Locked", dailyDone: "Today's puzzle solved", streak: "{n}-day streak", share: "Share result card", copied: "Card copied", playAgain: "Play again", resume: "Resume", restored: "Saved match restored", paused: "Match paused", moves: "moves", lostTitle: "Defeat", winSub: "Five in a row", loseSub: "The AI made five", drawSub: "The board is full", loading: "Loading puzzles…", allClear: "Every stage solved" },
+    ja: { start: "黒が先手です", startAi: "どこかの交点を押してAIとの対局を始めましょう", startLocal: "黒から交互に打ちます", tapAgain: "同じ場所をもう一度押すと置けます", zoomOut: "盤全体を見る", puzzles: "詰め五目", stages: "ステージ", daily: "今日の問題", stage: "ステージ", winIn: "{n}手以内に勝つ", rule: "黒は毎手四を作ります。白は止める場所が一つだけなので自動で止めます。", notFour: "四ではありません。毎手四が必要です", whiteWins: "白が先に五を作ります", noWin: "止められると続きません", right: "いいですね！白が止めました", solved: "解けました！", next: "次のステージ", retry: "もう一度", hint: "ヒント", locked: "ロック中", dailyDone: "今日の問題クリア", streak: "{n}日連続", share: "結果カードを共有", copied: "カードをコピーしました", playAgain: "もう一局", resume: "再開", restored: "保存した対局を復元しました", paused: "対局を一時停止", moves: "手", lostTitle: "敗北", winSub: "五つ並びました", loseSub: "AIが五つ並べました", drawSub: "盤が埋まりました", loading: "問題を読み込み中…", allClear: "全ステージクリア" },
+    zh: { start: "黑方先行", startAi: "点击任意交叉点开始与 AI 对局", startLocal: "黑方先，轮流落子", tapAgain: "再点一次同一位置即可落子", zoomOut: "查看全盘", puzzles: "残局", stages: "关卡", daily: "今日一题", stage: "关卡", winIn: "{n} 步内取胜", rule: "黑方每一步都必须成四。白方只有一处可挡，会自动去挡。", notFour: "不是四。每一步都必须成四", whiteWins: "白方先连成五", noWin: "被挡住后无法继续", right: "很好！白方挡住了", solved: "解开了！", next: "下一关", retry: "再试一次", hint: "提示", locked: "未解锁", dailyDone: "今日一题已完成", streak: "连续 {n} 天", share: "分享结果卡", copied: "已复制卡片", playAgain: "再来一局", resume: "继续", restored: "已恢复保存的对局", paused: "对局已暂停", moves: "步", lostTitle: "失败", winSub: "连成五子", loseSub: "AI 连成五子", drawSub: "棋盘已满", loading: "正在加载题目…", allClear: "全部关卡已完成" },
+    fr: { start: "Les Noirs commencent", startAi: "Touchez un point pour commencer contre l'IA", startLocal: "Jouez à tour de rôle, Noirs d'abord", tapAgain: "Touchez à nouveau le même point pour poser", zoomOut: "Voir tout le plateau", puzzles: "Problèmes", stages: "Niveaux", daily: "Problème du jour", stage: "Niveau", winIn: "Gagner en {n} coups", rule: "Chaque coup noir doit former un quatre. Les Blancs n'ont qu'une parade et la jouent pour vous.", notFour: "Ce n'est pas un quatre. Chaque coup doit en être un", whiteWins: "Les Blancs alignent cinq d'abord", noWin: "Une fois bloqué, cela ne mène nulle part", right: "Bien ! Les Blancs ont bloqué", solved: "Résolu !", next: "Niveau suivant", retry: "Réessayer", hint: "Indice", locked: "Verrouillé", dailyDone: "Problème du jour résolu", streak: "{n} jours d'affilée", share: "Partager la carte", copied: "Carte copiée", playAgain: "Rejouer", resume: "Reprendre", restored: "Partie enregistrée restaurée", paused: "Partie en pause", moves: "coups", lostTitle: "Défaite", winSub: "Cinq alignés", loseSub: "L'IA a aligné cinq", drawSub: "Le plateau est plein", loading: "Chargement des problèmes…", allClear: "Tous les niveaux résolus" },
+    es: { start: "Empiezan las negras", startAi: "Toca un punto para empezar contra la IA", startLocal: "Por turnos, primero las negras", tapAgain: "Toca otra vez el mismo punto para colocar", zoomOut: "Ver todo el tablero", puzzles: "Problemas", stages: "Niveles", daily: "Problema del día", stage: "Nivel", winIn: "Gana en {n} jugadas", rule: "Cada jugada negra debe formar un cuatro. Las blancas solo tienen un bloqueo y lo juegan por ti.", notFour: "No es un cuatro. Cada jugada debe serlo", whiteWins: "Las blancas hacen cinco antes", noWin: "Una vez bloqueado, no lleva a nada", right: "¡Bien! Las blancas bloquearon", solved: "¡Resuelto!", next: "Siguiente nivel", retry: "Reintentar", hint: "Pista", locked: "Bloqueado", dailyDone: "Problema del día resuelto", streak: "Racha de {n} días", share: "Compartir tarjeta", copied: "Tarjeta copiada", playAgain: "Jugar otra vez", resume: "Continuar", restored: "Partida guardada restaurada", paused: "Partida en pausa", moves: "jugadas", lostTitle: "Derrota", winSub: "Cinco en línea", loseSub: "La IA hizo cinco", drawSub: "El tablero está lleno", loading: "Cargando problemas…", allClear: "Todos los niveles resueltos" },
 };
 
 const AI_PLAYER = 2; // AI plays white; human opens as black
@@ -100,6 +100,10 @@ const Gomoku: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     const [moveSerial, setMoveSerial] = useState(0);
     const [winningLine, setWinningLine] = useState<number[] | null>(null);
     const [aim, setAim] = useState<number | null>(null);
+    // Touch: the first aim zooms the board 2x around that point, so a point is
+    // about 50 px (the bar's 44 px touch target); clearing the aim zooms out.
+    const [zoomAt, setZoomAt] = useState<number | null>(null);
+    useEffect(() => { if (aim === null) setZoomAt(null); }, [aim]);
     const [threat, setThreat] = useState<{ index: number; serial: number } | null>(null);
     const [wrong, setWrong] = useState<{ index: number; serial: number; reason: string } | null>(null);
     const [hint, setHint] = useState<number | null>(null);
@@ -379,6 +383,7 @@ const Gomoku: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
         const action = gomokuTapAction(aim, index, keyboard ? 'keyboard' : pointerRef.current);
         if (action === 'aim') {
             setAim(index);
+            if (zoomAt === null && pointerRef.current !== 'mouse') setZoomAt(index);
             sfx.current?.aim();
             haptic('tap');
             return;
@@ -527,8 +532,8 @@ const Gomoku: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                     threat={threat}
                     dimmed={paused}
                     reducedMotion={reducedMotion}
-                >
-                    <div
+                    zoom={zoomAt}
+                    grid={<div
                         className="absolute inset-0 grid grid-cols-15 grid-rows-15"
                         role="grid"
                         aria-label={t.boardLabel}
@@ -555,7 +560,13 @@ const Gomoku: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                                 })}
                             </div>
                         ))}
-                    </div>
+                    </div>}
+                >
+                    {zoomAt !== null && (
+                        <button type="button" onClick={() => setAim(null)} className="absolute right-2 top-2 z-10 flex min-h-11 items-center gap-1 rounded-full bg-gomoku-ink/85 px-3 text-xs font-bold text-white shadow-lg active:scale-95">
+                            <ZoomOut className="size-4" aria-hidden="true" />{g.zoomOut}
+                        </button>
+                    )}
 
                     {moveSerial === 0 && aim === null && mode !== 'puzzle' && !restored && winner === null && (
                         <div className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 rounded-2xl bg-gomoku-ink/85 px-4 py-3 text-center text-white shadow-xl motion-safe:animate-in motion-safe:fade-in">
