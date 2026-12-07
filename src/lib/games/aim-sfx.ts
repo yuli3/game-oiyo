@@ -114,7 +114,9 @@ export function createAimSfx(resolveCtor: () => Ctor | undefined = defaultCtor):
       if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
       f.Q.value = q;
       const g = c.createGain();
-      g.gain.setValueAtTime(vol, t);
+      // A 3 ms attack: a noise burst that starts at full level clicks on every speaker.
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.003, dur / 4));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       s.connect(f).connect(g).connect(master);
       s.start(t, Math.random() * 0.3);
@@ -178,13 +180,14 @@ export function createAimSfx(resolveCtor: () => Ctor | undefined = defaultCtor):
       gain.gain.setValueAtTime(0.0001, c.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.014, c.currentTime + 1.2);
       gain.connect(master);
-      // Floodlight ballast buzz: 120 Hz and its third harmonic, very quiet.
-      const buzz = [120, 360].map((f, i) => {
+      // Floodlight ballast buzz, voiced on its 240 Hz and 720 Hz harmonics: the mains
+      // fundamental itself is below what a phone speaker can play.
+      const buzz = [240, 720].map((f, i) => {
         const o = c.createOscillator();
-        o.type = i === 0 ? 'sine' : 'triangle';
+        o.type = i === 0 ? 'triangle' : 'sine';
         o.frequency.value = f;
         const g = c.createGain();
-        g.gain.value = i === 0 ? 0.35 : 0.08;
+        g.gain.value = i === 0 ? 0.25 : 0.06;
         o.connect(g).connect(gain);
         o.start();
         return o;
@@ -195,11 +198,11 @@ export function createAimSfx(resolveCtor: () => Ctor | undefined = defaultCtor):
       wind.loop = true;
       const lp = c.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = 320;
+      lp.frequency.value = 1100;
       const lfo = c.createOscillator();
       lfo.frequency.value = 0.13;
       const lfoGain = c.createGain();
-      lfoGain.gain.value = 140;
+      lfoGain.gain.value = 400;
       lfo.connect(lfoGain).connect(lp.frequency);
       wind.connect(lp).connect(gain);
       wind.start();
@@ -229,8 +232,11 @@ export function createAimSfx(resolveCtor: () => Ctor | undefined = defaultCtor):
       plate(0.006, aimPlatePitch(streak), 0.06);
     },
     miss() {
-      burst(0, 0.14, 0.2, 520, 0.7, 'lowpass', 160);
-      tone('sine', 90, 50, 0, 0.12, 0.1);
+      // A round into packed sand: a dull mid-band thump a phone speaker can actually play,
+      // with only a little low body under it.
+      burst(0, 0.14, 0.26, 900, 0.9, 'bandpass', 380);
+      burst(0, 0.05, 0.08, 2200, 1.2, 'bandpass');
+      tone('sine', 220, 120, 0, 0.1, 0.06);
     },
     expire() {
       tone('triangle', 420, 160, 0, 0.18, 0.05);
