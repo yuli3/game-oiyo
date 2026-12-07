@@ -1,4 +1,5 @@
 import type { Locale } from "../i18n";
+import { getFamilySiblingSlugs } from "./game-families";
 
 export interface GameRecommendation {
   slug: string;
@@ -564,6 +565,7 @@ export const CURATED_CLUSTERS: Record<string, string[]> = {
 
 /**
  * Deterministically pick recommendations for any game slug.
+ * 0. Game-family siblings (game-families.ts) come first.
  * 1. Checks CURATED_CLUSTERS.
  * 2. Fills remaining quota from same category (cat).
  * 3. Fills any leftover quota from other catalog games.
@@ -575,6 +577,13 @@ export function getGameRecommendations(
   count = 4
 ): GameRecommendation[] {
   const chosenSlugs = new Set<string>();
+
+  // 0. Game-family siblings first, so look-alike games are shown together.
+  for (const s of getFamilySiblingSlugs(currentSlug)) {
+    if (s !== currentSlug && CATALOG_GAMES[s] && chosenSlugs.size < count) {
+      chosenSlugs.add(s);
+    }
+  }
 
   // 1. Curated suggestions
   const curated = CURATED_CLUSTERS[currentSlug] ?? [];
