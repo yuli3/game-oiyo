@@ -58,6 +58,16 @@
   --color-planetarium-glass: #1a2656;
   --color-planetarium-brass: #d4a94e;
   --color-planetarium-star: #f1ead2;
+  /* Rumor Network: lantern night at the harbor, indigo dusk paper and brass (2026-12-08). Kept equal to
+     LANTERN_NIGHT in src/lib/games/rumor-network.ts by rumor-network.test.ts. */
+  --color-rumor-ink: #141a33;
+  --color-rumor-dusk: #243058;
+  --color-rumor-paper: #f4e7c8;
+  --color-rumor-brass: #d9a441;
+  --color-rumor-ember: #f2c35b;
+  --color-rumor-vermilion: #c8442c;
+  --color-rumor-jade: #3f9a7a;
+  --color-rumor-rope: #8a7650;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;
