@@ -4,7 +4,8 @@ import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { getDailyStreak, getRecord, recordDailyWin, recordResult, type GameRecord } from '../../lib/games/records';
 import { recordDailyPuzzleClear } from '../../lib/games/daily-calendar';
 import { previousDayKey, todayKey } from '../../lib/games/daily';
-import { createShareCardCanvas, copyShareCardToClipboard, downloadShareCard } from '../../lib/games/share-card';
+import { createShareCardCanvas, copyOrDownloadShareCard, type ShareCardOutcome } from '../../lib/games/share-card';
+import { shareCardSavedLabel } from '../../lib/games/share-labels';
 import { createHaptics, readHapticsEnabled, type HapticKind } from '../../lib/games/haptics';
 import { usePrefersReducedMotion } from '../../lib/games/reduced-motion';
 import {
@@ -193,7 +194,7 @@ const FreeCell: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
   const [record, setRecord] = useState<GameRecord | null>(() => getRecord('freecell'));
   const [progress, setProgress] = useState(loadFreeCellProgress);
   const [dealInput, setDealInput] = useState('');
-  const [shareCopied, setShareCopied] = useState(false);
+  const [shareOutcome, setShareOutcome] = useState<ShareCardOutcome | null>(null);
   const [muted, setMuted] = useState<boolean>(() => {
     try { return window.localStorage.getItem(SOUND_KEY) === 'true'; } catch { return false; }
   });
@@ -519,9 +520,8 @@ const FreeCell: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
           { label: t.moves, value: moves },
         ],
       });
-      if (!(await copyShareCardToClipboard(canvas))) downloadShareCard(canvas, `oiyo-freecell-${deal ?? 'deal'}.png`);
-      setShareCopied(true);
-      setTimeout(() => setShareCopied(false), 2500);
+      setShareOutcome(await copyOrDownloadShareCard(canvas, `oiyo-freecell-${deal ?? 'deal'}.png`));
+      setTimeout(() => setShareOutcome(null), 2500);
     } catch { /* sharing is optional */ }
   }, [deal, moves, seconds, t]);
 
@@ -695,7 +695,7 @@ const FreeCell: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                     <button type="button" autoFocus onClick={() => startDeal(randomFreeCellDeal(), 'random')} className="min-h-11 rounded-full bg-primary px-6 font-black text-primary-foreground shadow-lg active:scale-95">{t.newDeal}</button>
                     {deal !== null && <button type="button" onClick={() => startDeal(deal, dealKind)} className="min-h-11 rounded-full border border-primary px-5 text-xs font-black text-primary active:scale-95">{t.retry}</button>}
                     <button type="button" onClick={handleShare} className="flex min-h-11 items-center gap-1.5 rounded-full bg-secondary px-5 text-xs font-bold text-secondary-foreground shadow-md active:scale-95">
-                      {shareCopied ? <Check className="size-4" /> : <Share2 className="size-4" />}{shareCopied ? t.copied : t.share}
+                      {shareOutcome ? <Check className="size-4" /> : <Share2 className="size-4" />}{shareOutcome === 'downloaded' ? shareCardSavedLabel(locale) : shareOutcome ? t.copied : t.share}
                     </button>
                   </div>
                 </div>

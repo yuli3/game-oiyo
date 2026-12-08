@@ -1,13 +1,16 @@
-import { Suspense, lazy, useCallback, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { CloudSun, Flower2, Music2, PawPrint, Sparkles, TreePine, Maximize2, Minimize2, Camera, Check } from "lucide-react";
 import { hasWebGL } from "../../lib/games/webgl";
 import type { Locale } from "../../lib/i18n";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
-import { getSpriteUrl, MALLOW_ISLE_UI_SPRITES } from "../../lib/games/sprites";
+import { MALLOW_ISLE_UI_SPRITES } from "../../lib/games/sprites";
+import { ISLE_GOAL_COUNT, ISLE_GOAL_SLUG, isleGoalText } from "../../lib/games/mallow-isle-goals";
+import { loadClearedStages } from "../../lib/games/stage-progress";
+import { readMallowMuted, writeMallowMuted } from "../../lib/games/mallow-isle-sfx";
 import { createShareCardCanvas, copyShareCardToClipboard, downloadShareCard } from "../../lib/games/share-card";
+import { MALLOW_ART } from "../../lib/games/mallow-isle-art";
 import type { MallowSceneCopy } from "./MallowIsleScene";
-import { shareCardLabel, shareCardLabels } from "../../lib/games/share-labels";
 
 const Scene = lazy(() => import("./MallowIsleScene"));
 
@@ -45,27 +48,27 @@ const COPY: Record<Locale, Copy> = {
     subtitle: "말랑한 언덕을 빚고 꽃과 나무, 벤치를 놓아 작은 섬을 나만의 쉼터로 가꾸세요. 토끼가 되어 동물 이웃과 바람 부는 하루를 천천히 걸어봐요.",
     start: "섬으로 산책 가기",
     loading: "구름과 풀바람을 불러오는 중…",
-    unavailable: "이 브라우저에서는 WebGL을 사용할 수 없어 3D 섬을 시작할 수 없습니다.",
+    unavailable: "이 브라우저에서는 WebGL을 쓸 수 없어서 3D 섬을 열 수 없어요.",
     localOnly: "계정 없음 · 섬은 이 브라우저에만 자동 저장",
     features: [
-      { title: "손끝으로 빚는 지형", body: "땅을 부드럽게 올리고 내리며 산책길과 언덕을 직접 만듭니다." },
+      { title: "손끝으로 빚는 지형", body: "땅을 부드럽게 올리고 내리며 산책길과 언덕을 직접 만들어요." },
       { title: "살아 있는 파스텔 섬", body: "겹겹이 쌓인 구름, 부드러운 그림자, 바람에 흔들리는 나무와 꽃" },
       { title: "느긋한 동물 이웃", body: "치비 여우·곰·고양이와 기기에서 합성되는 포근한 lo-fi 사운드" },
     ],
     scene: {
-      islandName: "MALLOW ISLE", cozy: "포근함", day: "DAY", breeze: "산들바람", saved: "자동 저장", soundOn: "음악 켜기", soundOff: "음악 끄기",
+      islandName: "MALLOW ISLE", cozy: "포근함", day: "DAY", breeze: "산들바람", saved: "자동 저장", soundOn: "소리 켜기", soundOff: "소리 끄기",
       reset: "새 섬", resetConfirm: "현재 섬 꾸미기를 지우고 처음 모습으로 돌아갈까요?",
       walkHint: "WASD/화살표로 걷고, 드래그로 둘러보고, 휠로 가까이 보세요.",
       sculptHint: "섬 표면을 누르거나 드래그해 선택한 도구를 사용하세요.",
       tools: { roam: "산책", raise: "올리기", lower: "내리기", tree: "나무", flowers: "꽃", bench: "벤치", erase: "치우기" },
       descriptions: {
-        roam: "낮은 3인칭 카메라로 토끼와 함께 섬을 산책합니다.",
-        raise: "둥근 브러시로 땅을 포근하게 들어 올립니다.",
-        lower: "땅을 부드럽게 눌러 오솔길과 낮은 터를 만듭니다.",
-        tree: "바람에 흔들리는 파스텔 나무를 심습니다.",
-        flowers: "색색의 작은 들꽃 무리를 심습니다.",
-        bench: "동물 이웃이 쉬어 갈 아늑한 벤치를 둡니다.",
-        erase: "가장 가까운 장식을 조심스럽게 치웁니다.",
+        roam: "낮은 3인칭 카메라로 토끼와 함께 섬을 산책해요.",
+        raise: "둥근 브러시로 땅을 포근하게 들어 올려요.",
+        lower: "땅을 부드럽게 눌러 오솔길과 낮은 터를 만들어요.",
+        tree: "바람에 흔들리는 파스텔 나무를 심어요.",
+        flowers: "색색의 작은 들꽃 무리를 심어요.",
+        bench: "동물 이웃이 쉬어 갈 아늑한 벤치를 놓아요.",
+        erase: "가장 가까운 장식을 조심스럽게 치워요.",
       },
       notices: { shaped: "섬이 말랑하게 빚어졌어요", placed: "포근함이 한 조각 늘었어요", erased: "장식을 정리했어요", crowded: "조금 더 넓은 자리를 골라주세요", shoreline: "물가는 그대로 두어 파도를 지켜요", full: "섬이 가득 찼어요" },
     },
@@ -84,7 +87,7 @@ const COPY: Record<Locale, Copy> = {
       { title: "Unhurried animal neighbors", body: "Chibi fox, bear and cat friends with cozy lo-fi synthesized on your device" },
     ],
     scene: {
-      islandName: "MALLOW ISLE", cozy: "Cozy", day: "DAY", breeze: "Breeze", saved: "Auto-saved", soundOn: "Turn music on", soundOff: "Turn music off",
+      islandName: "MALLOW ISLE", cozy: "Cozy", day: "DAY", breeze: "Breeze", saved: "Auto-saved", soundOn: "Turn sound on", soundOff: "Turn sound off",
       reset: "New island", resetConfirm: "Erase your island changes and return to the original little island?",
       walkHint: "Walk with WASD/arrows, drag to look around, and use the wheel to come closer.",
       sculptHint: "Press or drag across the island surface to use your selected tool.",
@@ -115,7 +118,7 @@ const COPY: Record<Locale, Copy> = {
       { title: "のんびりした動物の隣人", body: "ちびキツネ・クマ・ネコと端末内で合成される心地よいlo-fi" },
     ],
     scene: {
-      islandName: "MALLOW ISLE", cozy: "居心地", day: "DAY", breeze: "そよ風", saved: "自動保存", soundOn: "音楽をオン", soundOff: "音楽をオフ",
+      islandName: "MALLOW ISLE", cozy: "居心地", day: "DAY", breeze: "そよ風", saved: "自動保存", soundOn: "サウンドをオン", soundOff: "サウンドをオフ",
       reset: "新しい島", resetConfirm: "島の飾り付けを消して、最初の小島に戻しますか？",
       walkHint: "WASD/矢印で歩き、ドラッグで見回し、ホイールで近づけます。",
       sculptHint: "島の表面を押すかドラッグして、選んだ道具を使います。",
@@ -146,7 +149,7 @@ const COPY: Record<Locale, Copy> = {
       { title: "悠闲的动物邻居", body: "迷你狐狸、小熊与小猫，搭配设备内合成的温柔 lo-fi" },
     ],
     scene: {
-      islandName: "MALLOW ISLE", cozy: "温馨", day: "DAY", breeze: "微风", saved: "已自动保存", soundOn: "开启音乐", soundOff: "关闭音乐",
+      islandName: "MALLOW ISLE", cozy: "温馨", day: "DAY", breeze: "微风", saved: "已自动保存", soundOn: "开启声音", soundOff: "关闭声音",
       reset: "新岛屿", resetConfirm: "要清除岛屿布置并回到最初的小岛吗？",
       walkHint: "用WASD/方向键行走，拖动环顾四周，滚轮拉近视角。",
       sculptHint: "按住或拖过岛屿表面，使用当前选择的工具。",
@@ -177,7 +180,7 @@ const COPY: Record<Locale, Copy> = {
       { title: "Des voisins sans hâte", body: "Renard, ours et chat chibi avec une lo-fi chaleureuse synthétisée sur l'appareil" },
     ],
     scene: {
-      islandName: "MALLOW ISLE", cozy: "Douceur", day: "JOUR", breeze: "Brise", saved: "Sauvegardé", soundOn: "Activer la musique", soundOff: "Couper la musique",
+      islandName: "MALLOW ISLE", cozy: "Douceur", day: "JOUR", breeze: "Brise", saved: "Sauvegardé", soundOn: "Activer le son", soundOff: "Couper le son",
       reset: "Nouvelle île", resetConfirm: "Effacer vos changements et retrouver le petit îlot d'origine ?",
       walkHint: "Marchez avec ZQSD/flèches, glissez pour regarder et utilisez la molette pour vous rapprocher.",
       sculptHint: "Appuyez ou glissez sur la surface de l'île pour utiliser l'outil sélectionné.",
@@ -208,7 +211,7 @@ const COPY: Record<Locale, Copy> = {
       { title: "Vecinos animales sin prisas", body: "Zorro, oso y gato chibi con lo-fi acogedor sintetizado en tu dispositivo" },
     ],
     scene: {
-      islandName: "MALLOW ISLE", cozy: "Calidez", day: "DÍA", breeze: "Brisa", saved: "Guardado automático", soundOn: "Activar música", soundOff: "Desactivar música",
+      islandName: "MALLOW ISLE", cozy: "Calidez", day: "DÍA", breeze: "Brisa", saved: "Guardado automático", soundOn: "Activar sonido", soundOff: "Desactivar sonido",
       reset: "Nueva isla", resetConfirm: "¿Borrar tus cambios y volver a la pequeña isla original?",
       walkHint: "Camina con WASD/flechas, arrastra para mirar y usa la rueda para acercarte.",
       sculptHint: "Pulsa o arrastra sobre la superficie de la isla para usar la herramienta elegida.",
@@ -229,11 +232,21 @@ const COPY: Record<Locale, Copy> = {
 
 export default function MallowIsle({ locale }: { locale: Locale }) {
   const copy = COPY[locale] ?? COPY.en;
+  const words = isleGoalText(locale);
   const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal({ locale: (locale as any) || 'en' });
+  // The island scene (three.js) mounts at the first press, so the page does not pay for it on load.
+  // Until then the board shows the island poster with the title state over it (indie bar 4).
   const [started, setStarted] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
+  // Sound is on but quiet by default; a mute is remembered and also silences the ambience.
   const [audioEnabled, setAudioEnabled] = useState(true);
+  const [goalsDone, setGoalsDone] = useState(0);
   const [shareCardCopied, setShareCardCopied] = useState(false);
+
+  useEffect(() => {
+    setAudioEnabled(!readMallowMuted());
+    setGoalsDone(loadClearedStages(ISLE_GOAL_SLUG, ISLE_GOAL_COUNT).length);
+  }, []);
 
   const handleShareCard = useCallback(async () => {
     try {
@@ -244,7 +257,7 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
         slug: "mallow-isle",
         customStats: [
           { label: "Island", value: "Mallow Isle" },
-          { label: "Atmosphere", value: "Gentle Sea Breeze" },
+          { label: "Goals", value: `${goalsDone}/${ISLE_GOAL_COUNT}` },
           { label: "Neighbors", value: "Rabbit, Fox, Cat" },
         ],
       });
@@ -256,7 +269,7 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
         downloadShareCard(canvas, "mallow-isle.png");
       }
     } catch {}
-  }, []);
+  }, [goalsDone]);
 
   const begin = useCallback(() => {
     if (!hasWebGL()) {
@@ -268,130 +281,138 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
     setStarted(true);
   }, []);
 
-  if (started) {
-    return (
+  const toggleAudio = useCallback(() => {
+    MobileHapticsPro.click();
+    setAudioEnabled((value) => {
+      writeMallowMuted(value);
+      return !value;
+    });
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-4">
       <section
         ref={containerRef}
         className={`relative overflow-hidden border border-border bg-card shadow-xl select-none ${
           isImmersive ? "fixed inset-0 z-50 w-screen h-dvh p-2 sm:p-4 flex flex-col justify-between m-0 rounded-none border-none" : "rounded-2xl"
         }`}
       >
-        <div className="flex items-center justify-between p-2 sm:p-3 border-b border-border/50 bg-background/80 backdrop-blur-sm">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between p-1.5 sm:p-2 border-b border-border/50 bg-background/80 backdrop-blur-sm">
+          <div className="flex items-center gap-2 pl-1">
             <PawPrint className="size-4 text-primary" />
             <span className="text-xs font-black tracking-wide text-foreground">{copy.title}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={handleShareCard}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground hover:bg-muted transition"
-              title={shareCardLabels(locale).share}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-bold text-foreground hover:bg-muted transition"
+              aria-label={shareCardCopied ? words.copied : words.share}
+              title={words.share}
             >
-              {shareCardCopied ? <Check className="size-3.5 text-primary" /> : <Camera className="size-3.5" />}
-              <span className="hidden sm:inline">{shareCardLabel(locale, shareCardCopied)}</span>
+              {shareCardCopied ? <Check className="size-4 text-primary" /> : <Camera className="size-4" />}
+              <span className="hidden sm:inline">{shareCardCopied ? words.copied : words.share}</span>
             </button>
             <button
               type="button"
               onClick={togglePortal}
               aria-label={isImmersive ? portalLabels.exit : portalLabels.enter}
               title={`${isImmersive ? portalLabels.exit : portalLabels.enter} (F)`}
-              className="rounded-lg border border-border bg-card p-1.5 text-foreground hover:bg-muted transition flex items-center justify-center"
+              className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-border bg-card text-foreground hover:bg-muted transition"
             >
               {isImmersive ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
             </button>
           </div>
         </div>
-        <div className={isImmersive ? "flex-1 min-h-0 w-full" : "h-[78vh] min-h-[680px] max-h-[920px] w-full"}>
-          <Suspense
-            fallback={(
-              <div className="grid h-full place-items-center bg-muted/60 px-6 text-center text-foreground">
-                <div>
-                  <Sparkles className="mx-auto size-8 animate-pulse text-primary" aria-hidden="true" />
-                  <p className="mt-4 text-xs font-black uppercase tracking-widest">{copy.loading}</p>
+        <div className={isImmersive ? "relative flex-1 min-h-0 w-full" : "relative h-[calc(100dvh-11rem)] min-h-125 max-h-230 w-full sm:h-[78vh] sm:min-h-160"}>
+          {started ? (
+            <Suspense
+              fallback={(
+                <div className="grid h-full place-items-center bg-muted/60 px-6 text-center text-foreground">
+                  <div>
+                    <Sparkles className="mx-auto size-8 motion-safe:animate-pulse text-primary" aria-hidden="true" />
+                    <p className="mt-4 text-xs font-black uppercase tracking-widest">{copy.loading}</p>
+                  </div>
+                </div>
+              )}
+            >
+              <Scene copy={copy.scene} locale={locale} audioEnabled={audioEnabled} onToggleAudio={toggleAudio} />
+            </Suspense>
+          ) : (
+            <div className="absolute inset-0" data-mallow-title>
+              <img
+                src="/games/mallow-isle-social.png"
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover"
+                width="1200"
+                height="630"
+                loading="eager"
+              />
+              <button
+                type="button"
+                onClick={begin}
+                className="absolute inset-0 cursor-pointer bg-linear-to-b from-card/10 via-transparent to-foreground/25"
+                aria-label={copy.start}
+                tabIndex={-1}
+              />
+              <div className="pointer-events-none absolute inset-x-3 top-3 flex justify-center sm:top-8">
+                <div
+                  className="pointer-events-auto w-full max-w-md rounded-2xl border-2 border-(--mi-blush) bg-(--mi-cream)/95 p-4 text-(--mi-ink) shadow-xl backdrop-blur-md sm:p-6"
+                  style={{
+                    "--mi-cream": MALLOW_ART.palette.cream,
+                    "--mi-ink": MALLOW_ART.palette.ink,
+                    "--mi-moss": MALLOW_ART.palette.moss,
+                    "--mi-sage": MALLOW_ART.palette.sage,
+                    "--mi-sage-edge": MALLOW_ART.palette.sageEdge,
+                    "--mi-blush": MALLOW_ART.palette.blush,
+                  } as React.CSSProperties}
+                >
+                  <div className="flex items-center gap-2">
+                    <img src={MALLOW_ISLE_UI_SPRITES.mallow} alt="" className="size-10 object-contain drop-shadow" />
+                    <p className="text-xs font-black uppercase tracking-widest text-(--mi-moss)">{words.done(goalsDone, ISLE_GOAL_COUNT)}</p>
+                  </div>
+                  <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">{copy.title}</h2>
+                  <p className="mt-2 text-sm leading-6 text-(--mi-moss)">{copy.subtitle}</p>
+                  <TiltMallowButton
+                    type="button"
+                    onClick={begin}
+                    className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-(--mi-sage-edge) bg-(--mi-sage) px-6 py-3 text-sm font-black text-(--mi-ink) shadow-lg transition hover:opacity-90 active:scale-95 sm:w-auto"
+                  >
+                    <PawPrint className="size-4" aria-hidden="true" />
+                    <span>{copy.start}</span>
+                  </TiltMallowButton>
+                  <p className="mt-3 text-xs font-semibold text-(--mi-moss)">{copy.localOnly}</p>
+                  {unsupported && (
+                    <p role="alert" className="mt-3 border-l-4 border-destructive bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
+                      {copy.unavailable}
+                    </p>
+                  )}
                 </div>
               </div>
-            )}
-          >
-            <Scene
-              copy={copy.scene}
-              locale={locale}
-              audioEnabled={audioEnabled}
-              onToggleAudio={() => {
-                MobileHapticsPro.click();
-                setAudioEnabled((value) => !value);
-              }}
-            />
-          </Suspense>
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xl select-none">
-      <div className="grid lg:grid-cols-[1.02fr_.98fr]">
-        <div className="flex flex-col justify-center px-6 py-10 sm:px-10 sm:py-14 lg:px-14">
-          <div className="flex items-center gap-3 mb-3">
-            <img src={MALLOW_ISLE_UI_SPRITES.mallow} alt="Marshmallow" className="size-14 object-contain drop-shadow" />
-            <img src={MALLOW_ISLE_UI_SPRITES.mug} alt="Cocoa Mug" className="size-14 object-contain drop-shadow" />
-            <img src={MALLOW_ISLE_UI_SPRITES.fire} alt="Campfire" className="size-14 object-contain drop-shadow" />
-          </div>
-          <p className="text-xs font-black uppercase tracking-widest text-primary">{copy.eyebrow}</p>
-          <h2 className="mt-4 max-w-xl font-serif text-5xl font-semibold tracking-tight text-foreground sm:text-6xl">
-            {copy.title}
-          </h2>
-          <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">{copy.subtitle}</p>
-          <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-            <TiltMallowButton
-              type="button"
-              onClick={begin}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-black text-primary-foreground shadow-lg transition hover:opacity-90 active:scale-95"
-            >
-              <PawPrint className="size-4" aria-hidden="true" />
-              <span>{copy.start}</span>
-            </TiltMallowButton>
-            <img src={MALLOW_ISLE_UI_SPRITES.trophy} alt="Trophy" className="size-11 object-contain drop-shadow animate-bounce" />
-            <p className="text-xs font-semibold text-muted-foreground">{copy.localOnly}</p>
-          </div>
-          {unsupported && (
-            <p role="alert" className="mt-4 border-l-4 border-destructive bg-destructive/10 px-4 py-3 text-sm font-bold text-destructive">
-              {copy.unavailable}
-            </p>
+              <div className="pointer-events-none absolute bottom-3 left-3 hidden items-center gap-2 rounded-xl border border-border bg-card/85 px-3 py-2 text-xs font-black text-foreground shadow-lg backdrop-blur-md sm:flex">
+                <CloudSun className="size-4 text-warning" aria-hidden="true" />
+                <span>soft-painted · procedural · local-first</span>
+              </div>
+            </div>
           )}
         </div>
+      </section>
 
-        <div className="relative min-h-[360px] overflow-hidden bg-muted/40 lg:min-h-[560px]">
-          <img
-            src="/games/mallow-isle-social.png"
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-            width="1200"
-            height="630"
-            loading="eager"
-          />
-          <div className="absolute bottom-5 left-5 flex items-center gap-2 rounded-xl border border-border/60 bg-background/80 px-3 py-2 text-xs font-black text-foreground shadow-lg backdrop-blur-md">
-            <CloudSun className="size-4 text-warning" aria-hidden="true" />
-            <span>soft-painted · procedural · local-first</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid border-t border-border sm:grid-cols-3">
+      <div className="grid overflow-hidden rounded-2xl border border-border bg-card sm:grid-cols-3">
         {copy.features.map((feature, index) => {
           const Icon = [Flower2, TreePine, Music2][index] ?? Flower2;
           return (
             <article
               key={feature.title}
-              className={`p-6 sm:p-7 ${index > 0 ? "border-t border-border sm:border-l sm:border-t-0" : ""}`}
+              className={`p-5 sm:p-6 ${index > 0 ? "border-t border-border sm:border-l sm:border-t-0" : ""}`}
             >
               <Icon className="size-5 text-primary" strokeWidth={2} aria-hidden="true" />
-              <h3 className="mt-4 text-sm font-black text-foreground">{feature.title}</h3>
+              <h3 className="mt-3 text-sm font-black text-foreground">{feature.title}</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{feature.body}</p>
             </article>
           );
         })}
       </div>
-    </section>
+    </div>
   );
 }

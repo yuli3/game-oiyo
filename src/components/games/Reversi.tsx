@@ -13,8 +13,8 @@ import { celebrate } from '../../lib/games/celebration';
 import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-unified';
 import {
     createShareCardCanvas,
-    copyShareCardToClipboard,
-    downloadShareCard,
+    copyOrDownloadShareCard,
+    type ShareCardOutcome,
 } from '../../lib/games/share-card';
 import { shareCardLabel } from '../../lib/games/share-labels';
 
@@ -201,7 +201,7 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
 
     const [lastPlace, setLastPlace] = useState<{ index: number; flips: number[]; key: number } | null>(null);
     const [hoveredCell, setHoveredCell] = useState<number | null>(null);
-    const [shareCardCopied, setShareCardCopied] = useState(false);
+    const [shareCardOutcome, setShareCardOutcome] = useState<ShareCardOutcome | null>(null);
     const flipKey = useRef(0);
     const applyMove = (index: number) => {
         const review = game.current === AI_PLAYER ? reversiMoveReview(game.board, index, AI_PLAYER) : null;
@@ -289,15 +289,9 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                     { label: 'CORNERS', value: analysis.corners },
                 ],
             });
-            const copied = await copyShareCardToClipboard(canvas);
-            if (copied) {
-                setShareCardCopied(true);
-                setTimeout(() => setShareCardCopied(false), 2500);
-            } else {
-                downloadShareCard(canvas, `oiyo-reversi-${bCount}v${wCount}.png`);
-                setShareCardCopied(true);
-                setTimeout(() => setShareCardCopied(false), 2500);
-            }
+            const outcome = await copyOrDownloadShareCard(canvas, `oiyo-reversi-${bCount}v${wCount}.png`);
+            setShareCardOutcome(outcome);
+            setTimeout(() => setShareCardOutcome(null), 2500);
         } catch {}
     }, [analysis.corners, bCount, game.moves, level, mode, t.title, wCount, winLabel]);
 
@@ -453,8 +447,8 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                                     onClick={handleShareCard}
                                     className="min-h-11 px-4 py-2 rounded-xl border border-primary/40 bg-primary/10 shadow-xs text-xs font-bold text-primary hover:bg-primary/20 transition-colors flex items-center gap-1.5"
                                 >
-                                    {shareCardCopied ? <Check className="size-4 text-primary" /> : <span>🖼️</span>}
-                                    <span>{shareCardLabel(locale, shareCardCopied)}</span>
+                                    {shareCardOutcome ? <Check className="size-4 text-primary" /> : <span>🖼️</span>}
+                                    <span>{shareCardLabel(locale, shareCardOutcome)}</span>
                                 </TiltReversiButton>
                                 <TiltReversiButton onClick={initGame} className="min-h-11 rounded-xl bg-primary px-5 font-black text-primary-foreground">
                                     {t.reset}

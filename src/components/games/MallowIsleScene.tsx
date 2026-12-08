@@ -13,6 +13,7 @@ import {
   RotateCcw,
   Save,
   Share2,
+  Sparkle,
   Check,
   TreePine,
   Volume2,
@@ -20,7 +21,9 @@ import {
   Wind,
 } from "lucide-react";
 import {
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   type RefObject,
   type WheelEvent as ReactWheelEvent,
   useCallback,
@@ -31,26 +34,30 @@ import {
 } from "react";
 import * as THREE from "three";
 import {
-  MALLOW_ISLE_SAVE_KEY,
   TERRAIN_SIZE,
-  cozyScore,
+  applyIsleTool,
   createDefaultMallowSave,
-  eraseDecoration,
-  explainPlaceDecoration,
+  loadMallowIsle,
   movePlayer,
-  parseMallowSave,
-  placeDecoration,
   sampleTerrainHeight,
-  sculptTerrain,
+  storeMallowIsle,
   terrainWorldPosition,
   type Decoration,
+  type IsleActionResult,
+  type IsleTool,
   type MallowIsleSave,
   type PlayerPose,
 } from "../../lib/games/mallow-isle";
-import { ISLE_GOALS, ISLE_GOAL_COUNT, ISLE_GOAL_SLUG, isleGoalMet, isleGoalText, isleGoalValue } from "../../lib/games/mallow-isle-goals";
+import { MALLOW_ART } from "../../lib/games/mallow-isle-art";
+import { ISLE_GRID_START, isleCellWorld, type IsleCell } from "../../lib/games/mallow-isle-grid";
+import MallowIsleGrid from "./MallowIsleGrid";
+import { ISLE_GOALS, ISLE_GOAL_COUNT, ISLE_GOAL_SLUG, isleGoalText, isleGoalValue, nextIsleGoalToClear } from "../../lib/games/mallow-isle-goals";
+import { createMallowIsleSfx, type MallowIsleSfx } from "../../lib/games/mallow-isle-sfx";
+import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games/haptics";
+import { JUICE, createHitstop, type Hitstop } from "../../lib/games/juice";
+import { getPrefersReducedMotion } from "../../lib/games/reduced-motion";
 import { loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { celebrate } from "../../lib/games/celebration";
-import { shareCardLabel } from "../../lib/games/share-labels";
 import {
   createShareCardCanvas,
   copyShareCardToClipboard,
@@ -58,6 +65,26 @@ import {
 } from "../../lib/games/share-card";
 
 type ToolId = "roam" | "raise" | "lower" | "tree" | "flowers" | "bench" | "erase";
+
+// Art direction: "Marshmallow Meadow", matte clay under a late-morning sun (see lib/games/mallow-isle-art.ts).
+// The island, the HUD panels and the goal-clear card all take their colours from MALLOW_ART.
+const C = MALLOW_ART.palette;
+const CLAY = MALLOW_ART.clay;
+// The HUD reads the palette through CSS variables (--mi-*) set once on the scene root from MALLOW_ART.
+/** Cream paper over clay: every HUD panel and button. */
+const PAPER = "border border-white/60 bg-(--mi-cream)/90 text-(--mi-ink) shadow-[0_8px_30px_rgba(64,93,78,.12)]";
+/** The goal-clear card: the same paper, edged in blush. */
+const CARD = "border-(--mi-blush) bg-(--mi-cream)/95 text-(--mi-ink) shadow-[0_18px_48px_rgba(64,93,78,.22)]";
+
+/** A short pop on the cell a press changed (off under reduced motion). */
+interface PressPulse {
+  x: number;
+  z: number;
+  kind: "raise" | "lower" | "place" | "erase";
+  id: number;
+  /** The decoration that was just placed, which pops in. */
+  placedId?: string;
+}
 
 export interface MallowSceneCopy {
   islandName: string;
@@ -124,123 +151,14 @@ function useCoarsePointer(): boolean {
   return coarse;
 }
 
-function useLofiIslandAudio(enabled: boolean) {
-  useEffect(() => {
-    if (!enabled) return;
-    const AudioContextClass = window.AudioContext
-      ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioContextClass) return;
-
-    const context = new AudioContextClass();
-    const master = context.createGain();
-    const compressor = context.createDynamicsCompressor();
-    const warmFilter = context.createBiquadFilter();
-    master.gain.value = 0.17;
-    warmFilter.type = "lowpass";
-    warmFilter.frequency.value = 3_400;
-    warmFilter.Q.value = 0.35;
-    warmFilter.connect(compressor);
-    compressor.connect(master);
-    master.connect(context.destination);
-
-    const noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-    const noiseData = noiseBuffer.getChannelData(0);
-    let smooth = 0;
-    for (let index = 0; index < noiseData.length; index += 1) {
-      smooth = smooth * 0.93 + (Math.random() * 2 - 1) * 0.07;
-      noiseData[index] = smooth;
-    }
-    const breeze = context.createBufferSource();
-    const breezeFilter = context.createBiquadFilter();
-    const breezeGain = context.createGain();
-    breeze.buffer = noiseBuffer;
-    breeze.loop = true;
-    breezeFilter.type = "bandpass";
-    breezeFilter.frequency.value = 760;
-    breezeFilter.Q.value = 0.55;
-    breezeGain.gain.value = 0.035;
-    breeze.connect(breezeFilter);
-    breezeFilter.connect(breezeGain);
-    breezeGain.connect(warmFilter);
-    breeze.start();
-
-    const progressions = [
-      [146.83, 174.61, 220],
-      [130.81, 164.81, 196],
-      [110, 146.83, 174.61],
-      [123.47, 155.56, 196],
-    ];
-    let chordIndex = 0;
-    const playChord = () => {
-      const now = context.currentTime + 0.03;
-      const chord = progressions[chordIndex % progressions.length];
-      chordIndex += 1;
-      chord.forEach((frequency, noteIndex) => {
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        oscillator.type = noteIndex === 1 ? "triangle" : "sine";
-        oscillator.frequency.value = frequency;
-        oscillator.detune.value = (noteIndex - 1) * 3;
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.055 / (noteIndex + 1), now + 0.55);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 4.6);
-        oscillator.connect(gain);
-        gain.connect(warmFilter);
-        oscillator.start(now);
-        oscillator.stop(now + 4.8);
-      });
-      const click = context.createOscillator();
-      const clickGain = context.createGain();
-      click.type = "sine";
-      click.frequency.value = 72;
-      clickGain.gain.setValueAtTime(0.045, now);
-      clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-      click.connect(clickGain);
-      clickGain.connect(warmFilter);
-      click.start(now);
-      click.stop(now + 0.2);
-    };
-    playChord();
-    const chordTimer = window.setInterval(playChord, 4_800);
-
-    const chirp = () => {
-      const now = context.currentTime;
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      const panner = context.createStereoPanner();
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(1_180, now);
-      oscillator.frequency.exponentialRampToValueAtTime(1_780, now + 0.16);
-      oscillator.frequency.exponentialRampToValueAtTime(1_260, now + 0.36);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.018, now + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-      panner.pan.value = Math.random() * 1.6 - 0.8;
-      oscillator.connect(gain);
-      gain.connect(panner);
-      panner.connect(warmFilter);
-      oscillator.start(now);
-      oscillator.stop(now + 0.45);
-    };
-    const birdTimer = window.setInterval(chirp, 9_600);
-    void context.resume().catch(() => undefined);
-
-    return () => {
-      window.clearInterval(chordTimer);
-      window.clearInterval(birdTimer);
-      breeze.stop();
-      void context.close();
-    };
-  }, [enabled]);
-}
-
 export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, locale = "en" }: Props) {
+  // The island comes back from oiyo:mallow-isle:v1 on mount; goal progress from stage-progress below.
   const [save, setSave] = useState<MallowIsleSave>(() => {
     if (typeof window === "undefined") return createDefaultMallowSave();
-    return parseMallowSave(window.localStorage.getItem(MALLOW_ISLE_SAVE_KEY));
+    return loadMallowIsle();
   });
   const [tool, setTool] = useState<ToolId>("roam");
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; blocked: boolean } | null>(null);
   const [clockMinutes, setClockMinutes] = useState(9 * 60 + 20);
   const [lastSaved, setLastSaved] = useState(false);
   const coarse = useCoarsePointer();
@@ -249,23 +167,58 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
   const dragRef = useRef<{ id: number; x: number; y: number } | null>(null);
   const idRef = useRef(0);
   const lastShapeRef = useRef(0);
-  useLofiIslandAudio(audioEnabled);
+  const saveRef = useRef(save);
+  saveRef.current = save;
+
+  // Sound, touch and hit-stop (indie bar 2-3). The scene only mounts after the player pressed
+  // start, so the AudioContext opens after a gesture.
+  const sfxRef = useRef<MallowIsleSfx | null>(null);
+  const hapticsRef = useRef<Haptics | null>(null);
+  const hitstop = useMemo<Hitstop>(() => createHitstop({ reducedMotion: getPrefersReducedMotion }), []);
+  const lastBlockedRef = useRef(0);
+  const lastShapeSoundRef = useRef(0);
+  useEffect(() => {
+    const sfx = createMallowIsleSfx();
+    sfxRef.current = sfx;
+    hapticsRef.current = createHaptics({ enabled: readHapticsEnabled() });
+    sfx.setAmbience(true);
+    return () => {
+      sfx.close();
+      sfxRef.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    sfxRef.current?.setMuted(!audioEnabled);
+  }, [audioEnabled]);
 
   // Island goals (2026-11-22): 20 stages in order on top of the sandbox.
   const goalText = isleGoalText(locale);
   const [clearedGoals, setClearedGoals] = useState<number[]>([]);
-  useEffect(() => { setClearedGoals(loadClearedStages(ISLE_GOAL_SLUG, ISLE_GOAL_COUNT)); }, []);
+  const [goalsLoaded, setGoalsLoaded] = useState(false);
+  // The goal-clear card: which goal was reached (indie bar 4). Null while building.
+  const [clearCard, setClearCard] = useState<{ index: number; all: boolean } | null>(null);
+  useEffect(() => {
+    setClearedGoals(loadClearedStages(ISLE_GOAL_SLUG, ISLE_GOAL_COUNT));
+    setGoalsLoaded(true);
+  }, []);
   const allGoalsDone = clearedGoals.length >= ISLE_GOAL_COUNT;
   const goalIndex = nextOpenStage(clearedGoals, ISLE_GOAL_COUNT);
   const goal = ISLE_GOALS[goalIndex];
   const goalValue = isleGoalValue(save, goal.metric);
   useEffect(() => {
-    if (allGoalsDone || !isleGoalMet(save, goalIndex)) return;
-    const next = markStageCleared(ISLE_GOAL_SLUG, goalIndex, ISLE_GOAL_COUNT);
+    if (!goalsLoaded) return;
+    const index = nextIsleGoalToClear(clearedGoals, save);
+    if (index < 0) return;
+    const next = markStageCleared(ISLE_GOAL_SLUG, index, ISLE_GOAL_COUNT);
     setClearedGoals(next);
-    const words = isleGoalText(locale);
-    setNotice(next.length >= ISLE_GOAL_COUNT ? words.allDone : words.reached(goalIndex + 1));
-  }, [save, goalIndex, allGoalsDone, locale]);
+    const all = next.length >= ISLE_GOAL_COUNT;
+    setClearCard({ index, all });
+    setNotice(null);
+    hitstop.trigger(JUICE.hitstop.boss);
+    if (all) sfxRef.current?.allGoals();
+    else sfxRef.current?.goal();
+    hapticsRef.current?.fire(all ? "win" : "success");
+  }, [save, clearedGoals, goalsLoaded, hitstop]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClockMinutes((value) => (value + 2) % 1_440), 1_600);
@@ -274,12 +227,22 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      window.localStorage.setItem(MALLOW_ISLE_SAVE_KEY, JSON.stringify(save));
+      storeMallowIsle(save);
       setLastSaved(true);
       window.setTimeout(() => setLastSaved(false), 1_200);
     }, 420);
     return () => window.clearTimeout(timer);
   }, [save]);
+
+  // A reload inside the 420 ms save delay would lose the last press: write it on pagehide and unmount too.
+  useEffect(() => {
+    const flush = () => storeMallowIsle(saveRef.current);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
 
   useEffect(() => {
     if (!notice) return;
@@ -289,6 +252,8 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
 
   useEffect(() => {
     const update = (event: KeyboardEvent, pressed: boolean) => {
+      // Keys inside the island grid move the focused cell, not the rabbit.
+      if (pressed && (event.target as HTMLElement | null)?.closest?.("[data-isle-grid]")) return;
       if (event.code === "KeyW" || event.code === "ArrowUp") movement.current.z = pressed ? 1 : 0;
       if (event.code === "KeyS" || event.code === "ArrowDown") movement.current.z = pressed ? -1 : 0;
       if (event.code === "KeyA" || event.code === "ArrowLeft") movement.current.x = pressed ? -1 : 0;
@@ -305,49 +270,89 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
     };
   }, []);
 
-  const actAt = useCallback((x: number, z: number) => {
-    if (tool === "roam") return;
-    if (tool === "raise" || tool === "lower") {
-      const now = performance.now();
-      if (now - lastShapeRef.current < 80) return;
+  const [pulse, setPulse] = useState<PressPulse | null>(null);
+  const pulseIdRef = useRef(0);
+
+  // One press of a tool at an island point, from the pointer or the keyboard grid. Played through the same rule
+  // the goal bot uses (applyIsleTool), outside the state updater so sound and haptics fire once per press.
+  const actAt = useCallback((x: number, z: number, chosen?: IsleTool): { result: IsleActionResult; save: MallowIsleSave } | null => {
+    const use: IsleTool | null = chosen ?? (tool === "roam" ? null : tool);
+    if (!use) return null;
+    const now = performance.now();
+    const sculpting = use === "raise" || use === "lower";
+    // Dragging a sculpt brush is rate-limited; a key press always counts.
+    if (sculpting && !chosen) {
+      if (now - lastShapeRef.current < 80) return null;
       lastShapeRef.current = now;
-      setSave((current) => {
-        const heights = sculptTerrain(current.heights, x, z, tool);
-        if (heights === current.heights) {
-          setNotice(copy.notices.shoreline);
-          return current;
-        }
-        const next = { ...current, heights, sculpted: current.sculpted + 1 };
-        setNotice(copy.notices.shaped);
-        return { ...next, cozy: cozyScore(next) };
-      });
-      return;
     }
-    setSave((current) => {
-      if (tool === "erase") {
-        const decorations = eraseDecoration(current.decorations, x, z);
-        if (decorations === current.decorations) return current;
-        const next = { ...current, decorations };
-        setNotice(copy.notices.erased);
-        return { ...next, cozy: cozyScore(next) };
+    const placedId = `mallow-${use}-${Date.now()}-${idRef.current++}`;
+    const outcome = applyIsleTool(saveRef.current, use, x, z, placedId);
+    const { save: next, result } = outcome;
+    if (result === "none") return outcome;
+    if (result === "shore" || result === "crowded" || result === "full") {
+      // Blocked: a short note says why, a muted knock and a light buzz; nothing changes.
+      setNotice({ text: result === "full" ? copy.notices.full : result === "shore" ? copy.notices.shoreline : copy.notices.crowded, blocked: true });
+      if (now - lastBlockedRef.current > 400) {
+        lastBlockedRef.current = now;
+        sfxRef.current?.blocked();
+        hapticsRef.current?.fire("fail");
       }
-      const decorations = placeDecoration(
-        current.decorations,
-        tool,
-        x,
-        z,
-        `mallow-${tool}-${Date.now()}-${idRef.current++}`,
-      );
-      if (decorations === current.decorations) {
-        const reason = explainPlaceDecoration(current.decorations, tool, x, z);
-        setNotice(reason === "full" ? copy.notices.full : reason === "shore" ? copy.notices.shoreline : copy.notices.crowded);
-        return current;
+      return outcome;
+    }
+    saveRef.current = next;
+    setSave(next);
+    setClearCard(null);
+    if (result === "shaped") {
+      setNotice({ text: copy.notices.shaped, blocked: false });
+      if (now - lastShapeSoundRef.current > 150) {
+        lastShapeSoundRef.current = now;
+        setPulse({ x, z, kind: use === "raise" ? "raise" : "lower", id: pulseIdRef.current++ });
+        if (use === "raise") sfxRef.current?.raise();
+        else sfxRef.current?.lower();
       }
-      const next = { ...current, decorations };
-      setNotice(copy.notices.placed);
-      return { ...next, cozy: cozyScore(next) };
-    });
+    } else if (result === "erased") {
+      setNotice({ text: copy.notices.erased, blocked: false });
+      setPulse({ x, z, kind: "erase", id: pulseIdRef.current++ });
+      sfxRef.current?.erase();
+      hapticsRef.current?.fire("tap");
+    } else {
+      setNotice({ text: copy.notices.placed, blocked: false });
+      setPulse({ x, z, kind: "place", id: pulseIdRef.current++, placedId });
+      sfxRef.current?.place(use === "tree" || use === "flowers" || use === "bench" ? use : "tree");
+      hapticsRef.current?.fire("place");
+    }
+    return outcome;
   }, [copy.notices, tool]);
+
+  // Keyboard grid: the focused cell (null while the grid does not have focus) and its words for each result.
+  const [gridCell, setGridCell] = useState<IsleCell>(ISLE_GRID_START);
+  const [gridFocused, setGridFocused] = useState(false);
+  const focusGridCell = useCallback((cell: IsleCell | null) => {
+    setGridFocused(Boolean(cell));
+    if (cell) setGridCell(cell);
+  }, []);
+  const gridAct = useCallback((use: IsleTool, x: number, z: number) => {
+    if (use !== tool) setTool(use);
+    return actAt(x, z, use);
+  }, [actAt, tool]);
+  const gridResultText = useCallback((result: IsleActionResult) => {
+    if (result === "shaped") return copy.notices.shaped;
+    if (result === "placed") return copy.notices.placed;
+    if (result === "erased") return copy.notices.erased;
+    if (result === "shore") return copy.notices.shoreline;
+    if (result === "full") return copy.notices.full;
+    return copy.notices.crowded;
+  }, [copy.notices]);
+  const gridFocusPoint = useMemo<[number, number] | null>(
+    () => (gridFocused ? isleCellWorld(gridCell.row, gridCell.col) : null),
+    [gridCell, gridFocused],
+  );
+
+  const chooseTool = useCallback((id: ToolId) => {
+    setTool(id);
+    sfxRef.current?.tool();
+    hapticsRef.current?.fire("tap");
+  }, []);
 
   const reset = useCallback(() => {
     if (!window.confirm(copy.resetConfirm)) return;
@@ -404,9 +409,9 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
       score: `${copy.cozy} ${save.cozy}%`,
       slug: "mallow-isle",
       customStats: [
-        { label: "DECORATIONS", value: `${save.decorations.length}개` },
+        { label: "DECORATIONS", value: goalText.decorations(save.decorations.length) },
+        { label: "GOALS", value: `${clearedGoals.length}/${ISLE_GOAL_COUNT}` },
         { label: "TIME", value: `${hour}:${minute}` },
-        { label: "BREEZE", value: "2.4 m/s" },
       ],
     });
     const ok = await copyShareCardToClipboard(canvas);
@@ -416,7 +421,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
     } else {
       downloadShareCard(canvas, `mallow-isle-cozy${save.cozy}.png`);
     }
-  }, [copy.cozy, copy.islandName, hour, minute, save.cozy, save.decorations.length]);
+  }, [copy.cozy, copy.islandName, goalText, clearedGoals.length, hour, minute, save.cozy, save.decorations.length]);
 
   const lastCozyRef = useRef(save.cozy);
   useEffect(() => {
@@ -429,7 +434,18 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
   return (
     <div
       ref={containerRef}
-      className="relative h-full min-h-[680px] w-full select-none overflow-hidden bg-[#a8d8d3] text-[#3f554b] [touch-action:none]"
+      className="relative h-full w-full select-none overflow-hidden bg-(--mi-sky) text-(--mi-ink) [touch-action:none]"
+      style={{
+        "--mi-sky": C.sky,
+        "--mi-cream": C.cream,
+        "--mi-ink": C.ink,
+        "--mi-moss": C.moss,
+        "--mi-sage": C.sage,
+        "--mi-sage-edge": C.sageEdge,
+        "--mi-track": C.meadowTrack,
+        "--mi-blush": C.blush,
+        "--mi-rose": C.rose,
+      } as CSSProperties}
       onPointerDown={beginCameraDrag}
       onPointerMove={moveCamera}
       onPointerUp={endCameraDrag}
@@ -456,24 +472,37 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
           cameraControls={cameraControls}
           actAt={actAt}
           coarse={coarse}
+          hitstop={hitstop}
+          focusPoint={gridFocusPoint}
+          pulse={pulse}
         />
       </Canvas>
 
-      <div className="pointer-events-none absolute inset-0 border-[12px] border-[#fff9ef]/10" />
+      <MallowIsleGrid
+        locale={locale}
+        save={save}
+        tool={tool === "roam" ? null : tool}
+        focus={gridCell}
+        onFocusCell={focusGridCell}
+        act={gridAct}
+        resultText={gridResultText}
+      />
+
+      <div className="pointer-events-none absolute inset-0 border-12 border-(--mi-cream) opacity-10" />
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3 sm:p-5">
-        <div className="max-w-[58%] border border-white/55 bg-[#fff9ef]/88 px-3 py-2 shadow-[0_8px_30px_rgba(64,93,78,.12)] backdrop-blur-md sm:px-4">
-          <p className="truncate text-[10px] font-black uppercase tracking-[0.2em] text-[#719071] sm:text-xs">
+        <div className={`max-w-[58%] px-3 py-2 backdrop-blur-md sm:px-4 ${PAPER}`}>
+          <p className="truncate text-xs font-black uppercase tracking-[0.2em] text-(--mi-moss)">
             {copy.islandName}
           </p>
           <div className="mt-1 flex items-center gap-2">
-            <Heart className="size-4 fill-[#ef9fa5] text-[#d97882]" aria-hidden="true" />
-            <span className="text-sm font-black text-[#405b50]">{copy.cozy} {save.cozy}%</span>
+            <Heart className="size-4 fill-(--mi-blush) text-(--mi-rose)" aria-hidden="true" />
+            <span className="text-sm font-black">{copy.cozy} {save.cozy}%</span>
           </div>
-          <div className="mt-1 h-1.5 w-full max-w-40 overflow-hidden bg-[#dbe8cf]">
-            <div className="h-full bg-[#ef9fa5] transition-[width] duration-500" style={{ width: `${save.cozy}%` }} />
+          <div className="mt-1 h-1.5 w-full max-w-40 overflow-hidden bg-(--mi-track)">
+            <div className="h-full bg-(--mi-blush) transition-[width] duration-500" style={{ width: `${save.cozy}%` }} />
           </div>
-          <p className="mt-1 text-xs font-bold text-muted-foreground" data-isle-goal>
+          <p className="mt-1 text-xs font-bold text-(--mi-moss)" data-isle-goal>
             {allGoalsDone
               ? goalText.allDone
               : `${goalText.goal} ${goalIndex + 1}/${ISLE_GOAL_COUNT} · ${goalText.metric(goal.metric)} ${Math.min(goalValue, goal.target)}/${goal.target}`}
@@ -481,25 +510,25 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5">
-          <div className="hidden border border-white/55 bg-[#fff9ef]/88 px-3 py-2 text-right text-[10px] font-bold shadow-[0_8px_30px_rgba(64,93,78,.1)] backdrop-blur-md sm:block">
+          <div className={`hidden px-3 py-2 text-right text-xs font-bold backdrop-blur-md sm:block ${PAPER}`}>
             <p>{copy.day} 1 · {hour}:{minute}</p>
-            <p className="mt-0.5 flex items-center justify-end gap-1 text-[#719071]">
+            <p className="mt-0.5 flex items-center justify-end gap-1 text-(--mi-moss)">
               <Wind className="size-3" aria-hidden="true" /> {copy.breeze} 2.4 m/s
             </p>
           </div>
           <button
             type="button"
             onClick={handleShareCard}
-            className="grid size-11 place-items-center border border-border bg-card/90 text-foreground shadow-sm transition hover:bg-muted"
-            aria-label={shareCardLabel(locale, shareCardCopied)}
-            title={shareCardLabel(locale, shareCardCopied)}
+            className={`grid size-11 place-items-center transition hover:brightness-105 ${PAPER}`}
+            aria-label={shareCardCopied ? goalText.copied : goalText.share}
+            title={shareCardCopied ? goalText.copied : goalText.share}
           >
-            {shareCardCopied ? <Check className="size-5 text-primary" /> : <Share2 className="size-5" />}
+            {shareCardCopied ? <Check className="size-5 text-(--mi-sage-edge)" /> : <Share2 className="size-5" />}
           </button>
           <button
             type="button"
             onClick={onToggleAudio}
-            className="grid size-11 place-items-center border border-white/60 bg-[#fff9ef]/90 text-[#547063] shadow-[0_8px_24px_rgba(64,93,78,.12)] transition hover:bg-white"
+            className={`grid size-11 place-items-center transition hover:brightness-105 ${PAPER}`}
             aria-label={audioEnabled ? copy.soundOff : copy.soundOn}
             title={audioEnabled ? copy.soundOff : copy.soundOn}
           >
@@ -508,7 +537,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
           <button
             type="button"
             onClick={reset}
-            className="grid size-11 place-items-center border border-white/60 bg-[#fff9ef]/90 text-[#547063] shadow-[0_8px_24px_rgba(64,93,78,.12)] transition hover:bg-white"
+            className={`grid size-11 place-items-center transition hover:brightness-105 ${PAPER}`}
             aria-label={copy.reset}
             title={copy.reset}
           >
@@ -517,19 +546,67 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
         </div>
       </header>
 
-      <div className="pointer-events-none absolute left-3 top-[112px] z-20 hidden max-w-56 border border-white/50 bg-[#fff9ef]/82 p-3 text-[11px] leading-relaxed shadow-[0_8px_25px_rgba(64,93,78,.1)] backdrop-blur-md sm:block">
+      <div className={`pointer-events-none absolute left-3 top-28 z-20 hidden max-w-56 p-3 text-xs leading-relaxed backdrop-blur-md sm:block ${PAPER}`}>
         <p className="font-bold">{tool === "roam" ? copy.walkHint : copy.sculptHint}</p>
-        <p className="mt-1 text-[#719071]">{description}</p>
+        <p className="mt-1 text-(--mi-moss)">{description}</p>
       </div>
 
       {notice && (
-        <div className="pointer-events-none absolute left-1/2 top-[108px] z-30 -translate-x-1/2 border border-white/65 bg-[#fff9ef]/94 px-4 py-2 text-xs font-black text-[#50705d] shadow-[0_10px_28px_rgba(64,93,78,.14)]">
-          {notice}
+        <div
+          role="status"
+          data-mallow-notice={notice.blocked ? "blocked" : "ok"}
+          className={`pointer-events-none absolute left-1/2 top-31 z-30 max-w-9/10 -translate-x-1/2 border px-4 py-2 text-center text-xs font-black shadow-lg sm:top-27 ${
+            notice.blocked ? "domino-reject border-warning bg-card/95 text-warning-foreground" : PAPER
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
+
+      {clearCard && (
+        <div className="pointer-events-none absolute inset-x-3 top-31 z-40 flex justify-center sm:top-27">
+          <div
+            role="dialog"
+            aria-live="polite"
+            aria-label={clearCard.all ? goalText.allDone : goalText.reached(clearCard.index + 1)}
+            data-mallow-clear={clearCard.all ? "all" : clearCard.index + 1}
+            className={`pointer-events-auto w-full max-w-sm rounded-2xl border-2 p-4 text-center backdrop-blur-md motion-safe:animate-in motion-safe:zoom-in-90 motion-safe:fade-in ${CARD}`}
+          >
+            <Sparkle className="mx-auto size-6 fill-(--mi-blush) text-(--mi-rose)" aria-hidden="true" />
+            <p className="mt-1 text-lg font-black">{clearCard.all ? goalText.allDone : goalText.reached(clearCard.index + 1)}</p>
+            <p className="mt-1 text-sm font-bold text-(--mi-moss)">{goalText.done(clearedGoals.length, ISLE_GOAL_COUNT)} · {copy.cozy} {save.cozy}%</p>
+            <div className="mx-auto mt-2 grid max-w-60 grid-cols-10 gap-1" aria-hidden="true">
+              {ISLE_GOALS.map((_, i) => (
+                <span key={i} className={`h-2 rounded-full ${clearedGoals.includes(i) ? "bg-(--mi-blush)" : "bg-(--mi-track)"}`} />
+              ))}
+            </div>
+            {!clearCard.all && !allGoalsDone && (
+              <p className="mt-2 text-sm font-bold">
+                {goalText.next}: {goalText.metric(goal.metric)} {Math.min(goalValue, goal.target)}/{goal.target}
+              </p>
+            )}
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-center">
+              <button
+                type="button"
+                onClick={() => setClearCard(null)}
+                className="min-h-11 rounded-xl border border-(--mi-sage-edge) bg-(--mi-sage) px-4 text-sm font-black text-(--mi-ink) transition hover:opacity-90 active:scale-95"
+              >
+                {goalText.keepGoing}
+              </button>
+              <button
+                type="button"
+                onClick={() => { void handleShareCard(); }}
+                className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold transition hover:brightness-105 active:scale-95 ${PAPER}`}
+              >
+                <Share2 className="size-4" aria-hidden="true" /> {shareCardCopied ? goalText.copied : goalText.share}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
       {coarse && (
-        <div className="pointer-events-auto absolute bottom-[104px] left-3 z-30 grid grid-cols-3 gap-1">
+        <div className="pointer-events-auto absolute bottom-29.5 left-3 z-30 grid grid-cols-3 gap-1 sm:bottom-26">
           <span />
           <MoveButton label="↑" onChange={(value) => setMovement("z", value)} />
           <span />
@@ -540,7 +617,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
       )}
 
       <div className="pointer-events-auto absolute inset-x-2 bottom-2 z-30 flex items-end justify-center sm:inset-x-5 sm:bottom-5">
-        <div className="flex max-w-full items-stretch gap-1 overflow-x-auto border border-white/60 bg-[#fff9ef]/92 p-1.5 shadow-[0_14px_40px_rgba(64,93,78,.16)] backdrop-blur-lg sm:gap-2 sm:p-2">
+        <div className={`grid w-full grid-cols-4 gap-1 p-1 backdrop-blur-lg ${PAPER} sm:flex sm:w-auto sm:max-w-full sm:items-stretch sm:gap-2 sm:overflow-x-auto sm:p-2`}>
           {TOOL_ORDER.map((id) => {
             const Icon = TOOL_ICONS[id];
             const active = tool === id;
@@ -548,24 +625,24 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
               <button
                 type="button"
                 key={id}
-                onClick={() => setTool(id)}
-                className={`flex min-h-14 min-w-[58px] flex-col items-center justify-center gap-1 border px-2 text-[9px] font-black uppercase tracking-wide transition sm:min-w-[70px] sm:text-[10px] ${
+                onClick={() => chooseTool(id)}
+                className={`flex min-h-11 min-w-0 items-center justify-center gap-1 border px-1 text-xs font-black transition active:scale-95 sm:min-h-14 sm:min-w-17.5 sm:flex-col sm:px-2 sm:uppercase sm:tracking-wide ${
                   active
-                    ? "border-[#6d9278] bg-[#dcebd4] text-[#3f6250]"
-                    : "border-transparent bg-transparent text-[#6e8176] hover:border-[#cbdcc5] hover:bg-white/70"
+                    ? "border-(--mi-sage-edge) bg-(--mi-sage) text-(--mi-ink)"
+                    : "border-transparent bg-transparent text-(--mi-moss) hover:bg-white/70"
                 }`}
                 aria-pressed={active}
                 title={copy.descriptions[id]}
               >
-                <Icon className="size-5" strokeWidth={2.2} aria-hidden="true" />
-                <span>{copy.tools[id]}</span>
+                <Icon className="size-4 shrink-0 sm:size-5" strokeWidth={2.2} aria-hidden="true" />
+                <span className="truncate">{copy.tools[id]}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className={`pointer-events-none absolute bottom-[92px] right-3 z-20 flex items-center gap-1 text-[10px] font-bold text-white transition-opacity ${lastSaved ? "opacity-100" : "opacity-0"}`}>
+      <div className={`pointer-events-none absolute bottom-28 right-3 sm:bottom-23 z-20 flex items-center gap-1 text-xs font-bold text-white transition-opacity ${lastSaved ? "opacity-100" : "opacity-0"}`}>
         <Save className="size-3" aria-hidden="true" /> {copy.saved}
       </div>
     </div>
@@ -576,7 +653,7 @@ function MoveButton({ label, onChange }: { label: string; onChange: (value: numb
   return (
     <button
       type="button"
-      className="grid size-12 place-items-center border border-white/60 bg-[#fff9ef]/90 text-lg font-black text-[#547063] shadow-[0_6px_18px_rgba(64,93,78,.12)]"
+      className={`grid size-12 place-items-center text-lg font-black ${PAPER}`}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         onChange(1);
@@ -598,9 +675,13 @@ interface WorldProps {
   cameraControls: RefObject<CameraControls>;
   actAt: (x: number, z: number) => void;
   coarse: boolean;
+  hitstop: Hitstop;
+  /** The keyboard grid's focused cell on the island, or null when the grid does not have focus. */
+  focusPoint: [number, number] | null;
+  pulse: PressPulse | null;
 }
 
-function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse }: WorldProps) {
+function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hitstop, focusPoint, pulse }: WorldProps) {
   const { camera, scene } = useThree();
   const player = useRef<THREE.Group>(null);
   const pose = useRef<PlayerPose>({ x: 0, z: 5.1, heading: Math.PI });
@@ -608,12 +689,14 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse }: Wo
   const pointerDown = useRef(false);
   const cameraPosition = useMemo(() => new THREE.Vector3(), []);
   const cameraTarget = useMemo(() => new THREE.Vector3(), []);
+  // The camera looks at the rabbit, or at the keyboard cell while the grid has focus.
+  const look = useRef<{ x: number; z: number }>({ x: 0, z: 5.1 });
   const [hovered, setHovered] = useState<[number, number] | null>(null);
   const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
-    scene.background = new THREE.Color("#b8dfd8");
-    scene.fog = new THREE.Fog("#b8dfd8", 26, 72);
+    scene.background = new THREE.Color(C.sky);
+    scene.fog = new THREE.Fog(C.sky, 26, 72);
   }, [scene]);
 
   useEffect(() => {
@@ -625,7 +708,10 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse }: Wo
     );
   }, [hovered, save.heights]);
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
+    // Hit-stop on a goal clear: the rabbit and the camera hold for a beat (off with reduced motion).
+    const delta = hitstop.consume(rawDelta * 1000) / 1000;
+    if (delta <= 0) return;
     const controls = cameraControls.current;
     const input = movement.current;
     if (!controls || !input) return;
@@ -638,13 +724,18 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse }: Wo
       // 2026-09-30 G2: 동작 줄이기면 걷기 들썩임을 뺀다.
       player.current.position.y += walking && !reducedMotion ? Math.abs(Math.sin(state.clock.elapsedTime * 10)) * 0.06 : 0;
     }
+    const goal = focusPoint ? { x: focusPoint[0], z: focusPoint[1] } : pose.current;
+    const follow = reducedMotion ? 1 : 1 - Math.exp(-delta * 6);
+    look.current.x += (goal.x - look.current.x) * follow;
+    look.current.z += (goal.z - look.current.z) * follow;
+    const lookHeight = sampleTerrainHeight(save.heights, look.current.x, look.current.z);
     cameraPosition.set(
-      pose.current.x + Math.sin(controls.yaw) * controls.distance,
-      height + 2.8 + controls.pitch * 7,
-      pose.current.z + Math.cos(controls.yaw) * controls.distance,
+      look.current.x + Math.sin(controls.yaw) * controls.distance,
+      lookHeight + 2.8 + controls.pitch * 7,
+      look.current.z + Math.cos(controls.yaw) * controls.distance,
     );
     camera.position.lerp(cameraPosition, 1 - Math.exp(-delta * 4.8));
-    cameraTarget.set(pose.current.x, height + 1.05, pose.current.z);
+    cameraTarget.set(look.current.x, lookHeight + 1.05, look.current.z);
     camera.lookAt(cameraTarget);
   });
 
@@ -655,12 +746,12 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse }: Wo
 
   return (
     <>
-      <hemisphereLight args={["#fff3dc", "#6d9380", 2.2]} />
+      <hemisphereLight args={[C.skyLight, C.groundBounce, 2.2]} />
       <directionalLight
         castShadow={!coarse}
         position={[-13, 19, 9]}
         intensity={3.1}
-        color="#ffe7bd"
+        color={C.sun}
         shadow-mapSize-width={coarse ? 512 : 1536}
         shadow-mapSize-height={coarse ? 512 : 1536}
         shadow-camera-left={-20}
@@ -670,15 +761,15 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse }: Wo
         shadow-bias={-0.0004}
         shadow-radius={5}
       />
-      <ambientLight intensity={0.42} color="#d8f2e7" />
+      <ambientLight intensity={0.42} color={C.ambient} />
 
       <mesh rotation-x={-Math.PI / 2} position-y={0.08}>
         <circleGeometry args={[84, coarse ? 48 : 96]} />
-        <meshStandardMaterial color="#8fcac7" roughness={0.32} metalness={0.02} transparent opacity={0.92} />
+        <meshStandardMaterial color={C.sea} roughness={0.32} metalness={0.02} transparent opacity={0.92} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.1}>
         <ringGeometry args={[14.2, 48, coarse ? 64 : 128]} />
-        <meshBasicMaterial color="#d6edf0" transparent opacity={0.23} depthWrite={false} side={THREE.DoubleSide} />
+        <meshBasicMaterial color={C.foam} transparent opacity={0.23} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
 
       <TerrainMesh
@@ -704,18 +795,26 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse }: Wo
       {hovered && tool !== "roam" && (
         <mesh ref={cursor} rotation-x={-Math.PI / 2}>
           <ringGeometry args={[tool === "raise" || tool === "lower" ? 1.55 : 0.48, tool === "raise" || tool === "lower" ? 1.78 : 0.65, 40]} />
-          <meshBasicMaterial color={tool === "erase" ? "#d87878" : "#fff5ca"} transparent opacity={0.86} depthTest={false} />
+          <meshBasicMaterial color={tool === "erase" ? C.tidy : C.brush} transparent opacity={0.86} depthTest={false} />
         </mesh>
       )}
+
+      {focusPoint && <GridFocusMarker point={focusPoint} heights={save.heights} reducedMotion={reducedMotion} />}
+      {pulse && !reducedMotion && <PressPulseRing key={pulse.id} pulse={pulse} heights={save.heights} />}
 
       <Cottage heights={save.heights} />
       <StonePath heights={save.heights} />
       {save.decorations.map((decoration) => (
-        <DecorationModel key={decoration.id} decoration={decoration} heights={save.heights} />
+        <DecorationModel
+          key={decoration.id}
+          decoration={decoration}
+          heights={save.heights}
+          popIn={!reducedMotion && pulse?.placedId === decoration.id}
+        />
       ))}
 
       <group ref={player}>
-        <ChibiAnimal kind="rabbit" body="#fff1e4" accent="#e7959a" scale={0.9} />
+        <ChibiAnimal kind="rabbit" body={C.rabbit[0]} accent={C.rabbit[1]} scale={0.9} />
       </group>
       <WanderingVillager kind="fox" position={[-3.8, 1.5]} heights={save.heights} phase={0.3} />
       <WanderingVillager kind="bear" position={[4.7, 2.8]} heights={save.heights} phase={2.2} />
@@ -725,7 +824,7 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse }: Wo
       <Cloud position={[9, 12, -24]} scale={2.1} speed={0.075} />
       <Cloud position={[-23, 11, 2]} scale={1.65} speed={0.12} />
       {!coarse && <Cloud position={[20, 16, 5]} scale={2.8} speed={0.065} />}
-      <Sparkles count={coarse ? 18 : 42} scale={[24, 8, 24]} position={[0, 5.5, 0]} size={1.6} speed={0.15} color="#fff3c4" opacity={0.38} />
+      <Sparkles count={coarse ? 18 : 42} scale={[24, 8, 24]} position={[0, 5.5, 0]} size={1.6} speed={0.15} color={C.sparkle} opacity={0.38} />
     </>
   );
 }
@@ -751,10 +850,10 @@ function TerrainMesh({
     const positions = new Float32Array(TERRAIN_SIZE * TERRAIN_SIZE * 3);
     const colors = new Float32Array(TERRAIN_SIZE * TERRAIN_SIZE * 3);
     const indices: number[] = [];
-    const grassLow = new THREE.Color("#9fca8d");
-    const grassHigh = new THREE.Color("#c1d99c");
-    const sand = new THREE.Color("#ead3aa");
-    const shore = new THREE.Color("#c7c99c");
+    const grassLow = new THREE.Color(C.grassLow);
+    const grassHigh = new THREE.Color(C.grassHigh);
+    const sand = new THREE.Color(C.sand);
+    const shore = new THREE.Color(C.shore);
     const color = new THREE.Color();
     for (let z = 0; z < TERRAIN_SIZE; z += 1) {
       for (let x = 0; x < TERRAIN_SIZE; x += 1) {
@@ -804,7 +903,7 @@ function TerrainMesh({
       onPointerDown={active ? onPointerDown : undefined}
       onPointerUp={active ? onPointerUp : undefined}
     >
-      <meshStandardMaterial vertexColors roughness={0.94} metalness={0} />
+      <meshStandardMaterial vertexColors roughness={CLAY.roughness} metalness={CLAY.metalness} />
     </mesh>
   );
 }
@@ -817,25 +916,25 @@ function Cottage({ heights }: { heights: number[] }) {
     <group position={[x, y, z]} rotation-y={-0.35}>
       <mesh castShadow receiveShadow position-y={0.92}>
         <boxGeometry args={[3.2, 1.85, 2.45]} />
-        <meshStandardMaterial color="#f6d9bb" roughness={0.94} />
+        <meshStandardMaterial color={C.wall} {...CLAY} />
       </mesh>
       <mesh castShadow position-y={2.05} rotation-y={Math.PI / 4} scale={[1.25, 0.72, 1.05]}>
         <coneGeometry args={[2.25, 1.55, 4]} />
-        <meshStandardMaterial color="#e89fa3" roughness={0.88} />
+        <meshStandardMaterial color={C.roof} {...CLAY} />
       </mesh>
       <mesh castShadow position={[-0.7, 0.7, 1.25]}>
         <boxGeometry args={[0.72, 1.35, 0.12]} />
-        <meshStandardMaterial color="#8b6958" roughness={0.9} />
+        <meshStandardMaterial color={C.door} {...CLAY} />
       </mesh>
       {[-0.65, 0.65].map((windowX) => (
         <mesh key={windowX} position={[windowX, 1.15, 1.32]}>
           <boxGeometry args={[0.52, 0.52, 0.08]} />
-          <meshStandardMaterial color="#ffe6a1" emissive="#ffd47b" emissiveIntensity={0.22} />
+          <meshStandardMaterial color={C.windowGlow} emissive={C.focus} emissiveIntensity={0.22} />
         </mesh>
       ))}
       <mesh castShadow position={[1.05, 2.35, -0.45]}>
         <boxGeometry args={[0.42, 1.4, 0.42]} />
-        <meshStandardMaterial color="#c17f75" roughness={0.9} />
+        <meshStandardMaterial color={C.chimney} {...CLAY} />
       </mesh>
     </group>
   );
@@ -856,7 +955,7 @@ function StonePath({ heights }: { heights: number[] }) {
             rotation={[-Math.PI / 2, 0, index * 0.37]}
           >
             <cylinderGeometry args={[0.36 + (index % 2) * 0.06, 0.4, 0.08, 7]} />
-            <meshStandardMaterial color={index % 2 ? "#d6c3ab" : "#e1cdb3"} roughness={1} />
+            <meshStandardMaterial color={index % 2 ? C.stoneShade : C.stone} {...CLAY} />
           </mesh>
         );
       })}
@@ -864,7 +963,100 @@ function StonePath({ heights }: { heights: number[] }) {
   );
 }
 
-function DecorationModel({ decoration, heights }: { decoration: Decoration; heights: number[] }) {
+/**
+ * The keyboard grid's focused cell: a sun-yellow ring with a short post, so a sighted keyboard player sees where
+ * Enter will land. It breathes gently unless reduced motion is on.
+ */
+function GridFocusMarker({ point, heights, reducedMotion }: { point: [number, number]; heights: number[]; reducedMotion: boolean }) {
+  const group = useRef<THREE.Group>(null);
+  const y = sampleTerrainHeight(heights, point[0], point[1]);
+  useFrame((state) => {
+    if (!group.current || reducedMotion) return;
+    const s = 1 + Math.sin(state.clock.elapsedTime * 4) * 0.06;
+    group.current.scale.set(s, 1, s);
+  });
+  return (
+    <group ref={group} position={[point[0], Math.max(0.1, y) + 0.05, point[1]]}>
+      <mesh rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[0.78, 1, 40]} />
+        <meshBasicMaterial color={C.focus} transparent opacity={0.95} depthTest={false} />
+      </mesh>
+      <mesh position-y={0.55}>
+        <cylinderGeometry args={[0.05, 0.05, 1.1, 8]} />
+        <meshBasicMaterial color={C.focus} depthTest={false} transparent opacity={0.9} />
+      </mesh>
+    </group>
+  );
+}
+
+const PULSE_SECONDS = 0.42;
+const PULSE_COLOR = { raise: C.brush, lower: C.sageEdge, place: C.blush, erase: C.tidy } as const;
+
+/** Press feedback: a ring that pops out from the changed spot and a clay dab that squashes (raise rises, lower sinks). */
+function PressPulseRing({ pulse, heights }: { pulse: PressPulse; heights: number[] }) {
+  const ring = useRef<THREE.Mesh>(null);
+  const dab = useRef<THREE.Mesh>(null);
+  const ringMat = useRef<THREE.MeshBasicMaterial>(null);
+  const dabMat = useRef<THREE.MeshStandardMaterial>(null);
+  const start = useRef<number | null>(null);
+  const y = sampleTerrainHeight(heights, pulse.x, pulse.z);
+  useFrame((state) => {
+    if (start.current === null) start.current = state.clock.elapsedTime;
+    const t = Math.min(1, (state.clock.elapsedTime - start.current) / PULSE_SECONDS);
+    const ease = 1 - (1 - t) ** 3;
+    if (ring.current) ring.current.scale.setScalar(0.5 + ease * (pulse.kind === "erase" ? 0.7 : 1.3));
+    if (ringMat.current) ringMat.current.opacity = 0.85 * (1 - t);
+    if (dab.current) {
+      // Squash and stretch: wide and flat at the press, then springs back as it fades.
+      const squash = Math.sin(t * Math.PI);
+      const lift = pulse.kind === "raise" ? squash * 0.35 : pulse.kind === "lower" ? -squash * 0.2 : squash * 0.15;
+      dab.current.scale.set(0.55 + squash * 0.35, 0.18 + (1 - squash) * 0.22, 0.55 + squash * 0.35);
+      dab.current.position.y = 0.06 + lift;
+    }
+    if (dabMat.current) dabMat.current.opacity = 0.7 * (1 - t);
+  });
+  return (
+    <group position={[pulse.x, Math.max(0.1, y) + 0.04, pulse.z]}>
+      <mesh ref={ring} rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[0.7, 0.9, 36]} />
+        <meshBasicMaterial ref={ringMat} color={PULSE_COLOR[pulse.kind]} transparent opacity={0.85} depthWrite={false} />
+      </mesh>
+      <mesh ref={dab}>
+        <sphereGeometry args={[0.6, 16, 10]} />
+        <meshStandardMaterial ref={dabMat} color={PULSE_COLOR[pulse.kind]} transparent opacity={0.7} depthWrite={false} {...CLAY} />
+      </mesh>
+    </group>
+  );
+}
+
+/** A freshly placed decoration pops in with a small overshoot (0.6 -> 1.12 -> 1). */
+function PopIn({ children, position }: { children: ReactNode; position: [number, number, number] }) {
+  const group = useRef<THREE.Group>(null);
+  const start = useRef<number | null>(null);
+  useFrame((state) => {
+    if (!group.current) return;
+    if (start.current === null) start.current = state.clock.elapsedTime;
+    const t = Math.min(1, (state.clock.elapsedTime - start.current) / 0.32);
+    const s = t < 0.6 ? 0.6 + (t / 0.6) * 0.52 : 1.12 - ((t - 0.6) / 0.4) * 0.12;
+    // Squashed a little while it grows, upright once it settles.
+    group.current.scale.set(s, t < 0.6 ? s * 0.85 : s, s);
+  });
+  return (
+    <group ref={group} position={position} scale={0.6}>
+      {children}
+    </group>
+  );
+}
+
+function DecorationModel({ decoration, heights, popIn = false }: { decoration: Decoration; heights: number[]; popIn?: boolean }) {
+  if (popIn) {
+    const y = sampleTerrainHeight(heights, decoration.x, decoration.z);
+    return (
+      <PopIn position={[decoration.x, y, decoration.z]}>
+        <DecorationModel decoration={{ ...decoration, x: 0, z: 0 }} heights={[]} />
+      </PopIn>
+    );
+  }
   const y = sampleTerrainHeight(heights, decoration.x, decoration.z);
   if (decoration.type === "tree") {
     return <WindTree position={[decoration.x, y, decoration.z]} rotation={decoration.rotation} variant={decoration.variant} />;
@@ -877,7 +1069,7 @@ function DecorationModel({ decoration, heights }: { decoration: Decoration; heig
 
 function WindTree({ position, rotation, variant }: { position: [number, number, number]; rotation: number; variant: number }) {
   const crown = useRef<THREE.Group>(null);
-  const palette = ["#9ac895", "#8fbea2", "#a9cc86"];
+  const palette = C.leaf;
   useFrame((state) => {
     if (!crown.current) return;
     const wind = Math.sin(state.clock.elapsedTime * 1.35 + position[0] * 0.4) * 0.045;
@@ -888,20 +1080,20 @@ function WindTree({ position, rotation, variant }: { position: [number, number, 
     <group position={position} rotation-y={rotation}>
       <mesh castShadow position-y={1.15}>
         <cylinderGeometry args={[0.18, 0.32, 2.3, 7]} />
-        <meshStandardMaterial color="#a67861" roughness={1} />
+        <meshStandardMaterial color={C.bark} {...CLAY} />
       </mesh>
       <group ref={crown} position-y={2.35}>
         <mesh castShadow scale={[1.08, 0.95, 1.02]}>
           <dodecahedronGeometry args={[1.18, 1]} />
-          <meshStandardMaterial color={palette[variant % palette.length]} roughness={0.98} />
+          <meshStandardMaterial color={palette[variant % palette.length]} {...CLAY} />
         </mesh>
         <mesh castShadow position={[-0.62, -0.1, 0.14]} scale={0.68}>
           <dodecahedronGeometry args={[1, 1]} />
-          <meshStandardMaterial color="#acd09c" roughness={0.98} />
+          <meshStandardMaterial color={C.leafLight} {...CLAY} />
         </mesh>
         <mesh castShadow position={[0.55, 0.08, -0.18]} scale={0.72}>
           <dodecahedronGeometry args={[1, 1]} />
-          <meshStandardMaterial color="#b5d49e" roughness={0.98} />
+          <meshStandardMaterial color={C.leafPale} {...CLAY} />
         </mesh>
       </group>
     </group>
@@ -910,7 +1102,7 @@ function WindTree({ position, rotation, variant }: { position: [number, number, 
 
 function WindFlowers({ position, rotation, variant }: { position: [number, number, number]; rotation: number; variant: number }) {
   const group = useRef<THREE.Group>(null);
-  const colors = ["#f2a8ae", "#f6d59f", "#c8b6e2"];
+  const colors = C.petals;
   useFrame((state) => {
     if (!group.current) return;
     group.current.rotation.z = Math.sin(state.clock.elapsedTime * 2.1 + position[0]) * 0.08;
@@ -925,11 +1117,11 @@ function WindFlowers({ position, rotation, variant }: { position: [number, numbe
           <group key={index} position={[Math.cos(angle) * radius, 0, Math.sin(angle) * radius]}>
             <mesh position-y={stemHeight / 2}>
               <cylinderGeometry args={[0.018, 0.025, stemHeight, 5]} />
-              <meshStandardMaterial color="#6c9b6e" roughness={1} />
+              <meshStandardMaterial color={C.stem} {...CLAY} />
             </mesh>
             <mesh castShadow position-y={stemHeight}>
               <sphereGeometry args={[0.105, 8, 6]} />
-              <meshStandardMaterial color={colors[(variant + index) % colors.length]} roughness={0.9} />
+              <meshStandardMaterial color={colors[(variant + index) % colors.length]} {...CLAY} />
             </mesh>
           </group>
         );
@@ -943,21 +1135,21 @@ function PastelBench({ position, rotation }: { position: [number, number, number
     <group position={position} rotation-y={rotation}>
       <mesh castShadow position-y={0.48}>
         <boxGeometry args={[1.5, 0.18, 0.52]} />
-        <meshStandardMaterial color="#dca995" roughness={0.92} />
+        <meshStandardMaterial color={C.benchSeat} {...CLAY} />
       </mesh>
       <mesh castShadow position={[0, 0.92, -0.22]} rotation-x={-0.12}>
         <boxGeometry args={[1.5, 0.62, 0.16]} />
-        <meshStandardMaterial color="#efc1a8" roughness={0.92} />
+        <meshStandardMaterial color={C.benchBack} {...CLAY} />
       </mesh>
       {[-0.55, 0.55].map((x) => (
         <group key={x}>
           <mesh castShadow position={[x, 0.22, 0.12]}>
             <boxGeometry args={[0.12, 0.5, 0.12]} />
-            <meshStandardMaterial color="#806b61" roughness={1} />
+            <meshStandardMaterial color={C.benchLeg} {...CLAY} />
           </mesh>
           <mesh castShadow position={[x, 0.46, -0.23]}>
             <boxGeometry args={[0.12, 0.92, 0.12]} />
-            <meshStandardMaterial color="#806b61" roughness={1} />
+            <meshStandardMaterial color={C.benchLeg} {...CLAY} />
           </mesh>
         </group>
       ))}
@@ -1021,7 +1213,7 @@ function ChibiAnimal({
       {[-0.24, 0.24].map((x) => (
         <mesh key={x} position={[x, 1.42, 0.56]} scale={[1, 1.18, 0.45]}>
           <sphereGeometry args={[0.055, 8, 6]} />
-          <meshStandardMaterial color="#40524b" roughness={0.8} />
+          <meshStandardMaterial color={C.eye} roughness={0.8} />
         </mesh>
       ))}
       <mesh position={[0, 1.22, 0.62]} scale={[1.25, 0.8, 0.7]}>
@@ -1058,11 +1250,7 @@ function WanderingVillager({
   phase: number;
 }) {
   const group = useRef<THREE.Group>(null);
-  const palette = {
-    fox: { body: "#e9a174", accent: "#fff0d7" },
-    bear: { body: "#b8987f", accent: "#e8c9ad" },
-    cat: { body: "#b8a8cb", accent: "#f0c1ca" },
-  }[kind];
+  const palette = { body: C[kind][0], accent: C[kind][1] };
   useFrame((state) => {
     if (!group.current) return;
     const time = state.clock.elapsedTime * 0.25 + phase;
@@ -1106,7 +1294,7 @@ function Cloud({
         <mesh key={index} position={[x, y, z]} scale={[size * 1.15, size * 0.78, size]}>
           <sphereGeometry args={[1, 14, 10]} />
           <meshStandardMaterial
-            color={index % 2 ? "#fff8eb" : "#fffdf5"}
+            color={index % 2 ? C.cloudShade : C.cloud}
             transparent
             opacity={0.72}
             roughness={1}

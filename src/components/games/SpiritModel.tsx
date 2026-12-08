@@ -38,6 +38,8 @@ export interface SpiritModelProps {
   action?: SpiritAction;
   /** Changes whenever a new action fires, so repeats replay. */
   actionKey?: number;
+  /** performance.now() until which the creature holds its pose: the hit-stop. */
+  freezeRef?: { current: number };
   detail?: SpiritDetail;
 }
 
@@ -91,6 +93,7 @@ export default function SpiritModel({
   animate = true,
   action = "idle",
   actionKey = 0,
+  freezeRef,
   detail = "high",
 }: SpiritModelProps) {
   const root = useRef<THREE.Group>(null);
@@ -148,6 +151,9 @@ export default function SpiritModel({
       g.rotation.set(action === "faint" ? -Math.PI / 2.2 : 0, facing, 0);
       return;
     }
+
+    // Hit-stop: hold the pose for a few frames when a blow lands hard.
+    if (freezeRef && performance.now() < freezeRef.current) return;
 
     clock.current += delta;
     const t = clock.current;

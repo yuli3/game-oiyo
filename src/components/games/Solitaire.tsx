@@ -8,10 +8,11 @@ import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-unified';
 import { SOLITAIRE_UI_SPRITES } from '../../lib/games/sprites';
 import {
-  copyShareCardToClipboard,
   createShareCardCanvas,
-  downloadShareCard,
+  copyOrDownloadShareCard,
+  type ShareCardOutcome,
 } from '../../lib/games/share-card';
+import { shareCardSavedLabel } from '../../lib/games/share-labels';
 import { getRecord, recordResult, getBestForConditions, recordBestForConditions, getDailyStreak, recordDailyWin, type BestConditions, type DailyStreak, type GameRecord } from '../../lib/games/records';
 import { dayIndex, todayKey, previousDayKey } from '../../lib/games/daily';
 import {
@@ -176,7 +177,7 @@ const Solitaire: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
   const [legacyMigrated, setLegacyMigrated] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [hintMessage, setHintMessage] = useState<string | null>(null);
-  const [shareCardCopied, setShareCardCopied] = useState(false);
+  const [shareCardOutcome, setShareCardOutcome] = useState<ShareCardOutcome | null>(null);
   const [muted, setMuted] = useState<boolean>(() => {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
@@ -401,15 +402,9 @@ const Solitaire: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
           { label: 'UNDOS', value: undoCount },
         ],
       });
-      const copied = await copyShareCardToClipboard(canvas);
-      if (copied) {
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      } else {
-        downloadShareCard(canvas, `solitaire-${moves}moves.png`);
-        setShareCardCopied(true);
-        setTimeout(() => setShareCardCopied(false), 2500);
-      }
+      const outcome = await copyOrDownloadShareCard(canvas, `solitaire-${moves}moves.png`);
+      setShareCardOutcome(outcome);
+      setTimeout(() => setShareCardOutcome(null), 2500);
     } catch {}
   }, [dailyDate, mode, moves, seconds, t.title, undoCount]);
 
@@ -720,8 +715,8 @@ const Solitaire: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                 onClick={handleShareCard}
                 className="min-h-11 px-4 py-2 rounded-xl border border-primary/40 bg-primary/10 text-xs font-bold text-primary hover:bg-primary/20 transition-colors flex items-center gap-1.5"
               >
-                {shareCardCopied ? <Check className="size-4" /> : <Camera className="size-4" />}
-                <span>{shareCardCopied ? tx('카드 복사됨!') : tx('스냅샷 카드')}</span>
+                {shareCardOutcome ? <Check className="size-4" /> : <Camera className="size-4" />}
+                <span>{shareCardOutcome === 'downloaded' ? shareCardSavedLabel(locale) : shareCardOutcome ? tx('카드 복사됨!') : tx('스냅샷 카드')}</span>
               </button>
               <button type="button" onClick={() => initGame(mode)} className="min-h-11 rounded-xl bg-primary px-8 py-2.5 font-black text-xs text-primary-foreground shadow-lg hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">{t.reset}</button>
             </div>
