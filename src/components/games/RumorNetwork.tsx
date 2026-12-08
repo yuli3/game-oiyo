@@ -79,7 +79,7 @@ interface Copy {
   values: readonly [readonly string[], readonly string[], readonly string[]];
   persona: Record<RumorPersona, readonly [string, string]>;
   board: string;
-  checkField: (field: string, value: string) => string;
+  checkHint: string;
   sent: (name: string, message: string) => string;
   bent: string;
   mended: string;
@@ -150,7 +150,7 @@ const COPY: Record<Locale, Copy> = {
       guide: ['항구 안내원', '장소를 원래대로 고쳐요'],
     },
     board: '게시판: 여기서 원문을 확인할 수 있어요',
-    checkField: (f, v) => `${f}: ${v}. 원문 확인하기`,
+    checkHint: '원문 확인하기',
     sent: (name, m) => `${name}에게 전했어요: ${m}`,
     bent: '소식이 바뀌었어요.',
     mended: '바뀐 내용이 원래대로 돌아왔어요.',
@@ -219,7 +219,7 @@ const COPY: Record<Locale, Copy> = {
       guide: ['Harbor guide', 'restores the place'],
     },
     board: 'Notice board: the original can be checked here',
-    checkField: (f, v) => `${f}: ${v}. Check the original`,
+    checkHint: 'Check the original',
     sent: (name, m) => `Passed to ${name}: ${m}`,
     bent: 'The notice changed.',
     mended: 'A changed fact is back to the original.',
@@ -288,7 +288,7 @@ const COPY: Record<Locale, Copy> = {
       guide: ['港の案内人', '場所を元に戻します'],
     },
     board: '掲示板：ここで原文を確認できます',
-    checkField: (f, v) => `${f}：${v}。原文を確認`,
+    checkHint: '原文を確認',
     sent: (name, m) => `${name}に渡しました：${m}`,
     bent: '知らせが変わりました。',
     mended: '変わった内容が元に戻りました。',
@@ -357,7 +357,7 @@ const COPY: Record<Locale, Copy> = {
       guide: ['港口向导', '把地点改回原样'],
     },
     board: '告示板：可以在这里核对原文',
-    checkField: (f, v) => `${f}：${v}。核对原文`,
+    checkHint: '核对原文',
     sent: (name, m) => `已传给${name}：${m}`,
     bent: '消息变了。',
     mended: '变化的内容恢复原样了。',
@@ -426,7 +426,7 @@ const COPY: Record<Locale, Copy> = {
       guide: ['Guide du port', 'rétablit le lieu'],
     },
     board: 'Panneau d’affichage : l’original peut être vérifié ici',
-    checkField: (f, v) => `${f} : ${v}. Vérifier l’original`,
+    checkHint: 'Vérifier l’original',
     sent: (name, m) => `Transmis à ${name} : ${m}`,
     bent: 'L’annonce a changé.',
     mended: 'Un fait changé est revenu à l’original.',
@@ -495,7 +495,7 @@ const COPY: Record<Locale, Copy> = {
       guide: ['Guía del puerto', 'restaura el lugar'],
     },
     board: 'Tablón de anuncios: aquí se puede consultar el original',
-    checkField: (f, v) => `${f}: ${v}. Consultar el original`,
+    checkHint: 'Consultar el original',
     sent: (name, m) => `Pasado a ${name}: ${m}`,
     bent: 'El aviso cambió.',
     mended: 'Un dato cambiado volvió al original.',
@@ -871,7 +871,6 @@ export default function RumorNetwork({ locale = 'en' }: { locale?: Locale }) {
                 key={f}
                 type="button"
                 aria-disabled={!can}
-                aria-label={t.checkField(t.fields[f]!, t.values[f]![v]!)}
                 onClick={() => tapField(f)}
                 className={
                   can
@@ -883,6 +882,7 @@ export default function RumorNetwork({ locale = 'en' }: { locale?: Locale }) {
               >
                 <span className="block text-xs text-rumor-paper/70">{f + 1}. {t.fields[f]}</span>
                 <span className={bent ? 'block truncate text-xs font-black text-rumor-ember line-through decoration-rumor-vermilion decoration-2' : 'block truncate text-xs font-black text-rumor-paper'}>{t.values[f]![v]}</span>
+                <span className="sr-only">{t.checkHint}</span>
               </button>
             );
           })}
