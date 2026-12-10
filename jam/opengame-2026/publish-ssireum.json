@@ -1,0 +1,60 @@
+{
+  "type": "result",
+  "command": "publish",
+  "data": {
+    "submission": {
+      "id": "168ec357-086b-4176-8f33-dbcd50fefea8",
+      "ref": "SUB-8524",
+      "state": "published",
+      "releaseId": "3f071e63-f618-44df-8748-8b7b5e6f0cff",
+      "gameId": "e9e38f96-fb35-4917-be1f-eeacf7a1f188",
+      "gamePublicId": "xpqqf3wwtk",
+      "submittedAt": "2026-12-10T09:56:06.60946+00:00",
+      "certifiedAt": "2026-12-10T12:58:15.247861+00:00",
+      "jam": {
+        "slug": "global-ai-game-jam-2026",
+        "name": "Game Jam #1",
+        "entryId": "9472d5d8-ec89-46cd-9c35-c7721fd683b3",
+        "tracks": [
+          {
+            "key": "fighting",
+            "kind": "theme",
+            "name": "Fighting"
+          }
+        ]
+      },
+      "certifyUrl": null,
+      "gameUrl": "https://opengame.io/g/xpqqf3wwtk",
+      "queuePosition": null,
+      "outcome": {
+        "decision": "publish",
+        "reason": null,
+        "findings": [],
+        "appealable": false
+      },
+      "live": {
+        "url": "https://opengame.io/g/xpqqf3wwtk",
+        "listed": true
+      },
+      "replacedBy": null,
+      "replayed": false,
+      "existing": false,
+      "hold": null
+    },
+    "done": true,
+    "url": "https://opengame.io/g/xpqqf3wwtk",
+    "live": {
+      "url": "https://opengame.io/g/xpqqf3wwtk",
+      "listed": true
+    },
+    "next": null,
+    "version": 3,
+    "already": false,
+    "message": "SUB-8524: published. Version 3, release 3f071e63 is live. Share https://opengame.io/g/xpqqf3wwtk"
+  },
+  "ok": true,
+  "url": "https://opengame.io/g/xpqqf3wwtk",
+  "next": null,
+  "findings": [],
+  "notices": []
+}

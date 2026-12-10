@@ -13,3 +13,12 @@ Third-party: three.js r187 (MIT) vendored in each game's `vendor/` with its lice
 Artifact preview: `python3 tools/artifact.py <game> <outdir>`.
 
 Playtest: serve this folder, then `NODE_PATH=<playwright>/node_modules node tools/playtest.cjs ssireum http://127.0.0.1:8812 300 /tmp/out after` (console errors, external requests, fps per window size, screenshots). The 2026-12-10 polish pass results are in `store/polish-2026-12-10/`.
+
+## Jam entries (published 2026-12-10)
+
+| Game | Submission | Track | Models | Public URL |
+|---|---|---|---|---|
+| INKLIGHT | SUB-8522 (release 4c3ddfbc) | RPG | claude-code | https://opengame.io/g/4igd954227 |
+| SANDPIT KINGS | SUB-8524 (release 3f071e63) | Fighting | claude-code | https://opengame.io/g/xpqqf3wwtk |
+
+No sponsor tracks. Publish results: `publish-*.json`; status after publish: `status-*.json`; logged-out first-screen checks: `store/publish-2026-12-10/`.

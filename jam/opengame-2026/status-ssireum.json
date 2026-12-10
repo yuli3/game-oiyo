@@ -13,7 +13,7 @@
     "deploymentUrl": "https://opengame.io/settings/deployments/b32dfab7-1ce0-430a-8e88-17d568087dd8",
     "uploadUrl": "https://opengame.io/upload?operation=b32dfab7-1ce0-430a-8e88-17d568087dd8",
     "gameOrigin": "https://tyffi6e7y9qb.opengame.gg",
-    "next": "opengame publish",
+    "next": null,
     "progress": {
       "code": "ready",
       "label": "Ready",
@@ -46,14 +46,25 @@
     "submission": {
       "id": "168ec357-086b-4176-8f33-dbcd50fefea8",
       "ref": "SUB-8524",
-      "state": "awaiting_details",
+      "state": "published",
       "releaseId": "3f071e63-f618-44df-8748-8b7b5e6f0cff",
       "gameId": "e9e38f96-fb35-4917-be1f-eeacf7a1f188",
       "gamePublicId": "xpqqf3wwtk",
       "submittedAt": "2026-12-10T09:56:06.60946+00:00",
-      "certifiedAt": null,
-      "jam": null,
-      "certifyUrl": "https://opengame.io/settings/deployments/b32dfab7-1ce0-430a-8e88-17d568087dd8",
+      "certifiedAt": "2026-12-10T12:58:15.247861+00:00",
+      "jam": {
+        "slug": "global-ai-game-jam-2026",
+        "name": "Game Jam #1",
+        "entryId": "9472d5d8-ec89-46cd-9c35-c7721fd683b3",
+        "tracks": [
+          {
+            "key": "fighting",
+            "kind": "theme",
+            "name": "Fighting"
+          }
+        ]
+      },
+      "certifyUrl": null,
       "gameUrl": "https://opengame.io/g/xpqqf3wwtk",
       "queuePosition": null,
       "outcome": {
@@ -62,25 +73,27 @@
         "findings": [],
         "appealable": false
       },
-      "live": null,
+      "live": {
+        "url": "https://opengame.io/g/xpqqf3wwtk",
+        "listed": true
+      },
       "replacedBy": null,
       "replayed": false,
       "existing": false,
       "hold": null
     },
     "review": {
-      "state": "awaiting_details",
-      "label": "Ready to publish",
+      "state": "published",
+      "label": "Published",
       "done": true,
-      "next": "opengame publish",
-      "url": "https://opengame.io/settings/deployments/b32dfab7-1ce0-430a-8e88-17d568087dd8",
-      "message": "SUB-8524: Ready to publish. Your game passed review. Confirm its details to publish it."
+      "next": null,
+      "message": "SUB-8524: Published. Your game is live."
     },
-    "message": "Private preview ready. Play it at https://opengame.io/g/xpqqf3wwtk?preview=3f071e63-f618-44df-8748-8b7b5e6f0cff\nOnce published, the game runs at https://tyffi6e7y9qb.opengame.gg. If your own servers check Origin or send CORS headers, allow that exact origin, not a pattern on opengame.gg.\nSUB-8524: Ready to publish. Your game passed review. Confirm its details to publish it."
+    "message": "Private preview ready. Play it at https://opengame.io/g/xpqqf3wwtk?preview=3f071e63-f618-44df-8748-8b7b5e6f0cff\nOnce published, the game runs at https://tyffi6e7y9qb.opengame.gg. If your own servers check Origin or send CORS headers, allow that exact origin, not a pattern on opengame.gg.\nSUB-8524: Published. Your game is live."
   },
   "ok": true,
   "url": "https://opengame.io/g/xpqqf3wwtk?preview=3f071e63-f618-44df-8748-8b7b5e6f0cff",
-  "next": "opengame publish",
+  "next": null,
   "findings": [
     {
       "release": "3f071e63-f618-44df-8748-8b7b5e6f0cff",
@@ -108,9 +121,9 @@
           "remaining": 120253821843
         },
         "activeEntries": {
-          "used": 0,
+          "used": 2,
           "max": 2,
-          "remaining": 2,
+          "remaining": 0,
           "jamSlug": "global-ai-game-jam-2026",
           "jamName": "Game Jam #1"
         },
@@ -121,10 +134,10 @@
           "resetsAt": "2026-12-11T06:23:25.633088+00:00"
         },
         "deploysPerHour": {
-          "used": 2,
+          "used": 0,
           "max": 30,
-          "remaining": 28,
-          "resetsAt": "2026-12-10T10:55:10.532227+00:00"
+          "remaining": 30,
+          "resetsAt": null
         },
         "playtestsPerDay": {
           "used": 3,
@@ -139,7 +152,12 @@
           "resetsAt": "2026-12-11T00:00:00+00:00"
         }
       },
-      "message": "Account usage: Storage: 111 GiB of 112 GiB left; Active entries in Game Jam #1: 2 of 2 left; Deploys in the last 24 hours: 2 of 5 left, more from 11 Dec 2026, 06:23 UTC; Deploys this hour: 28 of 30 left, more from 10 Dec 2026, 10:55 UTC; Playtests in the last 24 hours: 7 of 10 left, more from 11 Dec 2026, 06:23 UTC; Submissions today (UTC): 2 of 5 left, more from 11 Dec 2026, 00:00 UTC."
+      "message": "Account usage: Storage: 111 GiB of 112 GiB left; Active entries in Game Jam #1: 0 of 2 left; Deploys in the last 24 hours: 2 of 5 left, more from 11 Dec 2026, 06:23 UTC; Deploys this hour: 30 of 30 left; Playtests in the last 24 hours: 7 of 10 left, more from 11 Dec 2026, 06:23 UTC; Submissions today (UTC): 2 of 5 left, more from 11 Dec 2026, 00:00 UTC."
+    },
+    {
+      "type": "notice",
+      "code": "publication",
+      "message": "Sandpit Kings: release 3f071e63 is live. Share https://opengame.io/g/xpqqf3wwtk"
     }
   ]
 }

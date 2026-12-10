@@ -1,0 +1,60 @@
+{
+  "type": "result",
+  "command": "publish",
+  "data": {
+    "submission": {
+      "id": "214f9931-86a8-4058-97a2-9fd914c8121f",
+      "ref": "SUB-8522",
+      "state": "published",
+      "releaseId": "4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
+      "gameId": "2cbc71fd-5d35-4da3-810e-8d3539ed502b",
+      "gamePublicId": "4igd954227",
+      "submittedAt": "2026-12-10T09:55:23.80271+00:00",
+      "certifiedAt": "2026-12-10T12:56:44.421306+00:00",
+      "jam": {
+        "slug": "global-ai-game-jam-2026",
+        "name": "Game Jam #1",
+        "entryId": "016833db-fc78-4be5-af93-3070414e2bf3",
+        "tracks": [
+          {
+            "key": "rpg",
+            "kind": "theme",
+            "name": "RPG"
+          }
+        ]
+      },
+      "certifyUrl": null,
+      "gameUrl": "https://opengame.io/g/4igd954227",
+      "queuePosition": null,
+      "outcome": {
+        "decision": "publish",
+        "reason": null,
+        "findings": [],
+        "appealable": false
+      },
+      "live": {
+        "url": "https://opengame.io/g/4igd954227",
+        "listed": true
+      },
+      "replacedBy": null,
+      "replayed": false,
+      "existing": false,
+      "hold": null
+    },
+    "done": true,
+    "url": "https://opengame.io/g/4igd954227",
+    "live": {
+      "url": "https://opengame.io/g/4igd954227",
+      "listed": true
+    },
+    "next": null,
+    "version": 2,
+    "already": false,
+    "message": "SUB-8522: published. Version 2, release 4c3ddfbc is live. Share https://opengame.io/g/4igd954227"
+  },
+  "ok": true,
+  "url": "https://opengame.io/g/4igd954227",
+  "next": null,
+  "findings": [],
+  "notices": []
+}
