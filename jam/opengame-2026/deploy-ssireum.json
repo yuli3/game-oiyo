@@ -1,0 +1,67 @@
+{
+  "type": "result",
+  "command": "deploy",
+  "data": {
+    "operationId": "81c25ce9-3217-4d71-8c8a-7a47b227041b",
+    "state": "queued",
+    "done": false,
+    "gameId": null,
+    "publicId": null,
+    "releaseId": null,
+    "previewUrl": null,
+    "url": "https://opengame.io/settings/deployments/81c25ce9-3217-4d71-8c8a-7a47b227041b",
+    "deploymentUrl": "https://opengame.io/settings/deployments/81c25ce9-3217-4d71-8c8a-7a47b227041b",
+    "uploadUrl": "https://opengame.io/upload?operation=81c25ce9-3217-4d71-8c8a-7a47b227041b",
+    "gameOrigin": null,
+    "next": "opengame status --watch",
+    "progress": {
+      "code": "queued",
+      "label": "Queued",
+      "message": "Queued for checks. Nothing to do.",
+      "waitingOn": "opengame",
+      "fault": null,
+      "since": "2026-12-09T09:47:57.118137+00:00"
+    },
+    "findings": [],
+    "timingsMs": {
+      "credentials": 17,
+      "limits": 690,
+      "prepare": 261,
+      "cache": 5,
+      "create": 2503,
+      "upload": 3840,
+      "total": 7350
+    },
+    "message": "Uploaded. The checks run on our side, so you can close this terminal.\nQueued for checks. Nothing to do.\nWatch them, and play the preview once it is ready, at https://opengame.io/settings/deployments/81c25ce9-3217-4d71-8c8a-7a47b227041b\nOr follow them here with opengame status --watch."
+  },
+  "ok": true,
+  "url": "https://opengame.io/settings/deployments/81c25ce9-3217-4d71-8c8a-7a47b227041b",
+  "next": "opengame status --watch",
+  "findings": [],
+  "notices": [
+    {
+      "type": "notice",
+      "code": "files_excluded",
+      "message": "Excluded from upload: .gitignore",
+      "paths": [
+        ".gitignore"
+      ]
+    },
+    {
+      "type": "notice",
+      "code": "platform-engine",
+      "message": "Browser compatibility needs a playtest. Built with Three.js r187, from window.__THREE__ registration in vendor/three.module.min.js. Static browser exports from any engine, or none, go to review, where a playtest checks that this one runs. Every game must pass the same runtime and safety checks before publication."
+    },
+    {
+      "type": "notice",
+      "code": "platform-account",
+      "message": "OpenGame account integration is optional. Players can keep local progress without an OpenGame account. Integrate the SDK for account-backed scores, sign-in and optional public profiles. Confirm these features in a hosted playtest before describing them to players."
+    },
+    {
+      "type": "notice",
+      "code": "deployment_page",
+      "url": "https://opengame.io/settings/deployments/81c25ce9-3217-4d71-8c8a-7a47b227041b",
+      "message": "Follow this deploy at https://opengame.io/settings/deployments/81c25ce9-3217-4d71-8c8a-7a47b227041b\nReview writes its description and genre from the game. On that page, check what it wrote once review passes, and enter the jam if you like, or publish from here with opengame publish. Your agent can set any of them with opengame details."
+    }
+  ]
+}

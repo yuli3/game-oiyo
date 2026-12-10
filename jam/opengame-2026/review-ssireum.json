@@ -1,0 +1,145 @@
+{
+  "type": "result",
+  "command": "status",
+  "data": {
+    "operationId": "81c25ce9-3217-4d71-8c8a-7a47b227041b",
+    "state": "ready",
+    "done": true,
+    "gameId": "e9e38f96-fb35-4917-be1f-eeacf7a1f188",
+    "publicId": "xpqqf3wwtk",
+    "releaseId": "4f8b11d7-b43b-439c-b778-487d77fe3222",
+    "previewUrl": "https://opengame.io/g/xpqqf3wwtk?preview=4f8b11d7-b43b-439c-b778-487d77fe3222",
+    "url": "https://opengame.io/g/xpqqf3wwtk?preview=4f8b11d7-b43b-439c-b778-487d77fe3222",
+    "deploymentUrl": "https://opengame.io/settings/deployments/81c25ce9-3217-4d71-8c8a-7a47b227041b",
+    "uploadUrl": "https://opengame.io/upload?operation=81c25ce9-3217-4d71-8c8a-7a47b227041b",
+    "gameOrigin": "https://tyffi6e7y9qb.opengame.gg",
+    "next": "opengame publish",
+    "progress": {
+      "code": "ready",
+      "label": "Ready",
+      "message": "Your private preview is ready.",
+      "waitingOn": "nobody",
+      "fault": null,
+      "since": "2026-12-09T09:48:15.356357+00:00"
+    },
+    "findings": [
+      {
+        "release": "4f8b11d7-b43b-439c-b778-487d77fe3222",
+        "check": "engine",
+        "checkVersion": "1",
+        "state": "inconclusive",
+        "certainty": "heuristic",
+        "fault": "unknown",
+        "evidence": {
+          "observed": "Built with Three.js r187. The playtest checks that it runs."
+        },
+        "fix": "Nothing to do.",
+        "verify": "opengame status --watch",
+        "retry": "never"
+      }
+    ],
+    "metadata": {
+      "revision": 1,
+      "keptFields": [],
+      "source": "local"
+    },
+    "submission": {
+      "id": "b8dea59f-e2ed-44b6-b649-7364244424a8",
+      "ref": "SUB-8194",
+      "state": "awaiting_details",
+      "releaseId": "4f8b11d7-b43b-439c-b778-487d77fe3222",
+      "gameId": "e9e38f96-fb35-4917-be1f-eeacf7a1f188",
+      "gamePublicId": "xpqqf3wwtk",
+      "submittedAt": "2026-12-09T09:48:16.280519+00:00",
+      "certifiedAt": null,
+      "jam": null,
+      "certifyUrl": "https://opengame.io/settings/deployments/81c25ce9-3217-4d71-8c8a-7a47b227041b",
+      "gameUrl": "https://opengame.io/g/xpqqf3wwtk",
+      "queuePosition": null,
+      "outcome": {
+        "decision": "publish",
+        "reason": null,
+        "findings": [],
+        "appealable": false
+      },
+      "live": null,
+      "replacedBy": null,
+      "replayed": false,
+      "existing": false,
+      "hold": null
+    },
+    "review": {
+      "state": "awaiting_details",
+      "label": "Ready to publish",
+      "done": true,
+      "next": "opengame publish",
+      "url": "https://opengame.io/settings/deployments/81c25ce9-3217-4d71-8c8a-7a47b227041b",
+      "message": "SUB-8194: Ready to publish. Your game passed review. Confirm its details to publish it."
+    },
+    "message": "Private preview ready. Play it at https://opengame.io/g/xpqqf3wwtk?preview=4f8b11d7-b43b-439c-b778-487d77fe3222\nOnce published, the game runs at https://tyffi6e7y9qb.opengame.gg. If your own servers check Origin or send CORS headers, allow that exact origin, not a pattern on opengame.gg.\nSUB-8194: Ready to publish. Your game passed review. Confirm its details to publish it."
+  },
+  "ok": true,
+  "url": "https://opengame.io/g/xpqqf3wwtk?preview=4f8b11d7-b43b-439c-b778-487d77fe3222",
+  "next": "opengame publish",
+  "findings": [
+    {
+      "release": "4f8b11d7-b43b-439c-b778-487d77fe3222",
+      "check": "engine",
+      "checkVersion": "1",
+      "state": "inconclusive",
+      "certainty": "heuristic",
+      "fault": "unknown",
+      "evidence": {
+        "observed": "Built with Three.js r187. The playtest checks that it runs."
+      },
+      "fix": "Nothing to do.",
+      "verify": "opengame status --watch",
+      "retry": "never"
+    }
+  ],
+  "notices": [
+    {
+      "type": "notice",
+      "code": "account_allowance",
+      "allowance": {
+        "heldBytes": {
+          "used": 2618450,
+          "max": 120259084288,
+          "remaining": 120256465838
+        },
+        "activeEntries": {
+          "used": 0,
+          "max": 2,
+          "remaining": 2,
+          "jamSlug": "global-ai-game-jam-2026",
+          "jamName": "Game Jam #1"
+        },
+        "deploysPerDay": {
+          "used": 2,
+          "max": 5,
+          "remaining": 3,
+          "resetsAt": "2026-12-10T09:47:43.94215+00:00"
+        },
+        "deploysPerHour": {
+          "used": 2,
+          "max": 30,
+          "remaining": 28,
+          "resetsAt": "2026-12-09T10:47:43.94215+00:00"
+        },
+        "playtestsPerDay": {
+          "used": 2,
+          "max": 10,
+          "remaining": 8,
+          "resetsAt": "2026-12-10T09:48:08.906483+00:00"
+        },
+        "submissionsPerDay": {
+          "used": 2,
+          "max": 5,
+          "remaining": 3,
+          "resetsAt": "2026-12-10T00:00:00+00:00"
+        }
+      },
+      "message": "Account usage: Storage: 111 GiB of 112 GiB left; Active entries in Game Jam #1: 2 of 2 left; Deploys in the last 24 hours: 3 of 5 left, more from 10 Dec 2026, 09:47 UTC; Deploys this hour: 28 of 30 left, more from 9 Dec 2026, 10:47 UTC; Playtests in the last 24 hours: 8 of 10 left, more from 10 Dec 2026, 09:48 UTC; Submissions today (UTC): 3 of 5 left, more from 10 Dec 2026, 00:00 UTC."
+    }
+  ]
+}

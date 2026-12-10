@@ -1,0 +1,112 @@
+{
+  "type": "result",
+  "command": "status",
+  "data": {
+    "operationId": "ebaa2c2b-664b-49a9-818a-05e30bdc45f8",
+    "state": "ready",
+    "done": true,
+    "gameId": "2cbc71fd-5d35-4da3-810e-8d3539ed502b",
+    "publicId": "4igd954227",
+    "releaseId": "1a56d602-c362-4407-bc2b-5847d8bc29ba",
+    "previewUrl": "https://opengame.io/g/4igd954227?preview=1a56d602-c362-4407-bc2b-5847d8bc29ba",
+    "url": "https://opengame.io/g/4igd954227?preview=1a56d602-c362-4407-bc2b-5847d8bc29ba",
+    "deploymentUrl": "https://opengame.io/settings/deployments/ebaa2c2b-664b-49a9-818a-05e30bdc45f8",
+    "uploadUrl": "https://opengame.io/upload?operation=ebaa2c2b-664b-49a9-818a-05e30bdc45f8",
+    "gameOrigin": "https://itueieyvhwa3.opengame.gg",
+    "next": null,
+    "progress": {
+      "code": "ready",
+      "label": "Ready",
+      "message": "Your private preview is ready.",
+      "waitingOn": "nobody",
+      "fault": null,
+      "since": "2026-12-09T09:48:08.103624+00:00"
+    },
+    "findings": [
+      {
+        "release": "1a56d602-c362-4407-bc2b-5847d8bc29ba",
+        "check": "engine",
+        "checkVersion": "1",
+        "state": "inconclusive",
+        "certainty": "heuristic",
+        "fault": "unknown",
+        "evidence": {
+          "observed": "Built with Three.js r187. The playtest checks that it runs."
+        },
+        "fix": "Nothing to do.",
+        "verify": "opengame status --watch",
+        "retry": "never"
+      }
+    ],
+    "metadata": {
+      "revision": 1,
+      "keptFields": [],
+      "source": "local"
+    },
+    "message": "Private preview ready. Play it at https://opengame.io/g/4igd954227?preview=1a56d602-c362-4407-bc2b-5847d8bc29ba\nOnce published, the game runs at https://itueieyvhwa3.opengame.gg. If your own servers check Origin or send CORS headers, allow that exact origin, not a pattern on opengame.gg."
+  },
+  "ok": true,
+  "url": "https://opengame.io/g/4igd954227?preview=1a56d602-c362-4407-bc2b-5847d8bc29ba",
+  "next": null,
+  "findings": [
+    {
+      "release": "1a56d602-c362-4407-bc2b-5847d8bc29ba",
+      "check": "engine",
+      "checkVersion": "1",
+      "state": "inconclusive",
+      "certainty": "heuristic",
+      "fault": "unknown",
+      "evidence": {
+        "observed": "Built with Three.js r187. The playtest checks that it runs."
+      },
+      "fix": "Nothing to do.",
+      "verify": "opengame status --watch",
+      "retry": "never"
+    }
+  ],
+  "notices": [
+    {
+      "type": "notice",
+      "code": "account_allowance",
+      "allowance": {
+        "heldBytes": {
+          "used": 2618450,
+          "max": 120259084288,
+          "remaining": 120256465838
+        },
+        "activeEntries": {
+          "used": 0,
+          "max": 2,
+          "remaining": 2,
+          "jamSlug": "global-ai-game-jam-2026",
+          "jamName": "Game Jam #1"
+        },
+        "deploysPerDay": {
+          "used": 2,
+          "max": 5,
+          "remaining": 3,
+          "resetsAt": "2026-12-10T09:47:43.94215+00:00"
+        },
+        "deploysPerHour": {
+          "used": 2,
+          "max": 30,
+          "remaining": 28,
+          "resetsAt": "2026-12-09T10:47:43.94215+00:00"
+        },
+        "playtestsPerDay": {
+          "used": 0,
+          "max": 10,
+          "remaining": 10,
+          "resetsAt": null
+        },
+        "submissionsPerDay": {
+          "used": 0,
+          "max": 5,
+          "remaining": 5,
+          "resetsAt": "2026-12-10T00:00:00+00:00"
+        }
+      },
+      "message": "Account usage: Storage: 111 GiB of 112 GiB left; Active entries in Game Jam #1: 2 of 2 left; Deploys in the last 24 hours: 3 of 5 left, more from 10 Dec 2026, 09:47 UTC; Deploys this hour: 28 of 30 left, more from 9 Dec 2026, 10:47 UTC; Playtests in the last 24 hours: 10 of 10 left; Submissions today (UTC): 5 of 5 left, more from 10 Dec 2026, 00:00 UTC."
+    }
+  ]
+}
