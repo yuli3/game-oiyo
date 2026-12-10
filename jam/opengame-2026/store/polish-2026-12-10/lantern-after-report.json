@@ -1,0 +1,64 @@
+{
+ "game": "lantern",
+ "label": "after",
+ "seconds": 300,
+ "errors": [],
+ "errorCount": 0,
+ "external": [],
+ "fps": [
+  {
+   "tag": "1920x1080",
+   "fps": 59.93897665017653,
+   "worstMs": 99.99999999999977,
+   "slowFrames": 3,
+   "frames": 6025
+  },
+  {
+   "tag": "1280x720",
+   "fps": 59.992339701234044,
+   "worstMs": 33.40000000000873,
+   "slowFrames": 1,
+   "frames": 5999
+  },
+  {
+   "tag": "1000x1100",
+   "fps": 59.997277854921066,
+   "worstMs": 16.800000000046566,
+   "slowFrames": 0,
+   "frames": 5995
+  }
+ ],
+ "layout": [
+  {
+   "w": 1920,
+   "h": 1080,
+   "canvas": [
+    1920,
+    1080
+   ],
+   "scrollW": 1920,
+   "scrollH": 1080
+  },
+  {
+   "w": 1280,
+   "h": 720,
+   "canvas": [
+    1280,
+    720
+   ],
+   "scrollW": 1280,
+   "scrollH": 720
+  },
+  {
+   "w": 1000,
+   "h": 1100,
+   "canvas": [
+    1000,
+    1100
+   ],
+   "scrollW": 1000,
+   "scrollH": 1100
+  }
+ ],
+ "screenshots": 6
+}

@@ -1,0 +1,66 @@
+{
+ "game": "ssireum",
+ "label": "before",
+ "seconds": 90,
+ "errors": [
+  "pageerror: Cannot read properties of null (reading 'wins')"
+ ],
+ "errorCount": 20,
+ "external": [],
+ "fps": [
+  {
+   "tag": "1920x1080",
+   "fps": 59.53583911739858,
+   "worstMs": 116.69999999999982,
+   "slowFrames": 3,
+   "frames": 1797
+  },
+  {
+   "tag": "1280x720",
+   "fps": 59.63791267305645,
+   "worstMs": 116.69999999999709,
+   "slowFrames": 3,
+   "frames": 1792
+  },
+  {
+   "tag": "1000x1100",
+   "fps": 59.977971362771605,
+   "worstMs": 16.80000000000291,
+   "slowFrames": 0,
+   "frames": 1797
+  }
+ ],
+ "layout": [
+  {
+   "w": 1920,
+   "h": 1080,
+   "canvas": [
+    1920,
+    1080
+   ],
+   "scrollW": 1920,
+   "scrollH": 1080
+  },
+  {
+   "w": 1280,
+   "h": 720,
+   "canvas": [
+    1280,
+    720
+   ],
+   "scrollW": 1280,
+   "scrollH": 720
+  },
+  {
+   "w": 1000,
+   "h": 1100,
+   "canvas": [
+    1000,
+    1100
+   ],
+   "scrollW": 1000,
+   "scrollH": 1100
+  }
+ ],
+ "screenshots": 10
+}

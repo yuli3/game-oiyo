@@ -111,6 +111,7 @@ export function startTech(w, type) {
 }
 
 // rival AI: chooses pushing, attacks openings, and answers wind-ups
+// ai.reactBase: shortest reaction to a wind-up in seconds (default 0.12)
 export function aiThink(ai, me, rival, dt, rng) {
   ai.timer = (ai.timer || 0) - dt;
   // answer a wind-up after a human-ish reaction time
@@ -118,7 +119,7 @@ export function aiThink(ai, me, rival, dt, rng) {
     ai.answered = true;
     if (rng() < ai.counter) startTech(me, counterOf(rival.tech.type));
   }
-  if (!rival.tech) { ai.answered = false; ai.react = 0.12 + rng() * 0.22 * (1.4 - ai.skill); }
+  if (!rival.tech) { ai.answered = false; ai.react = (ai.reactBase ?? 0.12) + rng() * 0.22 * (1.4 - ai.skill); }
   if (ai.timer > 0) return;
   ai.timer = 0.12 + rng() * 0.25;
   // attack an opening

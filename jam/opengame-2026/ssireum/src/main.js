@@ -200,7 +200,7 @@ const RIVALS = [
   { name: 'Gap-su', speed: 0.95, ko: '갑수', title: 'Rice Farmer', trait: 'Arms like a plough. Loves the belt lift.', skill: 0.45, counter: 0.25, aggro: 0.9, str: 1.15, pref: { lift: 1.5, trip: 0.7, twist: 0.8 }, skin: 0xc98a5a, belt: 0x2a5bd6, bulk: 1.1 },
   { name: 'Mak-dong', speed: 1.1, ko: '막동', title: 'Harbor Fisher', trait: 'Quick feet. Hunts for trips when you lean back.', skill: 0.6, counter: 0.4, aggro: 1.0, str: 1.0, pref: { lift: 0.7, trip: 1.6, twist: 1 }, skin: 0xb9784a, belt: 0x2a5bd6, bulk: 1.0 },
   { name: 'Bear Kim', speed: 1.05, ko: '곰돌 김', title: 'Mountain Woodcutter', trait: 'Huge and patient. Waits, then twists you into the sand.', skill: 0.72, counter: 0.55, aggro: 0.7, str: 1.35, pref: { lift: 1, trip: 0.8, twist: 1.5 }, skin: 0xd39a6a, belt: 0x2a5bd6, bulk: 1.3 },
-  { name: 'Baekdu', speed: 1.25, ko: '백두', title: 'Reigning Champion', trait: 'Reads every wind-up. Earn the golden bull.', skill: 0.92, counter: 0.72, aggro: 1.0, str: 1.25, pref: { lift: 1.2, trip: 1.2, twist: 1.2 }, skin: 0xe0a070, belt: 0x2a5bd6, bulk: 1.2 },
+  { name: 'Baekdu', speed: 1.2, ko: '백두', title: 'Reigning Champion', trait: 'Reads every wind-up. Earn the golden bull.', skill: 0.92, counter: 0.5, reactBase: 0.24, aggro: 1.0, str: 1.15, pref: { lift: 1.2, trip: 1.2, twist: 1.2 }, skin: 0xe0a070, belt: 0x2a5bd6, bulk: 1.2 },
 ];
 
 // ---------- game state ----------
@@ -221,6 +221,7 @@ function setupViews(rival) {
 }
 
 function newBout(rival) {
+  clearBoutTimer();
   bout = {
     rival,
     wins: [0, 0],
@@ -232,7 +233,7 @@ function newBout(rival) {
     throwInfo: null,
     ragdoll: null,
     winner: null,
-    ai: rival ? { skill: rival.skill, counter: rival.counter, aggro: rival.aggro, pref: rival.pref, react: 0.2 } : null,
+    ai: rival ? { skill: rival.skill, counter: rival.counter, reactBase: rival.reactBase, aggro: rival.aggro, pref: rival.pref, react: 0.2 } : null,
   };
   setupViews(rival);
   $('p1Name').textContent = twoPlayer ? 'Player 1' : 'You';
@@ -257,7 +258,12 @@ function newRound() {
   sound.gong();
 }
 
+// one pending "bout is over, move on" timer at most; cleared on every screen change
+let boutEndTimer = 0;
+function clearBoutTimer() { clearTimeout(boutEndTimer); boutEndTimer = 0; }
+
 function updateWins() {
+  if (!bout) return;
   $('p1Wins').textContent = '●'.repeat(bout.wins[0]) + '○'.repeat(2 - bout.wins[0]);
   $('p2Wins').textContent = '○'.repeat(2 - bout.wins[1]) + '●'.repeat(bout.wins[1]);
 }
@@ -407,6 +413,8 @@ function scorePoint(winnerSide) {
 }
 
 function finishBout() {
+  boutEndTimer = 0;
+  if (!bout || mode !== 'bout-end') return;
   const won = bout.wins[0] > bout.wins[1];
   if (twoPlayer) {
     showEnd(`Player ${won ? 1 : 2} wins the bout`, `${bout.wins[0]} – ${bout.wins[1]}. Bow, shake hands, go again.`);
@@ -428,6 +436,7 @@ function finishBout() {
 }
 
 function showEnd(title, text) {
+  clearBoutTimer();
   mode = 'end';
   $('hud').classList.add('hidden');
   $('endTitle').textContent = title;
@@ -436,6 +445,7 @@ function showEnd(title, text) {
 }
 
 function showVs() {
+  clearBoutTimer();
   mode = 'vs';
   const r = RIVALS[tourIndex];
   $('hud').classList.add('hidden');
@@ -508,21 +518,30 @@ function updateBout(dt) {
       timeScale = 0.25; slowT = 1.0;
       scorePoint(ia);
     }
-    if (b.phaseT > 3) { // landed on its feet somehow: call it a fall anyway
+    else if (b.phaseT > 3) { // landed on its feet somehow: call it a fall anyway
       scorePoint(ia);
     }
     return;
   }
-  if (b.phase === 'point') {
+  if (b.phase === 'point' || b.phase === 'decided') {
     const info = b.throwInfo;
-    const ia = info.attacker.side;
     if (info.type !== 'fall') poseThrow(info, 1);
     b.ragdoll.step(dt, RING);
     poses[b.ragdollSide].set(b.ragdoll.p);
-    if (b.phaseT > 2.6) {
-      if (b.wins[0] >= 2 || b.wins[1] >= 2) { mode = 'bout-end'; setTimeout(finishBout, 300); }
-      else newRound();
-    }
+    if (b.phase !== 'point') return;
+    const over = b.wins[0] >= 2 || b.wins[1] >= 2;
+    if (over && b.phaseT > 1.2) {
+      // the deciding throw: hold on the winner a little before the next screen
+      b.phase = 'decided';
+      b.phaseT = 0;
+      mode = 'bout-end';
+      const w = b.wins[0] > b.wins[1] ? 0 : 1;
+      const who = twoPlayer ? `PLAYER ${w + 1}` : w === 0 ? 'YOU' : b.rival.name.toUpperCase();
+      callout(`${who} TAKE${twoPlayer || w !== 0 ? 'S' : ''} THE BOUT`, `${b.wins[0]} – ${b.wins[1]}`, 1900);
+      cheer = 1.2;
+      clearBoutTimer();
+      boutEndTimer = setTimeout(finishBout, 1800);
+    } else if (!over && b.phaseT > 2.6) newRound();
     return;
   }
 }
@@ -535,7 +554,7 @@ function updateCamera(dt, t) {
   let tx = 0, ty = 1.1, dist = 7.2;
   if (bout && bout.match) {
     tx = bout.match.x;
-    if ((bout.phase === 'fall' || bout.phase === 'point' || bout.phase === 'throw') && bout.ragdoll) { tx = (bout.ragdoll.p[4] + bout.match.x) / 2; dist = 5.6; ty = 0.9; }
+    if ((bout.phase === 'fall' || bout.phase === 'point' || bout.phase === 'decided' || bout.phase === 'throw') && bout.ragdoll) { tx = (bout.ragdoll.p[4] + bout.match.x) / 2; dist = 5.6; ty = 0.9; }
     else if (bout.phase === 'throw') dist = 5.8;
   } else if (mode === 'title' || mode === 'vs' || mode === 'end') {
     tx = Math.sin(t * 0.15) * 1.5; dist = 8.5; ty = 1.4;
@@ -627,6 +646,7 @@ function idlePose(dt) {
 
 // ---------- menus ----------
 function startTournament() {
+  clearBoutTimer();
   sound.start();
   twoPlayer = false;
   tourIndex = 0;
@@ -635,6 +655,7 @@ function startTournament() {
   showVs();
 }
 function startTwoPlayer() {
+  clearBoutTimer();
   sound.start();
   twoPlayer = true;
   $('screen-title').classList.add('hidden');

@@ -1,0 +1,87 @@
+[
+ {
+  "to": "vs",
+  "ms": 1854,
+  "step": "Bout 2 of 5"
+ },
+ {
+  "to": "vs",
+  "ms": 1770,
+  "step": "Bout 3 of 5"
+ },
+ {
+  "to": "end",
+  "ms": 1765,
+  "step": "Bout 3 of 5"
+ },
+ {
+  "to": "end",
+  "ms": 1774,
+  "step": "Bout 3 of 5"
+ },
+ {
+  "to": "end",
+  "ms": 1765,
+  "step": "Bout 3 of 5"
+ },
+ {
+  "to": "vs",
+  "ms": 1845,
+  "step": "Bout 4 of 5"
+ },
+ {
+  "to": "end",
+  "ms": 1843,
+  "step": "Bout 4 of 5"
+ },
+ {
+  "to": "vs",
+  "ms": 1855,
+  "step": "Bout 5 of 5"
+ },
+ {
+  "to": "end",
+  "ms": 1843,
+  "step": "Bout 5 of 5"
+ },
+ {
+  "to": "end",
+  "ms": 1854,
+  "step": "Bout 1 of 5"
+ },
+ {
+  "to": "vs",
+  "ms": 1847,
+  "step": "Bout 2 of 5"
+ },
+ {
+  "to": "vs",
+  "ms": 1765,
+  "step": "Bout 3 of 5"
+ },
+ {
+  "to": "end",
+  "ms": 1851,
+  "step": "Bout 3 of 5"
+ },
+ {
+  "to": "vs",
+  "ms": 1854,
+  "step": "Bout 4 of 5"
+ },
+ {
+  "to": "end",
+  "ms": 1763,
+  "step": "Bout 4 of 5"
+ },
+ {
+  "to": "end",
+  "ms": 1764,
+  "step": "Bout 4 of 5"
+ },
+ {
+  "to": "vs",
+  "ms": 1764,
+  "step": "Bout 5 of 5"
+ }
+]

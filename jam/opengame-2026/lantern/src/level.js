@@ -251,6 +251,43 @@ function awningTexture() {
   return awnTex;
 }
 
+// Roofs, walls and trees between the camera and the player turn see-through,
+// so the lantern bearer never disappears behind a house. One shared set of
+// uniforms drives every patched material; main.js moves the player point.
+export const occluder = {
+  uOcPlayer: { value: new THREE.Vector3(0, -100, 0) },
+  uOcRadius: { value: 2.1 },
+  uOcOn: { value: 0 },
+};
+function fadeWhenInFront(material) {
+  material.transparent = true;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, occluder);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vOcWorld;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+  vec4 ocW = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+  ocW = instanceMatrix * ocW;
+  #endif
+  vOcWorld = (modelMatrix * ocW).xyz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vOcWorld;\nuniform vec3 uOcPlayer;\nuniform float uOcRadius;\nuniform float uOcOn;')
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+  {
+    vec3 seg = uOcPlayer - cameraPosition;
+    float segLen = length(seg);
+    vec3 dir = seg / segLen;
+    vec3 rel = vOcWorld - cameraPosition;
+    float along = dot(rel, dir);
+    float perp = length(rel - dir * along);
+    float f = (1.0 - smoothstep(uOcRadius * 0.5, uOcRadius, perp)) * step(along, segLen - 0.35) * uOcOn;
+    gl_FragColor.a *= mix(1.0, 0.28, f);
+  }`);
+  };
+  material.customProgramCacheKey = () => 'ocfade';
+}
+
 export function buildLevelMeshes(level) {
   const d = level.district;
   const group = new THREE.Group();
@@ -425,6 +462,8 @@ export function buildLevelMeshes(level) {
     group.add(chM);
   }
 
+  // everything that stands up off the ground may fade (the two ground planes are children 0 and 1)
+  group.children.slice(2).forEach((o) => fadeWhenInFront(o.material));
   return group;
 }
 

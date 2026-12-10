@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeRng, clamp, damp } from './rng.js';
-import { generateLevel, buildLevelMeshes, cellToWorld, worldToCell, isBlocked, makeStoneLantern, makeGate, CELL, OPEN } from './level.js';
+import { generateLevel, buildLevelMeshes, cellToWorld, worldToCell, isBlocked, makeStoneLantern, makeGate, CELL, OPEN, occluder } from './level.js';
 import { InkPipeline } from './post.js';
 import { Audio } from './audio.js';
 import { TALISMANS, applyTalismans, offerTalismans } from './talismans.js';
@@ -878,6 +878,52 @@ function updatePointer() {
   pointer.children[0].material.opacity = 0.55 + Math.sin(stageTime * 5) * 0.3;
 }
 
+// small lantern arrows on the screen edge for every stone lantern still dark
+// (and the open gate), so the next goal is never lost off screen
+const edgeLayer = $('edgeMarks');
+const edgeMarks = [];
+const edgeV = new THREE.Vector3();
+function edgeMark(n) {
+  while (edgeMarks.length <= n) {
+    const el = document.createElement('div');
+    el.className = 'edge-mark';
+    el.innerHTML = '<div class="edge-arrow"></div><div class="edge-lamp"></div>';
+    edgeLayer.appendChild(el);
+    edgeMarks.push(el);
+  }
+  return edgeMarks[n];
+}
+function updateEdgeMarks() {
+  const targets = [];
+  if (state === 'play') {
+    for (const l of lanterns) if (!l.lit) targets.push({ x: l.x, z: l.z, gate: false });
+    if (gate && gate.open) targets.push({ x: gate.x, z: gate.z, gate: true });
+  }
+  const w = window.innerWidth, h = window.innerHeight;
+  const pad = Math.max(26, Math.min(w, h) * 0.035);
+  const top = pad + 70, bottom = pad + 56; // keep clear of the HUD rows
+  let n = 0;
+  for (const t of targets) {
+    edgeV.set(t.x, 1.2, t.z).project(camera);
+    let sx = (edgeV.x * 0.5 + 0.5) * w, sy = (-edgeV.y * 0.5 + 0.5) * h;
+    if (edgeV.z > 1) { sx = w - sx; sy = h - sy; }
+    const inside = sx > pad && sx < w - pad && sy > top && sy < h - bottom && edgeV.z <= 1;
+    if (inside) continue;
+    // walk from the screen center toward the target until we hit the inset frame
+    const cx = w / 2, cy = h / 2;
+    const dx = sx - cx, dy = sy - cy;
+    const kx = dx > 0 ? (w - pad - cx) / dx : dx < 0 ? (pad - cx) / dx : Infinity;
+    const ky = dy > 0 ? (h - bottom - cy) / dy : dy < 0 ? (top - cy) / dy : Infinity;
+    const k = Math.min(kx, ky);
+    const el = edgeMark(n++);
+    el.style.display = 'block';
+    el.classList.toggle('gate', t.gate);
+    el.style.transform = `translate(${cx + dx * k}px, ${cy + dy * k}px)`;
+    el.firstChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+  }
+  for (let i = n; i < edgeMarks.length; i++) edgeMarks[i].style.display = 'none';
+}
+
 // ---------- stage flow ----------
 function stageCleared() {
   if (state !== 'play') return;
@@ -1081,6 +1127,10 @@ function frame(now) {
   u.uHurt.value = hurt;
   u.uDawn.value = dawn;
 
+  occluder.uOcOn.value = state === 'title' ? 0 : 1;
+  occluder.uOcPlayer.value.set(player.x, 1.0, player.z);
+  updateEdgeMarks();
+
   embers.update(dt, -1.5);
   inkDrops.update(dt, -9);
   sparks.update(dt, -0.5);
@@ -1158,6 +1208,7 @@ window.__inklight = {
   get boss() { return boss; },
   get lanterns() { return lanterns; },
   get gate() { return gate; },
+  get level() { return level; },
   clear() { stageCleared(); },
   die() { gameOver(false); },
   start: startRun,

@@ -2,7 +2,7 @@
 // Run: node ssireum/tools/balance.mjs
 import { makeWrestler, step, aiThink, startTech, vulnerability, counterOf, TECH } from '../src/sim.js';
 import { makeRng } from '../src/rng.js';
-const RIVALS = [[0.25,0.1,1.2,0.9,0.75],[0.45,0.25,0.9,1.15,0.95],[0.6,0.4,1,1,1.1],[0.72,0.55,0.7,1.35,1.05],[0.92,0.72,1,1.25,1.25]];
+const RIVALS = [[0.25,0.1,1.2,0.9,0.75],[0.45,0.25,0.9,1.15,0.95],[0.6,0.4,1,1,1.1],[0.72,0.55,0.7,1.35,1.05],[0.92,0.5,1,1.15,1.2,0.24]]; // [skill,counter,aggro,str,speed,reactBase?] mirrors RIVALS in src/main.js;
 // player bots: "masher" pushes and spams random techs; "reader" uses visible hints with human reaction 0.3s
 function bot(kind, me, o, st, dt, rng) {
   st.t = (st.t||0) - dt;
@@ -17,11 +17,11 @@ function bot(kind, me, o, st, dt, rng) {
 }
 for (const kind of ['masher','reader']) {
   for (let r=0;r<5;r++){
-    const [skill,counter,aggro,str,speed]=RIVALS[r]; let wins=0, tot=0, N=300, kinds={};
+    const [skill,counter,aggro,str,speed,reactBase]=RIVALS[r]; let wins=0, tot=0, N=300, kinds={};
     for (let n=0;n<N;n++){
       const rng=makeRng(n*7+r+1);
       const m={x:0,vx:0,suddenDeath:false,w:[makeWrestler(0),makeWrestler(1,{str,speed})]};
-      const ai={skill,counter,aggro,pref:{lift:1,trip:1,twist:1},react:0.2}; const st={};
+      const ai={skill,counter,aggro,pref:{lift:1,trip:1,twist:1},react:0.2,reactBase}; const st={};
       let t=0, ev=null; const dt=1/120;
       while(t<60){ bot(kind,m.w[0],m.w[1],st,dt,rng); aiThink(ai,m.w[1],m.w[0],dt,rng); ev=step(m,dt,rng); t+=dt; if(t>40)m.suddenDeath=true; if(ev&&ev.kind!=='blocked')break; if(Math.abs(m.x)>3.1){m.x=0;m.vx=0;} }
       tot+=t; if(!ev||ev.kind==='blocked'){kinds.none=(kinds.none||0)+1;continue;}

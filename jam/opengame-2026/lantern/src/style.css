@@ -81,3 +81,20 @@ body { font-family: "Nanum Myeongjo", "Noto Serif KR", "Noto Serif", Georgia, "T
 .daily-tag { color: var(--flame); font-size: 14px; letter-spacing: .1em; }
 .panel .btn:not(.btn-alt) { background: var(--ink); color: var(--paper); }
 .panel .daily-tag { color: var(--seal); }
+
+/* edge marks: a dark stone lantern off screen */
+#edgeMarks { position: absolute; inset: 0; overflow: hidden; }
+.edge-mark { position: absolute; left: 0; top: 0; width: 0; height: 0; display: none; will-change: transform; }
+.edge-arrow { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; }
+.edge-arrow::after { content: ""; position: absolute; right: -9px; top: 50%; margin-top: -8px; border-left: 12px solid var(--flame); border-top: 8px solid transparent; border-bottom: 8px solid transparent; filter: drop-shadow(0 0 2px var(--ink)); }
+.edge-lamp { position: absolute; left: -12px; top: -15px; width: 24px; height: 30px; border-radius: 9px 9px 6px 6px; background: radial-gradient(circle at 50% 58%, #fff0c2 0 18%, var(--flame) 40%, #b8322a 100%); border: 2px solid var(--ink); box-shadow: 0 0 12px rgba(255,179,71,.8); animation: edgeGlow 1.4s ease-in-out infinite; }
+.edge-lamp::before { content: ""; position: absolute; left: 3px; right: 3px; top: -7px; height: 6px; background: var(--ink); border-radius: 4px 4px 0 0; }
+.edge-mark.gate .edge-lamp { border-radius: 3px; background: radial-gradient(circle at 50% 60%, #fff0c2 0 18%, #8fd18a 45%, #1f8f6f 100%); box-shadow: 0 0 12px rgba(143,209,138,.8); }
+.edge-mark.gate .edge-arrow::after { border-left-color: #8fd18a; }
+@keyframes edgeGlow { 50% { box-shadow: 0 0 20px rgba(255,179,71,1); } }
+@media (prefers-reduced-motion: reduce) { .edge-lamp { animation: none; } }
+
+/* the unlit night is dark now: HUD text is paper on an ink shadow so it reads on night and on painted ground */
+.hud-line, .hud-score { color: var(--paper); text-shadow: 0 1px 2px var(--ink), 0 0 3px var(--ink), 0 0 10px rgba(23,19,15,.85); }
+.hud-line b { color: var(--flame); }
+.subtitle, .pitch, .controls { text-shadow: 0 1px 2px rgba(23,19,15,.95), 0 0 14px rgba(23,19,15,.8); }

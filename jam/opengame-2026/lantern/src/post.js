@@ -33,6 +33,8 @@ uniform float uHurt;
 uniform float uDawn;         // 0..1 after clearing a night: everything blooms
 uniform vec3 uPaper;
 uniform vec3 uInk;
+uniform float uNight;        // 0..1: how deep the unlit night is (ink world only)
+uniform vec3 uNightPaper;   // the wash the dark world sits on
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -108,7 +110,11 @@ void main() {
   tone = mix(tone, 1.0, fog * 0.7);
   float paperGrain = fbm(vUv * uRes / 3.0) * 0.08 + fbm(vUv * 6.0) * 0.06;
   vec3 paper = uPaper - paperGrain;
-  vec3 ink = mix(uInk, paper, tone);
+  // the unlit night: the same washes laid on a dark, cool sheet, so the
+  // world is all meok (ink) until a stone lantern gives its color back
+  vec3 nightPaper = mix(paper, uNightPaper - paperGrain * 0.5, uNight);
+  tone = mix(tone, pow(tone, 1.25), uNight);
+  vec3 ink = mix(uInk, nightPaper, tone);
   ink = mix(ink, uInk, stroke * 0.85);
 
   // spot color: fire and eyes survive in the ink
@@ -130,7 +136,7 @@ void main() {
   // warm glow of the lantern itself
   float core = 1.0 - smoothstep(0.0, uPlayer.z, pd);
   outc += vec3(1.0, 0.72, 0.38) * 0.09 * core * core;
-  if (sky) outc = paper * 0.96;
+  if (sky) outc = nightPaper * 0.96;
 
   // vignette + hurt flash
   vec2 c = vUv - 0.5;
@@ -176,6 +182,8 @@ export class InkPipeline {
         uDawn: { value: 0 },
         uPaper: { value: new THREE.Color(0xefe6d2) },
         uInk: { value: new THREE.Color(0x17130f) },
+        uNight: { value: 1 },
+        uNightPaper: { value: new THREE.Color(0x5a5f69) },
       },
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
