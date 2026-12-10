@@ -1,8 +1,8 @@
 {
   "$schema": "https://opengame.io/schema/opengame.json",
   "title": "INKLIGHT",
-  "tagline": "auto",
-  "description": "auto",
+  "tagline": "An ink-wash roguelite where your lantern is your sword, your life and your brush.",
+  "description": "The night has swallowed the color of the world. Carry a single lantern through a village drawn in ink, throw flame seeds at dokkaebi, shades and fox spirits, and light the stone lanterns to paint each district back to life. Every night you clear lets you pick a talisman (13 in all, from Twin Ember to Phoenix Step) so no two runs build the same way. Twelve nights stand between you and dawn, with three bosses on the way: the Great Dokkaebi, the Nine-Tailed Fox and the King of the Long Night. Their ink armor only breaks inside the glow of a lantern you lit, so the light is your weapon and your map. A Daily Night gives everyone the same seed to compare scores. Controls: WASD move, mouse aim, click to throw flame, Space to dash, Esc pause, M mute. Made for desktop browsers with keyboard and mouse. Built with three.js.",
   "genre": "auto",
   "kind": "game",
   "controls": "auto",

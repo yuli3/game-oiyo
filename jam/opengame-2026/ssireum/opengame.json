@@ -1,8 +1,8 @@
 {
   "$schema": "https://opengame.io/schema/opengame.json",
   "title": "SANDPIT KINGS",
-  "tagline": "auto",
-  "description": "auto",
+  "tagline": "Grab the belt, read the lean, and throw a grown man into the sand. Korean ssireum wrestling with real weight.",
+  "description": "Ssireum is Korea's folk wrestling: two wrestlers grip each other's belts in a sand ring, and the first to touch the sand with anything above the knee loses. SANDPIT KINGS turns it into a physics fighter you can learn in one bout. Pull and push with A and D to break your rival's balance, then commit to a throw: W lifts, S trips, E twists. Lift beats twist, twist beats trip, trip beats lift, and if you press the winning move while your rival winds up, you reverse the throw. Fight through a village tournament of five rivals, from Dol-soe to the champion Baekdu, to win the golden bull, or sit a friend next to you for 2 players on one keyboard. Made for desktop browsers with a keyboard. Built with three.js.",
   "genre": "auto",
   "kind": "game",
   "controls": "auto",
