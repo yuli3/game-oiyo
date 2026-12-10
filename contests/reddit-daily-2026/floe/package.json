@@ -1,10 +1,10 @@
 {
   "name": "icefloe-daily",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.0.0",
   "type": "module",
   "description": "Floe: a daily ice-sliding puzzle for Reddit (Devvit Web).",
-  "license": "MIT",
+  "license": "BSD-3-Clause",
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test test/floe-check.mjs",

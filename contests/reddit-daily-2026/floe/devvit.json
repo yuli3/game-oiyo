@@ -4,15 +4,26 @@
   "post": {
     "dir": "dist/client",
     "entrypoints": {
-      "default": { "entry": "index.html", "height": "tall" }
+      "default": {
+        "entry": "index.html",
+        "height": "tall"
+      }
     }
   },
-  "server": { "dir": "dist/server", "entry": "index.cjs" },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
   "permissions": {
     "redis": true,
-    "reddit": { "enable": true, "scope": "user" }
+    "reddit": {
+      "enable": true,
+      "scope": "user"
+    }
   },
-  "triggers": { "onAppInstall": "/internal/on-app-install" },
+  "triggers": {
+    "onAppInstall": "/internal/on-app-install"
+  },
   "menu": {
     "items": [
       {
@@ -26,8 +37,16 @@
   },
   "scheduler": {
     "tasks": {
-      "daily-floe": { "endpoint": "/internal/cron/daily", "cron": "0 0 * * *" }
+      "daily-floe": {
+        "endpoint": "/internal/cron/daily",
+        "cron": "0 0 * * *"
+      }
     }
   },
-  "scripts": { "build": "node build.mjs" }
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dev": {
+    "subreddit": "icefloe_daily_dev"
+  }
 }
