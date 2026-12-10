@@ -2,16 +2,16 @@
   "type": "result",
   "command": "deploy",
   "data": {
-    "operationId": "f063e036-6a45-4e7b-84b6-8a4ff2974ba9",
+    "operationId": "b32dfab7-1ce0-430a-8e88-17d568087dd8",
     "state": "ready",
     "done": true,
     "gameId": "e9e38f96-fb35-4917-be1f-eeacf7a1f188",
     "publicId": "xpqqf3wwtk",
-    "releaseId": "c299a5e3-5970-4073-97e2-9259627ed3a3",
-    "previewUrl": "https://opengame.io/g/xpqqf3wwtk?preview=c299a5e3-5970-4073-97e2-9259627ed3a3",
-    "url": "https://opengame.io/g/xpqqf3wwtk?preview=c299a5e3-5970-4073-97e2-9259627ed3a3",
-    "deploymentUrl": "https://opengame.io/settings/deployments/f063e036-6a45-4e7b-84b6-8a4ff2974ba9",
-    "uploadUrl": "https://opengame.io/upload?operation=f063e036-6a45-4e7b-84b6-8a4ff2974ba9",
+    "releaseId": "3f071e63-f618-44df-8748-8b7b5e6f0cff",
+    "previewUrl": "https://opengame.io/g/xpqqf3wwtk?preview=3f071e63-f618-44df-8748-8b7b5e6f0cff",
+    "url": "https://opengame.io/g/xpqqf3wwtk?preview=3f071e63-f618-44df-8748-8b7b5e6f0cff",
+    "deploymentUrl": "https://opengame.io/settings/deployments/b32dfab7-1ce0-430a-8e88-17d568087dd8",
+    "uploadUrl": "https://opengame.io/upload?operation=b32dfab7-1ce0-430a-8e88-17d568087dd8",
     "gameOrigin": "https://tyffi6e7y9qb.opengame.gg",
     "next": null,
     "progress": {
@@ -20,11 +20,11 @@
       "message": "Your private preview is ready.",
       "waitingOn": "nobody",
       "fault": null,
-      "since": "2026-12-10T06:23:44.801715+00:00"
+      "since": "2026-12-10T09:56:05.780624+00:00"
     },
     "findings": [
       {
-        "release": "c299a5e3-5970-4073-97e2-9259627ed3a3",
+        "release": "3f071e63-f618-44df-8748-8b7b5e6f0cff",
         "check": "engine",
         "checkVersion": "1",
         "state": "inconclusive",
@@ -39,28 +39,28 @@
       }
     ],
     "timingsMs": {
-      "credentials": 20,
-      "limits": 859,
-      "prepare": 244,
-      "cache": 3,
-      "create": 1881,
-      "upload": 3165,
-      "watch": 15467,
-      "total": 21681
+      "credentials": 19,
+      "limits": 907,
+      "prepare": 235,
+      "cache": 4,
+      "create": 1615,
+      "upload": 3682,
+      "watch": 23526,
+      "total": 30034
     },
     "metadata": {
       "revision": 2,
       "keptFields": [],
       "source": "local"
     },
-    "message": "Private preview ready. Play it at https://opengame.io/g/xpqqf3wwtk?preview=c299a5e3-5970-4073-97e2-9259627ed3a3\nOnce published, the game runs at https://tyffi6e7y9qb.opengame.gg. If your own servers check Origin or send CORS headers, allow that exact origin, not a pattern on opengame.gg."
+    "message": "Private preview ready. Play it at https://opengame.io/g/xpqqf3wwtk?preview=3f071e63-f618-44df-8748-8b7b5e6f0cff\nOnce published, the game runs at https://tyffi6e7y9qb.opengame.gg. If your own servers check Origin or send CORS headers, allow that exact origin, not a pattern on opengame.gg."
   },
   "ok": true,
-  "url": "https://opengame.io/g/xpqqf3wwtk?preview=c299a5e3-5970-4073-97e2-9259627ed3a3",
+  "url": "https://opengame.io/g/xpqqf3wwtk?preview=3f071e63-f618-44df-8748-8b7b5e6f0cff",
   "next": null,
   "findings": [
     {
-      "release": "c299a5e3-5970-4073-97e2-9259627ed3a3",
+      "release": "3f071e63-f618-44df-8748-8b7b5e6f0cff",
       "check": "engine",
       "checkVersion": "1",
       "state": "inconclusive",
@@ -96,14 +96,9 @@
     },
     {
       "type": "notice",
-      "code": "local_metadata_selected",
-      "message": "This deploy uses your local metadata, replacing the website values when its candidate is prepared."
-    },
-    {
-      "type": "notice",
       "code": "deployment_page",
-      "url": "https://opengame.io/settings/deployments/f063e036-6a45-4e7b-84b6-8a4ff2974ba9",
-      "message": "Follow this deploy at https://opengame.io/settings/deployments/f063e036-6a45-4e7b-84b6-8a4ff2974ba9\nReview writes its genre from the game. On that page, check what it wrote once review passes, and enter the jam if you like, or publish from here with opengame publish. Your agent can set any of them with opengame details."
+      "url": "https://opengame.io/settings/deployments/b32dfab7-1ce0-430a-8e88-17d568087dd8",
+      "message": "Follow this deploy at https://opengame.io/settings/deployments/b32dfab7-1ce0-430a-8e88-17d568087dd8\nReview writes its genre from the game. On that page, check what it wrote once review passes, and enter the jam if you like, or publish from here with opengame publish. Your agent can set any of them with opengame details."
     }
   ]
 }

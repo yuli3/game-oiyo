@@ -2,29 +2,29 @@
   "type": "result",
   "command": "status",
   "data": {
-    "operationId": "ebaa2c2b-664b-49a9-818a-05e30bdc45f8",
+    "operationId": "e1733f5a-44d3-4ac1-8a97-98d144474f18",
     "state": "ready",
     "done": true,
     "gameId": "2cbc71fd-5d35-4da3-810e-8d3539ed502b",
     "publicId": "4igd954227",
-    "releaseId": "1a56d602-c362-4407-bc2b-5847d8bc29ba",
-    "previewUrl": "https://opengame.io/g/4igd954227?preview=1a56d602-c362-4407-bc2b-5847d8bc29ba",
-    "url": "https://opengame.io/g/4igd954227?preview=1a56d602-c362-4407-bc2b-5847d8bc29ba",
-    "deploymentUrl": "https://opengame.io/settings/deployments/ebaa2c2b-664b-49a9-818a-05e30bdc45f8",
-    "uploadUrl": "https://opengame.io/upload?operation=ebaa2c2b-664b-49a9-818a-05e30bdc45f8",
+    "releaseId": "4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
+    "previewUrl": "https://opengame.io/g/4igd954227?preview=4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
+    "url": "https://opengame.io/g/4igd954227?preview=4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
+    "deploymentUrl": "https://opengame.io/settings/deployments/e1733f5a-44d3-4ac1-8a97-98d144474f18",
+    "uploadUrl": "https://opengame.io/upload?operation=e1733f5a-44d3-4ac1-8a97-98d144474f18",
     "gameOrigin": "https://itueieyvhwa3.opengame.gg",
-    "next": null,
+    "next": "opengame publish",
     "progress": {
       "code": "ready",
       "label": "Ready",
       "message": "Your private preview is ready.",
       "waitingOn": "nobody",
       "fault": null,
-      "since": "2026-12-09T09:48:08.103624+00:00"
+      "since": "2026-12-10T09:55:23.06671+00:00"
     },
     "findings": [
       {
-        "release": "1a56d602-c362-4407-bc2b-5847d8bc29ba",
+        "release": "4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
         "check": "engine",
         "checkVersion": "1",
         "state": "inconclusive",
@@ -39,18 +39,51 @@
       }
     ],
     "metadata": {
-      "revision": 1,
+      "revision": 2,
       "keptFields": [],
       "source": "local"
     },
-    "message": "Private preview ready. Play it at https://opengame.io/g/4igd954227?preview=1a56d602-c362-4407-bc2b-5847d8bc29ba\nOnce published, the game runs at https://itueieyvhwa3.opengame.gg. If your own servers check Origin or send CORS headers, allow that exact origin, not a pattern on opengame.gg."
+    "submission": {
+      "id": "214f9931-86a8-4058-97a2-9fd914c8121f",
+      "ref": "SUB-8522",
+      "state": "awaiting_details",
+      "releaseId": "4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
+      "gameId": "2cbc71fd-5d35-4da3-810e-8d3539ed502b",
+      "gamePublicId": "4igd954227",
+      "submittedAt": "2026-12-10T09:55:23.80271+00:00",
+      "certifiedAt": null,
+      "jam": null,
+      "certifyUrl": "https://opengame.io/settings/deployments/e1733f5a-44d3-4ac1-8a97-98d144474f18",
+      "gameUrl": "https://opengame.io/g/4igd954227",
+      "queuePosition": null,
+      "outcome": {
+        "decision": "publish",
+        "reason": null,
+        "findings": [],
+        "appealable": false
+      },
+      "live": null,
+      "replacedBy": null,
+      "replayed": false,
+      "existing": false,
+      "hold": null
+    },
+    "review": {
+      "state": "awaiting_details",
+      "label": "Ready to publish",
+      "done": true,
+      "next": "opengame publish",
+      "url": "https://opengame.io/settings/deployments/e1733f5a-44d3-4ac1-8a97-98d144474f18",
+      "message": "SUB-8522: Ready to publish. Your game passed review. Confirm its details to publish it."
+    },
+    "message": "Private preview ready. Play it at https://opengame.io/g/4igd954227?preview=4c3ddfbc-4a08-477c-81df-c30bf868ef2d\nOnce published, the game runs at https://itueieyvhwa3.opengame.gg. If your own servers check Origin or send CORS headers, allow that exact origin, not a pattern on opengame.gg.\nSUB-8522: Ready to publish. Your game passed review. Confirm its details to publish it."
   },
   "ok": true,
-  "url": "https://opengame.io/g/4igd954227?preview=1a56d602-c362-4407-bc2b-5847d8bc29ba",
-  "next": null,
+  "url": "https://opengame.io/g/4igd954227?preview=4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
+  "next": "opengame publish",
   "findings": [
     {
-      "release": "1a56d602-c362-4407-bc2b-5847d8bc29ba",
+      "release": "4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
       "check": "engine",
       "checkVersion": "1",
       "state": "inconclusive",
@@ -70,9 +103,9 @@
       "code": "account_allowance",
       "allowance": {
         "heldBytes": {
-          "used": 2618450,
+          "used": 5262445,
           "max": 120259084288,
-          "remaining": 120256465838
+          "remaining": 120253821843
         },
         "activeEntries": {
           "used": 0,
@@ -82,31 +115,31 @@
           "jamName": "Game Jam #1"
         },
         "deploysPerDay": {
-          "used": 2,
+          "used": 3,
           "max": 5,
-          "remaining": 3,
-          "resetsAt": "2026-12-10T09:47:43.94215+00:00"
+          "remaining": 2,
+          "resetsAt": "2026-12-11T06:23:25.633088+00:00"
         },
         "deploysPerHour": {
           "used": 2,
           "max": 30,
           "remaining": 28,
-          "resetsAt": "2026-12-09T10:47:43.94215+00:00"
+          "resetsAt": "2026-12-10T10:55:10.532227+00:00"
         },
         "playtestsPerDay": {
-          "used": 0,
+          "used": 3,
           "max": 10,
-          "remaining": 10,
-          "resetsAt": null
+          "remaining": 7,
+          "resetsAt": "2026-12-11T06:23:45.525102+00:00"
         },
         "submissionsPerDay": {
-          "used": 0,
+          "used": 3,
           "max": 5,
-          "remaining": 5,
-          "resetsAt": "2026-12-10T00:00:00+00:00"
+          "remaining": 2,
+          "resetsAt": "2026-12-11T00:00:00+00:00"
         }
       },
-      "message": "Account usage: Storage: 111 GiB of 112 GiB left; Active entries in Game Jam #1: 2 of 2 left; Deploys in the last 24 hours: 3 of 5 left, more from 10 Dec 2026, 09:47 UTC; Deploys this hour: 28 of 30 left, more from 9 Dec 2026, 10:47 UTC; Playtests in the last 24 hours: 10 of 10 left; Submissions today (UTC): 5 of 5 left, more from 10 Dec 2026, 00:00 UTC."
+      "message": "Account usage: Storage: 111 GiB of 112 GiB left; Active entries in Game Jam #1: 2 of 2 left; Deploys in the last 24 hours: 2 of 5 left, more from 11 Dec 2026, 06:23 UTC; Deploys this hour: 28 of 30 left, more from 10 Dec 2026, 10:55 UTC; Playtests in the last 24 hours: 7 of 10 left, more from 11 Dec 2026, 06:23 UTC; Submissions today (UTC): 2 of 5 left, more from 11 Dec 2026, 00:00 UTC."
     }
   ]
 }

@@ -2,42 +2,78 @@
   "type": "result",
   "command": "deploy",
   "data": {
-    "operationId": "ebaa2c2b-664b-49a9-818a-05e30bdc45f8",
-    "state": "queued",
-    "done": false,
-    "gameId": null,
-    "publicId": null,
-    "releaseId": null,
-    "previewUrl": null,
-    "url": "https://opengame.io/settings/deployments/ebaa2c2b-664b-49a9-818a-05e30bdc45f8",
-    "deploymentUrl": "https://opengame.io/settings/deployments/ebaa2c2b-664b-49a9-818a-05e30bdc45f8",
-    "uploadUrl": "https://opengame.io/upload?operation=ebaa2c2b-664b-49a9-818a-05e30bdc45f8",
-    "gameOrigin": null,
-    "next": "opengame status --watch",
+    "operationId": "e1733f5a-44d3-4ac1-8a97-98d144474f18",
+    "state": "ready",
+    "done": true,
+    "gameId": "2cbc71fd-5d35-4da3-810e-8d3539ed502b",
+    "publicId": "4igd954227",
+    "releaseId": "4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
+    "previewUrl": "https://opengame.io/g/4igd954227?preview=4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
+    "url": "https://opengame.io/g/4igd954227?preview=4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
+    "deploymentUrl": "https://opengame.io/settings/deployments/e1733f5a-44d3-4ac1-8a97-98d144474f18",
+    "uploadUrl": "https://opengame.io/upload?operation=e1733f5a-44d3-4ac1-8a97-98d144474f18",
+    "gameOrigin": "https://itueieyvhwa3.opengame.gg",
+    "next": null,
     "progress": {
-      "code": "queued",
-      "label": "Queued",
-      "message": "Queued for checks. Nothing to do.",
-      "waitingOn": "opengame",
+      "code": "ready",
+      "label": "Ready",
+      "message": "Your private preview is ready.",
+      "waitingOn": "nobody",
       "fault": null,
-      "since": "2026-12-09T09:47:49.063046+00:00"
+      "since": "2026-12-10T09:55:23.06671+00:00"
     },
-    "findings": [],
+    "findings": [
+      {
+        "release": "4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
+        "check": "engine",
+        "checkVersion": "1",
+        "state": "inconclusive",
+        "certainty": "heuristic",
+        "fault": "unknown",
+        "evidence": {
+          "observed": "Built with Three.js r187. The playtest checks that it runs."
+        },
+        "fix": "Nothing to do.",
+        "verify": "opengame status --watch",
+        "retry": "never"
+      }
+    ],
     "timingsMs": {
-      "credentials": 18,
-      "limits": 755,
-      "prepare": 283,
-      "cache": 3,
-      "create": 857,
-      "upload": 4839,
-      "total": 6794
+      "credentials": 19,
+      "limits": 728,
+      "prepare": 258,
+      "cache": 4,
+      "create": 1453,
+      "upload": 4030,
+      "watch": 7923,
+      "total": 14456
     },
-    "message": "Uploaded. The checks run on our side, so you can close this terminal.\nQueued for checks. Nothing to do.\nWatch them, and play the preview once it is ready, at https://opengame.io/settings/deployments/ebaa2c2b-664b-49a9-818a-05e30bdc45f8\nOr follow them here with opengame status --watch."
+    "metadata": {
+      "revision": 2,
+      "keptFields": [],
+      "source": "local"
+    },
+    "message": "Private preview ready. Play it at https://opengame.io/g/4igd954227?preview=4c3ddfbc-4a08-477c-81df-c30bf868ef2d\nOnce published, the game runs at https://itueieyvhwa3.opengame.gg. If your own servers check Origin or send CORS headers, allow that exact origin, not a pattern on opengame.gg."
   },
   "ok": true,
-  "url": "https://opengame.io/settings/deployments/ebaa2c2b-664b-49a9-818a-05e30bdc45f8",
-  "next": "opengame status --watch",
-  "findings": [],
+  "url": "https://opengame.io/g/4igd954227?preview=4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
+  "next": null,
+  "findings": [
+    {
+      "release": "4c3ddfbc-4a08-477c-81df-c30bf868ef2d",
+      "check": "engine",
+      "checkVersion": "1",
+      "state": "inconclusive",
+      "certainty": "heuristic",
+      "fault": "unknown",
+      "evidence": {
+        "observed": "Built with Three.js r187. The playtest checks that it runs."
+      },
+      "fix": "Nothing to do.",
+      "verify": "opengame status --watch",
+      "retry": "never"
+    }
+  ],
   "notices": [
     {
       "type": "notice",
@@ -60,8 +96,8 @@
     {
       "type": "notice",
       "code": "deployment_page",
-      "url": "https://opengame.io/settings/deployments/ebaa2c2b-664b-49a9-818a-05e30bdc45f8",
-      "message": "Follow this deploy at https://opengame.io/settings/deployments/ebaa2c2b-664b-49a9-818a-05e30bdc45f8\nReview writes its description and genre from the game. On that page, check what it wrote once review passes, and enter the jam if you like, or publish from here with opengame publish. Your agent can set any of them with opengame details."
+      "url": "https://opengame.io/settings/deployments/e1733f5a-44d3-4ac1-8a97-98d144474f18",
+      "message": "Follow this deploy at https://opengame.io/settings/deployments/e1733f5a-44d3-4ac1-8a97-98d144474f18\nReview writes its genre from the game. On that page, check what it wrote once review passes, and enter the jam if you like, or publish from here with opengame publish. Your agent can set any of them with opengame details."
     }
   ]
 }
