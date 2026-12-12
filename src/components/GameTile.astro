@@ -23,13 +23,18 @@ interface Props {
   cat?: string;
   variant?: "grid" | "shelf";
   sizes?: string;
+  /** 2026-12-12 UX-02: SSR 단계에서 접힌 카드를 숨겨 초기 모바일 레이아웃 비용을 줄인다. */
+  hidden?: boolean;
+  /** 2026-12-12 UX-02: 첫 화면(LCP) 상위 카드만 eager 로딩한다. */
+  eager?: boolean;
 }
 
-const { href, slug, name, emoji, art, tag, desc, badge, badge3d, search, cat, variant = "grid", sizes } = Astro.props;
+const { href, slug, name, emoji, art, tag, desc, badge, badge3d, search, cat, variant = "grid", sizes, hidden = false, eager = false } = Astro.props;
 const shelf = variant === "shelf";
 ---
 <a
   href={href}
+  hidden={hidden || undefined}
   data-game={slug}
   data-tile={search !== undefined ? "" : undefined}
   data-cat={cat}
@@ -48,7 +53,8 @@ const shelf = variant === "shelf";
         widths={shelf ? [320, 640] : [240, 480]}
         sizes={sizes ?? (shelf ? "(min-width: 1024px) 280px, 256px" : "(min-width: 1024px) 220px, (min-width: 640px) 30vw, 46vw")}
         format="webp"
-        loading="lazy"
+        loading={eager ? "eager" : "lazy"}
+        fetchpriority={eager ? "high" : undefined}
         decoding="async"
         class="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
       />
