@@ -5580,20 +5580,20 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
   },
   "beat-slice-3d": {
     origin: {
-      ko: "비트 세이버(Beat Saber, Beat Games) 및 비트스타(Beatstar)의 3D 퍼스펙티브 궤적 노트 절단 메커니즘을 웹 브라우저 60fps HTML5 Canvas 및 무지연 Web Audio 정밀 클럭 합성 엔진으로 재해석한 리듬 액션 게임입니다.",
-      en: "A rhythm action slasher reinterpreting the 3D perspective note slicing of Beat Saber and Beatstar via 60fps HTML5 Canvas and zero-latency Web Audio clock synchronization.",
-      ja: "『Beat Saber』や『Beatstar』の3D遠近感ノーツ切断メカニズムを、ブラウザの60fps HTML5 Canvasと超精密Web Audioクロック同期エンジンで再現したリズムアクションゲームです。",
-      zh: "以精巧的 HTML5 Canvas 与零延迟 Web Audio 合成器引擎重现《节奏光剑》（Beat Saber）与《节奏大师》经典的 3D 霓虹音轨方块斩裂玩法的快节奏音乐游戏。",
-      fr: "Un jeu d'action rythmique réinterprétant la découpe de notes en 3D de Beat Saber avec un rendu Canvas 60fps et une synchronisation audio ultra-précise.",
-      es: "Un juego de acción rítmica que reinterpreta el corte de bloques en 3D de Beat Saber con Canvas a 60 fps y sincronización de audio sin latencia.",
+      ko: "네온 고속도로 위를 질주하며 음악 비트에 맞춰 다가오는 3D 블록을 광선검으로 베어 넘기는 리듬 액션 게임입니다. 30개 스테이지와 콤보·피버 배율 시스템으로 짧은 한 판에도 강한 타격감을 즐길 수 있습니다.",
+      en: "A 3D neon rhythm slasher where you race down a synthwave highway slicing incoming directional beat blocks in time with the music across 30 escalating stages.",
+      ja: "ネオンのハイウェイを駆け抜けながら、音楽のビートに合わせて迫る3Dブロックをブレードで斬り裂くリズムアクションゲームです。全30ステージとコンボ・フィーバー倍率で爽快なプレイを楽しめます。",
+      zh: "在霓虹高速通道中跟随节拍挥舞双刃，精准斩裂迎面飞来的3D方向音块。包含30个渐进关卡与连击狂热倍率系统。",
+      fr: "Un jeu d'action rythmique en 3D où vous tranchez des blocs néon directionnels au fil de la musique sur une autoroute futuriste à travers 30 niveaux.",
+      es: "Un juego de acción rítmica en 3D donde cortas bloques de neón direccionales al ritmo de la música en una autopista futurista a lo largo de 30 niveles.",
     },
     how: {
-      ko: "화면 터치 스와이프나 마우스 드래그, 또는 [D, F, J, K] 및 방향키를 눌러 4개 레인으로 날아오는 블록을 화살표 방향에 맞춰 베어 넘기세요. 타이밍에 따라 PERFECT(±65ms), GREAT, GOOD 판정이 주어지며 콤보가 누적되면 피버 모드가 발동하여 2배~8배 보너스 스코어를 획득할 수 있습니다.",
-      en: "Swipe with touch/mouse or press [D, F, J, K] / arrow keys to slash approaching blocks in the direction of their arrows. Time your cuts precisely for PERFECT (±65ms), build huge combos, and unleash FEVER mode for massive 2x~8x multipliers!",
-      ja: "画面タッチのスワイプやマウスドラッグ、または[D, F, J, K]と矢印キーを使って、飛来するブロックの矢印方向に合わせて切り裂きましょう。PERFECT（±65ms）の高精度判定でコンボをつなぎ、フィーバーモードを発動させてスコア倍率を最大化してください。",
-      zh: "通过触控滑动、鼠标拖拽或按键 [D, F, J, K] / 方向键，迎击疾驰而来的方块并顺着箭头方向精准斩切。达成 PERFECT（±65ms）极速判定积累连击，蓄满能量触发狂暴 FEVER 翻倍模式！",
-      fr: "Glissez sur l'écran ou utilisez les touches [D, F, J, K] pour trancher les blocs selon la direction indiquée. Visez le PERFECT, enchaînez les combos et déclenchez le mode FEVER !",
-      es: "Desliza el dedo o pulsa [D, F, J, K] para cortar los bloques en la dirección de la flecha. ¡Acierta con precisión PERFECT, encadena combos y activa el modo FEVER!",
+      ko: "화면 터치 스와이프나 마우스 드래그, 또는 키보드 [A, S, K, L]([D, F, J] 및 방향키도 지원)로 4개 레인에 다가오는 블록을 베어 넘기세요. 타이밍에 따라 PERFECT, GREAT, GOOD 판정이 주어지며 콤보를 쌓아 FEVER 배율을 극대화하세요.",
+      en: "Swipe with touch or drag with your mouse, or press [A, S, K, L] (also supports [D, F, J] and arrow keys) to slice approaching blocks across the four lanes. Chain PERFECT timing hits to build combos and trigger FEVER multipliers!",
+      ja: "画面スワイプやマウスドラッグ、またはキーボードの[A, S, K, L]（[D, F, J]・矢印キーも対応）で4レーンから迫るブロックを斬りましょう。PERFECT判定でコンボをつなぎ、FEVER倍率を最大化してください。",
+      zh: "通过触控滑动、鼠标拖拽或按键 [A, S, K, L]（同时支持 [D, F, J] 与方向键），斩切四个赛道飞来的节奏方块。连续达成 PERFECT 判定累积连击并触发 FEVER 倍率！",
+      fr: "Glissez au tactile ou à la souris, ou appuyez sur [A, S, K, L] (ou [D, F, J] / flèches) pour trancher les blocs sur les quatre voies. Enchaînez les PERFECT pour déclencher le mode FEVER !",
+      es: "Desliza con el dedo o el ratón, o pulsa [A, S, K, L] (también admite [D, F, J] y flechas) para cortar los bloques en los cuatro carriles. ¡Encadena golpes PERFECT para activar el modo FEVER!",
     },
     faqs: [
       {

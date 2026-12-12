@@ -14,6 +14,7 @@ node scripts/portal/package-portal.mjs --out <폴더>
 
 - game.oiyo.net 페이지와만 통신하는 `unity-frame-bridge.js`를 뺀다.
 - 터치 패드(`unity-touch-pad.js`)를 index.html 옆에 두고 빌드 이름을 직접 알려 준다. 포털 주소에는 `/prototypes/<빌드>/`가 없기 때문이다.
+- 포털 런타임 셸(`portal-shell.js` + `loader-bg.jpg`)을 넣어 기본 Unity 회색 바 대신 키아트 기반 브랜드 로딩 화면과 `Reload` 에러 카드를 표시하고, `window.alert()`를 제거하며, `Space`/방향키의 포털 부모 창 스크롤을 막고 캔버스 자동 포커스 및 `Beat Slice 3D` 키보드 별칭(`D/F/J`·방향키 → `A/S/K/L`)을 연결한다.
 - `?lang=`이 없으면 브라우저 언어로 채운다. 일부 빌드는 `?lang=` 없이 열면 한국어로 시작한다.
 - `<title>`에서 ` · OIYO`를 뺀다.
 

@@ -42,18 +42,20 @@
       "build": "spin-sumo-unity",
       "page": "spin-sumo",
       "title": "Spin Sumo 3D",
-      "short": "One-button spinning top duel for one or two players.",
-      "description": "Hold to aim and charge, release to dash, and knock the other top out of the ring. Ice, wind, holes and turntables across many arenas against the computer, or two players on one screen.",
-      "genre": "Two Player",
+      "short": "One-button 3D spinning top physics duels across hazard arenas.",
+      "description": "Hold to aim and charge your spin, release to dash, and knock rival tops out of the sumo ring or into traps. Master hazard arenas—ice ponds, crosswinds, pits, shrinking rings and spinning turntables—across escalating bouts against sharp AI opponents.",
+      "genre": "Arcade",
       "tags": [
-        "2 player",
         "one button",
         "physics",
         "arena",
-        "local multiplayer"
+        "3d",
+        "casual"
       ],
       "orientation": "both",
-      "cover": "/games/unity-posters/spin-sumo.webp"
+      "accent": "#f97316",
+      "controls": "Hold anywhere on screen (or hold Space / Enter) to sweep the aim arrow and charge power; release to dash. Push your rival out of the ring, into a hole, or outlast their spin.",
+      "cover": "/games/unity-posters/spin-sumo-portal.webp"
     },
     {
       "slug": "paper-flight",
@@ -111,8 +113,8 @@
       "build": "beat-slice-unity",
       "page": "beat-slice-3d",
       "title": "Beat Slice 3D",
-      "short": "Slice beat blocks in time with the music on a neon highway.",
-      "description": "Race down a neon highway and slice the beat blocks in half as they arrive on the rhythm.",
+      "short": "Slice neon beat cubes in time with the rhythm on a 3D synthwave highway.",
+      "description": "Race down a neon highway wielding dual energy blades and slice approaching beat blocks on the rhythm. Chain PERFECT hits across escalating BPM tracks, dodge bombs and directional walls, and trigger FEVER multipliers.",
       "genre": "Rhythm",
       "tags": [
         "rhythm",
@@ -121,7 +123,9 @@
         "3d",
         "reflex"
       ],
-      "orientation": "landscape"
+      "orientation": "landscape",
+      "accent": "#22d3ee",
+      "cover": "/games/unity-posters/beat-slice-portal.webp"
     },
     {
       "slug": "mini-golf",
@@ -247,34 +251,36 @@
       "build": "emberdeep-unity",
       "page": "emberdeep",
       "title": "Emberdeep",
-      "short": "Fantasy beat 'em up with combos, spells, dodges and branching dungeons.",
-      "description": "A single-player fantasy action RPG. Chain four-hit combos, cast spells, dodge, move between lanes and choose your path through branching dungeons.",
+      "short": "3D fantasy beat 'em up with four-hit combos, spells, dodges and dungeon bosses.",
+      "description": "A single-player 3D fantasy action RPG brawler with three distinct heroes. Chain four-hit melee combos, unleash Ember, Frost and Storm spells, time invincible dodges across depth lanes, and battle Ash Warden bosses through branching dungeon wings.",
       "genre": "Action",
       "tags": [
         "beat em up",
         "rpg",
         "fantasy",
-        "pixel art",
+        "3d",
         "dungeon"
       ],
-      "orientation": "landscape"
+      "orientation": "landscape",
+      "accent": "#fb923c"
     },
     {
       "slug": "iron-tempest",
       "build": "iron-tempest-unity",
       "page": "iron-tempest",
       "title": "Iron Tempest",
-      "short": "Pixel-art run-and-gun with heavy weapons and a giant war train boss.",
-      "description": "An explosive pixel-art run-and-gun. Grab heavy weapon drops, blow apart the battlefield, ride an assault vehicle and take down a colossal war train.",
+      "short": "Explosive 3D arcade run-and-gun with heavy weapons, vehicles and a giant war train boss.",
+      "description": "Blast through enemy squads and destructible concrete bunkers in a fast-paced 3D arcade run-and-gun across varied war zones. Grab heavy machine gun and rocket drops, pilot an armored assault buggy, and bring down the colossal War Train boss.",
       "genre": "Shooter",
       "tags": [
         "run and gun",
-        "pixel art",
+        "arcade",
         "action",
         "shooter",
         "boss"
       ],
-      "orientation": "landscape"
+      "orientation": "landscape",
+      "accent": "#f59e0b"
     }
   ]
 }
