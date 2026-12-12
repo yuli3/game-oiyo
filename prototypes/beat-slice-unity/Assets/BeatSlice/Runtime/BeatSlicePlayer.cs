@@ -975,11 +975,11 @@ public class BeatSlicePlayer : MonoBehaviour
             }
         }
 
-        // Keyboard Quick Cuts (A/S for Left, K/L for Right)
-        if (Input.GetKeyDown(KeyCode.A)) { saberLeftPos = new Vector3(-2.25f, 1.2f, -1.0f); TriggerManualCut(saberLeftPos, 0); }
-        if (Input.GetKeyDown(KeyCode.S)) { saberLeftPos = new Vector3(-0.75f, 1.2f, -1.0f); TriggerManualCut(saberLeftPos, 0); }
-        if (Input.GetKeyDown(KeyCode.K)) { saberRightPos = new Vector3(0.75f, 1.2f, -1.0f); TriggerManualCut(saberRightPos, 1); }
-        if (Input.GetKeyDown(KeyCode.L)) { saberRightPos = new Vector3(2.25f, 1.2f, -1.0f); TriggerManualCut(saberRightPos, 1); }
+        // Keyboard Quick Cuts (A/S/K/L primary; D/F/J and Arrow keys supported so portal players never hit dead keys, 2026-12-13)
+        if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.LeftArrow)) { saberLeftPos = new Vector3(-2.25f, 1.2f, -1.0f); TriggerManualCut(saberLeftPos, 0); }
+        if (Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.DownArrow)) { saberLeftPos = new Vector3(-0.75f, 1.2f, -1.0f); TriggerManualCut(saberLeftPos, 0); }
+        if (Input.GetKeyDown(KeyCode.K) || Input.GetKeyDown(KeyCode.J) || Input.GetKeyDown(KeyCode.UpArrow)) { saberRightPos = new Vector3(0.75f, 1.2f, -1.0f); TriggerManualCut(saberRightPos, 1); }
+        if (Input.GetKeyDown(KeyCode.L) || Input.GetKeyDown(KeyCode.RightArrow)) { saberRightPos = new Vector3(2.25f, 1.2f, -1.0f); TriggerManualCut(saberRightPos, 1); }
 
         if (testAuto > 0) AutoSabers(dt);
         saberLeftGo.transform.position = saberLeftPos;
