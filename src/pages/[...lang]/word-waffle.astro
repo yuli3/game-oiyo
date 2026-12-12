@@ -4,6 +4,7 @@ import WordWaffle from "../../components/games/WordWaffle";
 import { locales } from "../../lib/i18n";
 import type { Locale } from "../../lib/i18n";
 import GameGuide from "../../components/GameGuide.astro";
+import DailyPuzzleChain from "../../components/ui/game/DailyPuzzleChain";
 
 export async function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
@@ -44,6 +45,9 @@ const m = meta[locale] ?? meta.en;
 <BaseLayout title={m.title} description={m.description} heading={m.title}>
   <div class="mx-auto max-w-7xl px-0 py-2 sm:px-4 sm:py-6">
     <WordWaffle client:only="react" locale={locale} />
+    <div class="px-4">
+      <DailyPuzzleChain client:idle currentSlug="word-waffle" locale={locale} />
+    </div>
     <div class="mx-auto max-w-3xl px-4 mt-8">
       <GameGuide slug="word-waffle" locale={locale} name={m.title.split(" — ")[0]} />
     </div>

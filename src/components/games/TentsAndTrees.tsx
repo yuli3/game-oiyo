@@ -48,6 +48,7 @@ import { Maximize2, Minimize2, Volume2, VolumeX, Calendar, Share2 } from 'lucide
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { DailyPuzzleCalendarModal } from '../ui/game/DailyPuzzleCalendarModal';
 import { recordDailyPuzzleClear } from '../../lib/games/daily-calendar';
+import { buildTentsDailyShareText } from '../../lib/games/daily-chain';
 import { celebrate } from '../../lib/games/celebration';
 import {
   createShareCardCanvas,
@@ -408,6 +409,7 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     const [hint, setHint] = useState<TentsHint | null>(null);
     const [smartDeduction, setSmartDeduction] = useState<SmartDeduction | null>(null);
     const [shareCardCopied, setShareCardCopied] = useState(false);
+    const [dailyTextCopied, setDailyTextCopied] = useState(false);
     const mutedRef = useRef(false);
     useEffect(() => { mutedRef.current = muted; }, [muted]);
     const audioRef = useRef<AudioContext | null>(null);
@@ -681,6 +683,38 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             downloadShareCard(canvas, `tents-and-trees-${dailyDate}.png`);
         }
     }, [mode, dailyDate, seed, puzzle.size, puzzle.trees.length, validation.complete, streak]);
+
+    const copyDailyShare = () => {
+        const line = buildTentsDailyShareText({
+            title: t.title,
+            dateKey: dailyDate,
+            size: puzzle.size,
+            trees: puzzle.trees.length,
+            streak: streak?.currentStreak,
+            url: `https://game.oiyo.net/${localeKey}/tents-and-trees/`,
+        });
+        const done = () => {
+            setDailyTextCopied(true);
+            setTimeout(() => setDailyTextCopied(false), 2000);
+        };
+        const fallback = () => {
+            const area = document.createElement('textarea');
+            area.value = line;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.left = '-9999px';
+            document.body.appendChild(area);
+            area.select();
+            try {
+                if (document.execCommand('copy')) done();
+            } catch {
+                /* the browser blocked the clipboard */
+            }
+            area.remove();
+        };
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(line).then(done, fallback);
+        else fallback();
+    };
 
     const copyShare = () => {
         if (!chaosAugment || chaosStartedAt == null) return;
@@ -1134,9 +1168,22 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                                     </button>
                                 )}
                                 {mode === 'daily' && (
-                                    <button type="button" onClick={() => { track('mode_change', 'stage'); newPuzzle('stage'); }} className="px-6 py-2.5 bg-primary text-primary-foreground rounded-full font-bold shadow-lg">
-                                        {sc.keepGoing}
-                                    </button>
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={copyDailyShare}
+                                            className="min-h-11 rounded-full border border-border bg-card px-5 py-2.5 text-xs font-bold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                        >
+                                            {dailyTextCopied ? chaosCopy.copied : chaosCopy.copyShare}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => { track('mode_change', 'stage'); newPuzzle('stage'); }}
+                                            className="min-h-11 rounded-full bg-primary px-6 py-2.5 font-bold text-primary-foreground shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                        >
+                                            {sc.keepGoing}
+                                        </button>
+                                    </>
                                 )}
                                 {mode === 'chaos' && chaosAugment && (
                                     <button type="button" onClick={copyShare} className="px-8 py-2.5 bg-primary text-primary-foreground rounded-full font-bold shadow-lg">
@@ -1164,7 +1211,7 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             isOpen={isCalendarOpen}
             onClose={() => setIsCalendarOpen(false)}
             gameSlug="tents"
-            gameTitle="텐트와 나무"
+            gameTitle={t.title}
             onSelectDate={(selectedDate) => {
                 const parts = selectedDate.split("-").map((p) => parseInt(p, 10));
                 const y = parts[0] || 2026;

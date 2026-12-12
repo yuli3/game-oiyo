@@ -15,6 +15,7 @@ import {
   copyShareCardToClipboard,
   downloadShareCard,
 } from "../../lib/games/share-card";
+import { recordDailyPuzzleClear } from "../../lib/games/daily-calendar";
 import { DOMINO_SPRITES, dominoPipSprite } from "../../lib/games/sprites";
 import {
   getBestForConditions,
@@ -80,6 +81,8 @@ interface Copy {
   undo: string;
   replay: string;
   share: string;
+  shareCard: string;
+  shareCardCopied: string;
   copied: string;
   copyFailed: string;
   win: string;
@@ -119,6 +122,8 @@ const COPY: Record<Locale, Copy> = {
     undo: "무르기",
     replay: "이 판 다시",
     share: "결과 복사",
+    shareCard: "카드 공유",
+    shareCardCopied: "복사 완료",
     copied: "결과를 복사했습니다.",
     copyFailed: "복사하지 못했습니다.",
     win: "이 난이도를 맞췄습니다.",
@@ -156,6 +161,8 @@ const COPY: Record<Locale, Copy> = {
     undo: "Undo",
     replay: "Replay this board",
     share: "Copy result",
+    shareCard: "Share card",
+    shareCardCopied: "Copied",
     copied: "Result copied.",
     copyFailed: "Could not copy.",
     win: "This difficulty is done.",
@@ -193,6 +200,8 @@ const COPY: Record<Locale, Copy> = {
     undo: "戻す",
     replay: "この盤をもう一度",
     share: "結果をコピー",
+    shareCard: "カード共有",
+    shareCardCopied: "コピー完了",
     copied: "結果をコピーしました。",
     copyFailed: "コピーできませんでした。",
     win: "この難易度を揃えました。",
@@ -230,6 +239,8 @@ const COPY: Record<Locale, Copy> = {
     undo: "撤销",
     replay: "重玩这一盘",
     share: "复制结果",
+    shareCard: "分享卡片",
+    shareCardCopied: "已复制",
     copied: "已复制结果。",
     copyFailed: "没能复制。",
     win: "这一难度已经完成。",
@@ -267,6 +278,8 @@ const COPY: Record<Locale, Copy> = {
     undo: "Annuler",
     replay: "Rejouer cette grille",
     share: "Copier le résultat",
+    shareCard: "Carte image",
+    shareCardCopied: "Copié",
     copied: "Résultat copié.",
     copyFailed: "Copie impossible.",
     win: "Cette difficulté est terminée.",
@@ -304,6 +317,8 @@ const COPY: Record<Locale, Copy> = {
     undo: "Deshacer",
     replay: "Repetir este tablero",
     share: "Copiar resultado",
+    shareCard: "Tarjeta",
+    shareCardCopied: "Copiado",
     copied: "Resultado copiado.",
     copyFailed: "No se pudo copiar.",
     win: "Esta dificultad está lista.",
@@ -501,6 +516,8 @@ export default function DominoLogic({ locale }: { locale: Locale }) {
     if (recorded.current === board.dateKey) return;
     recorded.current = board.dateKey;
     try { setRecord(recordResult(GAME_ID, "w")); } catch { /* best-effort */ }
+    // WHY (2026-12-12): record using browser-local date so DailyPuzzleChain matches across non-KST timezones.
+    recordDailyPuzzleClear("domino-logic");
   }, [board]);
 
   const puzzle = board?.puzzles[board.active];
@@ -759,7 +776,7 @@ export default function DominoLogic({ locale }: { locale: Locale }) {
                 className={`${CONTROL} inline-flex items-center gap-1 border-border bg-card text-foreground hover:bg-muted`}
               >
                 <Share2 className="size-4" />
-                {shareCardCopied ? "카피 완료!" : "Share Card 2.0"}
+                {shareCardCopied ? t.shareCardCopied : t.shareCard}
               </button>
             </div>
             <p className="text-sm font-bold text-foreground">{t.tray}</p>
