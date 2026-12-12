@@ -53,6 +53,9 @@ export function recordDailyPuzzleClear(gameSlug: string, dateStr = getTodayDateS
     existing.add(dateStr);
     const updated = Array.from(existing).sort();
     storage.setItem(getStorageKey(gameSlug), JSON.stringify(updated));
+    if (typeof window !== "undefined" && typeof CustomEvent === "function") {
+      window.dispatchEvent(new CustomEvent("oiyo:daily-clear", { detail: { gameSlug, dateStr } }));
+    }
     return updated;
   } catch {
     return [];
