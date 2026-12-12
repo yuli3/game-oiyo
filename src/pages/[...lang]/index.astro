@@ -3124,8 +3124,40 @@ const searchText = (g: Game) =>
 /** Entries without an explicit `kind` are games; only the exceptions are tagged. */
 const isGame = (g: Game) => (g.kind ?? "game") === "game";
 const gameCount = GAMES.filter(isGame).length;
-/** Today's-game pool: real games only, never tools or calculators. */
-const todaysGameCandidates = GAMES.filter(isGame).map((g) => ({
+
+// 2026-12-12 UX-02: 28일 실측 GA4(SG·CN 봇 제외) 최상위 참여·체류(4~12분) 효자작 8선.
+const MOST_PLAYED_SLUGS = [
+  "tents-and-trees",
+  "aim-trainer",
+  "isometric-city",
+  "lostark-raid-distribution",
+  "minesweeper",
+  "urban-strike",
+  "biathlon",
+  "mallow-isle",
+] as const;
+const mostPlayedGames = MOST_PLAYED_SLUGS
+  .map((slug) => GAMES.find((g) => g.slug === slug))
+  .filter((g): g is Game => Boolean(g));
+const mostPlayedLabelsByLocale: Record<Locale, { sectionTitle: string; subtitle: string; badge: string }> = {
+  ko: { sectionTitle: "지금 가장 많이 하는 게임", subtitle: "실제 플레이어들이 가장 오래 즐긴 인기작 8편이에요.", badge: "인기" },
+  en: { sectionTitle: "Most played right now", subtitle: "Eight player favorites with the longest sessions across the arcade.", badge: "TOP" },
+  ja: { sectionTitle: "いま最も遊ばれているゲーム", subtitle: "プレイヤーの滞在時間が最も長い人気8作品です。", badge: "人気" },
+  zh: { sectionTitle: "当前最受欢迎的游戏", subtitle: "玩家游玩时长最长的 8 款热门作品。", badge: "热门" },
+  fr: { sectionTitle: "Les plus joués en ce moment", subtitle: "Huit favoris des joueurs aux sessions les plus longues.", badge: "TOP" },
+  es: { sectionTitle: "Los más jugados ahora", subtitle: "Ocho favoritos con las sesiones más largas del portal.", badge: "TOP" },
+};
+const mostPlayedLabels = mostPlayedLabelsByLocale[locale] ?? mostPlayedLabelsByLocale.en;
+
+/** Today's-game pool: curated flagship + most-played + arcade games (cuts ~45KB JSON bloat & ensures high-retention picks, 2026-12-12 UX-02). */
+const curatedPoolSlugs = new Set<string>([
+  ...MOST_PLAYED_SLUGS,
+  ...studioFlagshipGames.map(({ game }) => game.slug),
+  ...featuredGames.map((g) => g.slug),
+  ...dotArcadeGames.map(({ game }) => game.slug),
+  ...newReleaseGames.map(({ game }) => game.slug),
+]);
+const todaysGameCandidates = GAMES.filter((g) => isGame(g) && curatedPoolSlugs.has(g.slug)).map((g) => ({
   slug: g.slug,
   name: cardName(g),
   emoji: g.emoji,
@@ -3194,6 +3226,18 @@ const cardJsonLd = {
       <TodaysGameCard locale={locale} candidates={todaysGameCandidates} />
     </div>
 
+    <section id="most-played" data-shelf class="mt-8 scroll-mt-20">
+      <div class="mb-3">
+        <h2 class="text-xl font-black text-foreground">{mostPlayedLabels.sectionTitle}</h2>
+        <p class="mt-0.5 text-xs font-medium text-muted-foreground">{mostPlayedLabels.subtitle}</p>
+      </div>
+      <div class="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pt-1 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+        {mostPlayedGames.map((g, idx) => (
+          <GameTile variant="shelf" href={`/${locale}/${g.slug}/`} slug={g.slug} name={cardName(g)} emoji={g.emoji} art={artOf(g)} tag={catLabel[g.cat]?.[locale] ?? catLabel[g.cat]?.en} badge={mostPlayedLabels.badge} badge3d={badge3dOf(g)} eager={idx < 2} />
+        ))}
+      </div>
+    </section>
+
     <section data-shelf class="mt-10">
       <div class="mb-3">
         <h2 class="text-xl font-black text-foreground">{newReleaseLabels.sectionTitle}</h2>
@@ -3258,11 +3302,11 @@ const cardJsonLd = {
             <span class="text-xs font-bold text-muted-foreground">{byCat(cat).length}</span>
           </h3>
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {byCat(cat).map((g) => (
-              <GameTile href={`/${locale}/${g.slug}/`} slug={g.slug} cat={cat} search={searchText(g)} name={cardName(g)} emoji={g.emoji} art={artOf(g)} badge={newBadgeSlugs.has(g.slug) ? u.newBadge : undefined} badge3d={badge3dOf(g)} />
+            {byCat(cat).map((g, idx) => (
+              <GameTile href={`/${locale}/${g.slug}/`} slug={g.slug} cat={cat} search={searchText(g)} name={cardName(g)} emoji={g.emoji} art={artOf(g)} badge={newBadgeSlugs.has(g.slug) ? u.newBadge : undefined} badge3d={badge3dOf(g)} hidden={idx >= 8} />
             ))}
           </div>
-          <button type="button" data-more hidden class="game-btn mt-4 flex min-h-11 w-full items-center justify-center text-sm">{u.more}</button>
+          <button type="button" data-more hidden={byCat(cat).length <= 8} class="game-btn mt-4 flex min-h-11 w-full items-center justify-center text-sm">{u.more.replace("{n}", String(Math.max(0, byCat(cat).length - 8)))}</button>
         </section>
       ))}
     </section>
