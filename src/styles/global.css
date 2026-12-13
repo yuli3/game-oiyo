@@ -68,6 +68,16 @@
   --color-rumor-vermilion: #c8442c;
   --color-rumor-jade: #3f9a7a;
   --color-rumor-rope: #8a7650;
+  /* Orbit Gardener: midnight greenhouse, night glass, wrought iron and a grow-lamp sun (2026-12-14). Kept equal to
+     MIDNIGHT_GREENHOUSE in src/lib/games/orbit-gardener.ts by orbit-gardener.test.ts. */
+  --color-greenhouse-night: #0b191b;
+  --color-greenhouse-pane: #15302e;
+  --color-greenhouse-iron: #3d5c57;
+  --color-greenhouse-frost: #e4f3ea;
+  --color-greenhouse-leaf: #7fd39a;
+  --color-greenhouse-lamp: #f5c45e;
+  --color-greenhouse-bloom: #f29bb8;
+  --color-greenhouse-scorch: #ef6a43;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;
