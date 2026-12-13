@@ -92,11 +92,11 @@ const COACH_OK = { ko: "알겠어요", en: "Got it", ja: "OK", zh: "知道了", 
   <>
     {jsonLd!.map((o) => <script type="application/ld+json" is:inline set:html={JSON.stringify(o)} />)}
     <section data-game-guide class="mx-auto mt-12 max-w-lg space-y-6 border-t border-border pt-8 px-1">
-      <GameUpdateNotes slug={slug} locale={locale} />
       <div>
         <h2 class="text-lg font-black">{H.how[locale]}</h2>
         <p class="mt-2 text-sm leading-7 text-muted-foreground">{g.how[locale] ?? g.how.en}</p>
       </div>
+      <GameUpdateNotes slug={slug} locale={locale} />
       {familyView && (
         <div data-game-family={familyView.family.id}>
           <h2 class="text-lg font-black">{H.family[locale]} · {familyView.family.name[locale]}</h2>

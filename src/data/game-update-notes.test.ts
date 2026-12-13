@@ -1,7 +1,8 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GAME_UPDATE_NOTES, getGameUpdateNote } from "./game-update-notes";
+import { ORIGINAL_GAME_RELEASES } from "./original-game-releases";
 
 const LOCALES = ["ko", "en", "ja", "zh", "fr", "es"] as const;
 const PAGES = resolve(__dirname, "../pages/[...lang]");
@@ -16,8 +17,16 @@ describe("game update notes", () => {
     expect(entries.length).toBe(13);
   });
 
-  it.each(entries)("%s has a real game page", (slug) => {
-    expect(existsSync(resolve(PAGES, `${slug}.astro`))).toBe(true);
+  it.each(entries)("%s has a game page that passes this slug to GameGuide", (slug) => {
+    const page = resolve(PAGES, `${slug}.astro`);
+    expect(existsSync(page)).toBe(true);
+    const src = readFileSync(page, "utf8");
+    expect(src).toMatch(/getStaticPaths[\s\S]*locales/);
+    const literal = new RegExp(`<GameGuide[^>]*\\bslug="${slug}"`).test(src);
+    // Original games pass `game.slug`, read from ORIGINAL_GAME_RELEASES["<slug>"].
+    const viaRelease = /<GameGuide[^>]*\bslug=\{game\.slug\}/.test(src) && src.includes(`ORIGINAL_GAME_RELEASES["${slug}"]`);
+    expect(literal || viaRelease).toBe(true);
+    if (viaRelease) expect(ORIGINAL_GAME_RELEASES[slug as keyof typeof ORIGINAL_GAME_RELEASES].slug).toBe(slug);
   });
 
   it.each(entries)("%s has a valid ISO merge date and PR number", (_slug, note) => {
