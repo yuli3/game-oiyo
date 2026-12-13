@@ -18,7 +18,8 @@
         "one button",
         "casual"
       ],
-      "orientation": "both"
+      "orientation": "both",
+      "accent": "#38bdf8"
     },
     {
       "slug": "firefly-keeper",
@@ -26,7 +27,7 @@
       "page": "firefly-keeper",
       "title": "Firefly Keeper",
       "short": "Lead a glowing trail of fireflies through a moonless wood to light the lanterns.",
-      "description": "Lead a glowing trail of fireflies through a moonless wood and light every lantern. Dodge shadows, open charm gates, ride the wind and face the Newmoon Shadow across twelve nights.",
+      "description": "Lead a glowing trail of fireflies through a moonless wood and light every lantern. Dodge shadows, open charm gates, ride the wind and face the Newmoon Shadow across moonless nights.",
       "genre": "Puzzle",
       "tags": [
         "puzzle",
@@ -35,7 +36,9 @@
         "stealth",
         "story"
       ],
-      "orientation": "landscape"
+      "orientation": "landscape",
+      "accent": "#facc15",
+      "cover": "/games/unity-posters/firefly-keeper-portal.webp"
     },
     {
       "slug": "spin-sumo",
@@ -62,8 +65,8 @@
       "build": "paper-flight-unity",
       "page": "paper-flight-3d",
       "title": "Paper Flight 3D",
-      "short": "Glide a paper plane on rising thermals through five landscapes.",
-      "description": "Trim your glide, surf rising thermals and thread golden boost rings as a paper plane drifts across five landscapes. Lift and drag decide how far you fly.",
+      "short": "Glide a paper plane on rising thermals through sweeping landscapes.",
+      "description": "Trim your glide, surf rising thermals and thread golden boost rings as a paper plane drifts across shifting landscapes. Lift and drag decide how far you fly.",
       "genre": "Simulation",
       "tags": [
         "flying",
@@ -72,7 +75,8 @@
         "physics",
         "endless"
       ],
-      "orientation": "landscape"
+      "orientation": "landscape",
+      "accent": "#fb923c"
     },
     {
       "slug": "cave-dash",
@@ -89,7 +93,8 @@
         "reflex",
         "high score"
       ],
-      "orientation": "both"
+      "orientation": "both",
+      "accent": "#f59e0b"
     },
     {
       "slug": "neon-katana",
@@ -106,7 +111,8 @@
         "sword",
         "arcade"
       ],
-      "orientation": "landscape"
+      "orientation": "landscape",
+      "accent": "#e879f9"
     },
     {
       "slug": "beat-slice",
@@ -142,7 +148,8 @@
         "casual",
         "sports"
       ],
-      "orientation": "both"
+      "orientation": "both",
+      "accent": "#34d399"
     },
     {
       "slug": "viking-longship",
@@ -159,7 +166,8 @@
         "adventure",
         "survival"
       ],
-      "orientation": "landscape"
+      "orientation": "landscape",
+      "accent": "#38bdf8"
     },
     {
       "slug": "sushi-conveyor",
@@ -176,7 +184,8 @@
         "casual",
         "tycoon"
       ],
-      "orientation": "both"
+      "orientation": "both",
+      "accent": "#fb7185"
     },
     {
       "slug": "cat-fishing",
@@ -193,7 +202,8 @@
         "casual",
         "kids friendly"
       ],
-      "orientation": "both"
+      "orientation": "both",
+      "accent": "#2dd4bf"
     },
     {
       "slug": "star-blaster",
@@ -210,7 +220,9 @@
         "waves",
         "high score"
       ],
-      "orientation": "portrait"
+      "orientation": "portrait",
+      "accent": "#34d399",
+      "cover": "/games/unity-posters/star-blaster-portal.webp"
     },
     {
       "slug": "orbital-defense",
@@ -227,7 +239,9 @@
         "3d",
         "waves"
       ],
-      "orientation": "landscape"
+      "orientation": "landscape",
+      "accent": "#22d3ee",
+      "cover": "/games/unity-posters/orbital-defense-portal.webp"
     },
     {
       "slug": "gravity-roller",
@@ -244,7 +258,9 @@
         "3d",
         "puzzle"
       ],
-      "orientation": "both"
+      "orientation": "both",
+      "accent": "#10b981",
+      "cover": "/games/unity-posters/gravity-roller-portal.webp"
     },
     {
       "slug": "emberdeep",
