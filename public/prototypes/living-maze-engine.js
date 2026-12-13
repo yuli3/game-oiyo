@@ -1,4 +1,4 @@
-// src/lib/games/living-maze.ts
+// src/lib/games/living-maze-prototype.ts
 var MAZE_TURN_LIMIT = 40;
 function createLivingMaze(seed = 0) {
   seed = Number.isFinite(seed) ? Math.abs(Math.trunc(seed)) % 6 : 0;
