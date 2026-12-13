@@ -3,7 +3,7 @@ import type { Locale } from "../lib/i18n";
 /**
  * "What changed" notes for games reworked to the indie bar (docs/indie-bar.md), 2026-12-14.
  *
- * One entry per reworked game page: the merge date of the PR that reworked it (UTC date of `mergedAt`),
+ * One entry per reworked game page: the merge date of the PR that reworked it (Korea Standard Time date of `mergedAt`),
  * the PR number, and exactly three short player-facing lines per locale. Every line was checked against
  * the PR body and the current code; keep them true if a later PR changes the game. Rendered by
  * `src/components/GameUpdateNotes.astro` near the top of the guide.
@@ -28,7 +28,7 @@ export const GAME_UPDATE_NOTES: Record<string, GameUpdateNote> = {
     },
   },
   minesweeper: {
-    date: "2026-12-06",
+    date: "2026-12-07",
     pr: 235,
     lines: {
       ko: ["호두나무 테두리와 이끼색 덮개, 숫자·지뢰·깃발을 그린 새 판이에요.", "파기, 깃발, 폭발마다 소리가 다르고 뒤에 잔잔한 바람 소리가 흘러요.", "결과가 판 위에 뜨고 다시 하기, 다음 스테이지, 공유 버튼이 있어요."],
@@ -112,7 +112,7 @@ export const GAME_UPDATE_NOTES: Record<string, GameUpdateNote> = {
     },
   },
   "spatial-memory": {
-    date: "2026-12-07",
+    date: "2026-12-08",
     pr: 247,
     lines: {
       ko: ["비컨마다 고유한 유리 종소리가 플라네타리움 돔에 울려요.", "하루 10개 시퀀스의 데일리가 생겼고, 친구가 같은 문제를 풀 링크도 있어요.", "진행 중인 판은 새로고침해도 남고, 3D에서도 키보드로 플레이할 수 있어요."],
@@ -124,7 +124,7 @@ export const GAME_UPDATE_NOTES: Record<string, GameUpdateNote> = {
     },
   },
   "snake-game": {
-    date: "2026-12-07",
+    date: "2026-12-08",
     pr: 250,
     lines: {
       ko: ["빠른 플레이에 매일 모두에게 같은 사과 25개가 나오는 정원이 생겼어요.", "이동 수를 공유하면 친구가 받은 링크로 그 기록에 도전해요.", "새 효과음 9가지와 움직이는 동안 잔잔한 정원 소리가 들려요."],
@@ -136,7 +136,7 @@ export const GAME_UPDATE_NOTES: Record<string, GameUpdateNote> = {
     },
   },
   "mallow-isle": {
-    date: "2026-12-07",
+    date: "2026-12-08",
     pr: 251,
     lines: {
       ko: ["채워 나갈 섬 목표 20개가 생겼고, 목표마다 달성 카드가 떠요.", "땅을 다듬고 심을 때 소리가 나고, 바람 부는 초원 소리가 깔려요.", "섬은 이 기기에 저장되고, 키보드로도 가꿀 수 있어요."],
@@ -148,7 +148,7 @@ export const GAME_UPDATE_NOTES: Record<string, GameUpdateNote> = {
     },
   },
   "spirit-vale": {
-    date: "2026-12-07",
+    date: "2026-12-08",
     pr: 252,
     lines: {
       ko: ["걸음, 조우, 공격, 포획마다 신사 분위기의 소리가 나요.", "포획, 승리, 패배마다 다른 결과 화면이 나와요.", "오늘의 골짜기 링크를 공유할 수 있고, 다시 오면 걷던 자리에서 이어가요."],
