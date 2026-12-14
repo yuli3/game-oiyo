@@ -68,6 +68,17 @@
   --color-rumor-vermilion: #c8442c;
   --color-rumor-jade: #3f9a7a;
   --color-rumor-rope: #8a7650;
+  /* One-Room Spaceship: olive enamel cabin with brass fittings, the home planet in the window (2026-12-14). Kept
+     equal to OLIVE_CABIN in src/lib/games/one-room-spaceship.ts by one-room-spaceship.test.ts. */
+  --color-ship-void: #0b120f;
+  --color-ship-hull: #1b261f;
+  --color-ship-enamel: #3e5236;
+  --color-ship-brass: #c9a35a;
+  --color-ship-lamp: #ecd98b;
+  --color-ship-cream: #edf1da;
+  --color-ship-alarm: #e2603f;
+  --color-ship-flare: #ff9f7f;
+  --color-ship-coolant: #7cc8c2;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;
