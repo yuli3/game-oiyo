@@ -73,7 +73,7 @@ describe('one-room spaceship bot proof', () => {
     expect(fails / total).toBeGreaterThan(0.9);
   });
 
-  it('staying at the helm and only answering alarms stops working from chapter 2', () => {
+  it('staying at the helm and only answering alarms clears stages 1-2 but loses stages 7-12', () => {
     for (const s of stages.slice(0, 2)) expect(flyHelm(s).phase, s.key).toBe('won');
     for (const s of stages.slice(6)) expect(flyHelm(s).phase, s.key).toBe('lost');
   });
