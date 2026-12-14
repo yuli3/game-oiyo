@@ -1,0 +1,11 @@
+file	perf	a11y	TBT_ms	CLS	LCP_s	fetched
+whale-city-br-r1-1.json	63	100	0	0.0	7.2	2026-12-14T07:23:23.154Z
+whale-city-br-r2-1.json	65	100	0	0.0	7.2	2026-12-14T07:23:46.283Z
+whale-city-br-r3-1.json	63	100	0	0.0	7.2	2026-12-14T07:24:07.669Z
+whale-city-br-r4-1.json	70	100	0	0.0	7.2	2026-12-14T07:24:30.564Z
+whale-city-br-r5-1.json	65	100	0	0.0	7.2	2026-12-14T07:24:54.832Z
+whale-city-main-r1-1.json	47	96	24	0.249	10.1	2026-12-14T07:23:11.905Z
+whale-city-main-r2-1.json	61	96	16	0.249	5.6	2026-12-14T07:23:34.537Z
+whale-city-main-r3-1.json	47	96	11	0.249	10.0	2026-12-14T07:23:57.111Z
+whale-city-main-r4-1.json	55	96	10	0.249	5.9	2026-12-14T07:24:18.525Z
+whale-city-main-r5-1.json	60	96	12	0.249	6.2	2026-12-14T07:24:42.583Z
