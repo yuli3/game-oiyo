@@ -594,8 +594,8 @@ function stageFor(mode: Mode): WhaleStage {
 }
 
 const ICON_BUTTON = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-whale-glass/40 text-whale-foam transition-transform duration-75 hover:bg-whale-hide active:scale-90 active:bg-whale-hide disabled:opacity-40';
-const ACTION_BUTTON = 'min-h-11 min-w-11 rounded-xl leading-tight border border-whale-glass/50 bg-whale-deep px-2 text-sm font-bold text-whale-foam transition-transform duration-75 active:scale-95 active:bg-whale-hide';
-const MEET_BUTTON = 'min-h-11 min-w-11 flex-1 rounded-xl leading-tight bg-whale-amber px-3 text-sm font-black text-whale-night transition-transform duration-75 active:scale-95 active:bg-whale-coral';
+const ACTION_BUTTON = 'min-h-11 min-w-11 rounded-xl leading-tight border border-whale-glass/50 bg-whale-deep px-2 text-sm font-bold text-whale-foam transition-transform duration-75 active:scale-95 active:bg-whale-hide disabled:opacity-40';
+const MEET_BUTTON = 'min-h-11 min-w-11 flex-1 rounded-xl leading-tight bg-whale-amber px-3 text-sm font-black text-whale-night transition-transform duration-75 active:scale-95 active:bg-whale-coral disabled:opacity-40';
 
 export default function WhaleCity({ locale = 'en' }: { locale?: Locale }) {
   const t = COPY[locale] ?? COPY.en;
@@ -1091,10 +1091,10 @@ export default function WhaleCity({ locale = 'en' }: { locale?: Locale }) {
 
         {/* Actions for this turn. */}
         <div className="mt-1 flex gap-1">
-          <button type="button" className={ACTION_BUTTON} aria-keyshortcuts="B" onClick={brace}>{t.brace}</button>
-          <button type="button" className={ACTION_BUTTON} aria-keyshortcuts="S" onClick={soothe}>{t.soothe}</button>
-          <button type="button" className={ACTION_BUTTON} aria-keyshortcuts="U" onClick={undo}>{t.undo}</button>
-          <button type="button" className={MEET_BUTTON} aria-keyshortcuts="W" onClick={meet}>{t.meet}</button>
+          <button type="button" className={ACTION_BUTTON} aria-keyshortcuts="B" disabled={!sailing} onClick={brace}>{t.brace}</button>
+          <button type="button" className={ACTION_BUTTON} aria-keyshortcuts="S" disabled={!sailing} onClick={soothe}>{t.soothe}</button>
+          <button type="button" className={ACTION_BUTTON} aria-keyshortcuts="U" disabled={!sailing} onClick={undo}>{t.undo}</button>
+          <button type="button" className={MEET_BUTTON} aria-keyshortcuts="W" disabled={!sailing} onClick={meet}>{t.meet}</button>
         </div>
 
         <details className="mt-2 px-1 text-xs text-whale-foam">
