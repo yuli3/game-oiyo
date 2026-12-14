@@ -43,6 +43,7 @@ import { getTodayDateStr, recordDailyPuzzleClear } from '../../lib/games/daily-c
 import { challengeLinkLabel, shareTextLabel } from '../../lib/games/share-labels';
 import { useClipboardShare } from '../../lib/games/use-clipboard-share';
 import { savePrototypeResult } from '../../lib/games/prototype-result-bridge';
+import { recordAchievementEvent } from '../../lib/games/records';
 import OrbitGardenerCanvas, { type GardenBoardEvent, type GardenBoardEventKind } from './OrbitGardenerCanvas';
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -928,8 +929,17 @@ export default function OrbitGardener({ locale = 'en' }: { locale?: Locale }) {
     void shareText(`${t.shareLine(stageLabel, result.stars, outcome.pass)}\n${url}`);
   };
 
+
+  // The first tap or key inside the game counts it as played (for the Achievements page), as the prototype shell's
+  // beacon did on main before this page stopped using it.
+  const playedRef = useRef(false);
+  const markPlayed = () => {
+    if (playedRef.current) return;
+    playedRef.current = true;
+    recordAchievementEvent(SLUG, 'played');
+  };
   return (
-    <div className="mx-auto w-full max-w-md px-2 text-greenhouse-frost sm:px-0" onKeyDown={onRootKey}>
+    <div className="mx-auto w-full max-w-md px-2 text-greenhouse-frost sm:px-0" onKeyDown={onRootKey} onPointerDownCapture={markPlayed} onKeyDownCapture={markPlayed}>
       <div className="rounded-3xl border border-greenhouse-iron bg-greenhouse-night p-2 shadow-lg sm:p-3">
         {/* HUD: stage, mode, restart, sound. */}
         <div className="flex items-center gap-1">
