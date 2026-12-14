@@ -45,6 +45,7 @@ import { getTodayDateStr, recordDailyPuzzleClear } from '../../lib/games/daily-c
 import { challengeLinkLabel, shareTextLabel } from '../../lib/games/share-labels';
 import { useClipboardShare } from '../../lib/games/use-clipboard-share';
 import { savePrototypeResult } from '../../lib/games/prototype-result-bridge';
+import { recordAchievementEvent } from '../../lib/games/records';
 import OneRoomSpaceshipCanvas, { SHIP_CONSOLE_ORDER, type ShipBoardEvent, type ShipBoardEventKind } from './OneRoomSpaceshipCanvas';
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -915,8 +916,17 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
   const due = stage.incidents.filter((i) => i.due <= run.beat).length;
   const consoleWho = (s: System) => (run.captain === s ? t.here.captain : run.crew === s ? t.here.crew : t.here.empty);
 
+
+  // The first tap or key inside the game counts it as played (for the Achievements page), as the prototype shell's
+  // beacon did on main before this page stopped using it.
+  const playedRef = useRef(false);
+  const markPlayed = () => {
+    if (playedRef.current) return;
+    playedRef.current = true;
+    recordAchievementEvent(SLUG, 'played');
+  };
   return (
-    <div className="mx-auto w-full max-w-md px-2 text-ship-cream sm:px-0" onKeyDown={onRootKey}>
+    <div className="mx-auto w-full max-w-md px-2 text-ship-cream sm:px-0" onKeyDown={onRootKey} onPointerDownCapture={markPlayed} onKeyDownCapture={markPlayed}>
       <div className="rounded-3xl border border-ship-brass/30 bg-ship-void p-2 shadow-lg sm:p-3">
         {/* HUD: stage, mode, restart, sound. */}
         <div className="flex items-center gap-1">
