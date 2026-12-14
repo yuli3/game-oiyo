@@ -1,13 +1,14 @@
 // Orbit Gardener save (2026-12-14): stars and best score per stage, the garden being planted, today's daily, and
-// the mute choice, under one key. Everything read back is validated; the garden in progress is stored as flowers
+// the mute choice, under one key. A garden that is turning also stores the whole day it reached (resumed on load). Everything read back is validated; the garden in progress is stored as flowers
 // per planet and checked against the stage on load, so a save that no longer fits is dropped instead of trusted.
 import { GARDEN_DAY_PATTERN, GARDEN_STAGE_COUNT, GARDEN_WORLD_COUNT } from './orbit-gardener';
 
 export const GARDEN_SAVE_KEY = 'oiyo:orbit-gardener:v1';
 
+/** `orbitDay` is set while the garden is turning: the whole day it had reached, so a refresh resumes the orbit. */
 export type GardenSavedRun =
-  | { mode: 'stage'; stage: number; plan: number[] }
-  | { mode: 'daily'; day: string; plan: number[] };
+  | { mode: 'stage'; stage: number; plan: number[]; orbitDay?: number }
+  | { mode: 'daily'; day: string; plan: number[]; orbitDay?: number };
 
 export interface GardenSave {
   v: 1;
@@ -33,11 +34,13 @@ function parseRun(raw: unknown): GardenSavedRun | null {
   const r = raw as Record<string, unknown>;
   if (!Array.isArray(r.plan) || r.plan.length !== GARDEN_WORLD_COUNT || !r.plan.every((v) => int(v, 0, 20) !== null)) return null;
   const plan = (r.plan as number[]).map(Number);
+  const orbitDay = int(r.orbitDay, 0, 999);
+  const extra = orbitDay === null ? {} : { orbitDay };
   if (r.mode === 'stage') {
     const stage = int(r.stage, 1, GARDEN_STAGE_COUNT);
-    return stage === null ? null : { mode: 'stage', stage, plan };
+    return stage === null ? null : { mode: 'stage', stage, plan, ...extra };
   }
-  if (r.mode === 'daily' && typeof r.day === 'string' && GARDEN_DAY_PATTERN.test(r.day)) return { mode: 'daily', day: r.day, plan };
+  if (r.mode === 'daily' && typeof r.day === 'string' && GARDEN_DAY_PATTERN.test(r.day)) return { mode: 'daily', day: r.day, plan, ...extra };
   return null;
 }
 

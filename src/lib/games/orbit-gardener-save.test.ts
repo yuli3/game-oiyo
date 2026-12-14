@@ -48,6 +48,10 @@ describe('orbit gardener save', () => {
     expect(parseGardenSave({ v: 1, run: { mode: 'stage', stage: 2, plan: [1, -1, 1] } }).run).toBeNull();
     expect(parseGardenSave({ v: 1, run: { mode: 'daily', day: '2026-02-30x', plan: [1, 1, 1] } }).run).toBeNull();
     expect(parseGardenSave({ v: 1, run: { mode: 'daily', day: '2026-12-14', plan: [1, 1, 1] } }).run).toEqual({ mode: 'daily', day: '2026-12-14', plan: [1, 1, 1] });
+    // A turning garden keeps the whole day it reached; a bad day is dropped, the garden kept.
+    expect(parseGardenSave({ v: 1, run: { mode: 'stage', stage: 2, plan: [3, 2, 1], orbitDay: 12 } }).run).toEqual({ mode: 'stage', stage: 2, plan: [3, 2, 1], orbitDay: 12 });
+    expect(parseGardenSave({ v: 1, run: { mode: 'stage', stage: 2, plan: [3, 2, 1], orbitDay: 1.5 } }).run).toEqual({ mode: 'stage', stage: 2, plan: [3, 2, 1] });
+    expect(parseGardenSave({ v: 1, run: { mode: 'stage', stage: 2, plan: [3, 2, 1], orbitDay: -1 } }).run).toEqual({ mode: 'stage', stage: 2, plan: [3, 2, 1] });
   });
 
   it('survives junk, another version and broken storage', () => {

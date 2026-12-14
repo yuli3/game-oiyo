@@ -107,6 +107,7 @@ interface Copy {
   launched: (days: number) => string;
   nearMiss: (a: string, b: string) => string;
   restored: string;
+  resumed: string;
   gridLabel: string;
   stateSelected: string;
   clearTitle: string;
@@ -178,6 +179,7 @@ const COPY: Record<Locale, Copy> = {
     launched: (d) => `정원이 돌기 시작했어요. ${d}일째에 수확해요.`,
     nearMiss: (a, b) => `${a}와(과) ${b}이(가) 아슬아슬하게 스쳤어요.`,
     restored: '심던 정원을 이어서 가꿔요.',
+    resumed: '돌던 궤도를 이어서 돌려요.',
     gridLabel: '행성 고르기',
     stateSelected: '고른 행성',
     clearTitle: '수확했어요!',
@@ -248,6 +250,7 @@ const COPY: Record<Locale, Copy> = {
     launched: (d) => `The garden is turning. Harvest on day ${d}.`,
     nearMiss: (a, b) => `${a} and ${b} just slipped past each other.`,
     restored: 'Picked up the garden you were planting.',
+    resumed: 'Picked up the orbit where it was turning.',
     gridLabel: 'Pick a planet',
     stateSelected: 'picked',
     clearTitle: 'Harvest!',
@@ -318,6 +321,7 @@ const COPY: Record<Locale, Copy> = {
     launched: (d) => `庭が回り始めました。${d}日目に収穫です。`,
     nearMiss: (a, b) => `${a}と${b}がすれすれですれ違いました。`,
     restored: '植えかけの庭から再開しました。',
+    resumed: '回っていた軌道の続きから再開しました。',
     gridLabel: '惑星を選ぶ',
     stateSelected: '選択中',
     clearTitle: '収穫です！',
@@ -388,6 +392,7 @@ const COPY: Record<Locale, Copy> = {
     launched: (d) => `花园转起来了，第${d}天收获。`,
     nearMiss: (a, b) => `${a}和${b}擦肩而过。`,
     restored: '已恢复上次种到一半的花园。',
+    resumed: '已从上次运转到的地方继续轨道。',
     gridLabel: '选择行星',
     stateSelected: '已选择',
     clearTitle: '收获！',
@@ -458,6 +463,7 @@ const COPY: Record<Locale, Copy> = {
     launched: (d) => `Le jardin tourne. Récolte au jour ${d}.`,
     nearMiss: (a, b) => `${a} et ${b} viennent de se frôler.`,
     restored: 'Reprise du jardin en cours.',
+    resumed: 'Reprise de l’orbite là où elle tournait.',
     gridLabel: 'Choisir une planète',
     stateSelected: 'choisie',
     clearTitle: 'Récolte !',
@@ -528,6 +534,7 @@ const COPY: Record<Locale, Copy> = {
     launched: (d) => `El jardín está girando. Cosecha el día ${d}.`,
     nearMiss: (a, b) => `${a} y ${b} acaban de rozarse.`,
     restored: 'Seguimos con el jardín que estabas plantando.',
+    resumed: 'Seguimos con la órbita donde iba girando.',
     gridLabel: 'Elige un planeta',
     stateSelected: 'elegido',
     clearTitle: '¡Cosecha!',
@@ -637,6 +644,19 @@ export default function OrbitGardener({ locale = 'en' }: { locale?: Locale }) {
     if (nextPlan) {
       setTouched(true);
       setStatus(COPY[locale]?.restored ?? COPY.en.restored);
+      // A garden that was turning resumes at the day it reached, from the same deterministic outcome.
+      const s = stageFor(nextMode);
+      const orbitDay = saved?.orbitDay;
+      if (orbitDay !== undefined && canLaunch(s, nextPlan)) {
+        const o = launchGarden(s, nextPlan);
+        if (orbitDay < o.day) {
+          setOutcome(o);
+          dayRef.current = orbitDay;
+          setDay(orbitDay);
+          setPhase('running');
+          setStatus(COPY[locale]?.resumed ?? COPY.en.resumed);
+        }
+      }
     }
     setReady(true);
   }, [locale]);
@@ -645,9 +665,10 @@ export default function OrbitGardener({ locale = 'en' }: { locale?: Locale }) {
   useEffect(() => {
     if (!ready) return;
     const keep = !(phase === 'over' && outcome?.fate === 'harvest') && plan.some((v) => v > 0);
-    const run: GardenSave['run'] = keep ? (mode.kind === 'stage' ? { mode: 'stage', stage: mode.n, plan: [...plan] } : { mode: 'daily', day: mode.day, plan: [...plan] }) : null;
+    const turning = phase === 'running' ? { orbitDay: day } : {};
+    const run: GardenSave['run'] = keep ? (mode.kind === 'stage' ? { mode: 'stage', stage: mode.n, plan: [...plan], ...turning } : { mode: 'daily', day: mode.day, plan: [...plan], ...turning }) : null;
     storeGardenSave({ ...save, run });
-  }, [save, plan, mode, phase, outcome, ready]);
+  }, [save, plan, mode, phase, outcome, ready, day]);
 
   useEffect(() => () => {
     timers.current.forEach((id) => window.clearTimeout(id));
@@ -729,7 +750,8 @@ export default function OrbitGardener({ locale = 'en' }: { locale?: Locale }) {
     if (phase !== 'running' || !outcome) return;
     let raf = 0;
     let last = performance.now();
-    let announced = 0;
+    // A resumed orbit has already passed the near misses before the day it reached.
+    let announced = dayRef.current > 0 ? outcome.passes.filter((p) => p.day <= dayRef.current).length : 0;
     const tick = (now: number) => {
       const dt = Math.min(64, now - last) / 1000;
       last = now;
