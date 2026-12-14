@@ -91,6 +91,29 @@
   --color-maze-lilac: #b4a6e4;
   --color-maze-copper: #e39a62;
   --color-maze-tide: #6bb8d4;
+  /* City on a Whale: sea-glass and whale-hide at dusk (2026-12-14). Kept equal to WHALE_DUSK in
+     src/lib/games/whale-city.ts by whale-city.test.ts. */
+  --color-whale-night: #0e1c26;
+  --color-whale-deep: #173645;
+  --color-whale-hide: #35505c;
+  --color-whale-glass: #8fd6c8;
+  --color-whale-foam: #eef5ef;
+  --color-whale-plaster: #efe2c8;
+  --color-whale-roof: #c4643f;
+  --color-whale-amber: #f4bb5c;
+  --color-whale-moss: #6a9a58;
+  --color-whale-coral: #f08a72;
+  --color-whale-teal: #2f8f88;
+  /* Orbit Gardener: midnight greenhouse, night glass, wrought iron and a grow-lamp sun (2026-12-14). Kept equal to
+     MIDNIGHT_GREENHOUSE in src/lib/games/orbit-gardener.ts by orbit-gardener.test.ts. */
+  --color-greenhouse-night: #0b191b;
+  --color-greenhouse-pane: #15302e;
+  --color-greenhouse-iron: #3d5c57;
+  --color-greenhouse-frost: #e4f3ea;
+  --color-greenhouse-leaf: #7fd39a;
+  --color-greenhouse-lamp: #f5c45e;
+  --color-greenhouse-bloom: #f29bb8;
+  --color-greenhouse-scorch: #ef6a43;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;
@@ -617,6 +640,16 @@ main .game-board-fit { max-width: none; }
   bottom: env(safe-area-inset-bottom, 0px);
   left: env(safe-area-inset-left, 0px);
   overflow: hidden;
+}
+
+/* City on a Whale board (2026-12-14): square on phones, but never so tall that the action row under it falls
+   below a short screen (100svh - 19.5rem leaves room for the page header, the HUD and the action row). The floor
+   keeps every deck plate at least 44 px tall. svh so it does not resize while the mobile toolbar moves. */
+@utility whale-board {
+  aspect-ratio: 1 / 1;
+  max-height: calc(100vh - 19.5rem);
+  max-height: calc(100svh - 19.5rem);
+  min-height: 15rem;
 }
 
 /* Crisp pixel-art scaling for pixel-kit sprites (2026-11-23). */
