@@ -1,0 +1,100 @@
+== head 33ddeffe 2026-12-14T21:31
+== type-check
+[96msrc/lib/games/trap-stairs.test.ts[0m:[93m114[0m:[93m49[0m - [93mwarning[0m[90m ts(6133): [0m'f' is declared but its value is never read.
+
+[7m114[0m     const st = run(lv, startAttempt(lv), 2000, (f, s) => ({ right: true, jump: true, jumpPressed: s.onGround && s.x > 12 + 3.2 && s.x < 12 + 3.6 }));
+[7m   [0m [93m                                                ~[0m
+
+[96msrc/lib/games/vine-leap.ts[0m:[93m170[0m:[93m10[0m - [93mwarning[0m[90m ts(6133): [0m'gauss' is declared but its value is never read.
+
+[7m170[0m function gauss(rng: () => number): number {
+[7m   [0m [93m         ~~~~~[0m
+
+Result (2514 files): 
+- 0 errors
+- 0 warnings
+- 6433 hints
+
+rc=0
+== lint
+
+[96msrc/lib/games/vine-leap.ts[0m:[93m170[0m:[93m10[0m - [93mwarning[0m[90m ts(6133): [0m'gauss' is declared but its value is never read.
+
+[7m170[0m function gauss(rng: () => number): number {
+[7m   [0m [93m         ~~~~~[0m
+
+Result (2514 files): 
+- 0 errors
+- 0 warnings
+- 6433 hints
+
+
+> game-oiyo@0.0.1 lint:shadcn
+> eslint --pass-on-unpruned-suppressions src
+
+rc=0
+== i18n
+           ~ category.names.Magazine
+           ~ category.names.Science
+           ~ category.names.Culture
+           ~ category.names.Design
+           ~ category.names.Blockchain
+
+[  OK  ]  zh.json
+         All 158 keys present and translated.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  RESULT: PASS — No missing keys or empty values found.
+  NOTE:   13 value(s) across all locales are identical to en.json
+          (warnings only — review if intentional).
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+rc=0
+== vitest
+
+ RUN  v4.1.11 /Users/seuncho/coding/_worktrees/game-indie4-one-room-spaceship
+
+yut L10 vs L1: 147/200
+yut L7 vs L3: 132/200
+(node:89240) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  613 passed (613)
+      Tests  4651 passed (4651)
+   Start at  21:34:52
+   Duration  96.43s (transform 10.66s, setup 0ms, import 54.46s, tests 314.84s, environment 29ms)
+
+rc=0
+== bots
+
+> game-oiyo@0.0.1 test:bots
+> vitest run --config vitest.bots.config.ts
+
+
+ RUN  v4.1.11 /Users/seuncho/coding/_worktrees/game-indie4-one-room-spaceship
+
+
+ Test Files  16 passed (16)
+      Tests  113 passed (113)
+   Start at  21:36:28
+   Duration  4.84s (transform 728ms, setup 0ms, import 1.62s, tests 19.86s, environment 1ms)
+
+rc=0
+== build
+21:37:00   ▶ /_astro/lostark-raid-distribution-social.DtN1BZUC_68WIV.webp (reused cache entry) (+1ms) (708/712)
+21:37:00   ▶ /_astro/lostark-bus-calculator-social.CsC1nAEd_Z2sJvvN.webp (reused cache entry) (+1ms) (709/712)
+21:37:00   ▶ /_astro/lostark-auction-calculator-social.BoxrvYhq_1yNzSx.webp (reused cache entry) (+1ms) (710/712)
+21:37:00   ▶ /_astro/dot-pet-social.BRym-vnQ_Z1QAMsY.webp (reused cache entry) (+1ms) (711/712)
+21:37:00   ▶ /_astro/lostark-raid-distribution-social.DtN1BZUC_Z21hqyH.webp (reused cache entry) (+0ms) (712/712)
+21:37:00 ✓ Completed in 65ms.
+
+21:37:00 [build] ✓ Completed in 25.61s.
+21:37:00 [oiyo-ko-rss] rss.xml: 348 Korean pages (348 found, with git dates)
+21:37:00 [@astrojs/sitemap] `sitemap-index.xml` created at `dist`
+[32mastro-robots-txt:[0m `robots.txt` is created.
+
+21:37:01 [oiyo-hreflang-reconcile] hreflang: 464 alternate link(s) removed from 67 page(s)
+21:37:01 [build] 2192 page(s) built in 26.88s
+21:37:01 [build] Complete!
+rc=0
+DONE

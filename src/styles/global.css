@@ -79,6 +79,17 @@
   --color-sonar-amber: #f5b84a;
   --color-sonar-alarm: #ff6f5e;
   --color-sonar-glass: #9cd8ff;
+  /* One-Room Spaceship: olive enamel cabin with brass fittings, the home planet in the window (2026-12-14). Kept
+     equal to OLIVE_CABIN in src/lib/games/one-room-spaceship.ts by one-room-spaceship.test.ts. */
+  --color-ship-void: #0b120f;
+  --color-ship-hull: #1b261f;
+  --color-ship-enamel: #3e5236;
+  --color-ship-brass: #c9a35a;
+  --color-ship-lamp: #ecd98b;
+  --color-ship-cream: #edf1da;
+  --color-ship-alarm: #e2603f;
+  --color-ship-flare: #ff9f7f;
+  --color-ship-coolant: #7cc8c2;
   /* City on a Whale: sea-glass and whale-hide at dusk (2026-12-14). Kept equal to WHALE_DUSK in
      src/lib/games/whale-city.ts by whale-city.test.ts. */
   --color-whale-night: #0e1c26;
