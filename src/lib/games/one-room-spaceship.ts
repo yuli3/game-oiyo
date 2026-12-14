@@ -90,6 +90,19 @@ export const OLIVE_CABIN = {
 export type ShipCrewMode = 'computer' | 'partner';
 export type ShipCause = 'oxygen' | 'heat' | 'power' | 'time';
 
+/** Whose gauges the screen shows in Duo's split view (the prototype's role gauge view). */
+export type ShipViewRole = 'captain' | 'crew';
+
+/**
+ * Systems whose readings are hidden on this screen. In Duo with split view on, each player sees only their own
+ * gauges and the two talk to share the rest, as in the prototype: the captain's screen hides cooling and power,
+ * the crew's screen hides oxygen and the route. Everything shows again once the flight ends.
+ */
+export function shipHiddenSystems(crewMode: ShipCrewMode, split: boolean, role: ShipViewRole, phase: ShipRun['phase']): System[] {
+  if (crewMode !== 'partner' || !split || phase === 'won' || phase === 'lost') return [];
+  return role === 'captain' ? ['cooling', 'power'] : ['oxygen', 'thrust'];
+}
+
 export interface ShipIncidentPlan {
   system: System;
   /** Beat the alarm is announced. */

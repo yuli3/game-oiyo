@@ -35,6 +35,8 @@ export interface ShipPaintInput {
   focus: System | null;
   pressed: System | null;
   reducedMotion: boolean;
+  /** Systems whose readings this screen hides (Duo split view): the gauge shows empty with a dash. */
+  hidden?: readonly System[];
 }
 
 /** A console's rectangle in board pixels. */
@@ -246,7 +248,8 @@ export function createShipPainter(read: () => ShipPaintInput) {
     ctx.fillStyle = '#2a3a2e';
     roundRect(ctx, bx + 64, by + 3, bw - 64 - 54, 6, 3);
     ctx.fill();
-    const fillW = (bw - 64 - 54) * progress;
+    const routeHidden = input.hidden?.includes('thrust') ?? false;
+    const fillW = routeHidden ? 0 : (bw - 64 - 54) * progress;
     const bar = ctx.createLinearGradient(bx + 64, 0, bx + 64 + fillW, 0);
     bar.addColorStop(0, P.brass);
     bar.addColorStop(1, P.lamp);
@@ -262,7 +265,7 @@ export function createShipPainter(read: () => ShipPaintInput) {
     ctx.fillText(route, bx, by + 6);
     ctx.textAlign = 'right';
     ctx.fillStyle = P.cream;
-    ctx.fillText(`${Math.floor(f.shown.distance)}/${stage.target}`, bx + bw, by + 6);
+    ctx.fillText(routeHidden ? '—' : `${Math.floor(f.shown.distance)}/${stage.target}`, bx + bw, by + 6);
     ctx.restore();
   }
 
@@ -395,8 +398,9 @@ export function createShipPainter(read: () => ShipPaintInput) {
     ctx.fillStyle = 'rgba(11,18,15,0.75)';
     roundRect(ctx, gx, gy, 14, gh, 6);
     ctx.fill();
-    const red = system !== 'thrust' && inRed(system, raw);
-    const level = Math.max(0, Math.min(100, value)) / 100;
+    const concealed = input.hidden?.includes(system) ?? false;
+    const red = !concealed && system !== 'thrust' && inRed(system, raw);
+    const level = concealed ? 0 : Math.max(0, Math.min(100, value)) / 100;
     const tube = ctx.createLinearGradient(gx, 0, gx + 14, 0);
     const lit = system === 'cooling' ? (red ? P.alarm : P.coolant) : red ? P.alarm : system === 'thrust' ? P.lamp : '#b9d27c';
     tube.addColorStop(0, lit);
@@ -414,7 +418,7 @@ export function createShipPainter(read: () => ShipPaintInput) {
     ctx.font = '800 13px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
-    const text = system === 'thrust' ? (captainHere || crewHere ? `+${captainHere ? '1.6' : '1.1'}` : '+0.2') : `${Math.round(raw)}%`;
+    const text = concealed ? '—' : system === 'thrust' ? (captainHere || crewHere ? `+${captainHere ? '1.6' : '1.1'}` : '+0.2') : `${Math.round(raw)}%`;
     ctx.fillStyle = 'rgba(11,18,15,0.8)';
     const tw = ctx.measureText(text).width;
     ctx.fillRect(x + bw - 8 - tw - 4, y + bh - 25, tw + 8, 18);
