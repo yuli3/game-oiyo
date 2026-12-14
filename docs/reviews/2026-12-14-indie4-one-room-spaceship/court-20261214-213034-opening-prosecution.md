@@ -1,0 +1,11 @@
+# Opening: prosecution
+
+**1. The bar forbids handing this over now.** `docs/indie-bar.md`: the court "judges the game against this page before its PR is handed over", and "A game the court rejects is fixed first, not shipped." The last verdict on record is "GUILTY, 6–0". The third is pending. The body also concedes "This branch does not pass G2 or G3", and the bar says "the stricter one wins". So calling the branch "ready to hand over" contradicts the rule it claims to follow. Cost: a PR handed over that the bar defines as not done.
+
+**2. The Court section repeats the defect that convicted it last time.** The body ends: "A third trial runs on that state; its verdict is recorded below." Nothing below records it. The only text below is the first trial. Two jurors convicted in trial two because "this section promised a verdict it did not show." Cost: the same ground for conviction, left in place.
+
+**3. The gates are ticked for code that is not the head.** "[x] Gates" rests on "Gates on 207e94ca". The head is 33ddeffe. Merge 97e9df2c brought in "the Orbit Gardener and City on a Whale rebuilds" and a hand-resolved `global.css` conflict. After that merge, only "`npm run lint` and the three games' tests, 132" ran. Type-check, full vitest, `validate:i18n`, `test:bots` and build did not run on what would be handed over, though the bar's gate line requires all of them. Cost: a broken build or i18n failure ships under a ticked box.
+
+**4. The fix for trial two's conviction is prose, not evidence.** Every juror convicted on the 375 px tick being "unproven". The cure is a sentence: Launch "sits at 491–535 px" and the console grid "starts at 299 px". The review folder holds `gates.log`, the Lighthouse files, the court records and `pr-body.md`. It holds no screenshot, script or log of that measurement. The same holds for the first-input `played` checks. Cost: the tick that sank trial two is again backed only by assertion.
+
+**5. The Lighthouse tick redefines its own criterion.** The bar's canvas line demands "TBT and CLS no worse". TBT is worse ("26 vs 3 ms"). The body ticks Lighthouse anyway and moves the miss to another box. The score gain itself comes from main's bad runs: in the runs without the shift, "main scored 77 and 72, level with the branch." Cost: a reader sees a performance win that the record calls a tie.

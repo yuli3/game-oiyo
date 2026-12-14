@@ -48,7 +48,7 @@ Art direction: **olive enamel cabin with brass fittings, the home planet in the 
 - [x] Logic tests for the rules.
 - [x] Bots: a solver clears every stage with 3 stars and no missed alarm; random play (a captain who jumps to a random console now and then) loses more than 100 of 150 flights on every stage and over 90% overall; a captain who stays at the helm and only answers alarms clears stages 1–2 but loses stages 7–12 (stages 3–6 are not asserted; in the browser an idle captain cleared stage 2 with 1 star); a bot clears a month of dailies.
 - [x] Lighthouse not worse than main on performance and accessibility (below): 5-run medians 75 vs 57, accessibility 100 vs 96, on 207e94ca. Main's median rests on its three runs with CLS 0.565 (40, 57, 55); in its two runs without that shift main scored 77 and 72, level with the branch, so the gain comes from removing the prototype's layout shift. LCP median 5.0 vs 4.9 s, level. TBT is worse on the branch (median 26 vs 3 ms); this box is the performance score, and the TBT miss is counted against the canvas box above, which stays open.
-- [x] Gates: every step passes on 33ddeffe, the head (Evidence).
+- [x] Gates: every step passes on 33ddeffe, whose game code is the head's (Evidence).
 - [ ] `/court --quick`: see the Court section. Ticked only once a trial returns a verdict that is not GUILTY.
 - [ ] Screen reader: the consoles have labels and a live line. Not tried with VoiceOver or TalkBack.
 - [x] Shared layer: the only shared file changed is `global.css` (9 new tokens). No `src/lib/games/*` module used by other games changed, so no `/tribunal` was needed.
@@ -62,8 +62,8 @@ The bar says the stricter rule wins where the two differ. This branch does not p
 - **G4 (live):** applies after release.
 
 ### Evidence (game code as of 207e94ca; every item names the commit it ran on)
-- After 207e94ca the branch adds only a merge of main (97e9df2c: the Orbit Gardener and City on a Whale rebuilds; the only conflict was the token block in `global.css`, kept with all palettes) and `docs/reviews/2026-12-14-indie4-one-room-spaceship/`: the gate logs, Lighthouse figures and provenance, court verdicts, this body, and `browser-checks.md`, which gives each browser check's script and the exact values the page returned. The full gates ran again on that head (below).
-- **Gates on 33ddeffe** (the head, after the main merge): log `docs/reviews/2026-12-14-indie4-one-room-spaceship/gates.txt`, first line `== head 33ddeffe 2026-12-14T21:31`: type-check, `npm run lint` (with `eslint-suppressions.json` unchanged), `validate:i18n`, full vitest 4651 pass, `test:bots` 113 pass, build; every step rc=0. The earlier run on 207e94ca, before the merge (4576 and 103 pass, every step rc=0), is kept as `gates-207e94ca.txt` in the same folder.
+- After 207e94ca the branch adds only a merge of main (97e9df2c: the Orbit Gardener and City on a Whale rebuilds; the only conflict was the token block in `global.css`, kept with all palettes) and `docs/reviews/2026-12-14-indie4-one-room-spaceship/`: the gate logs, Lighthouse figures and provenance, court verdicts, this body, and `browser-checks.md`, which gives the script for the Launch position and the values each browser check on 207e94ca and 13a00675 returned (the other checks are described in steps, not as scripts). The full gates ran again on that head (below).
+- **Gates on 33ddeffe** (after the main merge; the game code is the same as the current head, whose later commits change only `docs/reviews/`): log `docs/reviews/2026-12-14-indie4-one-room-spaceship/gates.txt`, first line `== head 33ddeffe 2026-12-14T21:31`: type-check, `npm run lint` (with `eslint-suppressions.json` unchanged), `validate:i18n`, full vitest 4651 pass, `test:bots` 113 pass, build; every step rc=0. The earlier run on 207e94ca, before the merge (4576 and 103 pass, every step rc=0), is kept as `gates-207e94ca.txt` in the same folder.
 - **Browser on 207e94ca** (port 8995, the build from the 207e94ca gate run; `browser-checks.md` has the scripts and returned values), Chromium:
   - Split view: Duo on, Split view on, before launch. Captain view: the console grid reads "Cooling hidden", "Power hidden", Oxygen 75%, Engine 0/53. Crew view: "Oxygen hidden", "Engine hidden", Cooling 25%, Power 75%.
   - First input: with localStorage cleared, a click on Launch wrote `{"one-room-spaceship":{"played":1,…}}` to `oiyo:game-achievement-events:v1`; a key press after it left the count at 1.
@@ -90,7 +90,11 @@ The bar says the stricter rule wins where the two differ. This branch does not p
 
 **Third trial on 33ddeffe: stopped after the rebuttals.** Both sides agreed on two gaps: after the main merge only lint and 132 tests had run on the head, and this section promised a verdict it did not yet show. The defense also conceded that the Launch position and the `played` checks had no script or log behind them. What was done: the full gates ran on 33ddeffe and passed (Evidence), `browser-checks.md` was added, and a fourth trial runs on the result. Its verdict:
 
-The fourth trial has not returned yet when this body was frozen for it; its verdict is added here afterwards, and the `/court` box stays open until then.
+**Fourth trial on 290bc623: stopped after the openings** (no verdict; not counted as a pass). Work on the games was paused for now, so this PR stays a draft and the `/court` box stays open. What the prosecution raised and what remains before handover:
+- The bar wants a court verdict that is not GUILTY before handover; the last verdict is the second trial's GUILTY. A fresh `/court --quick` is still needed.
+- The gate run named 33ddeffe as "the head" (now reworded); the head's later commits change only `docs/reviews/`.
+- `browser-checks.md` has a script only for the Launch position, and nothing records when the browser checks ran or which build port 8995 served. Rerun them on the head build with a provenance line.
+- The per-crew-mode best (`oiyo:game-condition-bests:v1`) is no longer written. That is disclosed under Shared records, but not justified against the bar's "keep every save key". Restore it or record the decision.
 
 **First trial on 13a00675: stopped before the jury.** The prosecution's opening showed that the rebuild had dropped the prototype's role gauge view, which the bar keeps ("every existing mode"); 90150936 restores it as Duo's Split view, and 207e94ca restores the first-input `played` event. The trial was closed and a new one opened on 207e94ca; its verdict is recorded here.
 
