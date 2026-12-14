@@ -3,6 +3,7 @@
   "schemaVersion": 1,
   "policy": "One text-free social key art per game. New assets must be exactly 1200x630 and keep the subject in the central crop-safe area.",
   "games": {
+    "terra": "/assets/sprites/terra/keyart.webp",
     "aim-trainer": "/games/aim-trainer-social.png",
     "animal-pop": "/games/animal-pop-social-play.png",
     "grid-clear": "/games/grok-20261106/game-keyart-block-blast.webp",
