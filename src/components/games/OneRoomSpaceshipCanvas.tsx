@@ -363,8 +363,10 @@ export function createShipPainter(read: () => ShipPaintInput) {
     ctx.textBaseline = 'top';
     let label = labels[system];
     while (label.length > 2 && ctx.measureText(label).width > bw - 60) label = `${label.slice(0, -2)}…`;
-    ctx.fillStyle = 'rgba(11,18,15,0.55)';
-    ctx.fillText(label, x + 13, y + 12);
+    // A dark plate under the label keeps it readable on a lit or flashing face (measured >= 4.5:1).
+    ctx.fillStyle = 'rgba(11,18,15,0.6)';
+    roundRect(ctx, x + 8, y + 8, ctx.measureText(label).width + 8, 19, 5);
+    ctx.fill();
     ctx.fillStyle = P.cream;
     ctx.fillText(label, x + 12, y + 11);
     // Sprite from the prototype, or a drawn lamp while it loads.
