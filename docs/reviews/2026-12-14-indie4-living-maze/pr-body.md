@@ -61,8 +61,8 @@ The bar says the stricter rule wins where the two differ, so here is where this 
 - **G4 (live):** applies after release.
 
 ### Evidence (each item names the commit it ran on)
-- The branch's last commit adds only `docs/reviews/2026-12-14-indie4-living-maze/` (this record: gate log, Lighthouse figures and provenance, court verdicts, this body); the game code is as of 889ab6e0.
-- **Gates on 889ab6e0** (head; the log's first line names the commit): log `docs/reviews/2026-12-14-indie4-living-maze/gates.log`, first line `== head 889ab6e0 2026-12-14T21:05`: type-check, `npm run lint` (with `eslint-suppressions.json` unchanged), `validate:i18n`, full vitest 4577 pass, `test:bots` 103 pass, build; every step rc=0.
+- After 889ab6e0 the branch adds only `docs/reviews/2026-12-14-indie4-living-maze/` (this record: gate log, Lighthouse figures and provenance, court verdicts, this body); the game code is as of 889ab6e0. b7dabff1 then merges main (the Orbit Gardener and City on a Whale rebuilds): the only conflict was the token block in `global.css`, kept with all three palettes; `npm run lint` and the three games' tests (128) pass on b7dabff1.
+- **Gates on 889ab6e0** (head; the log's first line names the commit): log `docs/reviews/2026-12-14-indie4-living-maze/gates.txt`, first line `== head 889ab6e0 2026-12-14T21:05`: type-check, `npm run lint` (with `eslint-suppressions.json` unchanged), `validate:i18n`, full vitest 4577 pass, `test:bots` 103 pass, build; every step rc=0.
 - **Browser on 889ab6e0** (port 8994, the build from the gate run), Chromium, 375×667, played with the keyboard on the console grid:
   - First input: with localStorage cleared, a tap on the player's tile wrote `{"living-maze":{"played":1,…}}` to `oiyo:game-achievement-events:v1`.
   - Resume: `?stage=1`, the first 11 of the solver's 13 actions (right, right, down, down, offer light, right, right, up, up, right, right), then reload: tile "7, 3: you", "Turns 11/20", "Picked up where you left off."
