@@ -79,6 +79,18 @@
   --color-sonar-amber: #f5b84a;
   --color-sonar-alarm: #ff6f5e;
   --color-sonar-glass: #9cd8ff;
+  /* Living Maze: moss-lit catacomb, wet slate and glow-moss (2026-12-14). Kept equal to
+     WET_SLATE in src/lib/games/living-maze.ts by living-maze.test.ts. */
+  --color-maze-night: #0c1416;
+  --color-maze-slate: #1c2a2b;
+  --color-maze-stone: #3b4f4a;
+  --color-maze-bone: #e8eedb;
+  --color-maze-moss: #86cf8e;
+  --color-maze-glow: #f2d38a;
+  --color-maze-rose: #e2786b;
+  --color-maze-lilac: #b4a6e4;
+  --color-maze-copper: #e39a62;
+  --color-maze-tide: #6bb8d4;
   /* City on a Whale: sea-glass and whale-hide at dusk (2026-12-14). Kept equal to WHALE_DUSK in
      src/lib/games/whale-city.ts by whale-city.test.ts. */
   --color-whale-night: #0e1c26;

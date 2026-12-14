@@ -1,0 +1,11 @@
+file	perf	a11y	TBT_ms	CLS	LCP_s	fetched
+living-maze-br-r1-1.json	75	100	0	0.0	5.0	2026-12-14T12:13:38.795Z
+living-maze-br-r2-1.json	71	100	0	0.0	6.9	2026-12-14T12:14:06.828Z
+living-maze-br-r3-1.json	69	100	6	0	5.3	2026-12-14T12:14:29.527Z
+living-maze-br-r4-1.json	67	100	0	0.0	6.8	2026-12-14T12:14:52.125Z
+living-maze-br-r5-1.json	70	100	1	0.0	5.1	2026-12-14T12:15:14.400Z
+living-maze-main-r1-1.json	56	96	41	0.672	4.4	2026-12-14T12:13:24.157Z
+living-maze-main-r2-1.json	57	96	0	0.672	4.2	2026-12-14T12:13:52.308Z
+living-maze-main-r3-1.json	47	96	0	0.672	7.7	2026-12-14T12:14:18.100Z
+living-maze-main-r4-1.json	63	96	0	0.0	7.4	2026-12-14T12:14:40.866Z
+living-maze-main-r5-1.json	63	96	0	0.0	7.4	2026-12-14T12:15:03.118Z

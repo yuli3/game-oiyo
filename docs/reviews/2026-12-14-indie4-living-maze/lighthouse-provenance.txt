@@ -1,0 +1,6 @@
+2026-12-14T16:32:23 [living-maze during] port 8990 pid 28747 cwd /Users/seuncho/coding/_worktrees/game-indie4 | worktree HEAD b520943c | dist/index.html mtime 2026-12-14T11:07:13
+2026-12-14T16:32:23 [living-maze during] port 8994 pid 41277 cwd /Users/seuncho/coding/_worktrees/game-indie4-living-maze/dist | worktree HEAD 3bb75831 | dist/index.html mtime 2026-12-14T16:31:33
+2026-12-14T21:13:20 [living-maze before] port 8990 pid 28747 cwd /Users/seuncho/coding/_worktrees/game-indie4 | worktree HEAD b520943c | dist/index.html mtime 2026-12-14T11:07:13
+2026-12-14T21:13:20 [living-maze before] port 8994 pid 41277 cwd /Users/seuncho/coding/_worktrees/game-indie4-living-maze/dist | worktree HEAD 889ab6e0 | dist/index.html mtime 2026-12-14T21:13:15
+2026-12-14T21:15:23 [living-maze after] port 8990 pid 28747 cwd /Users/seuncho/coding/_worktrees/game-indie4 | worktree HEAD b520943c | dist/index.html mtime 2026-12-14T11:07:13
+2026-12-14T21:15:23 [living-maze after] port 8994 pid 41277 cwd /Users/seuncho/coding/_worktrees/game-indie4-living-maze/dist | worktree HEAD 889ab6e0 | dist/index.html mtime 2026-12-14T21:13:15
