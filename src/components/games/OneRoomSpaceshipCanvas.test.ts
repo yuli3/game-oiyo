@@ -71,6 +71,23 @@ describe('one-room spaceship canvas painter', () => {
     }
   });
 
+  it('draws a dash in place of every hidden reading (Duo split view)', () => {
+    const stage = shipStage(1);
+    const run = launchShip(stage, startShipRun(stage, 'partner'));
+    for (const hidden of [['cooling', 'power'], ['oxygen', 'thrust'], []] as const) {
+      const input: ShipPaintInput = { stage, run, labels: LABELS, words: WORDS, paused: false, focus: null, pressed: null, reducedMotion: true, hidden };
+      const painter = createShipPainter(() => input);
+      painter.f.size = { w: 343, h: 377 };
+      const texts: string[] = [];
+      const { ctx, calls } = stubContext();
+      const fillText = ctx.fillText.bind(ctx);
+      (ctx as unknown as { fillText: (t: string, x: number, y: number) => void }).fillText = (t, x, y) => { texts.push(t); fillText(t, x, y); };
+      painter.frame(ctx, 16);
+      expect(calls.errors).toEqual([]);
+      expect(texts.filter((t) => t === '—').length, hidden.join(',')).toBe(hidden.length + (hidden.includes('thrust' as never) ? 1 : 0));
+    }
+  });
+
   it('stops asking for frames on the title card, while paused and with reduced motion; runs while flying', () => {
     const stage = shipStage(5);
     const input: ShipPaintInput = { stage, run: startShipRun(stage), labels: LABELS, words: WORDS, paused: false, focus: null, pressed: null, reducedMotion: false };

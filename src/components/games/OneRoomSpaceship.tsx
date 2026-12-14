@@ -13,6 +13,7 @@ import {
   shipAlarms,
   shipCrewAsleep,
   shipDailyStage,
+  shipHiddenSystems,
   shipScore,
   shipStage,
   shipStars,
@@ -24,6 +25,7 @@ import {
   type ShipCrewMode,
   type ShipRun,
   type ShipStage,
+  type ShipViewRole,
   type System,
 } from '../../lib/games/one-room-spaceship';
 import {
@@ -95,6 +97,12 @@ interface Copy {
   storm: string;
   nightShift: string;
   duo: string;
+  /** Duo's split view: each player sees only their own gauges (the prototype's role gauge view). */
+  splitView: string;
+  captainView: string;
+  crewView: string;
+  /** Read out in place of a hidden reading. */
+  hiddenReading: string;
   crewTo: (system: string) => string;
   crewIs: (system: string | null) => string;
   computerCrew: string;
@@ -166,6 +174,10 @@ const COPY: Record<Locale, Copy> = {
     storm: '이온 폭풍',
     nightShift: '야간 당직',
     duo: '2인',
+    splitView: '나눠 보기',
+    captainView: '선장 화면',
+    crewView: '승무원 화면',
+    hiddenReading: '가려짐',
     crewTo: (s) => `승무원을 ${s}(으)로`,
     crewIs: (s) => (s ? `승무원: ${s}` : '승무원: 잠듦'),
     computerCrew: '컴퓨터 승무원',
@@ -235,6 +247,10 @@ const COPY: Record<Locale, Copy> = {
     storm: 'Ion storm',
     nightShift: 'Night shift',
     duo: 'Duo',
+    splitView: 'Split view',
+    captainView: 'Captain view',
+    crewView: 'Crew view',
+    hiddenReading: 'hidden',
     crewTo: (s) => `Send the crew to ${s}`,
     crewIs: (s) => (s ? `Crew: ${s}` : 'Crew: asleep'),
     computerCrew: 'Computer crew',
@@ -304,6 +320,10 @@ const COPY: Record<Locale, Copy> = {
     storm: 'イオン嵐',
     nightShift: '夜間当直',
     duo: '二人',
+    splitView: '分けて表示',
+    captainView: '船長の画面',
+    crewView: '乗組員の画面',
+    hiddenReading: '非表示',
     crewTo: (s) => `乗組員を${s}へ`,
     crewIs: (s) => (s ? `乗組員：${s}` : '乗組員：睡眠中'),
     computerCrew: 'コンピューター乗組員',
@@ -373,6 +393,10 @@ const COPY: Record<Locale, Copy> = {
     storm: '离子风暴',
     nightShift: '夜班',
     duo: '双人',
+    splitView: '分屏查看',
+    captainView: '船长画面',
+    crewView: '船员画面',
+    hiddenReading: '已隐藏',
     crewTo: (s) => `派船员去${s}`,
     crewIs: (s) => (s ? `船员：${s}` : '船员：睡着'),
     computerCrew: '电脑船员',
@@ -442,6 +466,10 @@ const COPY: Record<Locale, Copy> = {
     storm: 'Tempête ionique',
     nightShift: 'Quart de nuit',
     duo: 'Duo',
+    splitView: 'Vue partagée',
+    captainView: 'Vue capitaine',
+    crewView: 'Vue équipier',
+    hiddenReading: 'masqué',
     crewTo: (s) => `Envoyer l’équipier : ${s}`,
     crewIs: (s) => (s ? `Équipier : ${s}` : 'Équipier : endormi'),
     computerCrew: 'Équipier ordinateur',
@@ -511,6 +539,10 @@ const COPY: Record<Locale, Copy> = {
     storm: 'Tormenta iónica',
     nightShift: 'Turno de noche',
     duo: 'Dúo',
+    splitView: 'Vista dividida',
+    captainView: 'Vista del capitán',
+    crewView: 'Vista del tripulante',
+    hiddenReading: 'oculto',
     crewTo: (s) => `Enviar al tripulante: ${s}`,
     crewIs: (s) => (s ? `Tripulante: ${s}` : 'Tripulante: dormido'),
     computerCrew: 'Tripulante ordenador',
@@ -588,6 +620,8 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
   const [event, setEvent] = useState<ShipBoardEvent | null>(null);
   const [focus, setFocus] = useState<System>('thrust');
   const [pressed, setPressed] = useState<System | null>(null);
+  const [split, setSplit] = useState(false);
+  const [viewRole, setViewRole] = useState<ShipViewRole>('captain');
   // The focus ring is drawn only for keyboard play; a tap shows the press instead.
   const [keyboard, setKeyboard] = useState(false);
   const [status, setStatus] = useState('');
@@ -826,6 +860,8 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
     begin(mode, crewMode);
   };
 
+  const hidden = shipHiddenSystems(run.crewMode, split, viewRole, run.phase);
+
   const unlocked = shipUnlockedStage(save);
   const stageLabel = mode.kind === 'stage' ? t.stage(mode.n) : t.dailyOf(mode.day);
   const alarms = flying ? shipAlarms(stage, run.beat) : [];
@@ -941,6 +977,7 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
             focus={keyboard ? focus : null}
             pressed={pressed}
             reducedMotion={reducedMotion}
+            hidden={hidden}
             event={event}
             resetKey={resetKey}
           >
@@ -956,7 +993,7 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
                         role="gridcell"
                         data-system={system}
                         tabIndex={focus === system ? 0 : -1}
-                        aria-label={`${SYSTEMS.indexOf(system) + 1}. ${t.consoleState(t.systems[system], gaugeValue(run, system, stage.target), consoleWho(system), alarm ? alarm.due - run.beat : null)}`}
+                        aria-label={`${SYSTEMS.indexOf(system) + 1}. ${t.consoleState(t.systems[system], hidden.includes(system) ? t.hiddenReading : gaugeValue(run, system, stage.target), consoleWho(system), alarm ? alarm.due - run.beat : null)}`}
                         onFocus={(e) => { setFocus(system); if (e.currentTarget.matches(':focus-visible')) setKeyboard(true); }}
                         onClick={() => tapConsole(system)}
                         onKeyDown={(e) => onGridKey(e, system)}
@@ -991,7 +1028,7 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
               <div className="absolute inset-x-3 bottom-3 z-20 rounded-2xl border border-ship-brass/60 bg-ship-void/90 px-3 py-3 text-center">
                 <p className="text-xs font-bold uppercase tracking-widest text-ship-brass">{stageLabel}</p>
                 <p className="text-lg font-black text-ship-cream">{restored ? t.restoredTitle : t.paused}</p>
-                <p className="mt-1 text-sm font-bold text-ship-lamp">{t.beatsLeft(stage.beats - run.beat)} · {t.route} {Math.floor(run.distance)}/{stage.target}</p>
+                <p className="mt-1 text-sm font-bold text-ship-lamp">{t.beatsLeft(stage.beats - run.beat)} · {t.route} {hidden.includes('thrust') ? '—' : `${Math.floor(run.distance)}/${stage.target}`}</p>
                 <button type="button" className="mt-2 min-h-11 min-w-32 rounded-xl bg-ship-lamp px-6 text-base font-black text-ship-void shadow transition-transform active:scale-95 active:bg-ship-brass" onClick={resume}>
                   {t.resume}
                 </button>
@@ -1093,6 +1130,20 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
             {t.duo}
           </button>
         </div>
+
+        {/* Duo only: split view hides the other player's gauges until the flight ends; the two say them out loud. */}
+        {run.crewMode === 'partner' && (
+          <div className="mt-1 flex h-11 items-center gap-1">
+            <button type="button" aria-pressed={split} className={`${iconButtonClass(split)} flex-1 px-2 text-xs font-black`} disabled={run.phase === 'flying'} onClick={() => setSplit(!split)}>
+              {t.splitView}
+            </button>
+            {split && (['captain', 'crew'] as const).map((role) => (
+              <button key={role} type="button" aria-pressed={viewRole === role} className={`${iconButtonClass(viewRole === role)} flex-1 px-2 text-xs font-black`} onClick={() => setViewRole(role)}>
+                {role === 'captain' ? t.captainView : t.crewView}
+              </button>
+            ))}
+          </div>
+        )}
 
         <p className="mt-2 h-10 overflow-hidden px-1 text-xs font-bold leading-5 text-ship-lamp" aria-live="polite">{status}</p>
 

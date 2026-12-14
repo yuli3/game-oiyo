@@ -89,7 +89,7 @@ import { readFileSync } from 'node:fs';
 import {
   OLIVE_CABIN, SHIP_RECIPES, SHIP_STAGE_COUNT, advanceShip, applyShipAction, canCrewTake, canTakeStation, crewTakeStation,
   launchShip, replayShip, shipAlarms, shipCrewAsleep, shipCrewChoice, shipDailyStage, shipScore, shipSolve, shipStage,
-  shipStars, startShipRun, stepShipBeat, takeStation, type ShipRun, type ShipStage,
+  shipHiddenSystems, shipStars, startShipRun, stepShipBeat, takeStation, type ShipRun, type ShipStage,
 } from './one-room-spaceship';
 
 const flat = (over: Partial<ShipStage> = {}): ShipStage => ({
@@ -97,6 +97,15 @@ const flat = (over: Partial<ShipStage> = {}): ShipStage => ({
 });
 
 describe('one-room spaceship stages', () => {
+  it("Duo's split view hides the other player's gauges only while it matters, as the prototype's role view did", () => {
+    expect(shipHiddenSystems('partner', true, 'captain', 'flying')).toEqual(['cooling', 'power']);
+    expect(shipHiddenSystems('partner', true, 'crew', 'flying')).toEqual(['oxygen', 'thrust']);
+    expect(shipHiddenSystems('partner', true, 'crew', 'ready')).toEqual(['oxygen', 'thrust']);
+    for (const phase of ['won', 'lost'] as const) expect(shipHiddenSystems('partner', true, 'captain', phase)).toEqual([]);
+    expect(shipHiddenSystems('partner', false, 'captain', 'flying')).toEqual([]);
+    expect(shipHiddenSystems('computer', true, 'captain', 'flying')).toEqual([]);
+  });
+
   it('builds 12 stages in three chapters of four, the same every time', () => {
     expect(SHIP_RECIPES).toHaveLength(SHIP_STAGE_COUNT);
     for (let i = 1; i <= SHIP_STAGE_COUNT; i += 1) {
