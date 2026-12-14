@@ -48,6 +48,7 @@ import { getTodayDateStr, recordDailyPuzzleClear } from '../../lib/games/daily-c
 import { challengeLinkLabel, shareTextLabel } from '../../lib/games/share-labels';
 import { useClipboardShare } from '../../lib/games/use-clipboard-share';
 import { savePrototypeResult } from '../../lib/games/prototype-result-bridge';
+import { recordAchievementEvent } from '../../lib/games/records';
 import LivingMazeCanvas, { type LivingBoardEvent, type LivingBoardEventKind } from './LivingMazeCanvas';
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -997,8 +998,17 @@ export default function LivingMaze({ locale = 'en' }: { locale?: Locale }) {
       enabled ? 'border-maze-stone bg-maze-slate text-maze-bone active:bg-maze-stone' : 'border-maze-stone/50 bg-maze-night text-maze-bone/60'
     }`;
 
+
+  // The first tap or key inside the game counts it as played (for the Achievements page), as the prototype shell's
+  // beacon did on main before this page stopped using it.
+  const playedRef = useRef(false);
+  const markPlayed = () => {
+    if (playedRef.current) return;
+    playedRef.current = true;
+    recordAchievementEvent(SLUG, 'played');
+  };
   return (
-    <div className="mx-auto w-full max-w-md px-2 text-maze-bone sm:px-0" onKeyDown={onRootKey}>
+    <div className="mx-auto w-full max-w-md px-2 text-maze-bone sm:px-0" onKeyDown={onRootKey} onPointerDownCapture={markPlayed} onKeyDownCapture={markPlayed}>
       <div className="rounded-3xl border border-maze-stone bg-maze-night p-2 shadow-lg sm:p-3">
         {/* HUD: stage, mode, restart, sound. */}
         <div className="flex items-center gap-1">
