@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Floe</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="sky" aria-hidden="true"></canvas>
+
+    <main id="home" class="screen">
+      <div class="brand">
+        <h1>FLOE</h1>
+        <p id="home-sub" class="sub">&nbsp;</p>
+      </div>
+      <canvas id="preview" width="360" height="360" aria-label="Preview of the first floe"></canvas>
+      <p class="how">Swipe to slide. You only stop at rocks, snow and the edge.<br />Catch every fish in the fewest slides.</p>
+      <div class="row">
+        <button id="play" class="btn primary">Play</button>
+        <button id="carve-open" class="btn">Carve a floe</button>
+      </div>
+      <p id="home-meta" class="meta">&nbsp;</p>
+    </main>
+
+    <main id="game" class="screen" hidden>
+      <header class="hud">
+        <div class="hud-left">
+          <div id="level-name" class="level-name">Pond</div>
+          <div id="dots" class="dots"></div>
+        </div>
+        <div class="hud-mid">
+          <div class="count"><span id="moves">0</span><small>/ par <span id="par">0</span></small></div>
+          <div id="clock" class="clock">0:00</div>
+        </div>
+        <div class="hud-right">
+          <button id="undo" class="icon" aria-label="Undo last slide">↶</button>
+          <button id="restart" class="icon" aria-label="Restart this floe">⟲</button>
+          <button id="mute" class="icon" aria-label="Sound on or off">♪</button>
+        </div>
+      </header>
+      <div id="board-wrap"><canvas id="board" aria-label="Floe puzzle board. Use arrow keys or swipe."></canvas></div>
+      <div id="banner" class="banner" hidden></div>
+    </main>
+
+    <main id="result" class="screen" hidden>
+      <h2 id="res-title">Floe</h2>
+      <div id="res-stars" class="res-stars"></div>
+      <div class="res-line"><b id="res-moves">0</b> slides <span id="res-diff" class="pill"></span> · <b id="res-time">0:00</b></div>
+      <div id="res-rank" class="res-rank">&nbsp;</div>
+      <div id="hist" class="hist" aria-label="How everyone did"></div>
+      <ol id="top" class="top"></ol>
+      <div class="row">
+        <button id="share" class="btn primary">Post my result</button>
+        <button id="carve-open2" class="btn">Carve a floe</button>
+      </div>
+      <p id="res-note" class="meta">&nbsp;</p>
+    </main>
+
+    <main id="carve" class="screen" hidden>
+      <header class="carve-head">
+        <button id="carve-back" class="icon" aria-label="Back">←</button>
+        <h2>Carve a floe</h2>
+        <div id="carve-par" class="pill">no fish yet</div>
+      </header>
+      <div class="tools" role="radiogroup" aria-label="Brush">
+        <button data-tool="#" class="tool on" aria-label="Rock">🪨</button>
+        <button data-tool="s" class="tool" aria-label="Snow">❄️</button>
+        <button data-tool="f" class="tool" aria-label="Fish">🐟</button>
+        <button data-tool="P" class="tool" aria-label="Penguin start">🐧</button>
+        <button data-tool="." class="tool" aria-label="Clear to ice">🧊</button>
+        <button id="carve-size" class="tool wide" aria-label="Change size">6×6</button>
+      </div>
+      <div id="carve-wrap"><canvas id="carve-board" aria-label="Floe editor grid"></canvas></div>
+      <div class="row">
+        <input id="carve-title" maxlength="40" placeholder="Name your floe" aria-label="Name your floe" />
+        <button id="carve-post" class="btn primary" disabled>Post it</button>
+      </div>
+      <p id="carve-note" class="meta">Tap cells to paint. It must be solvable in 3 or more slides.</p>
+    </main>
+
+    <div id="toast" class="toast" hidden></div>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>
