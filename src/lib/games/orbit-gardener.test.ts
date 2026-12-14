@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import {
   GARDEN_RECIPES, GARDEN_STAGE_COUNT, GARDEN_SUN, MIDNIGHT_GREENHOUSE, canLaunch, canPlant, emptyPlan, gardenDailyStage,
   gardenLuck, gardenPlans, gardenReach, gardenScore, gardenStage, gardenStars, isGardenPlan, launchGarden, orbitsOverlap,
-  plantFlower, pruneFlower, scorchedWorlds, seedsLeft, solveGarden, struckWorlds, worldHealth, worldOrbit, worldPosition,
+  plantFlower, pruneFlower, resumeGarden, scorchedWorlds, seedsLeft, solveGarden, struckWorlds, worldHealth, worldOrbit, worldPosition,
   worldSize, worldSpeed, type GardenPlan, type GardenStage,
 } from './orbit-gardener';
 
@@ -181,5 +181,33 @@ describe('orbit gardener stages', () => {
   it('keeps the midnight-greenhouse palette equal to the theme tokens', () => {
     const css = readFileSync('src/styles/global.css', 'utf8');
     for (const [name, hex] of Object.entries(MIDNIGHT_GREENHOUSE)) expect(css, name).toContain(`--color-greenhouse-${name}: ${hex};`);
+  });
+});
+
+describe('orbit gardener resume', () => {
+  it('a garden saved mid-orbit resumes the same outcome, skipping near misses already passed', () => {
+    for (let n = 1; n <= GARDEN_STAGE_COUNT; n += 1) {
+      const stage = gardenStage(n);
+      for (const plan of gardenPlans(stage)) {
+        if (!canLaunch(stage, plan)) continue;
+        const o = launchGarden(stage, plan);
+        for (const d of [0, 1, Math.floor(o.day / 2), Math.ceil(o.day) - 1]) {
+          const r = resumeGarden(stage, plan, d);
+          if (d < 0 || d >= o.day) { expect(r).toBeNull(); continue; }
+          expect(r?.outcome).toEqual(o);
+          expect(r?.announced).toBe(d > 0 ? o.passes.filter((p) => p.day <= d).length : 0);
+        }
+        expect(resumeGarden(stage, plan, Math.ceil(o.day))).toBeNull();
+      }
+    }
+  });
+
+  it('refuses a garden that cannot launch or a bad day', () => {
+    const stage = gardenStage(1);
+    expect(resumeGarden(stage, emptyPlan(stage), 3)).toBeNull();
+    const plan = plantAll(stage, [2, 2, 2]);
+    expect(resumeGarden(stage, plan, 1.5)).toBeNull();
+    expect(resumeGarden(stage, plan, -1)).toBeNull();
+    expect(resumeGarden(stage, plan, 5)?.outcome.fate).toBe('harvest');
   });
 });

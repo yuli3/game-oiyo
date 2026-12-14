@@ -13,6 +13,7 @@ import {
   gardenStars,
   isGardenPlan,
   launchGarden,
+  resumeGarden,
   orbitsOverlap,
   plantFlower,
   pruneFlower,
@@ -647,15 +648,13 @@ export default function OrbitGardener({ locale = 'en' }: { locale?: Locale }) {
       // A garden that was turning resumes at the day it reached, from the same deterministic outcome.
       const s = stageFor(nextMode);
       const orbitDay = saved?.orbitDay;
-      if (orbitDay !== undefined && canLaunch(s, nextPlan)) {
-        const o = launchGarden(s, nextPlan);
-        if (orbitDay < o.day) {
-          setOutcome(o);
-          dayRef.current = orbitDay;
-          setDay(orbitDay);
-          setPhase('running');
-          setStatus(COPY[locale]?.resumed ?? COPY.en.resumed);
-        }
+      const resumed = orbitDay === undefined ? null : resumeGarden(s, nextPlan, orbitDay);
+      if (resumed && orbitDay !== undefined) {
+        setOutcome(resumed.outcome);
+        dayRef.current = orbitDay;
+        setDay(orbitDay);
+        setPhase('running');
+        setStatus(COPY[locale]?.resumed ?? COPY.en.resumed);
       }
     }
     setReady(true);

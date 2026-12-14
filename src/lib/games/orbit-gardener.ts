@@ -275,6 +275,18 @@ export function launchGarden(stage: GardenStage, plan: GardenPlan): GardenOutcom
   return { fate: 'harvest', day: stage.days, culprits: [], pass, passes };
 }
 
+/**
+ * A launched garden saved mid-orbit at a whole day: the same deterministic outcome to resume from `orbitDay`, with
+ * how many near misses were already passed by then (so they are not announced again). Null when the saved garden
+ * cannot launch or its orbit had already ended by that day.
+ */
+export function resumeGarden(stage: GardenStage, plan: GardenPlan, orbitDay: number): { outcome: GardenOutcome; announced: number } | null {
+  if (!Number.isInteger(orbitDay) || orbitDay < 0 || !canLaunch(stage, plan)) return null;
+  const outcome = launchGarden(stage, plan);
+  if (orbitDay >= outcome.day) return null;
+  return { outcome, announced: orbitDay > 0 ? outcome.passes.filter((p) => p.day <= orbitDay).length : 0 };
+}
+
 /** Every full planting of the stage (all seeds in, each world within its cap). */
 export function gardenPlans(stage: Pick<GardenStage, 'worlds' | 'seeds'>): number[][] {
   const out: number[][] = [];
