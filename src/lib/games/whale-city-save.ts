@@ -73,6 +73,30 @@ export function parseWhaleSave(raw: unknown): WhaleSave {
 }
 
 /** The highest stage the player may open: one past the last stage reached in a row from stage 1. */
+/**
+ * Which voyage the page opens on, and whether the voyage in progress comes back. A ?voyage= day or ?stage= link wins;
+ * without one the saved voyage's own stage or day is used. The saved voyage comes back only when the page opens on
+ * that same stage or day (a refresh keeps the link in the address bar), and only if `canResume` accepts its actions;
+ * otherwise a link-less page falls back to the highest unlocked stage.
+ */
+export type WhaleOpenMode = { kind: 'stage'; n: number } | { kind: 'daily'; day: string };
+export function whaleOpenVoyage(
+  save: WhaleSave,
+  link: { stage: number | null; day: string | null },
+  canResume: (mode: WhaleOpenMode, actions: WhaleAction[]) => boolean,
+): { mode: WhaleOpenMode; resume: WhaleAction[] | null } {
+  const saved = save.run;
+  let mode: WhaleOpenMode = { kind: 'stage', n: whaleUnlockedStage(save) };
+  const linked = link.day !== null || link.stage !== null;
+  if (link.day !== null) mode = { kind: 'daily', day: link.day };
+  else if (link.stage !== null) mode = { kind: 'stage', n: link.stage };
+  else if (saved) mode = saved.mode === 'stage' ? { kind: 'stage', n: saved.stage } : { kind: 'daily', day: saved.day };
+  const same = saved !== null && ((saved.mode === 'stage' && mode.kind === 'stage' && saved.stage === mode.n) || (saved.mode === 'daily' && mode.kind === 'daily' && saved.day === mode.day));
+  if (saved && same && canResume(mode, saved.actions)) return { mode, resume: saved.actions };
+  if (!linked) mode = { kind: 'stage', n: whaleUnlockedStage(save) };
+  return { mode, resume: null };
+}
+
 export function whaleUnlockedStage(save: WhaleSave): number {
   let n = 1;
   while (n < WHALE_STAGE_COUNT && save.stars[n - 1]! > 0) n += 1;

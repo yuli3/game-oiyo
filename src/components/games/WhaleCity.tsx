@@ -40,6 +40,7 @@ import {
   storeWhaleSave,
   totalWhaleStars,
   whaleUnlockedStage,
+  whaleOpenVoyage,
   type WhaleSave,
 } from '../../lib/games/whale-city-save';
 import { createWhaleCitySfx, type WhaleCitySfx } from '../../lib/games/whale-city-sfx';
@@ -635,23 +636,18 @@ export default function WhaleCity({ locale = 'en' }: { locale?: Locale }) {
     const params = new URLSearchParams(window.location.search);
     const voyage = params.get('voyage');
     const stageParam = Number(params.get('stage'));
-    let nextMode: Mode = { kind: 'stage', n: whaleUnlockedStage(loaded) };
+    const link = {
+      day: voyage && whaleDailyStage(voyage) ? voyage : null,
+      stage: Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= WHALE_STAGE_COUNT ? stageParam : null,
+    };
     let nextRun: WhaleRun | null = null;
-    if (voyage && whaleDailyStage(voyage)) {
-      nextMode = { kind: 'daily', day: voyage };
-    } else if (Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= WHALE_STAGE_COUNT) {
-      nextMode = { kind: 'stage', n: stageParam };
-    } else if (loaded.run) {
-      nextMode = loaded.run.mode === 'stage' ? { kind: 'stage', n: loaded.run.stage } : { kind: 'daily', day: loaded.run.day };
-    }
-    // The voyage in progress comes back when the page opens on its own stage or day, link or not (a refresh
-    // keeps a ?stage= or ?voyage= link in the address bar).
-    const saved = loaded.run;
-    if (saved && ((saved.mode === 'stage' && nextMode.kind === 'stage' && saved.stage === nextMode.n) || (saved.mode === 'daily' && nextMode.kind === 'daily' && saved.day === nextMode.day))) {
-      const replayed = replayWhaleActions(stageFor(nextMode), saved.actions);
-      if (replayed && replayed.phase === 'sailing' && replayed.log.length > 0) nextRun = replayed;
-    }
-    if (!nextRun && loaded.run && !voyage && !(Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= WHALE_STAGE_COUNT)) nextMode = { kind: 'stage', n: whaleUnlockedStage(loaded) };
+    const opened = whaleOpenVoyage(loaded, link, (m, actions) => {
+      const replayed = replayWhaleActions(stageFor(m), actions);
+      if (!replayed || replayed.phase !== 'sailing' || replayed.log.length === 0) return false;
+      nextRun = replayed;
+      return true;
+    });
+    const nextMode: Mode = opened.mode;
     setSave(loaded);
     setMode(nextMode);
     setRun(nextRun ?? startWhaleRun(stageFor(nextMode)));

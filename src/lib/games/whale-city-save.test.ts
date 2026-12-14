@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { WHALE_STAGE_COUNT } from './whale-city';
-import { WHALE_SAVE_KEY, emptyWhaleSave, loadWhaleSave, parseWhaleSave, recordWhaleDaily, recordWhaleStage, storeWhaleSave, totalWhaleStars, whaleUnlockedStage } from './whale-city-save';
+import { WHALE_STAGE_COUNT, replayWhaleActions, whaleStage } from './whale-city';
+import { WHALE_SAVE_KEY, emptyWhaleSave, loadWhaleSave, parseWhaleSave, recordWhaleDaily, recordWhaleStage, storeWhaleSave, totalWhaleStars, whaleOpenVoyage, whaleUnlockedStage, type WhaleSave } from './whale-city-save';
 
 function memory() {
   const data = new Map<string, string>();
@@ -77,5 +77,40 @@ describe('city on a whale save', () => {
     expect(Object.keys(save.daily)).toHaveLength(30);
     expect(save.daily['2027-01-01']).toBeUndefined();
     expect(save.daily['2027-02-01']).toEqual({ stars: 3, score: 990 });
+  });
+});
+
+describe('whale city: which voyage the page opens on', () => {
+  const run = [{ t: 'w' as const }, { t: 'b' as const, id: 0 }];
+  const withRun = (r: WhaleSave['run']): WhaleSave => ({ ...emptyWhaleSave(), run: r });
+  const yes = () => true;
+  const noLink = { stage: null, day: null };
+
+  it('brings the voyage back with no link', () => {
+    expect(whaleOpenVoyage(withRun({ mode: 'stage', stage: 1, actions: run }), noLink, yes)).toEqual({ mode: { kind: 'stage', n: 1 }, resume: run });
+  });
+
+  it('brings it back under its own ?stage= link (a refresh keeps the link)', () => {
+    expect(whaleOpenVoyage(withRun({ mode: 'stage', stage: 1, actions: run }), { stage: 1, day: null }, yes).resume).toEqual(run);
+    expect(whaleOpenVoyage(withRun({ mode: 'daily', day: '2026-12-14', actions: run }), { stage: null, day: '2026-12-14' }, yes).resume).toEqual(run);
+  });
+
+  it('a link to another stage or day starts that one fresh', () => {
+    expect(whaleOpenVoyage(withRun({ mode: 'stage', stage: 1, actions: run }), { stage: 2, day: null }, yes)).toEqual({ mode: { kind: 'stage', n: 2 }, resume: null });
+    expect(whaleOpenVoyage(withRun({ mode: 'stage', stage: 1, actions: run }), { stage: null, day: '2026-12-14' }, yes)).toEqual({ mode: { kind: 'daily', day: '2026-12-14' }, resume: null });
+  });
+
+  it('a voyage the rules refuse is dropped and the page opens on the highest unlocked stage', () => {
+    expect(whaleOpenVoyage(withRun({ mode: 'stage', stage: 1, actions: run }), noLink, () => false)).toEqual({ mode: { kind: 'stage', n: 1 }, resume: null });
+    expect(whaleOpenVoyage(withRun(null), noLink, yes)).toEqual({ mode: { kind: 'stage', n: 1 }, resume: null });
+  });
+
+  it('replays the real stage 1 voyage through the rules', () => {
+    const actions = run;
+    const opened = whaleOpenVoyage(withRun({ mode: 'stage', stage: 1, actions }), { stage: 1, day: null }, (m, a) => {
+      const r = m.kind === 'stage' ? replayWhaleActions(whaleStage(m.n), a) : null;
+      return r !== null && r.phase === 'sailing';
+    });
+    expect(opened.resume).toEqual(actions);
   });
 });
