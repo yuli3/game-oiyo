@@ -21,6 +21,6 @@ const game = ORIGINAL_GAME_RELEASES["living-maze"];
       game scrolls into view, and the server-rendered frame keeps its size (aspect-square) so nothing shifts.
     */}
     <LivingMaze client:visible locale={locale} />
-    <GameGuide slug={game.slug} locale={locale} name={game.name[locale]} beacon={false} />
+    <GameGuide slug={game.slug} locale={locale} name={game.name[locale]} />
   </div>
 </BaseLayout>
