@@ -642,13 +642,16 @@ export default function WhaleCity({ locale = 'en' }: { locale?: Locale }) {
     } else if (Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= WHALE_STAGE_COUNT) {
       nextMode = { kind: 'stage', n: stageParam };
     } else if (loaded.run) {
-      const savedMode: Mode = loaded.run.mode === 'stage' ? { kind: 'stage', n: loaded.run.stage } : { kind: 'daily', day: loaded.run.day };
-      const replayed = replayWhaleActions(stageFor(savedMode), loaded.run.actions);
-      if (replayed && replayed.phase === 'sailing' && replayed.log.length > 0) {
-        nextMode = savedMode;
-        nextRun = replayed;
-      }
+      nextMode = loaded.run.mode === 'stage' ? { kind: 'stage', n: loaded.run.stage } : { kind: 'daily', day: loaded.run.day };
     }
+    // The voyage in progress comes back when the page opens on its own stage or day, link or not (a refresh
+    // keeps a ?stage= or ?voyage= link in the address bar).
+    const saved = loaded.run;
+    if (saved && ((saved.mode === 'stage' && nextMode.kind === 'stage' && saved.stage === nextMode.n) || (saved.mode === 'daily' && nextMode.kind === 'daily' && saved.day === nextMode.day))) {
+      const replayed = replayWhaleActions(stageFor(nextMode), saved.actions);
+      if (replayed && replayed.phase === 'sailing' && replayed.log.length > 0) nextRun = replayed;
+    }
+    if (!nextRun && loaded.run && !voyage && !(Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= WHALE_STAGE_COUNT)) nextMode = { kind: 'stage', n: whaleUnlockedStage(loaded) };
     setSave(loaded);
     setMode(nextMode);
     setRun(nextRun ?? startWhaleRun(stageFor(nextMode)));
