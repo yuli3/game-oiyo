@@ -36,6 +36,7 @@ import { getTodayDateStr, recordDailyPuzzleClear } from '../../lib/games/daily-c
 import { challengeLinkLabel, shareTextLabel } from '../../lib/games/share-labels';
 import { useClipboardShare } from '../../lib/games/use-clipboard-share';
 import { savePrototypeResult } from '../../lib/games/prototype-result-bridge';
+import { recordAchievementEvent } from '../../lib/games/records';
 import EchoShiftCanvas, { type EchoBoardEvent, type EchoBoardEventKind } from './EchoShiftCanvas';
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -724,8 +725,17 @@ export default function EchoShift({ locale = 'en' }: { locale?: Locale }) {
   const rows = Array.from({ length: floor.h }, (_, y) => y);
   const cols = Array.from({ length: floor.w }, (_, x) => x);
 
+
+  // The first tap or key inside the game counts it as played (for the Achievements page), as the prototype shell's
+  // beacon did on main before this page stopped using it.
+  const playedRef = useRef(false);
+  const markPlayed = () => {
+    if (playedRef.current) return;
+    playedRef.current = true;
+    recordAchievementEvent(SLUG, 'played');
+  };
   return (
-    <div className="mx-auto w-full max-w-md px-2 text-sonar-mist sm:px-0" onKeyDown={onRootKey}>
+    <div className="mx-auto w-full max-w-md px-2 text-sonar-mist sm:px-0" onKeyDown={onRootKey} onPointerDownCapture={markPlayed} onKeyDownCapture={markPlayed}>
       <div className="rounded-3xl border border-sonar-wet/40 bg-sonar-basalt p-2 shadow-lg sm:p-3">
         {/* HUD: floor, mode, restart, sound. */}
         <div className="flex items-center gap-1">

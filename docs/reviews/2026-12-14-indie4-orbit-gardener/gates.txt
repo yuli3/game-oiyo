@@ -1,0 +1,100 @@
+== head e01bbb50 2026-12-14T16:09
+== type-check
+[96msrc/lib/games/trap-stairs.test.ts[0m:[93m114[0m:[93m49[0m - [93mwarning[0m[90m ts(6133): [0m'f' is declared but its value is never read.
+
+[7m114[0m     const st = run(lv, startAttempt(lv), 2000, (f, s) => ({ right: true, jump: true, jumpPressed: s.onGround && s.x > 12 + 3.2 && s.x < 12 + 3.6 }));
+[7m   [0m [93m                                                ~[0m
+
+[96msrc/lib/games/vine-leap.ts[0m:[93m170[0m:[93m10[0m - [93mwarning[0m[90m ts(6133): [0m'gauss' is declared but its value is never read.
+
+[7m170[0m function gauss(rng: () => number): number {
+[7m   [0m [93m         ~~~~~[0m
+
+Result (2496 files): 
+- 0 errors
+- 0 warnings
+- 6433 hints
+
+rc=0
+== lint
+
+[96msrc/lib/games/vine-leap.ts[0m:[93m170[0m:[93m10[0m - [93mwarning[0m[90m ts(6133): [0m'gauss' is declared but its value is never read.
+
+[7m170[0m function gauss(rng: () => number): number {
+[7m   [0m [93m         ~~~~~[0m
+
+Result (2496 files): 
+- 0 errors
+- 0 warnings
+- 6433 hints
+
+
+> game-oiyo@0.0.1 lint:shadcn
+> eslint --pass-on-unpruned-suppressions src
+
+rc=0
+== i18n
+           ~ category.names.Magazine
+           ~ category.names.Science
+           ~ category.names.Culture
+           ~ category.names.Design
+           ~ category.names.Blockchain
+
+[  OK  ]  zh.json
+         All 158 keys present and translated.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  RESULT: PASS — No missing keys or empty values found.
+  NOTE:   13 value(s) across all locales are identical to en.json
+          (warnings only — review if intentional).
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+rc=0
+== vitest
+
+ RUN  v4.1.11 /Users/seuncho/coding/_worktrees/game-indie4-orbit-gardener
+
+yut L10 vs L1: 147/200
+yut L7 vs L3: 132/200
+(node:35972) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  603 passed (603)
+      Tests  4579 passed (4579)
+   Start at  16:12:27
+   Duration  131.93s (transform 22.85s, setup 0ms, import 117.66s, tests 563.58s, environment 30ms)
+
+rc=0
+== bots
+
+> game-oiyo@0.0.1 test:bots
+> vitest run --config vitest.bots.config.ts
+
+
+ RUN  v4.1.11 /Users/seuncho/coding/_worktrees/game-indie4-orbit-gardener
+
+
+ Test Files  14 passed (14)
+      Tests  102 passed (102)
+   Start at  16:14:39
+   Duration  5.51s (transform 2.46s, setup 0ms, import 3.43s, tests 17.89s, environment 1ms)
+
+rc=0
+== build
+16:15:19   ▶ /_astro/balance-game-social.BMCzYkN0_1Obs5u.webp (reused cache entry) (+1ms) (708/712)
+16:15:19   ▶ /_astro/lostark-auction-calculator-social.BoxrvYhq_1yNzSx.webp (reused cache entry) (+1ms) (709/712)
+16:15:19   ▶ /_astro/lostark-raid-distribution-social.DtN1BZUC_Z21hqyH.webp (reused cache entry) (+1ms) (710/712)
+16:15:19   ▶ /_astro/dot-pet-social.BRym-vnQ_Z1QAMsY.webp (reused cache entry) (+0ms) (711/712)
+16:15:19   ▶ /_astro/lostark-bus-calculator-social.CsC1nAEd_Z2sJvvN.webp (reused cache entry) (+0ms) (712/712)
+16:15:19 ✓ Completed in 57ms.
+
+16:15:19 [build] ✓ Completed in 32.80s.
+16:15:19 [oiyo-ko-rss] rss.xml: 348 Korean pages (348 found, with git dates)
+16:15:19 [@astrojs/sitemap] `sitemap-index.xml` created at `dist`
+[32mastro-robots-txt:[0m `robots.txt` is created.
+
+16:15:19 [oiyo-hreflang-reconcile] hreflang: 464 alternate link(s) removed from 67 page(s)
+16:15:19 [build] 2192 page(s) built in 33.88s
+16:15:19 [build] Complete!
+rc=0
+DONE

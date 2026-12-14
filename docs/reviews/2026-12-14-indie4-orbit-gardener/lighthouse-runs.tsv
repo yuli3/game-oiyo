@@ -1,0 +1,11 @@
+file	perf	a11y	TBT_ms	CLS	LCP_s	fetched
+orbit-gardener-br-r1-1.json	64	100	0	0.0	7.0	2026-12-14T07:21:32.186Z
+orbit-gardener-br-r2-1.json	70	100	0	0.0	7.1	2026-12-14T07:21:53.709Z
+orbit-gardener-br-r3-1.json	63	100	0	0	7.1	2026-12-14T07:22:16.069Z
+orbit-gardener-br-r4-1.json	66	100	0	0.0	7.1	2026-12-14T07:22:38.309Z
+orbit-gardener-br-r5-1.json	70	100	0	0.0	7.1	2026-12-14T07:23:00.941Z
+orbit-gardener-main-r1-1.json	74	96	0	0.004	5.4	2026-12-14T07:21:20.675Z
+orbit-gardener-main-r2-1.json	43	96	0	0.454	7.6	2026-12-14T07:21:43.192Z
+orbit-gardener-main-r3-1.json	46	96	0	0.454	7.2	2026-12-14T07:22:04.635Z
+orbit-gardener-main-r4-1.json	65	96	0	0.004	6.6	2026-12-14T07:22:27.045Z
+orbit-gardener-main-r5-1.json	47	96	0	0.454	6.8	2026-12-14T07:22:49.194Z
