@@ -111,6 +111,8 @@ interface Copy {
   asleep: string;
   denyHere: string;
   denyCrew: string;
+  denyCaptain: string;
+  denyCrewHere: string;
   denyPaused: string;
   denyComputer: string;
   denyAsleep: string;
@@ -180,6 +182,8 @@ const COPY: Record<Locale, Copy> = {
     asleep: '승무원이 잠들었어요. 선장 혼자예요.',
     denyHere: '선장이 이미 여기 있어요.',
     denyCrew: '승무원이 있는 자리예요. 승무원을 먼저 옮기세요.',
+    denyCaptain: '선장이 있는 자리예요. 승무원은 다른 콘솔로 보내세요.',
+    denyCrewHere: '승무원이 이미 여기 있어요.',
     denyPaused: '멈춘 상태예요. 이어서 비행을 누르세요.',
     denyComputer: '컴퓨터가 승무원을 맡고 있어요. 2인을 켜면 직접 보낼 수 있어요.',
     denyAsleep: '승무원이 자고 있어요.',
@@ -247,6 +251,8 @@ const COPY: Record<Locale, Copy> = {
     asleep: 'The crew fell asleep. The captain is alone.',
     denyHere: 'The captain is already here.',
     denyCrew: 'The crew has this console. Move the crew first.',
+    denyCaptain: 'The captain has this console. Send the crew elsewhere.',
+    denyCrewHere: 'The crew is already here.',
     denyPaused: 'Paused. Press Resume flight.',
     denyComputer: 'The computer runs the crew. Turn on Duo to send it yourself.',
     denyAsleep: 'The crew is asleep.',
@@ -314,6 +320,8 @@ const COPY: Record<Locale, Copy> = {
     asleep: '乗組員が眠りました。船長一人です。',
     denyHere: '船長はもうここにいます。',
     denyCrew: '乗組員がいる席です。先に乗組員を動かしましょう。',
+    denyCaptain: '船長がいる席です。乗組員は別のコンソールへ送りましょう。',
+    denyCrewHere: '乗組員はもうここにいます。',
     denyPaused: '一時停止中です。飛行を再開を押してください。',
     denyComputer: '乗組員はコンピューターが動かしています。二人をオンにすると自分で動かせます。',
     denyAsleep: '乗組員は眠っています。',
@@ -381,6 +389,8 @@ const COPY: Record<Locale, Copy> = {
     asleep: '船员睡着了，只剩船长一人。',
     denyHere: '船长已经在这里。',
     denyCrew: '船员在这个位置，请先调走船员。',
+    denyCaptain: '船长在这个位置，请把船员派到别的控制台。',
+    denyCrewHere: '船员已经在这里。',
     denyPaused: '已暂停，请按继续飞行。',
     denyComputer: '船员由电脑控制。开启双人后可以亲自指挥。',
     denyAsleep: '船员正在睡觉。',
@@ -448,6 +458,8 @@ const COPY: Record<Locale, Copy> = {
     asleep: 'L’équipier s’est endormi. Le capitaine est seul.',
     denyHere: 'Le capitaine est déjà ici.',
     denyCrew: 'L’équipier occupe cette console. Déplacez-le d’abord.',
+    denyCaptain: 'Le capitaine occupe cette console. Envoyez l’équipier ailleurs.',
+    denyCrewHere: 'L’équipier est déjà ici.',
     denyPaused: 'En pause. Touchez Reprendre le vol.',
     denyComputer: 'L’ordinateur dirige l’équipier. Activez Duo pour le diriger vous-même.',
     denyAsleep: 'L’équipier dort.',
@@ -515,6 +527,8 @@ const COPY: Record<Locale, Copy> = {
     asleep: 'El tripulante se durmió. El capitán está solo.',
     denyHere: 'El capitán ya está aquí.',
     denyCrew: 'El tripulante ocupa esta consola. Muévelo primero.',
+    denyCaptain: 'El capitán ocupa esta consola. Envía al tripulante a otra.',
+    denyCrewHere: 'El tripulante ya está aquí.',
     denyPaused: 'En pausa. Pulsa Seguir el vuelo.',
     denyComputer: 'El ordenador dirige al tripulante. Activa Dúo para dirigirlo tú.',
     denyAsleep: 'El tripulante está dormido.',
@@ -749,7 +763,7 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
     if (r.crewMode !== 'partner') return deny(t.denyComputer, system);
     if (paused) return deny(t.denyPaused, system);
     if (shipCrewAsleep(stage, r.beat)) return deny(t.denyAsleep, system);
-    if (!canCrewTake(stage, r, system)) return deny(r.captain === system ? t.denyCrew : t.denyHere, system);
+    if (!canCrewTake(stage, r, system)) return deny(r.captain === system ? t.denyCaptain : t.denyCrewHere, system);
     const next = crewTakeStation(stage, r, system);
     runRef.current = next;
     setRun(next);
