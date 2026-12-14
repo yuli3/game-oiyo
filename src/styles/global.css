@@ -68,6 +68,17 @@
   --color-rumor-vermilion: #c8442c;
   --color-rumor-jade: #3f9a7a;
   --color-rumor-rope: #8a7650;
+  /* Echo Shift: sonar vault, wet basalt and phosphor teal (2026-12-14). Kept equal to SONAR_VAULT in
+     src/lib/games/echo-shift.ts by echo-shift.test.ts. */
+  --color-sonar-abyss: #05090c;
+  --color-sonar-basalt: #17232a;
+  --color-sonar-slate: #2c3e47;
+  --color-sonar-wet: #5b7f8a;
+  --color-sonar-phosphor: #3fe8c4;
+  --color-sonar-mist: #d2f5ec;
+  --color-sonar-amber: #f5b84a;
+  --color-sonar-alarm: #ff6f5e;
+  --color-sonar-glass: #9cd8ff;
   /* City on a Whale: sea-glass and whale-hide at dusk (2026-12-14). Kept equal to WHALE_DUSK in
      src/lib/games/whale-city.ts by whale-city.test.ts. */
   --color-whale-night: #0e1c26;
