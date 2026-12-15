@@ -37,6 +37,9 @@ export interface AtlasCopy {
   flyHint: string;
   meets: string;
   misses: string;
+  orbitNow: string;
+  orbitTop: string;
+  apex: string;
   crashAhead: string;
   flyby: string;
   orbit: string;
@@ -84,6 +87,7 @@ const ko: AtlasCopy = {
   used: '쓴 연료', par: '기준', time: '비행 시간', burns: '점화 횟수', share: '결과 공유', shared: '복사했어요',
   shareText: '그래비티 아틀라스 「{name}」 {stars} · 연료 {used} (기준 {par})',
   planHint: '우주선을 끌어 점화 방향과 세기를 정하세요', flyHint: '빈 곳을 끌면 시점이 돌아가요',
+  orbitNow: '계획한 궤도 {lo}~{hi} → 목표 {min}~{max}', orbitTop: '꼭대기(◎)에서 가는 방향으로 한 번 더', apex: '꼭대기에 왔어요. 가는 방향(↑)으로 점화해 궤도를 둥글게 만드세요',
   meets: '이 항로면 목표에 닿아요', misses: '목표를 비껴가요 · 가장 가까울 때 {d}', crashAhead: '이 항로는 충돌해요',
   flyby: '{body}을(를) {d} 안쪽으로 스쳐 지나기', orbit: '{body} 궤도에 들어가 {t}초 버티기', gate: '관문 {n}/{m} 통과', escape: '이 항성계 벗어나기',
   hold: '궤도 유지 {n}/{m}초', slowed: '목표가 가까워 시간을 늦췄어요',
@@ -94,7 +98,7 @@ const ko: AtlasCopy = {
   tools: { look: '둘러보기', planet: '행성 놓기', star: '별 놓기', hole: '블랙홀 놓기' },
   sandboxHint: '끌었다 놓으면 그 방향과 빠르기로 천체가 생겨요',
   bodiesCount: '천체 {n}', dustCount: '먼지 {n}',
-  credit: '화면의 모든 것은 실시간 계산이에요. 그림·영상 파일 0개. 중력 계산은 Rust로 짜서 WebAssembly로 돌려요.',
+  credit: '화면의 모든 것은 실시간 계산이에요. 게임 화면에 쓰는 그림·영상 파일은 0개. 중력 계산은 Rust로 짜서 WebAssembly로 돌려요.',
   help: '우주 항해 게임 화면', allStars: '별 {n}/{m}',
   bodies: { aria: '아리아', pip: '핍', lune: '루네', amber: '앰버', azure: '애저', haven: '헤이븐', vesper: '베스퍼', halcyon: '할시온', ember: '엠버', glass: '글라스', tide: '타이드', far: '파', maw: '모', lantern: '랜턴', vigil: '비질' },
   mission: missions([
@@ -138,6 +142,7 @@ const en: AtlasCopy = {
   used: 'Fuel used', par: 'Par', time: 'Flight time', burns: 'Burns', share: 'Share result', shared: 'Copied',
   shareText: 'Gravity Atlas "{name}" {stars} · fuel {used} (par {par})',
   planHint: 'Drag the ship to set the burn direction and strength', flyHint: 'Drag empty space to turn the view',
+  orbitNow: 'Planned orbit {lo}–{hi} → goal {min}–{max}', orbitTop: 'burn forward again at the top (◎)', apex: 'You are at the top. Burn forward (↑) to round out the orbit',
   meets: 'This path reaches the goal', misses: 'Off target · closest pass {d}', crashAhead: 'This path ends in a crash',
   flyby: 'Pass within {d} of {body}', orbit: 'Enter orbit around {body} and hold {t} s', gate: 'Gate {n}/{m}', escape: 'Leave this star system',
   hold: 'Holding orbit {n}/{m} s', slowed: 'Target is close: time slowed',
@@ -148,7 +153,7 @@ const en: AtlasCopy = {
   tools: { look: 'Look around', planet: 'Place planet', star: 'Place star', hole: 'Place black hole' },
   sandboxHint: 'Drag and release: a body appears with that direction and speed',
   bodiesCount: 'Bodies {n}', dustCount: 'Dust {n}',
-  credit: 'Everything on screen is computed live. Zero image or video files. Gravity runs in Rust compiled to WebAssembly.',
+  credit: 'Everything on screen is computed live. The game screen uses zero image or video files. Gravity runs in Rust compiled to WebAssembly.',
   help: 'Space flight game view', allStars: 'Stars {n}/{m}',
   bodies: { aria: 'Aria', pip: 'Pip', lune: 'Lune', amber: 'Amber', azure: 'Azure', haven: 'Haven', vesper: 'Vesper', halcyon: 'Halcyon', ember: 'Ember', glass: 'Glass', tide: 'Tide', far: 'Far', maw: 'Maw', lantern: 'Lantern', vigil: 'Vigil' },
   mission: missions([
@@ -192,6 +197,7 @@ const ja: AtlasCopy = {
   used: '使った燃料', par: '基準', time: '飛行時間', burns: '噴射回数', share: '結果を共有', shared: 'コピーしました',
   shareText: 'グラビティ・アトラス「{name}」{stars}・燃料 {used}（基準 {par}）',
   planHint: '宇宙船を引いて噴射の向きと強さを決めます', flyHint: '何もない所を引くと視点が回ります',
+  orbitNow: '計画軌道 {lo}〜{hi} → 目標 {min}〜{max}', orbitTop: '頂点(◎)で進行方向にもう一度', apex: '頂点に着きました。進行方向(↑)に点火して軌道を丸くしましょう',
   meets: 'この航路なら目標に届きます', misses: '目標を外れます・最接近 {d}', crashAhead: 'この航路は衝突します',
   flyby: '{body}の{d}以内を通過する', orbit: '{body}の軌道に入り{t}秒保つ', gate: 'ゲート {n}/{m} を通過', escape: 'この星系を離れる',
   hold: '軌道維持 {n}/{m}秒', slowed: '目標が近いので時間を遅くしました',
@@ -202,7 +208,7 @@ const ja: AtlasCopy = {
   tools: { look: '見て回る', planet: '惑星を置く', star: '星を置く', hole: 'ブラックホールを置く' },
   sandboxHint: '引いて離すと、その向きと速さで天体が生まれます',
   bodiesCount: '天体 {n}', dustCount: '塵 {n}',
-  credit: '画面のすべてはリアルタイム計算です。画像・動画ファイルは0個。重力計算はRustで書きWebAssemblyで動かしています。',
+  credit: '画面のすべてはリアルタイム計算です。ゲーム画面に使う画像・動画ファイルは0個。重力計算はRustで書きWebAssemblyで動かしています。',
   help: '宇宙航行ゲームの画面', allStars: '星 {n}/{m}',
   bodies: { aria: 'アリア', pip: 'ピップ', lune: 'ルーネ', amber: 'アンバー', azure: 'アジュール', haven: 'ヘイヴン', vesper: 'ヴェスパー', halcyon: 'ハルシオン', ember: 'エンバー', glass: 'グラス', tide: 'タイド', far: 'ファー', maw: 'モー', lantern: 'ランタン', vigil: 'ヴィジル' },
   mission: missions([
@@ -246,6 +252,7 @@ const zh: AtlasCopy = {
   used: '消耗燃料', par: '基准', time: '飞行时间', burns: '点火次数', share: '分享结果', shared: '已复制',
   shareText: '引力图志《{name}》{stars} · 燃料 {used}（基准 {par}）',
   planHint: '拖动飞船，设定点火方向和力度', flyHint: '拖动空白处可以转动视角',
+  orbitNow: '计划轨道 {lo}~{hi} → 目标 {min}~{max}', orbitTop: '在最高点(◎)顺着前进方向再点一次', apex: '到达最高点。顺着前进方向(↑)点火，把轨道变圆',
   meets: '这条航线能到达目标', misses: '偏离目标 · 最近距离 {d}', crashAhead: '这条航线会撞毁',
   flyby: '从{body}的{d}以内掠过', orbit: '进入{body}轨道并保持{t}秒', gate: '通过关口 {n}/{m}', escape: '离开这个恒星系',
   hold: '保持轨道 {n}/{m}秒', slowed: '目标很近，已放慢时间',
@@ -256,7 +263,7 @@ const zh: AtlasCopy = {
   tools: { look: '四处看看', planet: '放置行星', star: '放置恒星', hole: '放置黑洞' },
   sandboxHint: '拖动后松手，天体会以那个方向和速度出现',
   bodiesCount: '天体 {n}', dustCount: '尘埃 {n}',
-  credit: '画面上的一切都是实时计算，图片和视频文件为0。引力计算用Rust编写，编译成WebAssembly运行。',
+  credit: '画面上的一切都是实时计算，游戏画面使用的图片和视频文件为0。引力计算用Rust编写，编译成WebAssembly运行。',
   help: '太空航行游戏画面', allStars: '星星 {n}/{m}',
   bodies: { aria: '阿丽亚', pip: '皮普', lune: '露娜', amber: '琥珀', azure: '蔚蓝', haven: '避风港', vesper: '暮星', halcyon: '哈尔西昂', ember: '余烬', glass: '琉璃', tide: '潮汐', far: '远月', maw: '渊口', lantern: '灯笼', vigil: '守望' },
   mission: missions([
@@ -300,6 +307,7 @@ const fr: AtlasCopy = {
   used: 'Carburant utilisé', par: 'Référence', time: 'Temps de vol', burns: 'Poussées', share: 'Partager le résultat', shared: 'Copié',
   shareText: 'Atlas de Gravité « {name} » {stars} · carburant {used} (référence {par})',
   planHint: 'Tirez le vaisseau pour régler la direction et la force de la poussée', flyHint: 'Tirez dans le vide pour tourner la vue',
+  orbitNow: 'Orbite prévue {lo}–{hi} → objectif {min}–{max}', orbitTop: 'nouvelle poussée vers l\'avant au sommet (◎)', apex: 'Vous êtes au sommet. Poussez vers l\'avant (↑) pour arrondir l\'orbite',
   meets: 'Cette trajectoire atteint l\'objectif', misses: 'Hors cible · passage au plus près {d}', crashAhead: 'Cette trajectoire finit en collision',
   flyby: 'Passer à moins de {d} de {body}', orbit: 'Se mettre en orbite autour de {body} et tenir {t} s', gate: 'Porte {n}/{m}', escape: 'Quitter ce système',
   hold: 'Orbite tenue {n}/{m} s', slowed: 'Cible proche : temps ralenti',
@@ -310,7 +318,7 @@ const fr: AtlasCopy = {
   tools: { look: 'Regarder', planet: 'Poser une planète', star: 'Poser une étoile', hole: 'Poser un trou noir' },
   sandboxHint: 'Tirez puis relâchez : un astre apparaît avec cette direction et cette vitesse',
   bodiesCount: 'Astres {n}', dustCount: 'Poussière {n}',
-  credit: 'Tout ce qui est à l\'écran est calculé en direct. Zéro fichier image ou vidéo. La gravité tourne en Rust compilé en WebAssembly.',
+  credit: 'Tout ce qui est à l\'écran est calculé en direct. L\'écran de jeu n\'utilise aucun fichier image ou vidéo. La gravité tourne en Rust compilé en WebAssembly.',
   help: 'Vue du jeu de vol spatial', allStars: 'Étoiles {n}/{m}',
   bodies: { aria: 'Aria', pip: 'Pip', lune: 'Lune', amber: 'Ambre', azure: 'Azur', haven: 'Havre', vesper: 'Vesper', halcyon: 'Halcyon', ember: 'Braise', glass: 'Verre', tide: 'Marée', far: 'Lointaine', maw: 'Gueule', lantern: 'Lanterne', vigil: 'Vigie' },
   mission: missions([
@@ -354,6 +362,7 @@ const es: AtlasCopy = {
   used: 'Combustible usado', par: 'Referencia', time: 'Tiempo de vuelo', burns: 'Encendidos', share: 'Compartir resultado', shared: 'Copiado',
   shareText: 'Atlas de Gravedad «{name}» {stars} · combustible {used} (referencia {par})',
   planHint: 'Arrastra la nave para fijar la dirección y la fuerza del encendido', flyHint: 'Arrastra el vacío para girar la vista',
+  orbitNow: 'Órbita prevista {lo}–{hi} → objetivo {min}–{max}', orbitTop: 'otro impulso hacia delante en la cima (◎)', apex: 'Estás en la cima. Impulsa hacia delante (↑) para redondear la órbita',
   meets: 'Esta ruta alcanza el objetivo', misses: 'Fuera del objetivo · paso más cercano {d}', crashAhead: 'Esta ruta acaba en choque',
   flyby: 'Pasar a menos de {d} de {body}', orbit: 'Entrar en órbita de {body} y aguantar {t} s', gate: 'Puerta {n}/{m}', escape: 'Salir de este sistema',
   hold: 'Órbita mantenida {n}/{m} s', slowed: 'Objetivo cerca: tiempo ralentizado',
@@ -364,7 +373,7 @@ const es: AtlasCopy = {
   tools: { look: 'Mirar', planet: 'Poner planeta', star: 'Poner estrella', hole: 'Poner agujero negro' },
   sandboxHint: 'Arrastra y suelta: aparece un astro con esa dirección y velocidad',
   bodiesCount: 'Astros {n}', dustCount: 'Polvo {n}',
-  credit: 'Todo lo que ves se calcula en vivo. Cero archivos de imagen o vídeo. La gravedad corre en Rust compilado a WebAssembly.',
+  credit: 'Todo lo que ves se calcula en vivo. La pantalla de juego usa cero archivos de imagen o vídeo. La gravedad corre en Rust compilado a WebAssembly.',
   help: 'Vista del juego de vuelo espacial', allStars: 'Estrellas {n}/{m}',
   bodies: { aria: 'Aria', pip: 'Pip', lune: 'Lune', amber: 'Ámbar', azure: 'Azur', haven: 'Refugio', vesper: 'Véspero', halcyon: 'Halcyon', ember: 'Brasa', glass: 'Cristal', tide: 'Marea', far: 'Lejana', maw: 'Fauces', lantern: 'Farol', vigil: 'Vigía' },
   mission: missions([

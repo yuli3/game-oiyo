@@ -228,7 +228,7 @@ export class AtlasScene {
     const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality === 'high' ? 4 : 0 });
     this.composer = new EffectComposer(this.renderer, target);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.5, 1.0);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.4, 1.0);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
 
@@ -371,7 +371,7 @@ export class AtlasScene {
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       }));
       corona.frustumCulled = false;
-      corona.renderOrder = 3;
+      corona.renderOrder = 1;
       group.add(corona);
       visual.corona = corona;
       visual.light = color.clone().multiplyScalar(1.05);
@@ -489,7 +489,7 @@ export class AtlasScene {
     });
     this.dust = new THREE.Points(geometry, material);
     this.dust.frustumCulled = false;
-    this.dust.renderOrder = 5;
+    this.dust.renderOrder = 1;
     this.scene.add(this.dust);
   }
 

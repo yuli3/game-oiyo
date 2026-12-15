@@ -27,7 +27,9 @@ export interface Hud {
   speed: number;
   warp: number;
   /** What the planned path would do: meet the objective, miss it, or hit a body. */
-  forecast: 'meets' | 'misses' | 'crash' | 'none';
+  forecast: 'meets' | 'top' | 'misses' | 'crash' | 'none';
+  /** For an orbit objective the ship is bound to: the planned orbit's lowest and highest point, and the band wanted. */
+  orbit: { low: number; high: number; min: number; max: number } | null;
   /** Closest predicted distance to the current target. */
   closest: number;
   bodies: number;
@@ -42,6 +44,7 @@ export type EngineEvent =
   | { type: 'failed'; reason: Exclude<RunStatus, 'flying' | 'cleared'>; body: number }
   | { type: 'warp'; warp: number }
   | { type: 'slow' }
+  | { type: 'apex' }
   | { type: 'spawn'; kind: SandboxTool }
   | { type: 'merge' };
 
@@ -56,7 +59,7 @@ export interface EngineOptions {
   onLabels(labels: readonly Label[]): void;
 }
 
-const COLOR = { path: 0x6fe9ff, meets: 0xffd66b, crash: 0xff5a4d, zone: 0x7df0ff, done: 0x7dffb0, ghost: 0xffffff, drift: 0x9fb4ff };
+const COLOR = { path: 0x6fe9ff, meets: 0xffd66b, crash: 0xff5a4d, zone: 0x7df0ff, done: 0x7dffb0, ghost: 0xffffff, drift: 0x9fb4ff, top: 0xc8f58a };
 
 /**
  * A closed orbit drawn for the whole look-ahead laps over itself and turns into a thick glowing band. Stop the line
@@ -93,6 +96,11 @@ export class Engine {
   private aimDirty = true;
   private forecast: Hud['forecast'] = 'none';
   private closest = 0;
+  private orbit: Hud['orbit'] = null;
+  /** Highest point of the planned orbit, when a second burn there would finish the job. */
+  private apex: { x: number; y: number } | null = null;
+  private climbing = false;
+  private apexStop = false;
   private raf = 0;
   private last = 0;
   private carry = 0;
@@ -184,7 +192,7 @@ export class Engine {
     const lit = system.bodies.some((b) => b.kind === 'star');
     const towardStar = lit ? Math.atan2(-home[o], home[o + 1]) : 0.97;
     this.scene.view(showHole ? 0.7 : towardStar + 1.05, big.kind === 'blackhole' ? 1.38 : showHole ? 1.3 : 1.28, true);
-    this.scene.lift = showHole ? 0.22 : 0.36;
+    this.scene.lift = showHole ? 0.04 : 0.36;
     this.scene.drift = 0.02;
   }
 
@@ -354,7 +362,7 @@ export class Engine {
   nudge(prograde: number, radial: number) {
     if (!this.run || this.phase !== 'plan') return;
     const [ux, uy] = this.heading();
-    const step = Math.max(0.01, this.run.mission.fuel * 0.006);
+    const step = Math.max(0.02, this.run.mission.fuel * 0.02);
     this.setAim(this.aimX + (ux * prograde - uy * radial) * step, this.aimY + (uy * prograde + ux * radial) * step);
   }
 
@@ -383,6 +391,8 @@ export class Engine {
     this.aimY = 0;
     this.aimDirty = true;
     this.phase = 'fly';
+    this.apexStop = false;
+    this.climbing = false;
     this.thrust = dv > 0 ? 1 : 0;
     this.predictClock = 1;
     if (dv > 0) this.options.onEvent({ type: 'burn', dv });
@@ -538,6 +548,22 @@ export class Engine {
       const settled = o.type === 'orbit' && run.hold > 0;
       if (!settled && Math.hypot(t.x - s[0], t.y - s[1]) < t.radius * 2.2) { this.warp = 4; this.options.onEvent({ type: 'slow' }); }
     }
+    // On the way to an orbit, mission control stops the clock at the top of the climb: that is where the second burn goes.
+    if (o && o.type === 'orbit') {
+      const b = this.sim.bodies;
+      const s = this.sim.ship;
+      const p = o.body * BODY_STRIDE;
+      const rising = (s[0] - b[p]) * (s[2] - b[p + 2]) + (s[1] - b[p + 1]) * (s[3] - b[p + 3]) > 0;
+      if (this.climbing && !rising && this.forecast === 'top' && !this.apexStop && run.fuel > 1e-6) {
+        this.apexStop = true;
+        this.climbing = false;
+        this.warp = 1;
+        this.options.onEvent({ type: 'apex' });
+        this.plan();
+        return;
+      }
+      this.climbing = rising;
+    }
     this.carry += (dt * this.warp) / SIM_DT;
     const steps = Math.min(1600, Math.floor(this.carry / CHUNK) * CHUNK);
     this.carry = Math.min(this.carry - steps, CHUNK * 4);
@@ -587,7 +613,7 @@ export class Engine {
       const stride = Math.max(1, Math.ceil(mission.horizon / 3600));
       const count = this.sim.predict(this.phase === 'plan' ? this.aimX : 0, this.phase === 'plan' ? this.aimY : 0, mission.horizon, stride);
       this.judge(run, count);
-      const color = this.forecast === 'crash' ? COLOR.crash : this.forecast === 'meets' ? COLOR.meets : this.phase === 'plan' ? COLOR.path : COLOR.drift;
+      const color = this.forecast === 'crash' ? COLOR.crash : this.forecast === 'meets' ? COLOR.meets : this.forecast === 'top' ? COLOR.top : this.phase === 'plan' ? COLOR.path : COLOR.drift;
       this.scene.setPath(this.sim.path, closedLength(this.sim.path, count), color, this.phase === 'plan' ? 1 : 0.55, this.phase === 'plan' ? 0 : 0);
     }
     if (this.phase === 'ended') this.scene.setPath(null, 0);
@@ -603,8 +629,43 @@ export class Engine {
     const hit = this.sim.predictHit;
     this.forecast = 'none';
     this.closest = 0;
+    this.orbit = null;
+    this.apex = null;
     if (!o) return;
     const path = this.sim.path;
+    if (o.type === 'orbit') {
+      // Around the body it must orbit, the plan is an ellipse: say its low and high point against the band wanted.
+      const b = this.sim.bodies;
+      const s = this.sim.ship;
+      const p = o.body * BODY_STRIDE;
+      const plan = this.phase === 'plan';
+      const rx = s[0] - b[p];
+      const ry = s[1] - b[p + 1];
+      const vx = s[2] - b[p + 2] + (plan ? this.aimX : 0);
+      const vy = s[3] - b[p + 3] + (plan ? this.aimY : 0);
+      const mu = b[p + 4];
+      const r = Math.hypot(rx, ry);
+      const energy = (vx * vx + vy * vy) / 2 - mu / r;
+      if (energy < 0 && r < o.max * 4) {
+        const a = -mu / (2 * energy);
+        const rv = rx * vx + ry * vy;
+        const k = vx * vx + vy * vy - mu / r;
+        const ex = (k * rx - rv * vx) / mu;
+        const ey = (k * ry - rv * vy) / mu;
+        const e = Math.hypot(ex, ey);
+        const low = a * (1 - e);
+        const high = a * (1 + e);
+        this.orbit = { low, high, min: o.min, max: o.max };
+        this.closest = low;
+        if (low <= b[p + 5] || hit === o.body) this.forecast = 'crash';
+        else if (low >= o.min && high <= o.max) this.forecast = 'meets';
+        else if (high >= o.min && high <= o.max && low < o.min) {
+          this.forecast = 'top';
+          if (e > 1e-4) this.apex = { x: b[p] - (ex / e) * high, y: b[p + 1] - (ey / e) * high };
+        } else this.forecast = 'misses';
+        return;
+      }
+    }
     if (o.type === 'flyby' || o.type === 'orbit') {
       const c = this.sim.closest(o.body);
       this.closest = c.distance;
@@ -628,6 +689,11 @@ export class Engine {
 
   private zones(run: MissionRun): Zone[] {
     const out: Zone[] = [];
+    if (this.apex && this.phase !== 'ended') {
+      const size = this.scene.distance * 0.016;
+      out.push({ x: this.apex.x, y: this.apex.y, radius: size, color: COLOR.meets, opacity: 0.95, width: 0.005 });
+      out.push({ x: this.apex.x, y: this.apex.y, radius: size * 0.35, color: COLOR.meets, opacity: 0.95, width: 0.006 });
+    }
     const b = this.sim.bodies;
     const pulse = 0.75 + 0.25 * Math.sin(this.flow * 6);
     run.mission.objectives.forEach((o, i) => {
@@ -705,6 +771,7 @@ export class Engine {
       speed,
       warp: this.warp,
       forecast: this.phase === 'ended' ? 'none' : this.forecast,
+      orbit: this.phase === 'ended' ? null : this.orbit,
       closest: this.closest,
       bodies: this.sim.bodyCount,
       dust,

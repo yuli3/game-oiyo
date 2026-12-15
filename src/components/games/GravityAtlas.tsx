@@ -39,6 +39,7 @@ const primaryButton = "inline-flex min-h-12 items-center justify-center gap-2 ro
 const quietButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-atlas-rim bg-atlas-glass/80 px-4 text-sm font-bold text-atlas-ink backdrop-blur transition-transform active:scale-95 disabled:opacity-40";
 
 const fmt = (v: number) => (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2));
+const fmt1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
 export default function GravityAtlas({ locale }: { locale: string }) {
@@ -58,7 +59,6 @@ export default function GravityAtlas({ locale }: { locale: string }) {
   const [preset, setPreset] = useState<SandboxPreset>("collision");
   const [tool, setTool] = useState<SandboxTool>("look");
   const [touched, setTouched] = useState(false);
-  const [wide, setWide] = useState(true);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const labelRefs = useRef(new Map<string, HTMLSpanElement>());
@@ -83,6 +83,8 @@ export default function GravityAtlas({ locale }: { locale: string }) {
     noteTimer.current = window.setTimeout(() => setNote(null), 2200);
   }, []);
 
+  const repeatTimer = useRef(0);
+  const stopRepeat = useCallback(() => { window.clearTimeout(repeatTimer.current); window.clearInterval(repeatTimer.current); repeatTimer.current = 0; }, []);
   const onEvent = useCallback((event: EngineEvent) => {
     const s = sfx.current;
     const buzz = haptics.current;
@@ -91,6 +93,7 @@ export default function GravityAtlas({ locale }: { locale: string }) {
     else if (event.type === "objective") { if (event.objective.type === "gate") s?.gate(); else s?.objective(); buzz?.fire("success"); }
     else if (event.type === "warp") s?.warp(true);
     else if (event.type === "slow") { s?.slow(); flash(cRef.current.slowed); }
+    else if (event.type === "apex") { s?.slow(); flash(cRef.current.apex); }
     else if (event.type === "spawn") { s?.spawn(); buzz?.fire("place"); }
     else if (event.type === "merge") { s?.merge(); buzz?.fire("combo"); }
     else if (event.type === "cleared") {
@@ -134,7 +137,6 @@ export default function GravityAtlas({ locale }: { locale: string }) {
     setSave(loaded);
     saveRef.current = loaded;
     setChapter(MISSIONS[nextMission(loaded)].chapter);
-    setWide(window.matchMedia?.("(min-width: 640px)").matches !== false);
     let dead = false;
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -305,8 +307,18 @@ export default function GravityAtlas({ locale }: { locale: string }) {
   const labelIds = mission ? SYSTEMS[mission.system].bodies.map((b) => b.id) : [];
   const nextIndex = mission ? mission.index + 1 : 0;
   const canNext = Boolean(mission && MISSIONS[nextIndex] && isUnlocked(save, nextIndex));
-  const forecastText = !hud || hud.forecast === "none" ? "" : hud.forecast === "meets" ? c.meets : hud.forecast === "crash" ? c.crashAhead : fill(c.misses, { d: fmt(hud.closest) });
-  const forecastClass = hud?.forecast === "meets" ? "text-atlas-gold" : hud?.forecast === "crash" ? "text-atlas-ember" : "text-atlas-dim";
+  const orbitText = hud?.orbit ? fill(c.orbitNow, { lo: fmt1(hud.orbit.low), hi: fmt1(hud.orbit.high), min: fmt1(hud.orbit.min), max: fmt1(hud.orbit.max) }) : "";
+  const forecastText = !hud || hud.forecast === "none" ? "" : hud.forecast === "crash" ? c.crashAhead : orbitText ? (hud.forecast === "top" ? `${orbitText} · ${c.orbitTop}` : hud.forecast === "meets" ? `${orbitText} · ${c.meets}` : orbitText) : hud.forecast === "meets" ? c.meets : fill(c.misses, { d: fmt(hud.closest) });
+  const repeat = (prograde: number, radial: number) => ({
+    onPointerDown: () => {
+      stopRepeat();
+      repeatTimer.current = window.setTimeout(() => {
+        repeatTimer.current = window.setInterval(() => engine.current?.nudge(prograde, radial), 70);
+      }, 320);
+    },
+    onPointerUp: stopRepeat, onPointerLeave: stopRepeat, onPointerCancel: stopRepeat,
+  });
+  const forecastClass = hud?.forecast === "meets" ? "text-atlas-gold" : hud?.forecast === "top" ? "text-atlas-leaf" : hud?.forecast === "crash" ? "text-atlas-ember" : "text-atlas-dim";
 
   return (
     <div
@@ -408,12 +420,12 @@ export default function GravityAtlas({ locale }: { locale: string }) {
               ))}
             </div>
             <p className="text-center text-xs font-medium text-atlas-dim">{c.chapterNotes[chapter]}</p>
-            <div className="mt-auto grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="mt-auto flex snap-x gap-2 overflow-x-auto pb-1">
               {MISSIONS.filter((m) => m.chapter === chapter).map((m) => {
                 const open = isUnlocked(save, m.index);
                 const got = save.stars[m.id] ?? 0;
                 return (
-                  <button key={m.id} type="button" disabled={!open} onClick={() => begin(m)} aria-label={open ? `${m.index + 1}. ${c.mission[m.id].name}` : `${m.index + 1}. ${c.locked}`} className="flex min-h-20 flex-col items-start gap-1 rounded-xl border border-atlas-rim bg-atlas-glass/85 p-2.5 text-left backdrop-blur transition-transform active:scale-95 disabled:opacity-55">
+                  <button key={m.id} type="button" disabled={!open} onClick={() => begin(m)} aria-label={open ? `${m.index + 1}. ${c.mission[m.id].name}` : `${m.index + 1}. ${c.locked}`} className="flex min-h-20 w-40 shrink-0 snap-start flex-col items-start gap-1 rounded-xl border border-atlas-rim bg-atlas-glass/85 p-2.5 text-left backdrop-blur transition-transform active:scale-95 disabled:opacity-55">
                     <span className="flex w-full items-center justify-between gap-1 text-xs font-semibold text-atlas-dim">
                       <span>{m.index + 1}</span>
                       {open ? (
@@ -421,7 +433,6 @@ export default function GravityAtlas({ locale }: { locale: string }) {
                       ) : <Lock className="size-3.5" aria-hidden="true" />}
                     </span>
                     <span className="text-sm font-bold leading-tight">{c.mission[m.id].name}</span>
-                    {open && wide ? <span className="text-xs leading-snug text-atlas-dim">{c.mission[m.id].brief}</span> : null}
                   </button>
                 );
               })}
@@ -433,12 +444,12 @@ export default function GravityAtlas({ locale }: { locale: string }) {
         {playing && !result ? (
           <>
             {note ? <p className={`pointer-events-none absolute left-1/2 top-24 -translate-x-1/2 px-3 py-1 text-xs font-bold ${chip}`} role="status">{note}</p> : null}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 p-2 sm:p-3">
-              {phase === "plan" && !touched && hud.objective === 0 ? (
-                <p className={`mx-auto flex items-center gap-1.5 px-3 py-1.5 text-center text-sm font-semibold ${chip}`}>
+              {phase === "plan" && !touched && !note && hud.objective === 0 ? (
+                <p className={`pointer-events-none absolute inset-x-2 top-20 mx-auto flex w-fit max-w-xl items-center gap-1.5 px-3 py-1.5 text-center text-xs font-semibold sm:text-sm ${chip}`}>
                   <Hand className="size-4 shrink-0 text-atlas-gold" aria-hidden="true" /><span>{mission.index < 3 ? c.mission[mission.id].brief : c.planHint}</span>
                 </p>
               ) : null}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 p-2 sm:p-3">
               <div className="flex items-end justify-between gap-2">
                 <div className={`pointer-events-auto flex gap-1 p-1 ${chip}`} role="group" aria-label={c.warp}>
                   {WARP_STEPS.map((w) => (
@@ -454,10 +465,10 @@ export default function GravityAtlas({ locale }: { locale: string }) {
               </div>
               {phase === "plan" ? (
                 <div className="pointer-events-auto flex items-center justify-center gap-1.5">
-                  <button type="button" className={iconButton} aria-label={c.radialIn} onClick={() => engine.current?.nudge(0, 1)}><ArrowLeft className="size-5" aria-hidden="true" /></button>
-                  <button type="button" className={iconButton} aria-label={c.retrograde} onClick={() => engine.current?.nudge(-1, 0)}><ArrowDown className="size-5" aria-hidden="true" /></button>
-                  <button type="button" className={iconButton} aria-label={c.prograde} onClick={() => engine.current?.nudge(1, 0)}><ArrowUp className="size-5" aria-hidden="true" /></button>
-                  <button type="button" className={iconButton} aria-label={c.radialOut} onClick={() => engine.current?.nudge(0, -1)}><ArrowRight className="size-5" aria-hidden="true" /></button>
+                  <button type="button" className={iconButton} aria-label={c.radialIn} title={c.radialIn} onClick={() => engine.current?.nudge(0, 1)} {...repeat(0, 1)}><ArrowLeft className="size-5" aria-hidden="true" /></button>
+                  <button type="button" className={iconButton} aria-label={c.retrograde} title={c.retrograde} onClick={() => engine.current?.nudge(-1, 0)} {...repeat(-1, 0)}><ArrowDown className="size-5" aria-hidden="true" /></button>
+                  <button type="button" className={iconButton} aria-label={c.prograde} title={c.prograde} onClick={() => engine.current?.nudge(1, 0)} {...repeat(1, 0)}><ArrowUp className="size-5" aria-hidden="true" /></button>
+                  <button type="button" className={iconButton} aria-label={c.radialOut} title={c.radialOut} onClick={() => engine.current?.nudge(0, -1)} {...repeat(0, -1)}><ArrowRight className="size-5" aria-hidden="true" /></button>
                   <button type="button" className={iconButton} aria-label={c.clearAim} disabled={hud.aim <= 0} onClick={() => engine.current?.setAim(0, 0)}><Eraser className="size-5" aria-hidden="true" /></button>
                 </div>
               ) : null}
@@ -468,7 +479,7 @@ export default function GravityAtlas({ locale }: { locale: string }) {
                     <span className="font-mono tabular-nums text-atlas-dim">{clock(hud.seconds)}</span>
                   </div>
                   <progress className="gravity-atlas-fuel mt-1 h-2 w-full overflow-hidden rounded-full" value={Math.max(0, hud.fuel - hud.aim)} max={hud.fuelMax} aria-label={c.fuel} />
-                  <p className={`mt-1 min-h-4 truncate text-xs font-bold ${forecastClass}`} role="status">{forecastText}</p>
+                  <p className={`mt-1 min-h-4 text-xs font-bold leading-snug ${forecastClass}`} role="status">{forecastText}</p>
                 </div>
                 <button type="button" className={primaryButton} disabled={phase === "fly" && hud.fuel <= 0.0001} onClick={main}>
                   {phase === "plan" ? <Flame className="size-5" aria-hidden="true" /> : <Route className="size-5" aria-hidden="true" />}
