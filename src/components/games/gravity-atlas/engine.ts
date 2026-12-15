@@ -286,11 +286,11 @@ export class Engine {
     bodies.forEach((b, id) => this.scene.addBody({ id, kind: b.kind, radius: b.radius, seed: b.seed, discOuter: preset === 'feast' ? 34 : undefined }));
     this.nextId = 100;
     if (preset === 'collision') {
-      this.sim.seedDisc(0, dust / 2, 0, 3.5, 46, random, 1, 0.04);
-      this.sim.seedDisc(dust / 2, dust / 2, 1, 3.5, 46, random, -1, 0.04);
-      this.scene.setDust(this.sim, dust, 0x5a7dff, 0xffd9c2, 30, 0.9);
-      this.scene.setDustLook(0.42, 30);
-      this.scene.frame(0, 0, 210, true);
+      this.sim.seedDisc(0, dust / 2, 0, 7, 48, random, 1, 0.04);
+      this.sim.seedDisc(dust / 2, dust / 2, 1, 7, 48, random, -1, 0.04);
+      this.scene.setDust(this.sim, dust, 0x7f9dff, 0xffe2cc, 30, 0.9);
+      this.scene.setDustLook(0.8, 26);
+      this.scene.frame(0, 0, 190, true);
       this.scene.view(0.3, 0.72, true);
     } else if (preset === 'feast') {
       this.sim.seedDisc(0, dust, 0, 8, 34, random, 1, 0.03);
