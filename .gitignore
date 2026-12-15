@@ -53,3 +53,7 @@ scripts/korean-wordgames/.cache/
 scripts/korean-wordgames/out/
 scripts/korean-wordgames/.venv/
 dist-portal/
+
+# Rust build output (the built .wasm is committed under public/)
+wasm/*/target/
+wasm/*/Cargo.lock

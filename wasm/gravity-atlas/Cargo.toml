@@ -1,0 +1,16 @@
+[package]
+name = "gravity-atlas-sim"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "N-body gravity core for Gravity Atlas (game.oiyo.net). Built to WebAssembly, no bindings."
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
