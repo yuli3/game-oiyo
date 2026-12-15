@@ -1,6 +1,7 @@
 ---
 import SEO from "../components/SEO.astro";
 import ManualAds from "../components/ads/ManualAds.astro";
+import AdAnchorGuard from "../components/ads/AdAnchorGuard.astro";
 import PwaInstall from "../components/PwaInstall.astro";
 import { getLocaleFromPath, getTranslations } from "../lib/i18n";
 import { siteConfig } from "../config/site.config";
@@ -423,11 +424,13 @@ document.addEventListener('focusin',function(e){if(e.target&&e.target.closest&&e
       )}
       <slot />
       <ManualAds locale={locale} noindex={noindex} />
+      {!noindex && <AdAnchorGuard />}
     </main>
 
     <!-- Back to top button -->
     <button
       id="back-to-top"
+      data-anchor-aware
       aria-label={t.common?.goToTop ?? "Go to top"}
       class="fixed bottom-6 right-6 z-40 h-10 w-10 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
