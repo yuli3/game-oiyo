@@ -7,15 +7,10 @@
  * 1) 앵커가 실제로 떠 있는 동안 그 높이만큼 본문 아래 여백을 둔다. 맨 아래 내용도 스크롤로 올라온다.
  * 2) 입력칸에 초점이 가면 앵커 위로 보이게 스크롤한다(scroll-padding-bottom + 가려졌을 때만 이동).
  * 3) 화면 아래 고정 버튼은 [data-anchor-aware]를 달면 앵커 위로 올라간다.
+ * 여백 규칙은 src/styles/global.css의 html[data-ad-anchor] 블록.
  * 광고 요소 자체는 건드리지 않는다(위치·크기·클릭 변경 없음, 애드센스 정책).
  */
 ---
-
-<style is:global>
-  html[data-ad-anchor] { scroll-padding-bottom: calc(var(--ad-anchor-h, 0px) + 16px); }
-  html[data-ad-anchor] body { padding-bottom: var(--ad-anchor-h, 0px); }
-  html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(--ad-anchor-h, 0px))); }
-</style>
 
 <script is:inline>
 (function(){
