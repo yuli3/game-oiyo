@@ -156,6 +156,8 @@ export default function GravityAtlas({ locale }: { locale: string }) {
         engine.current = made;
         (window as Window & { __atlas?: Engine }).__atlas = made;
         made.showcase(CHAPTERS[MISSIONS[nextMission(loaded)].chapter]);
+        await made.warm();
+        if (dead) return;
         setReady(true);
         recordAchievementEvent(SLUG, "opened");
       } catch {
@@ -369,12 +371,6 @@ export default function GravityAtlas({ locale }: { locale: string }) {
           </div>
         </div>
 
-        {!ready && !error ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-atlas-void p-6 text-center" role="status">
-            <Orbit className="size-10 animate-spin text-atlas-cyan" aria-hidden="true" />
-            <p className="text-sm font-semibold text-atlas-dim">{c.loading}</p>
-          </div>
-        ) : null}
         {error ? (
           <div className="absolute inset-0 flex items-center justify-center bg-atlas-void p-6 text-center">
             <p className="text-base font-semibold">{c.error}</p>
@@ -382,30 +378,34 @@ export default function GravityAtlas({ locale }: { locale: string }) {
         ) : null}
 
         {/* Title */}
-        {ready && view === "title" ? (
+        {!error && view === "title" ? (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-end gap-3 bg-linear-to-t from-atlas-void via-atlas-void/30 to-transparent p-4 pb-5 text-center sm:justify-center sm:bg-none sm:pb-4">
             <h2 className="text-4xl font-black tracking-tight drop-shadow-lg sm:text-6xl">{c.title}</h2>
             <p className="max-w-md text-sm font-medium text-atlas-ink drop-shadow sm:text-base">{c.tagline}</p>
             <div className="pointer-events-auto mt-1 flex w-full max-w-sm flex-col gap-2">
               {save.flight ? (
-                <button type="button" className={primaryButton} onClick={() => { const m = MISSIONS.find((x) => x.id === save.flight?.mission); if (m) begin(m, true); }}>
+                <button type="button" disabled={!ready} className={primaryButton} onClick={() => { const m = MISSIONS.find((x) => x.id === save.flight?.mission); if (m) begin(m, true); }}>
                   <Play className="size-5" aria-hidden="true" /><span>{c.resume}</span>
                 </button>
               ) : (
-                <button type="button" className={primaryButton} onClick={() => begin(MISSIONS[nextMission(save)])}>
+                <button type="button" disabled={!ready} className={primaryButton} onClick={() => begin(MISSIONS[nextMission(save)])}>
                   <Flame className="size-5" aria-hidden="true" /><span>{c.start}</span>
                 </button>
               )}
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" className={quietButton} onClick={() => toMap(MISSIONS[nextMission(save)].chapter)}>
+                <button type="button" disabled={!ready} className={quietButton} onClick={() => toMap(MISSIONS[nextMission(save)].chapter)}>
                   <Route className="size-4" aria-hidden="true" /><span>{c.missions}</span>
                 </button>
-                <button type="button" className={quietButton} onClick={() => toSandbox("collision")}>
+                <button type="button" disabled={!ready} className={quietButton} onClick={() => toSandbox("collision")}>
                   <Sparkles className="size-4" aria-hidden="true" /><span>{c.sandbox}</span>
                 </button>
               </div>
             </div>
-            <p className="flex items-center gap-1 text-xs font-semibold text-atlas-gold"><Star className="size-3.5 fill-current" aria-hidden="true" /><span>{fill(c.allStars, { n: stars, m: MISSIONS.length * 3 })}</span></p>
+            {ready ? (
+              <p className="flex items-center gap-1 text-xs font-semibold text-atlas-gold"><Star className="size-3.5 fill-current" aria-hidden="true" /><span>{fill(c.allStars, { n: stars, m: MISSIONS.length * 3 })}</span></p>
+            ) : (
+              <p className="flex items-center gap-1 text-xs font-semibold text-atlas-dim" role="status"><Orbit className="size-3.5 animate-spin" aria-hidden="true" /><span>{c.loading}</span></p>
+            )}
           </div>
         ) : null}
 

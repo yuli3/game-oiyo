@@ -196,6 +196,8 @@ export class AtlasScene {
   private readonly glowTexture: THREE.Texture;
   private pixelScale = 1;
   private slow = 0;
+  private crawl = 0;
+  private scaleLocked = false;
   private width = 1;
   private height = 1;
 
@@ -220,6 +222,11 @@ export class AtlasScene {
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
     this.quality = quality;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
+    // A software rasteriser (no GPU acceleration) cannot hold full resolution: start small instead of freezing the page on frame one.
+    const gl = this.renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpu = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) this.pixelScale = 0.3;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.setClearColor(0x000004, 1);
@@ -688,12 +695,17 @@ export class AtlasScene {
     // Hold the frame rate: shed pixels when frames run long, give them back when there is room.
     if (dt > 0.03) this.slow += 1;
     else if (dt < 0.019) this.slow -= 0.25;
-    if (this.slow > 45 && this.pixelScale > 0.55) { this.pixelScale = Math.max(0.55, this.pixelScale - 0.15); this.slow = 0; this.resize(); }
+    // No usable GPU (frames over 70 ms in a row): drop hard and at once, so the page stays responsive.
+    this.crawl = dt > 0.07 ? this.crawl + 1 : 0;
+    if (!this.scaleLocked && this.crawl >= 4 && this.pixelScale > 0.3) { this.pixelScale = Math.max(0.3, this.pixelScale * 0.55); this.crawl = 0; this.slow = 0; this.resize(); }
+    else if (this.slow > 45 && this.pixelScale > 0.55) { this.pixelScale = Math.max(0.55, this.pixelScale - 0.15); this.slow = 0; this.resize(); }
     else if (this.slow < -240 && this.pixelScale < 1) { this.pixelScale = Math.min(1, this.pixelScale + 0.15); this.slow = 0; this.resize(); }
   }
 
+  precompile() { return this.renderer.compileAsync(this.scene, this.camera); }
+
   /** Lock the render scale (screenshots, tests). */
-  lockScale(scale: number) { this.pixelScale = scale; this.slow = -1e9; this.resize(); }
+  lockScale(scale: number) { this.pixelScale = scale; this.slow = -1e9; this.scaleLocked = true; this.resize(); }
 
   dispose() {
     this.clearBodies();

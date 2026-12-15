@@ -109,6 +109,7 @@ export class Engine {
   private hudClock = 0;
   private predictClock = 0;
   private paused = false;
+  private warming = false;
   private disposed = false;
   private labels: Label[] = [];
   private nextId = 100;
@@ -415,6 +416,14 @@ export class Engine {
 
   setPaused(paused: boolean) { this.paused = paused; }
 
+  /** Compile the shaders of what is on stage off the main thread where the browser can, before the first frame is drawn. */
+  async warm() {
+    this.warming = true;
+    try { await this.scene.precompile(); } catch { /* the first frame compiles them instead */ }
+    this.warming = false;
+    this.last = performance.now();
+  }
+
   /** The flight so far, small enough to keep in localStorage. Null when there is nothing worth resuming. */
   flight(): SavedFlight | null {
     const run = this.run;
@@ -519,7 +528,7 @@ export class Engine {
     this.raf = requestAnimationFrame(this.frame);
     const dt = Math.min(0.1, Math.max(0.001, (now - this.last) / 1000));
     this.last = now;
-    if (this.paused) return;
+    if (this.paused || this.warming) return;
     this.flow += dt * 0.6;
     this.thrust = Math.max(0, this.thrust - dt * 1.6);
 
