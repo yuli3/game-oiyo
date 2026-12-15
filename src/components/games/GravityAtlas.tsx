@@ -453,7 +453,7 @@ export default function GravityAtlas({ locale }: { locale: string }) {
               <div className="flex items-end justify-between gap-2">
                 <div className={`pointer-events-auto flex gap-1 p-1 ${chip}`} role="group" aria-label={c.warp}>
                   {WARP_STEPS.map((w) => (
-                    <button key={w} type="button" aria-pressed={hud.warp === w} disabled={phase !== "fly"} onClick={() => engine.current?.setWarp(w)} className={`min-h-11 min-w-10 rounded-lg px-1 text-sm font-black tabular-nums transition-transform active:scale-95 disabled:opacity-40 ${hud.warp === w ? "bg-atlas-cyan text-atlas-void" : "text-atlas-ink"}`}>
+                    <button key={w} type="button" aria-pressed={hud.warp === w} disabled={phase !== "fly"} onClick={() => engine.current?.setWarp(w)} className={`min-h-11 min-w-11 rounded-lg px-1 text-sm font-black tabular-nums transition-transform active:scale-95 disabled:opacity-40 ${hud.warp === w ? "bg-atlas-cyan text-atlas-void" : "text-atlas-ink"}`}>
                       {w}×
                     </button>
                   ))}
@@ -549,7 +549,7 @@ export default function GravityAtlas({ locale }: { locale: string }) {
               })}
               <div className={`flex gap-1 p-1 ${chip}`} role="group" aria-label={c.warp}>
                 {WARP_STEPS.slice(0, 3).map((w) => (
-                  <button key={w} type="button" aria-pressed={hud.warp === w} onClick={() => engine.current?.setWarp(w)} className={`min-h-11 min-w-10 rounded-lg px-1 text-sm font-black tabular-nums ${hud.warp === w ? "bg-atlas-cyan text-atlas-void" : "text-atlas-ink"}`}>
+                  <button key={w} type="button" aria-pressed={hud.warp === w} onClick={() => engine.current?.setWarp(w)} className={`min-h-11 min-w-11 rounded-lg px-1 text-sm font-black tabular-nums ${hud.warp === w ? "bg-atlas-cyan text-atlas-void" : "text-atlas-ink"}`}>
                     {w}×
                   </button>
                 ))}
