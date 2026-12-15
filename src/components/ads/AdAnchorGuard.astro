@@ -1,0 +1,70 @@
+---
+/**
+ * 2026-12-15 광고 자리 정리: AdSense 하단 앵커 광고가 입력칸·게임 보드를 덮지 않게 한다.
+ *
+ * 앵커 광고는 계정의 자동 광고가 body 끝에 붙이는 고정 띠라 코드로 옮기거나 끌 수 없다
+ * (자리 제외·끄기는 애드센스 계정 설정). 여기서는 우리 쪽 화면만 비켜 준다.
+ * 1) 앵커가 실제로 떠 있는 동안 그 높이만큼 본문 아래 여백을 둔다. 맨 아래 내용도 스크롤로 올라온다.
+ * 2) 입력칸에 초점이 가면 앵커 위로 보이게 스크롤한다(scroll-padding-bottom + 가려졌을 때만 이동).
+ * 3) 화면 아래 고정 버튼은 [data-anchor-aware]를 달면 앵커 위로 올라간다.
+ * 광고 요소 자체는 건드리지 않는다(위치·크기·클릭 변경 없음, 애드센스 정책).
+ */
+---
+
+<style is:global>
+  html[data-ad-anchor] { scroll-padding-bottom: calc(var(--ad-anchor-h, 0px) + 16px); }
+  html[data-ad-anchor] body { padding-bottom: var(--ad-anchor-h, 0px); }
+  html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(--ad-anchor-h, 0px))); }
+</style>
+
+<script is:inline>
+(function(){
+  var H=document.documentElement,cur=0,watched=[];
+  function isAnchor(el){return el&&el.tagName==="INS"&&el.hasAttribute("data-anchor-status")}
+  function height(){
+    for(var i=0;i<watched.length;i++){
+      var a=watched[i];
+      if(!a.isConnected)continue;
+      var st=a.getAttribute("data-anchor-status");
+      if(st&&st!=="displayed")continue;
+      var r=a.getBoundingClientRect();
+      if(r.height>0&&r.height<innerHeight*0.4&&r.bottom>=innerHeight-4&&r.top<innerHeight)return Math.round(r.height);
+    }
+    return 0;
+  }
+  function sync(){
+    var h=height();
+    if(h===cur)return;cur=h;
+    if(h){H.style.setProperty("--ad-anchor-h",h+"px");H.setAttribute("data-ad-anchor","")}
+    else{H.style.removeProperty("--ad-anchor-h");H.removeAttribute("data-ad-anchor")}
+  }
+  var attrs=new MutationObserver(sync);
+  function watch(el){
+    if(!isAnchor(el)||watched.indexOf(el)>=0)return;
+    watched.push(el);
+    attrs.observe(el,{attributes:true,attributeFilter:["data-anchor-status","style"]});
+    sync();
+  }
+  function scan(){var list=document.querySelectorAll("body > ins.adsbygoogle[data-anchor-status]");for(var i=0;i<list.length;i++)watch(list[i]);sync()}
+  function start(){
+    scan();
+    new MutationObserver(function(muts){
+      for(var i=0;i<muts.length;i++){var n=muts[i].addedNodes;for(var j=0;j<n.length;j++){
+        if(isAnchor(n[j]))watch(n[j]);
+        else if(n[j].tagName==="INS")setTimeout(scan,500);
+      }}
+      sync();
+    }).observe(document.body,{childList:true});
+    addEventListener("resize",sync,{passive:true});
+    document.addEventListener("focusin",function(e){
+      var t=e.target;
+      if(!cur||!t||!t.matches||!t.matches("input,select,textarea,[contenteditable]"))return;
+      setTimeout(function(){
+        var r=t.getBoundingClientRect(),limit=(window.visualViewport?visualViewport.height:innerHeight)-cur-8;
+        if(r.bottom>limit)t.scrollIntoView({block:"center",behavior:"smooth"});
+      },60);
+    });
+  }
+  if(document.body)start();else document.addEventListener("DOMContentLoaded",start,{once:true});
+})();
+</script>
