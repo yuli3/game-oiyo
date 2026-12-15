@@ -104,6 +104,16 @@
   --color-whale-moss: #6a9a58;
   --color-whale-coral: #f08a72;
   --color-whale-teal: #2f8f88;
+  /* Gravity Atlas: night observatory, black glass, brass dials and instrument light (2026-12-15). */
+  --color-atlas-void: #04060c;
+  --color-atlas-glass: #0c1424;
+  --color-atlas-rim: #2b3c5e;
+  --color-atlas-ink: #e8efff;
+  --color-atlas-dim: #9fb1d6;
+  --color-atlas-cyan: #6fe9ff;
+  --color-atlas-gold: #ffd66b;
+  --color-atlas-ember: #ff6a4d;
+  --color-atlas-leaf: #7dffb0;
   /* Orbit Gardener: midnight greenhouse, night glass, wrought iron and a grow-lamp sun (2026-12-14). Kept equal to
      MIDNIGHT_GREENHOUSE in src/lib/games/orbit-gardener.ts by orbit-gardener.test.ts. */
   --color-greenhouse-night: #0b191b;
@@ -437,6 +447,43 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
   height: calc(100dvh - 6rem);
   width: auto;
   max-width: 100%;
+}
+
+/* 그래비티 아틀라스(gravity-atlas): 3D 무대. 좁은 화면은 세로로 길게, 넓은 화면은 16:9. 전체 화면에서는 남은 높이를 다 쓴다. */
+.gravity-atlas-stage {
+  aspect-ratio: 9 / 14;
+  max-height: 86dvh;
+}
+@media (min-width: 640px) {
+  .gravity-atlas-stage { aspect-ratio: 16 / 9; }
+}
+.gravity-atlas-stage.gravity-atlas-stage-full {
+  aspect-ratio: auto;
+  max-height: none;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.gravity-atlas-fuel {
+  appearance: none;
+  border: 0;
+  background: color-mix(in oklab, var(--color-atlas-rim) 55%, transparent);
+}
+.gravity-atlas-fuel::-webkit-progress-bar {
+  background: transparent;
+}
+.gravity-atlas-fuel::-webkit-progress-value {
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--color-atlas-ember), var(--color-atlas-gold));
+}
+.gravity-atlas-fuel::-moz-progress-bar {
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--color-atlas-ember), var(--color-atlas-gold));
+}
+.gravity-atlas-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
 }
 
 /* 진짜 산 스키(peak-ski): 3D 무대. 좁은 화면은 세로로 길게, 넓은 화면은 16:9. 코스 고르기 화면은 내용 높이대로. */

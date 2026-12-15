@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import GravityAtlas from "../../components/games/GravityAtlas";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "그래비티 아틀라스 — 진짜 중력으로 항로를 그리는 3D 우주 시뮬레이터 게임",
+    description: "점화 한 번으로 달을 스치고, 쌍둥이 태양 사이를 지나, 블랙홀을 돌아 나오세요. 진짜 N체 중력 위에서 푸는 24개 임무와 먼지 수만 개가 도는 은하 충돌 창조 모드. 행성·고리·블랙홀까지 모두 실시간 계산이고 설치 없이 브라우저에서 바로 날아요.",
+  },
+  en: {
+    title: "Gravity Atlas — A 3D space simulator game where real gravity draws your route",
+    description: "Skim a moon on a single burn, thread the gap between twin suns and swing around a black hole. 24 missions on true N-body gravity, plus a galaxy-collision sandbox with tens of thousands of dust grains. Every planet, ring and black hole is computed live, and it flies in your browser with nothing to install.",
+  },
+  ja: {
+    title: "グラビティ・アトラス — 本物の重力で航路を描く3D宇宙シミュレーターゲーム",
+    description: "一度の噴射で月をかすめ、双子の太陽のあいだを抜け、ブラックホールを回って戻りましょう。本物のN体重力で解く24のミッションと、数万の塵が回る銀河衝突の創造モード。惑星も環もブラックホールもすべてリアルタイム計算で、インストール不要、ブラウザですぐ飛べます。",
+  },
+  zh: {
+    title: "引力图志 — 用真实引力画出航线的3D太空模拟游戏",
+    description: "一次点火掠过月球，穿过双子太阳之间，再绕黑洞飞出来。在真实N体引力上解开24个任务，还有数万颗尘埃旋转的星系碰撞创造模式。行星、光环和黑洞全部实时计算，无需安装，浏览器里直接飞。",
+  },
+  fr: {
+    title: "Atlas de Gravité — Un simulateur spatial 3D où la vraie gravité trace votre route",
+    description: "Frôlez une lune en une seule poussée, passez entre deux soleils jumeaux et contournez un trou noir. 24 missions sur une vraie gravité à N corps, et un bac à sable de collision de galaxies avec des dizaines de milliers de grains. Planètes, anneaux et trou noir sont calculés en direct, dans le navigateur, sans rien installer.",
+  },
+  es: {
+    title: "Atlas de Gravedad — Un simulador espacial 3D donde la gravedad real traza tu ruta",
+    description: "Roza una luna con un solo encendido, pasa entre dos soles gemelos y rodea un agujero negro. 24 misiones sobre gravedad real de N cuerpos y un modo creación con choque de galaxias y decenas de miles de granos de polvo. Planetas, anillos y agujero negro se calculan en vivo, en el navegador y sin instalar nada.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["gravity-atlas"]}>
+  <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4 sm:py-6">
+    <GravityAtlas client:load locale={locale} />
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="gravity-atlas" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>
