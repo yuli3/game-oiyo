@@ -4193,12 +4193,12 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
       es: "Mini Golf Vóxel 3D es un juego de putting tridimensional impulsado por las físicas de Three.js. Supera los búnkeres de arena, obstáculos de agua y rebotes en madera con precisión milimétrica.",
     },
     how: {
-      ko: "화면을 좌우로 드래그하거나 A/D(방향키)로 퍼팅 각도를 맞추고, 파워 슬라이더로 힘을 조절한 뒤 스페이스바나 퍼팅 버튼을 누르면 공이 굴러갑니다. 워터 해저드에 빠지면 1벌타와 함께 티샷 위치로 돌아가니 주의하세요.",
-      en: "Drag the screen or use A/D (arrow keys) to adjust aim angle, tune putting power with the slider, and press Space or the Putt button. Beware of water hazards, which incur a 1-stroke penalty and reset the ball.",
-      ja: "画面を左右にドラッグするかA/Dキー（矢印キー）で狙いを調整し、パワースライダーで強さを決めてスペースキーまたはパットボタンを押します。池ポチャは1打罰となりスタート地点に戻るため注意が必要です。",
-      zh: "左右拖拽屏幕或使用 A/D 键（方向键）微调击球角度，通过力度滑块设定推杆力量，敲击空格键或推杆按钮击出高尔夫球。落水将受到 1 杆罚杆并重回发球台。",
-      fr: "Glissez sur l'écran ou utilisez les touches A/D pour orienter le tir, ajustez la puissance avec le curseur et appuyez sur Espace. Attention aux obstacles d'eau qui infligent une pénalité d'un coup.",
-      es: "Arrastra la pantalla o usa las teclas A/D para apuntar, gradúa la potencia con el deslizador y pulsa Espacio para golpear. Cuidado con el agua, que acarrea 1 golpe de penalización.",
+      ko: "공이나 화면을 누른 채 뒤로 당겨 방향과 세기를 동시에 맞춘 뒤 손을 떼면 퍼팅됩니다(새총 방식). 워터 해저드에 빠지면 1벌타와 함께 직전 위치로 돌아가며, 홀인 후에는 스페이스바나 Enter(또는 화면 탭)로 다음 홀로 이동합니다.",
+      en: "Press and pull back anywhere on the screen like a slingshot to aim and set power together, then release to putt. Water hazards add a 1-stroke penalty and reset the ball; after sinking a putt, press Space or Enter (or tap) to move to the next hole.",
+      ja: "画面を押したまま後ろへ引いて方向と強さを同時に調整し、指を離すとパットします（スリングショット方式）。池に入ると1打罰で直前の位置に戻り、カップイン後はスペースキーまたはEnterで次のホールへ進みます。",
+      zh: "按住屏幕向后拖拽（弹弓方式）即可同时瞄准方向与蓄力，松手完成推杆。落水将受 1 杆罚杆并回到上一位置；进洞后按空格键或 Enter 键进入下一洞。",
+      fr: "Appuyez et tirez en arrière comme un lance-pierre pour viser et doser la puissance en même temps, puis relâchez pour putter. Les obstacles d'eau infligent une pénalité d'un coup ; après le trou, appuyez sur Espace ou Entrée pour passer au suivant.",
+      es: "Mantén pulsado y arrastra hacia atrás como un tirachinas para apuntar y regular la fuerza a la vez, luego suelta para golpear. El agua suma 1 golpe de penalización; tras embocar, pulsa Espacio o Intro para pasar al siguiente hoyo.",
     },
     faqs: [
       {
@@ -6680,12 +6680,12 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
       es: "Drakkar Vikingo: Mares de Valhalla es un juego de supervivencia y navegación.",
     },
     how: {
-      ko: "1) 방향타(A/D)로 배의 침로를 잡고, 돛 트리밍(W/S)으로 풍향에 맞춰 돛 각도를 조절해 최대 추진력을 얻으세요. 역풍일 때는 노 젓기(R)를 켜서 보조 추진력을 발휘합니다. 2) 섬에 근접했을 때 탐험(E)을 눌러 고대 룬스톤을 활성화하고 목재·철광석·식량을 채집합니다. 3) 바다뱀과 크라켄이 나타나면 작살(F)을 발사해 처치하고, 선체 피해는 수리(C)로 복구하세요. 3개의 룬스톤을 모두 모은 뒤 남동쪽 비프로스트 관문으로 항해하면 승리합니다.",
-      en: "1) Steer with rudder (A/D) and trim your square sail (W/S) aligned with the wind for top aerodynamic thrust; engage oars (R) when stuck in headwind. 2) Approach islands and press Explore (E) to activate Runestones and forage timber, iron, and rations. 3) Launch iron harpoons (F) to fell aggressive sea serpents and krakens, repair your hull (C) with timber, and navigate into the Bifrost gateway once 3 Runestones are glowing.",
-      ja: "1) 舵（A/D）で針路を合わせ、帆トリム（W/S）で風を捉えて加速します。向かい風ではオール（R）を漕いで前進しましょう。2) 島に近づいて探検（E）を押すとルーンストーンの起動や木材・食料の採取ができます。3) 銛（F）で海蛇やクラーケンを迎撃し、木材で船体を修理（C）しながら3つのルーンを集めて南東のビフレストへ突入してください。",
-      zh: "1) 使用舵（A/D）调整船头朝向，调整帆面（W/S）顺应风向获得最大推进力；遭遇顶风时划桨（R）辅助前行。2) 靠近岛屿按探索（E）激活符文石并采集木料、铁矿与浆果口粮。3) 遇到海蛇与海妖时发射鱼叉（F）击退，消耗木料修船（C），收集齐3块符文石后驶入东南方的彩虹桥即可获胜。",
-      fr: "1) Barrez au gouvernail (A/D) et orientez la voile (W/S) face au vent. 2) Explorez les îles (E) pour activer les runes. 3) Harponnez les monstres marins (F) et réparez la coque (C).",
-      es: "1) Dirige con el timón (A/D) y ajusta la vela (W/S) al viento. 2) Explora islas (E) para activar runas y recolectar provisiones. 3) Arponea monstruos marinos (F) y repara el casco (C).",
+      ko: "1) WASD(방향키) 또는 화면 클릭·드래그로 바이킹 롱쉽을 조종해 습격선과 바다뱀의 포위망을 돌파하세요. 2) 스페이스바나 클릭으로 발사해 적 함선과 괴수를 격침합니다. 3) 위기 순간에는 Shift·E 키로 질주해 공격을 회피하고, 침몰 시 R 키로 다시 출항해 모든 해전 웨이브를 버텨내세요.",
+      en: "1) Steer your Viking longship with WASD (arrow keys) or click/drag to outmaneuver enemy raiders and sea serpents. 2) Press Space or click to fire and sink hostile ships and monsters. 3) Press Shift or E to dash through danger, and press R to set sail again and survive every naval battle wave.",
+      ja: "1) WASD（矢印キー）またはクリック・ドラッグでバイキング船を操舵し、襲撃船や海蛇の包囲を突破します。2) スペースキーまたはクリックで発射して敵船や怪物を撃沈します。3) 危険な場面ではShift・Eキーでダッシュ回避し、Rキーで再出航して全ウェーブの海戦を制覇しましょう。",
+      zh: "1) 使用 WASD（方向键）或点击拖拽驾驶维京长船，突破劫掠船与海蛇的包围。2) 按空格键或点击开火，击沉敌舰与海怪。3) 危急时刻按 Shift 或 E 键冲刺躲避攻击，按 R 键重新出航，迎战所有海战波次。",
+      fr: "1) Dirigez votre drakkar avec WASD (ou clic/glisser) face aux navires ennemis et serpents de mer. 2) Appuyez sur Espace ou cliquez pour tirer. 3) Utilisez Maj ou E pour foncer et R pour repartir en mer à travers toutes les vagues navales.",
+      es: "1) Dirige tu drakkar con WASD (o clic/arrastrar) contra barcos enemigos y serpientes marinas. 2) Pulsa Espacio o haz clic para disparar. 3) Usa Mayús o E para acelerar y R para zarpar de nuevo y superar cada oleada naval.",
     },
     faqs: [
       {
@@ -6718,12 +6718,12 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
       es: "Magnate del Sushi Giratorio de Ginza es una simulación de restaurante con cinta transportadora spline.",
     },
     how: {
-      ko: "1) 숫자 키 1~5(또는 화면 하단 버튼)를 눌러 참치, 연어, 새우, 계란, 장어 초밥을 즉석 제조하여 컨베이어 벨트에 올리세요. 2) 벨트가 등속 회전하며 손님 앞을 지나갈 때, 손님이 주문한 초밥과 일치하면 손님이 집어먹고 골드와 팁을 지불합니다. 3) 5연속 성공 시 12초간 피버 모드(매출 2배, 인내심 정지)가 발동됩니다. 벨트를 2바퀴 이상 돌아 변질된 접시는 폐기되어 평판이 깎이므로 손님이 원하는 종류를 파악하여 제작하세요. 모은 골드로 벨트 속도와 접시 단가, 자동 밥 쥐기 기계를 업그레이드할 수 있습니다.",
-      en: "1) Press keys 1-5 (or click buttons) to craft Tuna, Salmon, Shrimp, Tamago, and Unagi nigiri onto the conveyor belt. 2) As plates travel along the spline loop, seated customers will pick matching plates, paying cash and leaving tips. 3) 5 consecutive matches ignite Fever Mode (2x revenue, customer patience frozen). Avoid over-crafting unwanted sushi as spoiled plates after 2 laps reduce reputation. Reinvest revenue into faster belts, premium ingredients, and auto-rice shapers.",
-      ja: "1) 数字キー1〜5でマグロ、サーモン、エビ、玉子、ウナギを握ってレーンに流します。2) レールを流れる皿が客の注文と一致すると客が取り、売上とチップを獲得します。3) 5連続提供で12秒間のフィーバータイム（売上2倍、忍耐ゲージ停止）に突入します。売れ残って2周した皿は廃棄となり評判が下がるので需要を見て握りましょう。",
-      zh: "1) 按数字键 1~5 捏制金枪鱼、三文鱼、熟虾、玉子烧和鳗鱼寿司放入传送带。2) 盘子沿轨道等速循环，途经食客身前时若匹配订单则会被取下食用，赚取售价与小费。3) 达成 5 连击即触发狂热时间（双倍收益且冻结耐心值）。多余盘子循环超过2圈会变质废弃扣除声誉，积累资金可升级轨道转速与全自动捏饭机。",
-      fr: "1) Préparez des sushis (touches 1-5) sur le tapis roulant. 2) Les clients prennent les assiettes correspondant à leur commande. 3) Enchaînez les combos pour débloquer le mode Fièvre.",
-      es: "1) Elabora sushi (teclas 1-5) en la cinta transportadora. 2) Los clientes toman los platos que coinciden con su pedido. 3) Encadena combos para activar el modo Fiebre.",
+      ko: "1) 1 키로 밥을 올리고, 2~6 키로 연어·참치·계란·새우·연어알 재료를 선택하세요(화면 버튼 클릭도 가능). 2) W 키로 와사비를 추가할 수 있고, 스페이스바로 완성된 접시를 컨베이어 벨트에 올립니다(실수한 접시는 X 키로 버리기). 3) VIP 손님, 와사비 주문, 두 접시 주문, 러시 아워가 이어지는 챕터를 손님 인내심이 바닥나기 전에 완주하세요.",
+      en: "1) Press 1 to place rice, then press 2-6 to pick Salmon, Tuna, Tamago, Shrimp, or Ikura toppings (or click the on-screen buttons). 2) Press W to add wasabi, press Space to launch the finished plate onto the conveyor belt, and press X to discard a mistake. 3) Keep up with VIP guests, wasabi requests, double-plate orders, and Rush Hour across chapters before customers lose patience.",
+      ja: "1) 1キーでシャリを置き、2〜6キーでサーモン・マグロ・玉子・エビ・イクラのネタを選びます（ボタン操作も対応）。2) Wキーでわさびを追加し、スペースキーでレーンへ流します（失敗した皿はXキーで廃棄）。3) VIP客や2皿注文、ラッシュアワーが押し寄せるチャプターを攻略しましょう。",
+      zh: "1) 按 1 键放上米饭，再按 2~6 键选择三文鱼、金枪鱼、玉子、鲜虾或鱼籽食材（也可点击屏幕按钮）。2) 按 W 键加芥末，按空格键将寿司送上回转带，按 X 键丢弃做错的盘子。3) 在顾客失去耐心前，应对 VIP 客人、芥末需求、双盘订单与高峰期挑战。",
+      fr: "1) Appuyez sur 1 pour le riz, puis 2 à 6 pour choisir saumon, thon, tamago, crevette ou ikura. 2) Ajoutez du wasabi avec W, lancez l'assiette sur le tapis avec Espace et jetez une erreur avec X. 3) Servez les VIP, doubles commandes et heures de pointe avant la fin de la patience.",
+      es: "1) Pulsa 1 para poner arroz y 2-6 para elegir salmón, atún, tamago, gamba o ikura. 2) Añade wasabi con W, lanza el plato a la cinta con Espacio y descarta errores con X. 3) Atiende pedidos VIP, platos dobles y horas punta antes de que se agote la paciencia.",
     },
     faqs: [
       {
@@ -6908,12 +6908,12 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
       es: "Neon Katana es un arcade cyberpunk de reflejos rápidos basado en el desvío de precisión.",
     },
     how: {
-      ko: "1) 날아오는 네온 탄환이 중앙 점선 원(패링 타이밍 존)에 도달하는 순간 마우스 클릭이나 화면 탭으로 칼을 휘두르세요. 2) 타이밍 오차 140ms 이내의 퍼펙트 패링은 탄환을 반사하여 적 드론을 격추하고 게이지를 25% 충전합니다. 3) 게이지 100% 도달 시 스페이스바나 일섬 버튼을 눌러 슬로우모션 불릿 타임과 함께 화면 전체를 가르는 참격을 발동하세요.",
-      en: "1) Tap or click the moment an incoming projectile touches the dashed timing circle around your character. 2) Perfect parries (within 140ms) reflect bullets to take down drones and charge 25% dash energy. 3) When gauge hits 100%, press Space or tap Blade-Dash to trigger bullet time and slice through all enemies.",
-      ja: "1) 飛来するネオン弾が点線のタイミングゾーンに触れた瞬間にクリックまたはタップして刀を振ります。2) 140ms以内のパーフェクトパリィで弾を反射し、敵ドローンを撃墜してゲージを25%チャージします。3) ゲージが100%になったらスペースキーまたは一閃ボタンでバレットタイムを発動し、敵群を一刀両断しましょう。",
-      zh: "1) 当来袭激光弹触及周围虚线判定环的瞬间，点击鼠标或轻触屏幕挥刀。2) 140毫秒内的完美弹反将直接反弹子弹击落无人机，并充能25%能量。3) 能量达100%时按下空格键或一闪按钮，进入子弹时间瞬间斩灭全屏敌军。",
-      fr: "1) Cliquez ou touchez l'écran dès que le tir atteint le cercle de parade en pointillés. 2) Une parade parfaite (140 ms) renvoie le projectile et charge 25% d'énergie. 3) À 100%, appuyez sur Espace pour déclencher le ralenti et trancher tous les ennemis.",
-      es: "1) Haz clic o toca la pantalla cuando el proyectil toque el círculo de desvío. 2) El desvío perfecto (140 ms) refleja la bala y carga un 25% de energía. 3) Al 100%, pulsa Espacio para activar el tiempo bala y cortar a todos los enemigos.",
+      ko: "1) 날아오는 네온 탄환이 중앙 점선 원(패링 타이밍 존)에 도달하는 순간 클릭·화면 탭 또는 스페이스바로 패링하세요. 2) 타이밍 오차 140ms 이내의 퍼펙트 패링은 탄환을 반사해 적 드론을 격추하고 게이지를 25% 충전합니다. 3) 게이지가 100%에 도달하면 Shift·K·E 키(또는 DASH 버튼)를 눌러 불릿 타임과 함께 적을 일섬하세요.",
+      en: "1) Tap, click, or press Space the moment an incoming projectile touches the dashed timing circle around your character to parry. 2) Perfect parries (within 140ms) reflect bullets to take down drones and charge 25% dash energy. 3) When the gauge hits 100%, press Shift, K, or E (or tap DASH) to trigger bullet time and slice through enemies.",
+      ja: "1) 飛来するネオン弾が点線のタイミングゾーンに触れた瞬間にクリック・タップまたはスペースキーでパリィします。2) 140ms以内のパーフェクトパリィで弾を反射し、敵ドローンを撃墜してゲージを25%チャージします。3) ゲージが100%になったらShift・K・Eキー（またはDASHボタン）で一閃を発動し、敵群を一刀両断しましょう。",
+      zh: "1) 当来袭激光弹触及周围虚线判定环的瞬间，点击鼠标、轻触屏幕或按空格键弹反。2) 140毫秒内的完美弹反将反弹子弹击落无人机，并充能25%能量。3) 能量达100%时按下 Shift、K 或 E 键（或点击 DASH 按钮），进入子弹时间瞬间斩灭敌军。",
+      fr: "1) Cliquez, touchez l'écran ou appuyez sur Espace dès que le tir atteint le cercle de parade en pointillés. 2) Une parade parfaite (140 ms) renvoie le projectile et charge 25 % d'énergie. 3) À 100 %, appuyez sur Maj, K ou E (ou le bouton DASH) pour déclencher le ralenti et trancher les ennemis.",
+      es: "1) Haz clic, toca la pantalla o pulsa Espacio cuando el proyectil toque el círculo de desvío para parar. 2) El desvío perfecto (140 ms) refleja la bala y carga un 25 % de energía. 3) Al 100 %, pulsa Mayús, K o E (o el botón DASH) para activar el tiempo bala y cortar a los enemigos.",
     },
     faqs: [
       {

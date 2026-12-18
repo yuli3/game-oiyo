@@ -340,10 +340,11 @@ export default function BeatSlice3D({ locale: pageLocale }: { locale?: string } 
       let lane = -1;
       let dir: SliceDirection = "down";
 
-      if (key === "d" || key === "1") lane = 0;
-      else if (key === "f" || key === "2") lane = 1;
-      else if (key === "j" || key === "3") lane = 2;
-      else if (key === "k" || key === "4") lane = 3;
+      // WHY(2026-12-18): Unify Quick-Play lane keys with Unity 3D (A/S/K/L) while keeping D/F/J aliases.
+      if (key === "a" || key === "d" || key === "1") lane = 0;
+      else if (key === "s" || key === "f" || key === "2") lane = 1;
+      else if (key === "k" || key === "j" || key === "3") lane = 2;
+      else if (key === "l" || key === "4") lane = 3;
       else if (key === "arrowleft") {
         lane = 1;
         dir = "left";
@@ -862,7 +863,7 @@ export default function BeatSlice3D({ locale: pageLocale }: { locale?: string } 
             </div>
             <h3 className="text-xl font-bold text-foreground">{t("비트 슬라이스 시작하기")}</h3>
             <p className="mt-1 max-w-xs text-xs text-muted-foreground">
-              {t("마우스 스와이프, 터치 드래그, 또는 D/F/J/K 키보드로 리듬에 맞춰 3D 블록을 절단하세요!")}
+              {t("마우스 스와이프, 터치 드래그, 또는 A/S/K/L 키보드로 리듬에 맞춰 3D 블록을 절단하세요!")}
             </p>
             <TiltBeatActionButton
               className="mt-4 flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow transition hover:opacity-90"
@@ -922,7 +923,7 @@ export default function BeatSlice3D({ locale: pageLocale }: { locale?: string } 
             <img src={BEAT_SLICE_SPRITES.saberCyan} alt="" className="size-4 object-contain" draggable={false} />
             <span>LANE 1</span>
           </span>
-          <span className="text-xs text-muted-foreground font-mono mt-0.5">[D]</span>
+          <span className="text-xs text-muted-foreground font-mono mt-0.5">[A]</span>
         </TiltBeatLaneButton>
 
         <TiltBeatLaneButton
@@ -934,7 +935,7 @@ export default function BeatSlice3D({ locale: pageLocale }: { locale?: string } 
             <img src={BEAT_SLICE_SPRITES.saberCyan} alt="" className="size-4 object-contain" draggable={false} />
             <span>LANE 2</span>
           </span>
-          <span className="text-xs text-muted-foreground font-mono mt-0.5">[F]</span>
+          <span className="text-xs text-muted-foreground font-mono mt-0.5">[S]</span>
         </TiltBeatLaneButton>
 
         <TiltBeatLaneButton
@@ -946,7 +947,7 @@ export default function BeatSlice3D({ locale: pageLocale }: { locale?: string } 
             <img src={BEAT_SLICE_SPRITES.saberMagenta} alt="" className="size-4 object-contain" draggable={false} />
             <span>LANE 3</span>
           </span>
-          <span className="text-xs text-muted-foreground font-mono mt-0.5">[J]</span>
+          <span className="text-xs text-muted-foreground font-mono mt-0.5">[K]</span>
         </TiltBeatLaneButton>
 
         <TiltBeatLaneButton
@@ -958,7 +959,7 @@ export default function BeatSlice3D({ locale: pageLocale }: { locale?: string } 
             <img src={BEAT_SLICE_SPRITES.saberMagenta} alt="" className="size-4 object-contain" draggable={false} />
             <span>LANE 4</span>
           </span>
-          <span className="text-xs text-muted-foreground font-mono mt-0.5">[K]</span>
+          <span className="text-xs text-muted-foreground font-mono mt-0.5">[L]</span>
         </TiltBeatLaneButton>
       </div>
 
@@ -966,7 +967,7 @@ export default function BeatSlice3D({ locale: pageLocale }: { locale?: string } 
       <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border pt-3">
         <div className="flex items-center gap-1.5">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
-          <span>{t("조작법: 화면 터치 스와이프 슬라이스 또는 키보드 [D, F, J, K] / 방향키")}</span>
+          <span>{t("조작법: 화면 터치 스와이프 슬라이스 또는 키보드 [A, S, K, L] / 방향키")}</span>
         </div>
         <span>{t("0ms Web Audio 정밀 싱크")}</span>
       </div>
