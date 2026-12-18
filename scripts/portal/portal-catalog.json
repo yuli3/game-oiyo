@@ -156,8 +156,8 @@
       "build": "viking-longship-unity",
       "page": "viking-longship",
       "title": "Viking Longship: Valhalla Seas",
-      "short": "Trim your sail, fight sea serpents and light three runestones.",
-      "description": "Trim your sail to the wind, explore an island chain, harpoon sea serpents and light three ancient runestones to open the way to Valhalla.",
+      "short": "Steer your Viking longship, dash through danger, and sink waves of raiders and sea serpents.",
+      "description": "Command a Viking longship in fast 3D naval combat. Steer across stormy seas, fire volleys at enemy raiders and sea serpents, dash out of ambushes, and survive escalating battle waves.",
       "genre": "Adventure",
       "tags": [
         "sailing",
@@ -174,8 +174,8 @@
       "build": "sushi-conveyor-unity",
       "page": "sushi-conveyor",
       "title": "Conveyor Sushi Bar",
-      "short": "Make nigiri, keep the belt full and serve customers before they leave.",
-      "description": "Run a busy conveyor sushi bar. Make fresh nigiri, keep the belt stocked, watch each customer's patience and chain orders into fever combos.",
+      "short": "Place rice, pick toppings, add wasabi, and launch plates onto the belt before guests leave.",
+      "description": "Run a fast-paced conveyor sushi bar. Combine rice with five toppings and optional wasabi, launch finished plates onto the belt, and keep up with VIP guests, double-plate orders, and Rush Hour.",
       "genre": "Management",
       "tags": [
         "cooking",
