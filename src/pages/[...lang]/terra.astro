@@ -1,0 +1,20 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Terra from "../../components/games/Terra";
+import GameGuide from "../../components/GameGuide.astro";
+import { RELEASE_GUIDES } from "../../data/game-guides-releases";
+import { locales, type Locale } from "../../lib/i18n";
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+const { locale } = Astro.props as { locale: Locale };
+const title = {"ko": "TERRA · 살아 있는 행성", "en": "TERRA · Living Planet", "ja": "TERRA · 生きている惑星", "zh": "TERRA · 生机星球", "fr": "TERRA · Planète vivante", "es": "TERRA · Planeta vivo"}[locale];
+const guide = RELEASE_GUIDES.terra;
+---
+<BaseLayout title={title} description={guide.origin[locale]} heading={title}>
+ <div class="mx-auto max-w-6xl px-2 py-4">
+  <Terra client:load locale={locale} intro={guide.origin[locale]} mission={guide.how[locale]}/>
+  <p class="mt-3 text-center text-xs opacity-80"><a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/">NASA Earth Observatory · Blue Marble</a> / <a href="https://www.naturalearthdata.com/">Natural Earth</a> · OIYO</p>
+  <GameGuide slug="terra" locale={locale} name={title}/>
+ </div>
+</BaseLayout>

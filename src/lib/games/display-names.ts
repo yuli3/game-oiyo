@@ -44,6 +44,7 @@ export const GAME_DISPLAY_NAMES: Record<string, LocalizedName> = {
   "echo-shift": name("에코 시프트", "Echo Shift", "エコーシフト", "回声移位", "Décalage d'écho", "Cambio de eco"),
   "foldworld-delivery": name("폴드월드 택배", "Foldworld Delivery", "フォールドワールド便", "折叠世界快递", "Livraison pliée", "Reparto plegado"),
   "living-maze": name("살아 있는 미로", "Living Maze", "生きている迷路", "活体迷宫", "Labyrinthe vivant", "Laberinto vivo"),
+  "terra": name("TERRA · 살아 있는 행성","TERRA · Living Planet","TERRA · 生きている惑星","TERRA · 生机星球","TERRA · Planète vivante","TERRA · Planeta vivo"),
   "orbit-gardener": name("궤도 정원사", "Orbit Gardener", "軌道庭師", "轨道园丁", "Jardinier orbital", "Jardinero orbital"),
   "disaster-control": name("재난 관제실", "Disaster Control", "災害管制室", "灾害控制室", "Centre de crise", "Control de desastres"),
   "whale-city": name("고래 위의 도시", "City on a Whale", "クジラの上の街", "鲸背之城", "La ville sur la baleine", "La ciudad sobre la ballena"),
