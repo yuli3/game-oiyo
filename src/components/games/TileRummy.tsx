@@ -723,7 +723,7 @@ function useAvailableViewport(): number {
   return px;
 }
 
-// WHY 2026-12-19: 루미큐브(tile-rummy) AI 대전 ELO 프로필을 로컬에 유지해
+// WHY 2026-12-19: 숫자 타일(tile-rummy) AI 대전 ELO 프로필을 로컬에 유지해
 // Reversi 아레나와 동일한 티어·연승 성취감과 실시간 친구 초대 방 연결을 제공해요.
 const TILE_RUMMY_ELO_STORAGE_KEY = "oiyo:tile-rummy-elo:v1";
 
@@ -734,9 +734,8 @@ function opponentEloForLevel(level: AiLevel): number {
 }
 
 function loadTileRummyProfile(): TileRummyAiProfile {
-  if (typeof window === "undefined") return createInitialTileRummyProfile();
   try {
-    const raw = window.localStorage.getItem(TILE_RUMMY_ELO_STORAGE_KEY);
+    const raw = readPref(TILE_RUMMY_ELO_STORAGE_KEY);
     if (!raw) return createInitialTileRummyProfile();
     const parsed = JSON.parse(raw) as Partial<TileRummyAiProfile>;
     if (typeof parsed.elo === "number" && Number.isFinite(parsed.elo)) {
@@ -1217,11 +1216,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
       setEloProfile((prev) => {
         const res = recordTileRummyAiMatch(prev, opponentEloForLevel(aiLevel), outcome === "w" ? "win" : "loss");
         setLastEloDelta(res.delta);
-        try {
-          window.localStorage.setItem(TILE_RUMMY_ELO_STORAGE_KEY, JSON.stringify(res.profile));
-        } catch {
-          /* best-effort */
-        }
+        writePref(TILE_RUMMY_ELO_STORAGE_KEY, JSON.stringify(res.profile));
         return res.profile;
       });
     }
