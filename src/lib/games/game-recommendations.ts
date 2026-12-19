@@ -17,6 +17,7 @@ export interface CatalogEntry {
 export const CATALOG_GAMES: Record<string, CatalogEntry> = {
   "chess": { emoji: "♟️", cat: "board", name: {"ko":"체스","en":"Chess","ja":"チェス","zh":"国际象棋","fr":"Échecs","es":"Ajedrez"} },
   "checkers": { emoji: "🟤", cat: "board", name: {"ko":"체커","en":"Checkers","ja":"チェッカー","zh":"西洋跳棋","fr":"Dames","es":"Damas"} },
+  "reversi": { emoji: "⚪", cat: "board", name: {"ko":"리버시","en":"Reversi","ja":"リバーシ","zh":"黑白棋","fr":"Reversi","es":"Reversi"} },
   "gomoku": { emoji: "⚫", cat: "board", name: {"ko":"오목","en":"Gomoku","ja":"五目並べ","zh":"五子棋","fr":"Gomoku","es":"Gomoku"} },
   "janggi": { emoji: "♟️", cat: "board", name: {"ko":"장기","en":"Janggi","ja":"チャンギ","zh":"韩国象棋","fr":"Janggi","es":"Janggi"} },
   "four-in-a-row": { emoji: "🔴", cat: "board", name: {"ko":"사목","en":"Four in a Row","ja":"四目並べ","zh":"四子棋","fr":"Quatre en ligne","es":"Cuatro en raya"} },
@@ -516,7 +517,8 @@ export const CURATED_CLUSTERS: Record<string, string[]> = {
   // Board Games
   "chess": ["shotgun-chess", "checkers", "gomoku", "janggi"],
   "shotgun-chess": ["chess", "checkers", "mech-grid-tactics", "tower-deck-rogue"],
-  "checkers": ["chess", "gomoku", "four-in-a-row", "janggi"],
+  "checkers": ["chess", "reversi", "gomoku", "four-in-a-row"],
+  "reversi": ["gomoku", "checkers", "four-in-a-row", "chess"],
   "gomoku": ["four-in-a-row", "chess", "checkers", "janggi"],
   "janggi": ["chess", "gomoku", "checkers", "mahjong"],
   "four-in-a-row": ["gomoku", "checkers", "dominoes", "kingdom-tiles"],
