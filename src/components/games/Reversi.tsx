@@ -238,7 +238,6 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
             joinOnlineRoom(roomCode);
         }
         return () => { liveRoomRef.current?.close(); };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
     const audio = useRef<AudioContext | null>(null);
     const tone = useCallback((frequency: number, duration = .08) => {
