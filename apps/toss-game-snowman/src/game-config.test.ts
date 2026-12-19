@@ -1,12 +1,13 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-import { resolveUnityEntryPath, TOSS_GAME_SNOWMAN } from "./game-config.ts";
+import { describe, expect, it } from "vitest";
+import { resolveUnityEntryPath, TOSS_GAME_SNOWMAN } from "./game-config";
 
-test("TOSS_GAME_SNOWMAN obeys Apps-in-Toss rules (no outbound links, portrait)", () => {
-  assert.equal(TOSS_GAME_SNOWMAN.appName, "oiyo-snowman");
-  assert.equal(TOSS_GAME_SNOWMAN.sourceId, "game:snowman-stack");
-  assert.equal(TOSS_GAME_SNOWMAN.orientation, "portrait");
-  assert.equal(TOSS_GAME_SNOWMAN.allowOutboundLinks, false);
-  assert.equal(resolveUnityEntryPath("./"), "./snowman-stack/index.html");
-  assert.equal(resolveUnityEntryPath("/assets"), "/assets/snowman-stack/index.html");
+describe("TOSS_GAME_SNOWMAN", () => {
+  it("obeys Apps-in-Toss rules (no outbound links, portrait)", () => {
+    expect(TOSS_GAME_SNOWMAN.appName).toBe("oiyo-snowman");
+    expect(TOSS_GAME_SNOWMAN.sourceId).toBe("game:snowman-stack");
+    expect(TOSS_GAME_SNOWMAN.orientation).toBe("portrait");
+    expect(TOSS_GAME_SNOWMAN.allowOutboundLinks).toBe(false);
+    expect(resolveUnityEntryPath("./")).toBe("./snowman-stack/index.html");
+    expect(resolveUnityEntryPath("/assets")).toBe("/assets/snowman-stack/index.html");
+  });
 });
