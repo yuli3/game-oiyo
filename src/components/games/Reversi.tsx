@@ -4,6 +4,15 @@ import { GameContainer } from '../ui/game/GamePrimitives';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import type { Locale } from '../../lib/i18n';
 import { createReversi, playReversi, restoreReversi, reversiAnalysis, reversiBestMove, reversiFlips, reversiMoveReview, reversiMoves, type ReversiMoveReview, type ReversiState } from '../../lib/games/reversi';
+import {
+    buildRoomInviteUrl,
+    createInitialReversiProfile,
+    generateRoomCode,
+    parseRoomCodeFromSearch,
+    recordReversiAiMatch,
+    tierForElo,
+    type ReversiAiProfile,
+} from '../../lib/games/reversi-arena';
 import type { AiLevel, GameMode } from '../../lib/games/ai/types';
 import { getRecord, recordResult, type GameRecord } from '../../lib/games/records';
 import { usePrefersReducedMotion } from '../../lib/games/reduced-motion';
@@ -132,6 +141,21 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     }, [togglePortal]);
 
     const [lastAiReview, setLastAiReview] = useState<ReversiMoveReview | null>(null);
+    const [aiProfile, setAiProfile] = useState<ReversiAiProfile>(() => {
+        try {
+            if (typeof window !== 'undefined' && window.localStorage) {
+                const raw = window.localStorage.getItem('oiyo:reversi-elo:v1');
+                if (raw) return { ...createInitialReversiProfile(), ...JSON.parse(raw) };
+            }
+        } catch {}
+        return createInitialReversiProfile();
+    });
+    const [lastEloDelta, setLastEloDelta] = useState<number | null>(null);
+    const [roomCode, setRoomCode] = useState<string | null>(() => {
+        if (typeof window === 'undefined') return null;
+        return parseRoomCodeFromSearch(window.location.search);
+    });
+    const [roomCopied, setRoomCopied] = useState(false);
     const aiTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const audio = useRef<AudioContext | null>(null);
     const tone = useCallback((frequency: number, duration = .08) => {
@@ -230,7 +254,18 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
             if (next.winner === 1) MobileHapticsPro.success();
             else if (next.winner === 2) MobileHapticsPro.error();
             if (mode === 'ai') {
-                setRecord(recordResult('reversi', next.winner === 0 ? 'd' : next.winner === AI_PLAYER ? 'l' : 'w'));
+                const outcome = next.winner === 0 ? 'draw' : next.winner === AI_PLAYER ? 'loss' : 'win';
+                setRecord(recordResult('reversi', outcome === 'draw' ? 'd' : outcome === 'loss' ? 'l' : 'w'));
+                setAiProfile((prev) => {
+                    const updated = recordReversiAiMatch(prev, level, outcome);
+                    setLastEloDelta(updated.delta);
+                    try {
+                        if (typeof window !== 'undefined' && window.localStorage) {
+                            window.localStorage.setItem('oiyo:reversi-elo:v1', JSON.stringify(updated.profile));
+                        }
+                    } catch {}
+                    return updated.profile;
+                });
             }
         }
         return true;
@@ -297,6 +332,17 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
 
     const handleKey = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => { if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)) return; event.preventDefault(); let next=index; if(event.key==='ArrowLeft')next=Math.max(0,index-1);if(event.key==='ArrowRight')next=Math.min(63,index+1);if(event.key==='ArrowUp')next=Math.max(0,index-8);if(event.key==='ArrowDown')next=Math.min(63,index+8);if(event.key==='Home')next=0;if(event.key==='End')next=63;document.querySelector<HTMLButtonElement>(`[data-reversi-cell="${next}"]`)?.focus(); };
     const share = async () => { try { await navigator.clipboard.writeText(`OIYO Reversi · ${bCount}-${wCount} · ${game.moves} moves · ${winLabel}`); } catch { /* best effort */ } };
+    const createOrCopyFriendRoom = async () => {
+        const code = roomCode ?? generateRoomCode();
+        setRoomCode(code);
+        try {
+            const origin = typeof window !== 'undefined' ? window.location.origin : 'https://game.oiyo.net';
+            const inviteUrl = buildRoomInviteUrl(origin, locale, code);
+            await navigator.clipboard.writeText(inviteUrl);
+            setRoomCopied(true);
+            setTimeout(() => setRoomCopied(false), 2000);
+        } catch { /* best effort */ }
+    };
 
     return (
         <div
@@ -332,8 +378,28 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                         </div>
                     )}
                     {mode === 'ai' && <p className="basis-full text-xs font-medium text-muted-foreground">{aiInfo.difficulty}: {aiInfo.level[level]}</p>}
+                    {mode === 'ai' && (
+                        <span className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
+                            <span>{tierForElo(aiProfile.elo)}</span>
+                            <span className="tabular-nums">ELO {aiProfile.elo}</span>
+                            {lastEloDelta !== null && (
+                                <span className="tabular-nums opacity-80">({lastEloDelta >= 0 ? `+${lastEloDelta}` : lastEloDelta})</span>
+                            )}
+                            {aiProfile.streak >= 2 && <span>· {aiProfile.streak}연승</span>}
+                        </span>
+                    )}
+                    {mode === 'local' && (
+                        <button
+                            type="button"
+                            onClick={createOrCopyFriendRoom}
+                            className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-muted/50 px-3 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
+                        >
+                            <span>{roomCode ? `#${roomCode}` : (locale === 'ko' ? '친구 초대 방' : 'Friend Room')}</span>
+                            <span className="text-muted-foreground">{roomCopied ? (locale === 'ko' ? '링크 복사됨!' : 'Copied!') : (locale === 'ko' ? '링크 복사' : 'Copy Link')}</span>
+                        </button>
+                    )}
                     {mode === 'ai' && record && (record.w + record.l + record.d > 0) && (
-                        <span className="ml-auto text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
                             {t.record} {record.w}–{record.l}{record.d ? `–${record.d}` : ''}
                         </span>
                     )}
