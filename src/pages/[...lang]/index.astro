@@ -3,6 +3,7 @@ import HomeAdSlot from "../../components/ads/HomeAdSlot.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import TodaysGameCard from "../../components/TodaysGameCard.astro";
 import GameTile from "../../components/GameTile.astro";
+import { searchAliasesForSlug } from "../../data/game-search-aliases";
 import { locales } from "../../lib/i18n";
 import type { Locale } from "../../lib/i18n";
 import gameArtDocument from "../../../config/game-art-v1.json";
@@ -68,6 +69,7 @@ const gameArt = gameArtDocument.games as Record<string, string>;
 const GAMES: Game[] = [
   { slug: "chess", emoji: "♟️", cat: "board", name: { ko: "체스", en: "Chess", ja: "チェス", zh: "国际象棋", fr: "Échecs", es: "Ajedrez" } },
   { slug: "checkers", emoji: "🟤", cat: "board", name: { ko: "체커", en: "Checkers", ja: "チェッカー", zh: "西洋跳棋", fr: "Dames", es: "Damas" } },
+  { slug: "reversi", emoji: "⚪", cat: "board", name: { ko: "리버시", en: "Reversi", ja: "リバーシ", zh: "黑白棋", fr: "Reversi", es: "Reversi" } },
   { slug: "gomoku", emoji: "⚫", cat: "board", name: { ko: "오목", en: "Gomoku", ja: "五目並べ", zh: "五子棋", fr: "Gomoku", es: "Gomoku" } },
   { slug: "janggi", emoji: "♟️", cat: "board", name: { ko: "장기", en: "Janggi", ja: "チャンギ", zh: "韩国象棋", fr: "Janggi", es: "Janggi" } },
   { slug: "four-in-a-row", emoji: "🔴", cat: "board", name: { ko: "사목", en: "Four in a Row", ja: "四目並べ", zh: "四子棋", fr: "Quatre en ligne", es: "Cuatro en raya" } },
@@ -3122,8 +3124,8 @@ const unitySlugs = new Set(
 );
 const newBadgeSlugs = new Set(NEW_RELEASES_CONFIG.slice(0, 12).map((c) => c.slug));
 const hubUi: Record<Locale, { search: string; placeholder: string; continueTitle: string; allGames: string; all: string; more: string; count: string; allCount: string; noResults: string; newBadge: string; d3: string }> = {
-  ko: { search: "게임 검색", placeholder: "게임 이름으로 찾기 (예: 체스, 스네이크)", continueTitle: "▶ 이어서 하기", allGames: "모든 게임", all: "전체", more: "더 보기 (+{n})", count: "{n}개 게임", allCount: "전체 {n}개", noResults: "찾는 게임이 없어요. 다른 이름으로 검색해 보세요.", newBadge: "NEW", d3: "3D" },
-  en: { search: "Search games", placeholder: "Find a game (e.g. chess, snake)", continueTitle: "▶ Continue playing", allGames: "All games", all: "All", more: "Show more (+{n})", count: "{n} games", allCount: "{n} in total", noResults: "No game matches. Try another name.", newBadge: "NEW", d3: "3D" },
+  ko: { search: "게임 검색", placeholder: "게임 이름으로 찾기 (예: 오델로, 루미큐브, 체스, 스네이크)", continueTitle: "▶ 이어서 하기", allGames: "모든 게임", all: "전체", more: "더 보기 (+{n})", count: "{n}개 게임", allCount: "전체 {n}개", noResults: "찾는 게임이 없어요. 다른 이름으로 검색해 보세요.", newBadge: "NEW", d3: "3D" },
+  en: { search: "Search games", placeholder: "Find a game (e.g. Othello, Rummikub, chess, snake)", continueTitle: "▶ Continue playing", allGames: "All games", all: "All", more: "Show more (+{n})", count: "{n} games", allCount: "{n} in total", noResults: "No game matches. Try another name.", newBadge: "NEW", d3: "3D" },
   ja: { search: "ゲーム検索", placeholder: "ゲーム名で探す（例：チェス、スネーク）", continueTitle: "▶ 続きから遊ぶ", allGames: "すべてのゲーム", all: "すべて", more: "もっと見る（+{n}）", count: "{n}件", allCount: "全{n}件", noResults: "該当するゲームがありません。別の名前で検索してください。", newBadge: "NEW", d3: "3D" },
   zh: { search: "搜索游戏", placeholder: "按名称查找游戏（如：国际象棋、贪吃蛇）", continueTitle: "▶ 继续游玩", allGames: "全部游戏", all: "全部", more: "显示更多（+{n}）", count: "{n} 款游戏", allCount: "共 {n} 款", noResults: "没有找到游戏，请换个名称试试。", newBadge: "NEW", d3: "3D" },
   fr: { search: "Rechercher un jeu", placeholder: "Trouver un jeu (ex. échecs, snake)", continueTitle: "▶ Reprendre", allGames: "Tous les jeux", all: "Tous", more: "Voir plus (+{n})", count: "{n} jeux", allCount: "{n} au total", noResults: "Aucun jeu trouvé. Essayez un autre nom.", newBadge: "NEW", d3: "3D" },
@@ -3132,7 +3134,7 @@ const hubUi: Record<Locale, { search: string; placeholder: string; continueTitle
 const u = hubUi[locale] ?? hubUi.en;
 const badge3dOf = (g: Game) => (unitySlugs.has(g.slug) ? u.d3 : undefined);
 const searchText = (g: Game) =>
-  [g.slug.replace(/-/g, " "), ...Object.values(g.name), catLabel[g.cat]?.[locale] ?? ""].join(" ").toLowerCase();
+  [g.slug.replace(/-/g, " "), ...Object.values(g.name), catLabel[g.cat]?.[locale] ?? "", ...searchAliasesForSlug(g.slug)].join(" ").toLowerCase();
 
 /** Entries without an explicit `kind` are games; only the exceptions are tagged. */
 const isGame = (g: Game) => (g.kind ?? "game") === "game";
