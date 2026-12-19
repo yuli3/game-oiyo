@@ -57,6 +57,21 @@ import {
   type TileColor,
 } from "../../lib/games/tile-rummy";
 import {
+  buildTileRummyInviteUrl,
+  createInitialTileRummyProfile,
+  generateTileRummyRoomCode,
+  isValidTileRummyRoomCode,
+  parseTileRummyRoomCode,
+  recordTileRummyAiMatch,
+  tierForTileRummyElo,
+  type TileRummyAiProfile,
+} from "../../lib/games/tile-rummy-arena";
+import {
+  connectLiveRoom,
+  type LiveRoomClient,
+  type LiveRoomStatus,
+} from "../../lib/games/live-room-client";
+import {
   THEME_UNLOCK,
   TITLE_STEPS,
   resultStars,
@@ -708,6 +723,37 @@ function useAvailableViewport(): number {
   return px;
 }
 
+// WHY 2026-12-19: 숫자 타일(tile-rummy) AI 대전 ELO 프로필을 로컬에 유지해
+// Reversi 아레나와 동일한 티어·연승 성취감과 실시간 친구 초대 방 연결을 제공해요.
+const TILE_RUMMY_ELO_STORAGE_KEY = "oiyo:tile-rummy-elo:v1";
+
+function opponentEloForLevel(level: AiLevel): number {
+  if (level >= 3) return 1550;
+  if (level === 2) return 1350;
+  return 1150;
+}
+
+function loadTileRummyProfile(): TileRummyAiProfile {
+  try {
+    const raw = readPref(TILE_RUMMY_ELO_STORAGE_KEY);
+    if (!raw) return createInitialTileRummyProfile();
+    const parsed = JSON.parse(raw) as Partial<TileRummyAiProfile>;
+    if (typeof parsed.elo === "number" && Number.isFinite(parsed.elo)) {
+      return {
+        nickname: typeof parsed.nickname === "string" ? parsed.nickname : "플레이어",
+        elo: parsed.elo,
+        wins: Number(parsed.wins) || 0,
+        losses: Number(parsed.losses) || 0,
+        streak: Number(parsed.streak) || 0,
+        bestStreak: Number(parsed.bestStreak) || 0,
+      };
+    }
+  } catch {
+    /* ignore storage errors */
+  }
+  return createInitialTileRummyProfile();
+}
+
 export default function TileRummy({ locale = "ko" }: { locale?: string }) {
   const loc: Locale = locale in COPY ? (locale as Locale) : "en";
   const t = COPY[loc];
@@ -751,6 +797,15 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
   const [leagueCleared, setLeagueCleared] = useState<number[]>([]);
   const [playedLeague, setPlayedLeague] = useState<number | null>(null);
   const [resumable, setResumable] = useState<TileRummySnapshot | null>(null);
+  const [eloProfile, setEloProfile] = useState<TileRummyAiProfile>(() => createInitialTileRummyProfile());
+  const [lastEloDelta, setLastEloDelta] = useState<number | null>(null);
+  const [roomCode, setRoomCode] = useState<string | null>(null);
+  const [roomInput, setRoomInput] = useState("");
+  const [inviteCopied, setInviteCopied] = useState(false);
+  const [liveStatus, setLiveStatus] = useState<LiveRoomStatus>("idle");
+  const [liveSeatId, setLiveSeatId] = useState<string | null>(null);
+  const [liveConnectedPlayers, setLiveConnectedPlayers] = useState(0);
+  const liveClientRef = useRef<LiveRoomClient<unknown> | null>(null);
   const prevOpenedRef = useRef(false);
   const recordedDeal = useRef<number | null>(null);
   const pendingSeed = useRef<number>(1);
@@ -769,6 +824,92 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
   const later = useCallback((fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
   }, []);
+
+  const connectToLiveRoom = useCallback((code: string) => {
+    liveClientRef.current?.close();
+    setRoomCode(code);
+    setRoomInput(code);
+    setLiveSeatId(null);
+    setLiveConnectedPlayers(0);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("room", code);
+      window.history.replaceState(null, "", url.toString());
+    } catch {
+      /* best-effort */
+    }
+    liveClientRef.current = connectLiveRoom<unknown>({
+      gamePrefix: "tile-rummy",
+      roomCode: code,
+      onStatus: setLiveStatus,
+      onJoined: (seatId, snapshot) => {
+        setLiveSeatId(seatId);
+        setLiveConnectedPlayers(snapshot.connectedPlayers);
+      },
+      onSnapshot: (snapshot) => {
+        setLiveConnectedPlayers(snapshot.connectedPlayers);
+      },
+    });
+  }, []);
+
+  const handleCreateRoom = useCallback(() => {
+    const code = generateTileRummyRoomCode();
+    connectToLiveRoom(code);
+    try {
+      const inviteUrl = buildTileRummyInviteUrl(window.location.origin, loc, code);
+      void navigator.clipboard?.writeText(inviteUrl);
+      setInviteCopied(true);
+      later(() => setInviteCopied(false), 2000);
+    } catch {
+      /* best-effort */
+    }
+  }, [connectToLiveRoom, later, loc]);
+
+  const handleJoinRoom = useCallback(() => {
+    const clean = roomInput.trim();
+    if (!isValidTileRummyRoomCode(clean)) return;
+    connectToLiveRoom(clean);
+  }, [connectToLiveRoom, roomInput]);
+
+  const handleLeaveRoom = useCallback(() => {
+    liveClientRef.current?.close();
+    liveClientRef.current = null;
+    setRoomCode(null);
+    setLiveStatus("idle");
+    setLiveSeatId(null);
+    setLiveConnectedPlayers(0);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("room");
+      window.history.replaceState(null, "", url.toString());
+    } catch {
+      /* best-effort */
+    }
+  }, []);
+
+  const handleCopyInvite = useCallback(() => {
+    if (!roomCode) return;
+    try {
+      const inviteUrl = buildTileRummyInviteUrl(window.location.origin, loc, roomCode);
+      void navigator.clipboard?.writeText(inviteUrl);
+      setInviteCopied(true);
+      later(() => setInviteCopied(false), 2000);
+    } catch {
+      /* best-effort */
+    }
+  }, [later, loc, roomCode]);
+
+  useEffect(() => {
+    setEloProfile(loadTileRummyProfile());
+    const initialCode = parseTileRummyRoomCode(window.location.search);
+    if (initialCode) {
+      connectToLiveRoom(initialCode);
+    }
+    return () => {
+      liveClientRef.current?.close();
+      liveClientRef.current = null;
+    };
+  }, [connectToLiveRoom]);
 
   const sfx = useCallback((kind: Sfx, step = 1) => {
     if (muted) return;
@@ -1071,6 +1212,14 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
     const outcome = humanOutcome(game);
     if (!outcome) return;
     try { setRecord(recordResult(GAME_ID, outcome)); } catch { /* best-effort */ }
+    if (outcome === "w" || outcome === "l") {
+      setEloProfile((prev) => {
+        const res = recordTileRummyAiMatch(prev, opponentEloForLevel(aiLevel), outcome === "w" ? "win" : "loss");
+        setLastEloDelta(res.delta);
+        writePref(TILE_RUMMY_ELO_STORAGE_KEY, JSON.stringify(res.profile));
+        return res.profile;
+      });
+    }
     const elapsed = startedAt.current ? Math.max(0, Math.round((Date.now() - startedAt.current) / 1000)) : 0;
     emit("game_end", { mode: setup.mode, result: outcome, duration: elapsed });
     if (playedLeague !== null && TILE_RUMMY_LEAGUE[playedLeague] && isLeagueCleared(TILE_RUMMY_LEAGUE[playedLeague], outcome, game.turnCount, game.seats)) setLeagueCleared(markStageCleared(TILE_RUMMY_LEAGUE_SLUG, playedLeague, TILE_RUMMY_LEAGUE_COUNT));
@@ -1091,7 +1240,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
         setNewBest(!previous || saved.value !== previous.value);
       } catch { /* best-effort */ }
     }
-  }, [dealId, emit, game, haptics, phase, playedLeague, pushFx, setup.mode, sfx]);
+  }, [aiLevel, dealId, emit, game, haptics, phase, playedLeague, pushFx, setup.mode, sfx]);
 
   useEffect(() => {
     if (!game) return;
@@ -1366,6 +1515,80 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
         resetLabel={setup.mode === "daily" ? t.replay : t.newMatch}
         onReset={setup.mode === "run" ? retry : toTitle}
       >
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
+            <span className="rounded bg-primary/15 px-2 py-0.5 text-primary">
+              {tierForTileRummyElo(eloProfile.elo)} · ELO {eloProfile.elo}
+            </span>
+            {lastEloDelta !== null && (
+              <span className={lastEloDelta >= 0 ? "text-primary" : "text-destructive"}>
+                {lastEloDelta >= 0 ? `+${lastEloDelta}` : lastEloDelta}
+              </span>
+            )}
+            {eloProfile.streak > 0 && (
+              <span className="text-muted-foreground">{eloProfile.streak}연승</span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {roomCode ? (
+              <>
+                <span className="rounded border border-border bg-muted px-2 py-1 font-mono text-foreground">
+                  {loc === "ko" ? `방 #${roomCode}` : `Room #${roomCode}`}
+                  {liveStatus === "connected"
+                    ? ` · ${liveConnectedPlayers}/2${liveSeatId ? ` (${liveSeatId})` : ""}`
+                    : liveStatus === "connecting"
+                      ? " · ..."
+                      : ""}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyInvite}
+                  className="rounded border border-border bg-background px-2.5 py-1 font-medium text-foreground transition hover:bg-muted"
+                >
+                  {inviteCopied
+                    ? (loc === "ko" ? "초대 링크 복사됨" : "Copied!")
+                    : (loc === "ko" ? "초대 링크 복사" : "Copy invite")}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLeaveRoom}
+                  aria-label={loc === "ko" ? "친구 방 나가기" : "Leave room"}
+                  className="rounded border border-border bg-background px-2 py-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                >
+                  ✕
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={handleCreateRoom}
+                  className="rounded bg-primary px-2.5 py-1 font-medium text-primary-foreground transition hover:opacity-90"
+                >
+                  {loc === "ko" ? "친구 방 만들기" : "Create room"}
+                </button>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={roomInput}
+                  onChange={(e) => setRoomInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  placeholder={loc === "ko" ? "4자리" : "4-digit"}
+                  aria-label={loc === "ko" ? "친구 방 코드 4자리" : "4-digit room code"}
+                  className="w-16 rounded border border-border bg-background px-2 py-1 text-center font-mono text-foreground"
+                />
+                <button
+                  type="button"
+                  onClick={handleJoinRoom}
+                  disabled={!isValidTileRummyRoomCode(roomInput)}
+                  className="rounded border border-border bg-background px-2.5 py-1 font-medium text-foreground transition hover:bg-muted disabled:opacity-40"
+                >
+                  {loc === "ko" ? "입장" : "Join"}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
         {playing && (
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <p className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground" role="status" aria-live="polite">
