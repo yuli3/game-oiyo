@@ -8,11 +8,18 @@ import {
     buildRoomInviteUrl,
     createInitialReversiProfile,
     generateRoomCode,
+    isValidRoomCode,
     parseRoomCodeFromSearch,
     recordReversiAiMatch,
     tierForElo,
     type ReversiAiProfile,
 } from '../../lib/games/reversi-arena';
+import {
+    connectLiveRoom,
+    type LiveRoomClient,
+    type LiveRoomSnapshot,
+    type LiveRoomStatus,
+} from '../../lib/games/live-room-client';
 import type { AiLevel, GameMode } from '../../lib/games/ai/types';
 import { getRecord, recordResult, type GameRecord } from '../../lib/games/records';
 import { usePrefersReducedMotion } from '../../lib/games/reduced-motion';
@@ -155,8 +162,83 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
         if (typeof window === 'undefined') return null;
         return parseRoomCodeFromSearch(window.location.search);
     });
+    const [roomInput, setRoomInput] = useState('');
     const [roomCopied, setRoomCopied] = useState(false);
+    const [onlineStatus, setOnlineStatus] = useState<LiveRoomStatus>('idle');
+    const [onlineSeat, setOnlineSeat] = useState<string | null>(null);
+    const [onlinePlayers, setOnlinePlayers] = useState(0);
+    const liveRoomRef = useRef<LiveRoomClient<{
+        board: (0 | 1 | 2)[];
+        turn: 1 | 2;
+        winner: 1 | 2 | 'draw' | null;
+        lastMove: number | null;
+        passedBy: 1 | 2 | null;
+    }> | null>(null);
     const aiTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const syncRemoteSnapshot = useCallback((snap: LiveRoomSnapshot<{
+        board: (0 | 1 | 2)[];
+        turn: 1 | 2;
+        winner: 1 | 2 | 'draw' | null;
+        lastMove: number | null;
+        passedBy: 1 | 2 | null;
+    }>) => {
+        setOnlinePlayers(snap.connectedPlayers);
+        const remote = snap.state;
+        const board = remote.board.map((c) => (c === 0 ? null : c));
+        const moves = board.filter((c) => c !== null).length - 4;
+        setGame({
+            board,
+            current: remote.turn,
+            status: remote.winner !== null ? 'over' : 'playing',
+            winner: remote.winner === null ? null : remote.winner === 'draw' ? 0 : remote.winner,
+            moves: Math.max(0, moves),
+            passed: remote.passedBy,
+        });
+    }, []);
+
+    const joinOnlineRoom = useCallback((code: string) => {
+        if (!isValidRoomCode(code)) return;
+        liveRoomRef.current?.close();
+        setMode('local');
+        setRoomCode(code);
+        try {
+            const client = connectLiveRoom<{
+                board: (0 | 1 | 2)[];
+                turn: 1 | 2;
+                winner: 1 | 2 | 'draw' | null;
+                lastMove: number | null;
+                passedBy: 1 | 2 | null;
+            }>({
+                gamePrefix: 'reversi',
+                roomCode: code,
+                onStatus: setOnlineStatus,
+                onJoined: (seatId, snap) => {
+                    setOnlineSeat(seatId);
+                    syncRemoteSnapshot(snap);
+                },
+                onSnapshot: syncRemoteSnapshot,
+            });
+            liveRoomRef.current = client;
+        } catch {
+            setOnlineStatus('error');
+        }
+    }, [syncRemoteSnapshot]);
+
+    const leaveOnlineRoom = useCallback(() => {
+        liveRoomRef.current?.close();
+        liveRoomRef.current = null;
+        setOnlineStatus('idle');
+        setOnlineSeat(null);
+        setOnlinePlayers(0);
+    }, []);
+
+    useEffect(() => {
+        if (roomCode && onlineStatus === 'idle' && typeof window !== 'undefined' && parseRoomCodeFromSearch(window.location.search) === roomCode) {
+            joinOnlineRoom(roomCode);
+        }
+        return () => { liveRoomRef.current?.close(); };
+    }, []);
     const audio = useRef<AudioContext | null>(null);
     const tone = useCallback((frequency: number, duration = .08) => {
         if (mutedRef.current || typeof window === 'undefined') return;
@@ -274,6 +356,12 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     const handleClick = (index: number) => {
         if (game.status === 'over' || thinking || paused) return;
         if (mode === 'ai' && game.current === 2) return;
+        if (onlineStatus === 'connected' && liveRoomRef.current) {
+            const myMark = onlineSeat === 'seat-1' ? 1 : onlineSeat === 'seat-2' ? 2 : null;
+            if (myMark === null || game.current !== myMark) return;
+            liveRoomRef.current.sendMove({ index });
+            return;
+        }
         applyMove(index);
     };
 
@@ -334,7 +422,11 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     const share = async () => { try { await navigator.clipboard.writeText(`OIYO Reversi · ${bCount}-${wCount} · ${game.moves} moves · ${winLabel}`); } catch { /* best effort */ } };
     const createOrCopyFriendRoom = async () => {
         const code = roomCode ?? generateRoomCode();
-        setRoomCode(code);
+        if (onlineStatus !== 'connected') {
+            joinOnlineRoom(code);
+        } else {
+            setRoomCode(code);
+        }
         try {
             const origin = typeof window !== 'undefined' ? window.location.origin : 'https://game.oiyo.net';
             const inviteUrl = buildRoomInviteUrl(origin, locale, code);
@@ -389,14 +481,53 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                         </span>
                     )}
                     {mode === 'local' && (
-                        <button
-                            type="button"
-                            onClick={createOrCopyFriendRoom}
-                            className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-muted/50 px-3 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
-                        >
-                            <span>{roomCode ? `#${roomCode}` : (locale === 'ko' ? '친구 초대 방' : 'Friend Room')}</span>
-                            <span className="text-muted-foreground">{roomCopied ? (locale === 'ko' ? '링크 복사됨!' : 'Copied!') : (locale === 'ko' ? '링크 복사' : 'Copy Link')}</span>
-                        </button>
+                        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={createOrCopyFriendRoom}
+                                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3 text-xs font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+                            >
+                                <span>{roomCode ? `#${roomCode}` : (locale === 'ko' ? '실시간 친구 방 만들기' : 'Create Live Room')}</span>
+                                <span className="opacity-80">{roomCopied ? (locale === 'ko' ? '링크 복사됨!' : 'Copied!') : (locale === 'ko' ? '초대 복사' : 'Copy Link')}</span>
+                            </button>
+                            {onlineStatus === 'connected' ? (
+                                <button
+                                    type="button"
+                                    onClick={leaveOnlineRoom}
+                                    className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-border bg-muted/50 px-2.5 text-xs font-bold text-foreground hover:border-destructive hover:text-destructive"
+                                >
+                                    <span>{onlineSeat === 'seat-1' ? (locale === 'ko' ? '흑(나)' : 'Black') : onlineSeat === 'seat-2' ? (locale === 'ko' ? '백(나)' : 'White') : (locale === 'ko' ? '관전' : 'Watch')}</span>
+                                    <span className="text-muted-foreground">· {onlinePlayers}/2</span>
+                                    <span>✕</span>
+                                </button>
+                            ) : (
+                                <form
+                                    className="inline-flex items-center gap-1"
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        if (isValidRoomCode(roomInput)) joinOnlineRoom(roomInput.trim());
+                                    }}
+                                >
+                                    <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        maxLength={4}
+                                        value={roomInput}
+                                        onChange={(e) => setRoomInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                                        placeholder={locale === 'ko' ? '4자리 코드' : '4-digit'}
+                                        aria-label={locale === 'ko' ? '친구 방 코드 4자리 입력' : 'Enter 4-digit room code'}
+                                        className="min-h-11 w-20 rounded-xl border border-border bg-background px-2.5 text-center text-xs font-bold text-foreground placeholder:text-muted-foreground"
+                                    />
+                                    <button
+                                        type="submit"
+                                        disabled={!isValidRoomCode(roomInput)}
+                                        className="inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-2.5 text-xs font-bold text-foreground disabled:opacity-40 hover:border-primary hover:text-primary"
+                                    >
+                                        {locale === 'ko' ? '입장' : 'Join'}
+                                    </button>
+                                </form>
+                            )}
+                        </div>
                     )}
                     {mode === 'ai' && record && (record.w + record.l + record.d > 0) && (
                         <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
