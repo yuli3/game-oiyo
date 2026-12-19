@@ -72,6 +72,16 @@ import {
   type LiveRoomStatus,
 } from "../../lib/games/live-room-client";
 import {
+  activeLiveSeat,
+  buildLivePlayAction,
+  formatLiveTileLabel,
+  isLiveTileRummyState,
+  isMyLiveTurn,
+  sortLiveRack,
+  type LiveRummyTile,
+  type LiveTileRummyState,
+} from "../../lib/games/tile-rummy-live-sync";
+import {
   THEME_UNLOCK,
   TITLE_STEPS,
   resultStars,
@@ -805,6 +815,9 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
   const [liveStatus, setLiveStatus] = useState<LiveRoomStatus>("idle");
   const [liveSeatId, setLiveSeatId] = useState<string | null>(null);
   const [liveConnectedPlayers, setLiveConnectedPlayers] = useState(0);
+  const [liveState, setLiveState] = useState<LiveTileRummyState | null>(null);
+  const [liveSelectedIds, setLiveSelectedIds] = useState<number[]>([]);
+  const [liveError, setLiveError] = useState<string | null>(null);
   const liveClientRef = useRef<LiveRoomClient<unknown> | null>(null);
   const prevOpenedRef = useRef(false);
   const recordedDeal = useRef<number | null>(null);
@@ -831,6 +844,9 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
     setRoomInput(code);
     setLiveSeatId(null);
     setLiveConnectedPlayers(0);
+    setLiveState(null);
+    setLiveSelectedIds([]);
+    setLiveError(null);
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("room", code);
@@ -845,12 +861,43 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
       onJoined: (seatId, snapshot) => {
         setLiveSeatId(seatId);
         setLiveConnectedPlayers(snapshot.connectedPlayers);
+        if (isLiveTileRummyState(snapshot.state)) setLiveState(snapshot.state);
+        setLiveSelectedIds([]);
+        setLiveError(null);
       },
       onSnapshot: (snapshot) => {
         setLiveConnectedPlayers(snapshot.connectedPlayers);
+        if (isLiveTileRummyState(snapshot.state)) setLiveState(snapshot.state);
+        setLiveSelectedIds([]);
+        setLiveError(null);
+      },
+      onError: (errCode) => {
+        setLiveError(errCode);
       },
     });
   }, []);
+
+  const handleToggleLiveTile = useCallback((tileId: number) => {
+    setLiveSelectedIds((prev) => (prev.includes(tileId) ? prev.filter((id) => id !== tileId) : [...prev, tileId]));
+    setLiveError(null);
+  }, []);
+
+  const handleLiveDraw = useCallback(() => {
+    if (!liveClientRef.current) return;
+    setLiveError(null);
+    liveClientRef.current.sendMove({ type: "draw" });
+  }, []);
+
+  const handleLivePlay = useCallback(() => {
+    if (!liveClientRef.current) return;
+    const action = buildLivePlayAction(liveSelectedIds);
+    if (!action) {
+      setLiveError("select_3_tiles");
+      return;
+    }
+    setLiveError(null);
+    liveClientRef.current.sendMove(action);
+  }, [liveSelectedIds]);
 
   const handleCreateRoom = useCallback(() => {
     const code = generateTileRummyRoomCode();
@@ -878,6 +925,9 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
     setLiveStatus("idle");
     setLiveSeatId(null);
     setLiveConnectedPlayers(0);
+    setLiveState(null);
+    setLiveSelectedIds([]);
+    setLiveError(null);
     try {
       const url = new URL(window.location.href);
       url.searchParams.delete("room");
@@ -1589,6 +1639,112 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
             )}
           </div>
         </div>
+        {roomCode && liveState && liveSeatId && (
+          <div className="mb-3 space-y-2.5 rounded-lg border border-border bg-card p-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
+                <span className="rounded bg-primary/15 px-2 py-0.5 text-primary">
+                  {liveState.winner
+                    ? liveState.winner === "draw"
+                      ? (loc === "ko" ? "무승부" : "Draw")
+                      : liveState.winner === liveSeatId
+                        ? (loc === "ko" ? "승리!" : "You Win!")
+                        : (loc === "ko" ? `${liveState.winner} 승리` : `${liveState.winner} Wins`)
+                    : isMyLiveTurn(liveState, liveSeatId)
+                      ? (loc === "ko" ? "내 차례" : "Your turn")
+                      : (loc === "ko" ? `상대 차례 (${activeLiveSeat(liveState) ?? ""})` : `Turn: ${activeLiveSeat(liveState) ?? ""}`)}
+                </span>
+                <span className="text-muted-foreground">
+                  {loc === "ko" ? `주머니 ${liveState.bag.length}장` : `Bag ${liveState.bag.length}`}
+                </span>
+                {liveState.seats
+                  .filter((seat) => seat !== liveSeatId)
+                  .map((seat) => (
+                    <span key={seat} className="text-muted-foreground">
+                      {seat}: {liveState.racks[seat]?.length ?? 0}
+                    </span>
+                  ))}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleLivePlay}
+                  disabled={!isMyLiveTurn(liveState, liveSeatId) || liveSelectedIds.length < 3}
+                  className="rounded bg-primary px-2.5 py-1 font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-40"
+                >
+                  {loc === "ko" ? `멜드 내기 (${liveSelectedIds.length})` : `Play (${liveSelectedIds.length})`}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLiveDraw}
+                  disabled={!isMyLiveTurn(liveState, liveSeatId)}
+                  className="rounded border border-border bg-background px-2.5 py-1 font-medium text-foreground transition hover:bg-muted disabled:opacity-40"
+                >
+                  {loc === "ko" ? "타일 뽑기" : "Draw"}
+                </button>
+              </div>
+            </div>
+
+            {liveError && (
+              <p className="font-medium text-destructive" role="alert">
+                {loc === "ko"
+                  ? "유효한 3장 이상 멜드(첫 등록은 합계 30점 이상)만 낼 수 있어요."
+                  : "Play a valid 3+ tile meld (30+ pts to open)."}
+              </p>
+            )}
+
+            <div className="rounded border border-border bg-muted/40 p-2">
+              <p className="mb-1 font-medium text-muted-foreground">
+                {loc === "ko" ? `공유 테이블 (${liveState.table.length} 멜드)` : `Shared Table (${liveState.table.length} melds)`}
+              </p>
+              {liveState.table.length === 0 ? (
+                <p className="text-muted-foreground">
+                  {loc === "ko" ? "아직 놓인 멜드가 없어요. 첫 등록은 합계 30점 이상으로 시작해요." : "No melds yet. Open with 30+ points."}
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {liveState.table.map((meld, idx) => (
+                    <div key={idx} className="flex flex-wrap gap-1 rounded border border-border bg-background px-1.5 py-1">
+                      {meld.map((tile: LiveRummyTile) => (
+                        <span key={tile.id} className="rounded bg-muted px-1.5 py-0.5 font-mono font-bold text-foreground">
+                          {formatLiveTileLabel(tile)}
+                        </span>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <p className="mb-1 font-medium text-muted-foreground">
+                {loc === "ko"
+                  ? `내 패 (${liveState.racks[liveSeatId]?.length ?? 0}장${liveState.opened[liveSeatId] ? " · 등록 완료" : " · 첫 등록 30점 필요"})`
+                  : `Your Rack (${liveState.racks[liveSeatId]?.length ?? 0})`}
+              </p>
+              <div className="flex flex-wrap gap-1">
+                {sortLiveRack(liveState.racks[liveSeatId] ?? []).map((tile) => {
+                  const isPicked = liveSelectedIds.includes(tile.id);
+                  return (
+                    <button
+                      key={tile.id}
+                      type="button"
+                      onClick={() => handleToggleLiveTile(tile.id)}
+                      aria-pressed={isPicked}
+                      className={`rounded border px-2 py-1 font-mono font-bold transition ${
+                        isPicked
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {formatLiveTileLabel(tile)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
         {playing && (
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <p className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground" role="status" aria-live="polite">
