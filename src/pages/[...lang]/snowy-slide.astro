@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+import SnowySlideComp from "../../components/games/SnowySlide";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "눈송이 빙판 슬라이드 — 북극곰 빙판 퍼즐",
+    description: "귀여운 눈송이 북극곰을 미끄러뜨려 황금 물고기를 잡는 7x7 빙판 슬라이드 퍼즐. 바위, 깨지는 얇은 얼음, 방향 부스트를 공략해 3스타를 노려보세요.",
+  },
+  en: {
+    title: "Snowy Slide — Polar Bear Ice-Sliding Puzzle",
+    description: "Slide the snowy polar bear across a 7x7 glacier grid to reach the golden fish. Master rock stoppers, fragile thin ice, and boost chevrons in this free browser puzzle.",
+  },
+  ja: {
+    title: "スノーウィー・スライド — シロクマ氷パズル",
+    description: "かわいいシロクマを7x7の氷盤で滑らせて金の魚を目指す無料パズルゲーム。岩・薄い氷・ブースト矢印を攻略しよう。",
+  },
+  zh: {
+    title: "雪球冰面滑行 — 北极熊冰面益智解谜",
+    description: "滑动可爱的北极熊在7x7冰面网格上抓住金色小鱼。善用岩石、薄冰和加速箭头，免费畅玩全10关。",
+  },
+  fr: {
+    title: "Glissade Polaire — Puzzle de Glace Ours Polaire",
+    description: "Faites glisser l'ours polaire sur une grille de glacier 7x7 jusqu'au poisson d'or. Évitez la glace fragile et utilisez les flèches de boost.",
+  },
+  es: {
+    title: "Desliz Polar — Puzzle de Hielo del Oso Polar",
+    description: "Desliza al oso polar por una cuadrícula glaciar 7x7 para atrapar el pez dorado. Supera hielo fino, rocas y flechas de impulso.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["snowy-slide"]}>
+  <div class="mx-auto max-w-7xl px-0 py-2 sm:px-4 sm:py-6">
+    <SnowySlideComp client:load locale={locale} />
+    <div class="mx-auto max-w-3xl px-4 mt-8">
+      <GameGuide slug="snowy-slide" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>

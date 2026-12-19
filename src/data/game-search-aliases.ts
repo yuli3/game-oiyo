@@ -39,6 +39,7 @@ export const GAME_SEARCH_ALIASES: Record<string, readonly string[]> = {
   "snowman-stack": ["스택", "stack", "탑쌓기", "눈사람", "원터치"],
   "stack-tower": ["스택", "stack", "탑쌓기", "블록쌓기", "원터치"],
   "spin-sumo": ["팽이", "베이블레이드", "알까기", "스모", "밀어내기"],
+  "snowy-slide": ["빙판퍼즐", "슬라이드퍼즐", "북극곰", "얼음퍼즐", "ice slide", "polar bear", "snowy slide"],
 };
 
 export function searchAliasesForSlug(slug: string): readonly string[] {

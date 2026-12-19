@@ -8399,3 +8399,43 @@ for (const [slug, guide] of Object.entries(RELEASE_GUIDES)) {
 for (const [slug, guide] of Object.entries(MARKET_GUIDES)) {
   if (!GAME_GUIDES[slug]) GAME_GUIDES[slug] = guide;
 }
+
+// 2026-12-19: Art-First 게임 파일럿 1호 'Snowy Slide(눈송이 빙판 슬라이드)' 6개국 가이드.
+GAME_GUIDES["snowy-slide"] = {
+  origin: {
+    ko: "눈송이 빙판 슬라이드는 고전 빙판 미끄럼 퍼즐에 OIYO의 눈송이 북극곰 캐릭터와 1초 경로 미리보기·즉시 Undo 리와인드를 결합한 오리지널 퍼즐 게임입니다.",
+    en: "Snowy Slide pairs classic glacier sliding puzzles with OIYO's Snowy Polar Bear, instant trajectory previews, and zero-friction one-tap undo.",
+    ja: "スノーウィー・スライドは、定番の氷滑りパズルにOIYOのシロクマキャラクターと直感的な軌道プレビュー・即座の1手戻しを組み合わせたオリジナル作品です。",
+    zh: "雪球冰面滑行将经典的冰面滑行解谜与OIYO雪球北极熊、路径虚线预览和一键撤回结合，带来轻快爽滑的解谜体验。",
+    fr: "Glissade Polaire associe les puzzles classiques de glissade sur glace à l'ours polaire d'OIYO, avec aperçu de trajectoire et annulation instantanée.",
+    es: "Desliz Polar combina los puzzles clásicos de deslizamiento sobre hielo con el oso polar de OIYO, vista previa de trayectoria y deshacer al instante.",
+  },
+  how: {
+    ko: "방향키·WASD·화면 스와이프 또는 하단 D-pad로 북극곰을 미끄러뜨리세요. 바위에 부딪혀 멈추고, 지나가면 깨지는 주황색 얇은 얼음과 방향 부스트를 활용해 황금 물고기를 잡으면 클리어입니다.",
+    en: "Use arrow keys, WASD, touch swipe, or the on-screen D-pad to slide the polar bear. Stop against snow-capped rocks, cross fragile orange ice carefully, ride boost chevrons, and grab the golden fish.",
+    ja: "矢印キー・WASD・スワイプ・Dパッドでシロクマを滑らせます。岩で止まり、通過すると割れる薄い氷や矢印ブーストを使って金の魚を目指しましょう。",
+    zh: "使用方向键、WASD、触屏滑动或方向按钮滑动北极熊。借助岩石停下，小心经过后会碎裂的橙色薄冰，善用加速箭头拿到金色小鱼即可过关。",
+    fr: "Utilisez les flèches, WASD, le balayage tactile ou le pavé directionnel. Arrêtez-vous sur les rochers, évitez de repasser sur la glace fine fissurée et attrapez le poisson d'or.",
+    es: "Usa las flechas, WASD, desliza en pantalla o toca el pad. Frena en las rocas, cruza con cuidado el hielo fino naranja y atrapa el pez dorado.",
+  },
+  faqs: [
+    {
+      q: {
+        ko: "물에 빠졌을 때 처음부터 다시 해야 하나요?",
+        en: "Do I have to restart the whole stage if I splash into water?",
+        ja: "水に落ちたら最初からやり直しですか？",
+        zh: "掉进水里需要重头开始吗？",
+        fr: "Dois-je recommencer le niveau si je tombe à l'eau ?",
+        es: "¿Tengo que reiniciar todo el nivel si caigo al agua?",
+      },
+      a: {
+        ko: "아니요! 물에 빠지면 우상단 1수 되돌리기(Z) 버튼이 빛나며, 한 번만 누르면 0.2초 만에 직전 위치와 깨지기 전 얼음 상태로 바로 복구됩니다.",
+        en: "No! Tap the highlighted Undo button (or press Z) to immediately rewind one move, restoring both your position and any shattered thin ice.",
+        ja: "いいえ！光る「1手戻す(Z)」ボタンを押せば、直前の位置と割れる前の氷の状態へ一瞬で戻れます。",
+        zh: "不用！点击高亮的撤回一步(Z)按钮即可瞬间回到上一步位置，并恢复碎裂前的薄冰。",
+        fr: "Non ! Appuyez sur le bouton Annuler (ou Z) pour revenir immédiatement un coup en arrière et restaurer la glace brisée.",
+        es: "¡No! Pulsa el botón Deshacer resaltado (o Z) para retroceder un movimiento al instante y restaurar el hielo roto.",
+      },
+    },
+  ],
+};
