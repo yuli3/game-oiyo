@@ -1,0 +1,16 @@
+[package]
+name = "oiyo-reversi-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "64-bit bitboard Reversi (Othello) alpha-beta AI engine compiled to WebAssembly for game.oiyo.net"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "0.2"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
