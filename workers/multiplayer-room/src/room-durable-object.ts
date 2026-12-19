@@ -5,13 +5,39 @@ import {
 } from "../../../src/lib/cloud-state/multiplayer-emulator";
 import { CLOUDFLARE_DURABLE_OBJECTS_FREE_BASELINE } from "../../../src/lib/cloud-state/multiplayer-contract";
 import { applyConnectFourAction, createConnectFourState, type ConnectFourState } from "./connect-four-authority";
+import { applyReversiAction, createReversiState, type ReversiRoomState } from "./reversi-authority";
+import { applyTileRummyAction, createTileRummyState, type TileRummyRoomState } from "./tile-rummy-authority";
+
+type AnyGameState = ConnectFourState | ReversiRoomState | TileRummyRoomState;
+
+function authorityForRoom(roomId: string): {
+  initialState: AnyGameState;
+  applyAction: (state: AnyGameState, action: Record<string, unknown>, seatId: string) => AnyGameState | null;
+} {
+  if (roomId.startsWith("reversi-")) {
+    return {
+      initialState: createReversiState(),
+      applyAction: (s, a, seat) => applyReversiAction(s as ReversiRoomState, a, seat),
+    };
+  }
+  if (roomId.startsWith("tile-rummy-")) {
+    return {
+      initialState: createTileRummyState(2),
+      applyAction: (s, a, seat) => applyTileRummyAction(s as TileRummyRoomState, a, seat),
+    };
+  }
+  return {
+    initialState: createConnectFourState(),
+    applyAction: (s, a, seat) => applyConnectFourAction(s as ConnectFourState, a, seat),
+  };
+}
 
 // `Env` is the ambient global interface `wrangler types` generates into
 // worker-configuration.d.ts from this project's wrangler.jsonc bindings —
 // re-run `npx wrangler types` after changing the `durable_objects` binding.
 
 type PersistedRoom = {
-  state: ConnectFourState;
+  state: AnyGameState;
   revision: number;
   createdAtMs: number;
   lastActivityAtMs: number;
@@ -22,7 +48,7 @@ type PersistedRoom = {
   gbSecondsUsedToday: number;
 };
 
-type Emulator = ReturnType<typeof createLocalRoomEmulator<ConnectFourState>>;
+type Emulator = ReturnType<typeof createLocalRoomEmulator<AnyGameState>>;
 
 function utcDayKey(nowMs: number): string {
   return new Date(nowMs).toISOString().slice(0, 10);
@@ -79,11 +105,12 @@ export class RoomDurableObject extends DurableObject<Env> {
     this.roomId = roomId;
     const createdAtMs = persisted?.createdAtMs ?? Date.now();
 
-    this.emulator = createLocalRoomEmulator<ConnectFourState>({
+    const authority = authorityForRoom(roomId);
+    this.emulator = createLocalRoomEmulator<AnyGameState>({
       roomId,
-      initialState: createConnectFourState(),
+      initialState: authority.initialState,
       createdAtMs,
-      applyAction: applyConnectFourAction,
+      applyAction: authority.applyAction,
       // Both callbacks must be sync (createLocalRoomEmulator's dispatch() is
       // sync). The actual token generation + SHA-256 hashing happens async in
       // webSocketMessage BEFORE dispatch is called, for the one command type

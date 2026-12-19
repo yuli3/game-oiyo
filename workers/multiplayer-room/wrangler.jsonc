@@ -4,9 +4,7 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-07-01",
   "compatibility_flags": ["nodejs_compat"],
-  // NOT deployed as part of this batch — git-freeze period (see
-  // company-brain AI-Sessions/wiki/decisions/cloudflare-game-state-wave0-2026-07-18.md).
-  // `wrangler deploy` requires a human gate (cost/permission) per that decision.
+  // Deployed 2026-12-19 with owner approval (결재 ①·③) while keeping the free-tier daily budget guard active.
   "durable_objects": {
     "bindings": [
       { "name": "ROOM", "class_name": "RoomDurableObject" }
