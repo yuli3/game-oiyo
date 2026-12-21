@@ -22,6 +22,26 @@ const circle = (mass: number, r: number) => {
 };
 
 describe('gravity core (Rust → Wasm)', () => {
+  it('absorbs fast dust once across split ticks and preserves grazing particles', () => {
+    sim.load([{ x: 0, y: 0, vx: 0, vy: 0, mass: 0, radius: 1 }], 3);
+    sim.particles.set([-4, 0, 8, 0, -4, 1, 8, 0, -4, 2, 8, 0]);
+    sim.step(2, 0.25);
+    sim.step(2, 0.25);
+    expect(sim.absorbed).toBe(1);
+    expect(sim.particles[0]).toBeGreaterThan(1e8);
+    expect(sim.particles[4]).toBe(4);
+    sim.step(4, 0.25);
+    expect(sim.absorbed).toBe(1);
+  });
+
+  it('sweeps moving bodies relative to dust and ignores parallel motion', () => {
+    sim.load([{ x: -4, y: 0, vx: 8, vy: 0, mass: 0, radius: 1 }], 2);
+    sim.particles.set([0, 0, 0, 0, 0, 0, 8, 0]);
+    sim.step(4, 0.25);
+    expect(sim.absorbed).toBe(1);
+    expect(sim.particles[4]).toBe(8);
+  });
+
   it('predicts the earliest moving impact even when both endpoints are clear', () => {
     sim.load([3, 0].map(x => ({ x, y: 0, vx: -2, vy: 0, mass: 0, radius: 1 })));
     sim.setShip(-5, 0, 8, 0);
@@ -30,6 +50,14 @@ describe('gravity core (Rust → Wasm)', () => {
     expect(sim.step(1, 1)).toBe(1);
     expect(sim.ship[0]).toBeCloseTo(-1.8);
     expect(sim.path[2 * (count - 1)]).toBeCloseTo(sim.ship[0]);
+  });
+
+  it('keeps slow entries and fast long-range crossings in the dust collision pass', () => {
+    sim.load([{ x: 0, y: 0, vx: 0, vy: 0, mass: 0, radius: 1 }], 4);
+    sim.particles.set([-1.1, 0, 0.2, 0, -50, 0, 100, 0, -50, 2, 0.1, 0, 0, 0, 0, 0]);
+    sim.step(4, 0.25);
+    expect(sim.absorbed).toBe(3);
+    expect(sim.particles[8]).toBeCloseTo(-49.9);
   });
 
   it('allows grazing and parallel flight without false impacts', () => {

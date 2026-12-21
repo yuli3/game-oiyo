@@ -29,6 +29,8 @@ static mut PREDICT_END: i32 = 0;
 static mut MERGE: bool = false;
 static mut MERGES: u32 = 0;
 static mut ABSORBED: u32 = 0;
+// Dust advances every fourth tick, even across separate step() calls (2026-12-21).
+static mut DUST_ORIGIN: [[f32; 2]; MAX_BODIES] = [[0.0; 2]; MAX_BODIES];
 static mut PARTICLE_TICK: u32 = 0;
 
 /// Softening between massive bodies only, so a near miss in the sandbox does not fling them to infinity.
@@ -210,6 +212,9 @@ unsafe fn merge_bodies() {
                     BODIES[keep + 7],
                 ];
                 BODIES[oi..oi + BODY_STRIDE].copy_from_slice(&merged);
+                // Compaction must preserve the surviving body's start point (2026-12-21).
+                DUST_ORIGIN[i] = DUST_ORIGIN[keep / BODY_STRIDE];
+                DUST_ORIGIN.copy_within(j + 1..NB, j);
                 for k in j..NB - 1 {
                     for f in 0..BODY_STRIDE { BODIES[k * BODY_STRIDE + f] = BODIES[(k + 1) * BODY_STRIDE + f]; }
                 }
@@ -229,26 +234,49 @@ unsafe fn step_particles(dt: f32) {
     let mut by = [0.0f32; MAX_BODIES];
     let mut bm = [0.0f32; MAX_BODIES];
     let mut br2 = [0.0f32; MAX_BODIES];
+    let mut reach2 = [0.0f32; MAX_BODIES];
     for i in 0..nb {
         bx[i] = BODIES[i * BODY_STRIDE] as f32;
         by[i] = BODIES[i * BODY_STRIDE + 1] as f32;
         bm[i] = BODIES[i * BODY_STRIDE + 4] as f32;
         let r = BODIES[i * BODY_STRIDE + 5] as f32;
         br2[i] = r * r;
+        // A particle drifting under one unit cannot reach beyond this expanded
+        // sphere. Longer steps always take the exact path below (2026-12-21).
+        let [sx, sy] = DUST_ORIGIN[i];
+        let reach = r + 1.0 + (bx[i] - sx).hypot(by[i] - sy);
+        reach2[i] = reach * reach;
     }
     for p in PARTICLES[..NP * 4].chunks_exact_mut(4) {
         let (x, y) = (p[0], p[1]);
         if x > FAR { continue; }
-        let (mut ax, mut ay, mut dead) = (0.0f32, 0.0f32, false);
+        let (mut ax, mut ay) = (0.0f32, 0.0f32);
+        let mut near = false;
         for i in 0..nb {
             let dx = bx[i] - x;
             let dy = by[i] - y;
             let r2 = dx * dx + dy * dy;
-            dead |= r2 < br2[i];
+            near |= r2 <= reach2[i];
             let inv = bm[i] / (r2 * r2.sqrt() + 1.0e-6);
             ax += dx * inv;
             ay += dy * inv;
         }
+        p[2] += ax * dt;
+        p[3] += ay * dt;
+        let end_x = x + p[2] * dt;
+        let end_y = y + p[3] * dt;
+        // Closest point on the relative segment catches crossings missed by endpoint
+        // sampling. Strict inequality preserves grazing trajectories (2026-12-21).
+        let (mx, my) = (end_x - x, end_y - y);
+        let dead = (near || mx * mx + my * my >= 1.0) && (0..nb).any(|i| {
+            let [sx, sy] = DUST_ORIGIN[i];
+            let (rx, ry) = (x - sx, y - sy);
+            let (dx, dy) = (end_x - bx[i] - rx, end_y - by[i] - ry);
+            let len2 = dx * dx + dy * dy;
+            let t = if len2 > 0.0 { (-(rx * dx + ry * dy) / len2).clamp(0.0, 1.0) } else { 0.0 };
+            let (cx, cy) = (rx + t * dx, ry + t * dy);
+            cx * cx + cy * cy < br2[i]
+        });
         if dead {
             p[0] = FAR * 10.0;
             p[2] = 0.0;
@@ -256,10 +284,8 @@ unsafe fn step_particles(dt: f32) {
             ABSORBED += 1;
             continue;
         }
-        p[2] += ax * dt;
-        p[3] += ay * dt;
-        p[0] = x + p[2] * dt;
-        p[1] = y + p[3] * dt;
+        p[0] = end_x;
+        p[1] = end_y;
     }
 }
 
@@ -268,6 +294,11 @@ unsafe fn step_particles(dt: f32) {
 pub extern "C" fn step(dt: f64, steps: u32) -> i32 {
     unsafe {
         for _ in 0..steps {
+            if NP > 0 && PARTICLE_TICK % PARTICLE_EVERY == 0 {
+                for i in 0..NB {
+                    DUST_ORIGIN[i] = [BODIES[i * BODY_STRIDE] as f32, BODIES[i * BODY_STRIDE + 1] as f32];
+                }
+            }
             let hit = advance(&mut BODIES, NB, &mut SHIP, dt);
             if MERGE { merge_bodies(); }
             PARTICLE_TICK += 1;
