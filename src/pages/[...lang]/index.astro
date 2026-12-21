@@ -1,4 +1,5 @@
 ---
+import FlightShowcase from "../../components/games/FlightShowcase.astro";
 import HomeAdSlot from "../../components/ads/HomeAdSlot.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import TodaysGameCard from "../../components/TodaysGameCard.astro";
@@ -3266,6 +3267,7 @@ const cardJsonLd = {
       </div>
     </section>
 
+    <FlightShowcase locale={locale} />
     <section id="dot-arcade" data-shelf class="mt-10 scroll-mt-20">
       <div class="mb-3">
         <h2 class="flex flex-wrap items-center gap-2 text-xl font-black text-foreground">
