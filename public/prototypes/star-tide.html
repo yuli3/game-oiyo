@@ -7,7 +7,10 @@
   />
   <title>별무리 항해 · Star Tide</title>
   <link rel="canonical" href="https://game.oiyo.net/prototypes/star-tide" />
-  <meta name="description" content="움직이는 행성의 중력으로 황금별 24개를 모으는 무료 아케이드 게임. 운석을 피해 연속 기록에 도전하세요." />
+  <meta
+    name="description"
+    content="움직이는 행성의 중력으로 황금별 24개를 모으는 무료 아케이드 게임. 운석을 피해 연속 기록에 도전하세요."
+  />
   <style>
     * {
       box-sizing: border-box;
@@ -172,12 +175,27 @@
         height: 45px;
       }
     }
+    #cue {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 10%;
+      width: max-content;
+      max-width: 94%;
+      pointer-events: none;
+      background: #05091deb;
+      color: #ffda87;
+      padding: 10px 16px;
+      border-radius: 18px;
+      font-weight: 700;
+    }
   </style>
   <canvas id="sky"></canvas
   ><canvas id="field"></canvas>
   <header hidden>
     <span id="life"></span><span id="progress"></span><span id="score"></span>
   </header>
+  <div id="cue" hidden></div>
   <main>
     <small>✧ STAR TIDE ✧</small>
     <h1>별무리 항해</h1>
