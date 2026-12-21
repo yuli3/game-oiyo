@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><title>INKLIGHT model sheet</title>
+<style>html,body{margin:0;background:#efe6d2;overflow:hidden}canvas{display:block}</style></head><body>
+<script type="importmap">{"imports":{"three":"../lantern/vendor/three.module.min.js"}}</script>
+<script type="module">
+// Dev-only turnaround of every character model (not shipped in the game bundle).
+import * as THREE from 'three';
+import * as M from '../lantern/src/models.js';
+const q = new URLSearchParams(location.search);
+const view = q.get('view') || 'game';
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setPixelRatio(1); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0xefe6d2);
+s.add(new THREE.HemisphereLight(0xffffff, 0x7a7468, 1.5));
+const d = new THREE.DirectionalLight(0xffffff, 1.8); d.position.set(6, 14, 8); s.add(d);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshLambertMaterial({ color: 0xd8cdb4 })); ground.rotation.x = -Math.PI / 2; s.add(ground);
+const items = [
+  ['player', M.makePlayer()], ['wisp', M.makeWisp()], ['brute', M.makeBrute()], ['elite', M.makeBrute(0x2f5fb3, 1.3)],
+  ['shade', M.makeShade()], ['fox', M.makeFox(1, 3)],
+];
+const bosses = [['great dokkaebi', M.makeBrute(0xb8322a, 2.3, { boss: true })], ['nine tails', M.makeFox(2.1, 9)], ['night king', M.makeNightKing()]];
+const list = view === 'boss' ? bosses : items;
+const gap = view === 'boss' ? 7 : 3.2;
+list.forEach(([n, m], i) => { m.position.x = (i - (list.length - 1) / 2) * gap; m.rotation.y = q.get('rot') ? Number(q.get('rot')) : 0.35; s.add(m); });
+const p = list[0][1];
+if (q.get('charms')) M.setPlayerCharms(p, q.get('charms').split(''));
+if (q.get('wings')) p.userData.wings.visible = true;
+const cam = new THREE.PerspectiveCamera(view === 'close' ? 28 : 40, innerWidth / innerHeight, 0.1, 200);
+if (view === 'boss') { cam.position.set(0, 14, 16); cam.lookAt(0, 2, 0); }
+else if (view === 'close') { cam.position.set(0, 5, 19); cam.lookAt(0, 1.1, 0); }
+else { cam.position.set(0, 13, 7.2); cam.lookAt(0, 0.8, 0); }
+const t = Number(q.get('t') || 0.4);
+for (const [, m] of list) m.userData.animate && m.userData.animate(t, true, 0.016);
+r.render(s, cam);
+window.__done = true;
+</script></body></html>
