@@ -4,10 +4,11 @@ import { generateLevel, buildLevelMeshes, cellToWorld, worldToCell, isBlocked, m
 import { InkPipeline } from './post.js';
 import { Audio } from './audio.js';
 import { TALISMANS, applyTalismans, offerTalismans } from './talismans.js';
-import { makePlayer, makeWisp, makeBrute, makeShade, makeFox, makeNightKing, makeSeed, makeInkOrb, makeMote, makeFirefly, makeRing, makePointer, Particles } from './models.js';
+import { makePlayer, makeWisp, makeBrute, makeShade, makeFox, makeNightKing, makeSeed, makeInkOrb, makeMote, makeFirefly, makeRing, makePointer, makePaper, makeSeal, setPlayerCharms, Particles } from './models.js';
 
 const FINAL_STAGE = 12;
-const CAM_Y = 27, CAM_Z = 15;
+const CAM_Y = 24, CAM_Z = 13.5;
+const LOOK = 1.2; // characters are drawn a little larger than their hit circles so faces read from the high camera
 const $ = (id) => document.getElementById(id);
 
 // ---------- renderer / scene ----------
@@ -86,6 +87,8 @@ let fireflies = [];
 let fires = [];
 let bolts = [];
 let telegraphs = [];
+let souls = [];   // Hungry Flame: a kill's flame flying home to the lantern
+let pops = [];    // the talisman just taken, rising over the keeper at the start of a night
 let boss = null;
 let flow = null;
 let flowCell = -1;
@@ -105,9 +108,29 @@ const player = {
   light: 100, invuln: 0, dashT: 0, dashCd: 0, fireCd: 0,
   dirX: 0, dirZ: 1, trailAcc: 0,
 };
+player.mesh.scale.setScalar(LOOK);
 scene.add(player.mesh);
 const pointer = makePointer();
 scene.add(pointer);
+// Guardian Ward: 守 papers circling the keeper, one pair per level
+const wardRing = new THREE.Group();
+scene.add(wardRing);
+let wardFlash = 0;
+function syncWard() {
+  const want = run ? (run.levels.ward || 0) * 2 : 0;
+  while (wardRing.children.length > want) wardRing.remove(wardRing.children[0]);
+  while (wardRing.children.length < want) wardRing.add(makePaper('守', 1.6));
+  wardRing.children.forEach((c, i, all) => { const a = i / all.length * Math.PI * 2; c.position.set(Math.cos(a) * 1.15, 0, Math.sin(a) * 1.15); c.rotation.order = 'YXZ'; c.rotation.set(-0.85, -a + Math.PI / 2, 0); });
+}
+function charmGlyphs() {
+  const out = [];
+  if (run) for (const t of TALISMANS) for (let l = 0; l < (run.levels[t.id] || 0); l++) out.push(t.glyph);
+  return out;
+}
+const boltMat = new THREE.MeshBasicMaterial({ color: 0xffd24a });
+const boltCore = new THREE.MeshBasicMaterial({ color: 0xfffbe6 });
+const soulGeo = new THREE.SphereGeometry(0.16, 8, 6);
+const soulMat = new THREE.MeshBasicMaterial({ color: 0xffb347 });
 
 function todayKey() {
   const d = new Date();
@@ -145,10 +168,12 @@ function clearStage() {
   for (const m of motes) scene.remove(m.mesh);
   for (const f of fires) scene.remove(f.mesh);
   for (const b of bolts) scene.remove(b.line);
+  for (const s of souls) scene.remove(s.mesh);
+  for (const p of pops) scene.remove(p.mesh);
   for (const t of telegraphs) scene.remove(t.mesh);
   for (const f of fireflies) scene.remove(f.mesh);
   if (boss) scene.remove(boss.mesh);
-  enemies = []; seeds = []; orbs = []; motes = []; fires = []; bolts = []; telegraphs = []; fireflies = []; lanterns = []; gate = null; boss = null;
+  enemies = []; seeds = []; orbs = []; motes = []; fires = []; bolts = []; telegraphs = []; fireflies = []; souls = []; pops = []; lanterns = []; gate = null; boss = null;
   burstFx.length = 0;
   embers.clear(); inkDrops.clear(); sparks.clear();
 }
@@ -192,6 +217,14 @@ function startStage(stage) {
   pipeline.paint(player.x, player.z, 4.5, 1);
   if (level.boss) spawnBoss(stage);
   syncFireflies();
+  syncWard();
+  if (run && run.lastPick) {
+    const mesh = makePaper(run.lastPick.glyph, 5);
+    mesh.position.set(player.x, 2.2, player.z);
+    scene.add(mesh);
+    pops.push({ mesh, t: 0 });
+    run.lastPick = null;
+  }
   flowCell = -1;
   stageTime = 0;
   spawnTimer = 2.5;
@@ -350,7 +383,11 @@ function killEnemy(e) {
   pipeline.paint(e.x, e.z, 1.6, 1);
   const n = e.type === 'elite' ? 4 : e.type === 'brute' ? 2 : 1;
   for (let k = 0; k < n; k++) spawnMote(e.x + (Math.random() - 0.5), e.z + (Math.random() - 0.5));
-  if (run.stats.hunger) gainLight(run.stats.hunger);
+  if (run.stats.hunger) {
+    gainLight(run.stats.hunger);
+    const mesh = new THREE.Mesh(soulGeo, soulMat); mesh.position.set(e.x, 1, e.z); scene.add(mesh);
+    souls.push({ mesh, x: e.x, y: 1, z: e.z, t: 0 });
+  }
   hitStop = Math.max(hitStop, e.type === 'elite' ? 0.06 : 0.02);
 }
 
@@ -365,6 +402,7 @@ function hurtPlayer(amount, fromX, fromZ) {
   if (player.invuln > 0 || player.dashT > 0 || state !== 'play') return;
   const dmg = amount * (1 - run.stats.ward);
   player.light -= dmg;
+  if (run.stats.ward) { wardFlash = 1; sparks.emit(player.x, 1.1, player.z, 10, 3, 1, 0.4); }
   player.invuln = 0.55;
   hurt = 1; shake = Math.max(shake, 0.35);
   audio.hurt();
@@ -438,8 +476,14 @@ function updateEnemies(dt) {
     e.mesh.rotation.y = Math.atan2(dx, dz);
     if (e.type === 'shade') e.mesh.userData.body.scale.y = 1 + Math.sin(e.t * 6) * 0.06;
     if (e.type === 'fox') e.mesh.userData.tails.rotation.y = Math.sin(e.t * 3) * 0.3;
+    if ((e.type === 'brute' || e.type === 'elite') && e.state === 'move') e.mesh.userData.club.rotation.x = damp(e.mesh.userData.club.rotation.x, 0, 6, dt);
+    e.mesh.userData.animate?.(e.t, speed > 0 && (mx !== 0 || mz !== 0));
+    // Binding Glow: a seal turns under every dokkaebi caught in your light
+    const bound = run.stats.bind > 0 && dist < lightR;
+    if (bound && !e.bindSeal) { e.bindSeal = makeSeal('縛', '#ffb347', e.def.r * 1.5); e.bindSeal.position.y = 0.06; e.mesh.add(e.bindSeal); }
+    if (e.bindSeal) { e.bindSeal.visible = bound; e.bindSeal.rotation.z = e.t * 1.5; }
     const s = e.flash > 0 ? 1.15 : 1;
-    e.mesh.scale.setScalar((e.type === 'elite' ? 1.3 : 1) * s);
+    e.mesh.scale.setScalar((e.type === 'elite' ? 1.3 : 1) * s * LOOK);
   }
   enemies = enemies.filter((e) => { if (e.hp <= 0) { scene.remove(e.mesh); return false; } return true; });
 }
@@ -458,15 +502,17 @@ function throwSeeds() {
   const n = st.seeds;
   for (let k = 0; k < n; k++) {
     const a = base + (k - (n - 1) / 2) * 0.2;
-    const mesh = makeSeed();
+    const mesh = makeSeed({ power: run.levels.power, pierce: run.levels.pierce, rate: run.levels.rate });
     const sx = player.x + Math.sin(a) * 0.6, sz = player.z + Math.cos(a) * 0.6;
     mesh.position.set(sx, 1.4, sz);
+    mesh.rotation.y = a;
     scene.add(mesh);
     const speed = 19;
     seeds.push({ mesh, x: sx, z: sz, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed, travel: 0, max: dist, pierce: st.pierce, hit: new Set() });
   }
   player.light -= 1.2;
   player.fireCd = st.fireDelay;
+  player.mesh.userData.throw();
   audio.throw();
 }
 
@@ -508,7 +554,16 @@ function addBolt(x0, z0, x1, z1) {
     const j = i === 0 || i === n ? 0 : (Math.random() - 0.5) * 0.9;
     pts.push(new THREE.Vector3(x0 + (x1 - x0) * t + j, 1 + Math.random() * 0.4, z0 + (z1 - z0) * t - j));
   }
-  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffd24a }));
+  const line = new THREE.Group();
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[i + 1], len = a.distanceTo(b);
+    for (const [mat, w] of [[boltMat, 0.12], [boltCore, 0.05]]) {
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(w, w, len), mat);
+      seg.position.copy(a).add(b).multiplyScalar(0.5);
+      seg.lookAt(b);
+      line.add(seg);
+    }
+  }
   scene.add(line);
   bolts.push({ line, t: 0.18 });
   sparks.emit(x1, 1, z1, 8, 3, 2, 0.4);
@@ -569,9 +624,28 @@ function updateProjectiles(dt) {
   }
   fires = fires.filter((f) => !f.dead);
 
-  for (const b of bolts) { b.t -= dt; if (b.t <= 0) { scene.remove(b.line); b.line.geometry.dispose(); b.dead = true; } }
+  for (const b of bolts) { b.t -= dt; if (b.t <= 0) { scene.remove(b.line); b.line.children.forEach((c) => c.geometry.dispose()); b.dead = true; } }
   bolts = bolts.filter((b) => !b.dead);
 
+  for (const s of souls) {
+    s.t += dt;
+    const lp = player.mesh.userData.lant.getWorldPosition(new THREE.Vector3());
+    const k = Math.min(1, dt * (4 + s.t * 14));
+    s.x += (lp.x - s.x) * k; s.y += (lp.y - s.y) * k + Math.sin(s.t * 9) * 0.04; s.z += (lp.z - s.z) * k;
+    s.mesh.position.set(s.x, s.y, s.z);
+    embers.emit(s.x, s.y, s.z, 1, 0.2, 0.3, 0.25);
+    if (Math.hypot(lp.x - s.x, lp.y - s.y, lp.z - s.z) < 0.3 || s.t > 1.2) { s.dead = true; scene.remove(s.mesh); embers.emit(lp.x, lp.y, lp.z, 5, 1.2, 1.2, 0.3); }
+  }
+  souls = souls.filter((s) => !s.dead);
+  for (const p of pops) {
+    p.t += dt;
+    p.mesh.position.set(player.x, 2.2 + p.t * 1.4, player.z);
+    p.mesh.rotation.y = p.t * 2.2;
+    p.mesh.material.transparent = true;
+    p.mesh.material.opacity = Math.max(0, 1 - Math.max(0, p.t - 1.4) / 0.6);
+    if (p.t > 2) { p.dead = true; scene.remove(p.mesh); embers.emit(player.x, 5, player.z, 40, 3, 2, 0.8); }
+  }
+  pops = pops.filter((p) => !p.dead);
   for (const b of burstFx) b.t += dt;
   while (burstFx.length && burstFx[0].t > burstFx[0].life) burstFx.shift();
 }
@@ -587,6 +661,8 @@ function updateFireflies(dt) {
     const a = stageTime * 2.6 + (i / n) * Math.PI * 2;
     f.x = player.x + Math.cos(a) * 2.3; f.z = player.z + Math.sin(a) * 2.3;
     f.mesh.position.set(f.x, 1.2 + Math.sin(stageTime * 5 + i) * 0.2, f.z);
+    f.mesh.rotation.y = a + Math.PI;
+    f.mesh.userData.animate(stageTime + i);
     if (Math.random() < 0.4) sparks.emit(f.x, 1.2, f.z, 1, 0.2, 0.2, 0.3);
     for (const e of enemies) if (Math.hypot(e.x - f.x, e.z - f.z) < e.def.r + 0.45) damageEnemy(e, 34 * dt);
     if (boss && Math.hypot(boss.x - f.x, boss.z - f.z) < boss.r + 0.45) damageBoss(20 * dt);
@@ -597,7 +673,7 @@ function updateFireflies(dt) {
 function spawnBoss(stage) {
   const c = cellToWorld(level, (level.N - 1) / 2, 5);
   let mesh, hp, r;
-  if (stage === 4) { mesh = makeBrute(0xb8322a, 2.3); hp = 1150; r = 1.6; }
+  if (stage === 4) { mesh = makeBrute(0xb8322a, 2.3, { boss: true }); hp = 1150; r = 1.6; }
   else if (stage === 8) { mesh = makeFox(2.1, 9); hp = 1500; r = 1.4; }
   else { mesh = makeNightKing(); hp = 2400; r = 1.7; }
   const armorMesh = new THREE.Mesh(new THREE.SphereGeometry(r * 1.6, 16, 12), new THREE.MeshBasicMaterial({ color: 0x0b0a09, transparent: true, opacity: 0.32, depthWrite: false }));
@@ -722,6 +798,7 @@ function updateBoss(dt) {
   b.mesh.rotation.y = Math.atan2(dx, dz);
   if (b.stage === 12) b.mesh.userData.orbs.children.forEach((o, i) => { const a = b.t * 1.5 + i / 6 * Math.PI * 2; o.position.set(Math.cos(a) * 2.6, 2.5 + Math.sin(b.t * 2 + i) * 0.5, Math.sin(a) * 2.6); });
   if (b.stage === 8) b.mesh.userData.tails.rotation.y = Math.sin(b.t * 2) * 0.4;
+  b.mesh.userData.animate?.(b.t, b.state !== 'intro');
   const bf = $('bossFill');
   bf.style.width = `${Math.max(0, b.hp / b.maxHp) * 100}%`;
   bf.style.opacity = b.armored ? 0.45 : 1;
@@ -741,6 +818,16 @@ function lightRadius() {
   const st = run ? run.stats : { maxLight: 100 };
   const frac = clamp(player.light / st.maxLight, 0, 1);
   return 2.6 + 5.2 * Math.sqrt(frac) * Math.sqrt(st.maxLight / 100);
+}
+
+const fireDisc = new THREE.CircleGeometry(1, 14), fireCone = new THREE.ConeGeometry(0.22, 0.9, 6);
+const fireDiscMat = new THREE.MeshBasicMaterial({ color: 0xff7a2f, transparent: true, opacity: 0.7, depthWrite: false });
+const fireTongue = [new THREE.MeshBasicMaterial({ color: 0xffc04a }), new THREE.MeshBasicMaterial({ color: 0xff5a1f })];
+function phoenixFire() {
+  const g = new THREE.Group();
+  const d = new THREE.Mesh(fireDisc, fireDiscMat); d.rotation.x = -Math.PI / 2; g.add(d);
+  for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(fireCone, fireTongue[i % 2]); const a = i * 1.7 + Math.random(); c.position.set(Math.cos(a) * 0.45, 0.4, Math.sin(a) * 0.45); c.scale.setScalar(0.7 + Math.random() * 0.6); g.add(c); }
+  return g;
 }
 
 function updatePlayer(dt) {
@@ -770,7 +857,7 @@ function updatePlayer(dt) {
     pipeline.paint(player.x, player.z, 1.1, 0.45);
     if (st.phoenix) {
       player.trailAcc += 30 * dt;
-      if (player.trailAcc > 0.9) { player.trailAcc = 0; const mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 12), new THREE.MeshBasicMaterial({ color: 0xff7a2f, transparent: true, opacity: 0.8, depthWrite: false })); mesh.rotation.x = -Math.PI / 2; mesh.position.set(player.x, 0.05, player.z); scene.add(mesh); fires.push({ mesh, x: player.x, z: player.z, t: 2.5 }); pipeline.paint(player.x, player.z, 1.2, 1); }
+      if (player.trailAcc > 0.9) { player.trailAcc = 0; const mesh = phoenixFire(); mesh.position.set(player.x, 0.05, player.z); scene.add(mesh); fires.push({ mesh, x: player.x, z: player.z, t: 2.5 }); pipeline.paint(player.x, player.z, 1.2, 1); }
     }
   } else {
     player.vx = damp(player.vx, 0, 8, dt); player.vz = damp(player.vz, 0, 8, dt);
@@ -797,6 +884,20 @@ function updatePlayer(dt) {
   const bob = il ? Math.sin(stageTime * 14) * 0.05 : 0;
   m.userData.body.position.y = bob;
   m.userData.lant.position.y = 1.55 + Math.sin(stageTime * 7) * 0.06;
+  m.userData.animate(stageTime, il > 0 || player.dashT > 0, dt);
+  // the talismans show on the keeper: a bigger lantern, a hotter core, phoenix wings in the dash
+  const lv = run.levels;
+  m.userData.lant.scale.setScalar(1 + (lv.lantern || 0) * 0.18);
+  m.userData.core.material.color.setHex((lv.power || 0) >= 2 ? 0xffe9b0 : 0xffb347);
+  const wingsOn = st.phoenix > 0 && player.dashT > 0;
+  m.userData.wings.visible = wingsOn;
+  if (wingsOn) m.userData.wings.scale.setScalar(0.9 + st.phoenix * 0.25 + Math.sin(stageTime * 40) * 0.08);
+  // Warm Memory: gold petals rise while painted ground refills the light
+  if ((lv.memory || 0) && painted > 0.5 && player.light < st.maxLight && Math.random() < 0.25 * lv.memory) embers.emit(player.x + (Math.random() - 0.5) * 1.6, 0.15, player.z + (Math.random() - 0.5) * 1.6, 1, 0.2, 1.6, 0.9);
+  wardFlash = Math.max(0, wardFlash - dt * 3);
+  wardRing.position.set(player.x, 1.1 + Math.sin(stageTime * 2) * 0.08, player.z);
+  wardRing.rotation.y = stageTime * 1.6;
+  wardRing.scale.setScalar(1 + wardFlash * 0.35);
   m.visible = !(player.invuln > 0 && Math.floor(player.invuln * 20) % 2 === 0);
   const lr = lightRadius();
   lanternLight.position.set(player.x + Math.sin(aimA) * 0.6, 2.2, player.z + Math.cos(aimA) * 0.6);
@@ -967,6 +1068,8 @@ function chooseTalisman(t) {
   if (state !== 'talisman') return;
   run.levels[t.id] = (run.levels[t.id] || 0) + 1;
   run.stats = applyTalismans(run.levels);
+  run.lastPick = t;
+  setPlayerCharms(player.mesh, charmGlyphs());
   audio.choose();
   $('screen-talisman').classList.add('hidden');
   nextStage();
@@ -1155,6 +1258,7 @@ function startRun(daily = false) {
   audio.start();
   newRun(daily === true);
   player.light = run.stats.maxLight;
+  setPlayerCharms(player.mesh, []);
   state = 'play';
   $('screen-title').classList.add('hidden');
   $('screen-end').classList.add('hidden');
@@ -1213,8 +1317,10 @@ window.__inklight = {
   die() { gameOver(false); },
   start: startRun,
   jump(stage) { if (!run) startRun(); run.stage = stage; player.light = run.stats.maxLight; startStage(stage); },
+  spawn(type, dx = 3, dz = 0) { return spawnEnemy(type, player.x + dx, player.z + dz); },
   lightAll() { for (const l of lanterns) if (!l.lit) lightLantern(l); },
   pick(n = 0) { if (currentOffer[n]) chooseTalisman(currentOffer[n]); },
   god(on = true) { this._god = on; if (on) run.stats.ward = 1; },
+  give(id, n = 1) { run.levels[id] = (run.levels[id] || 0) + n; run.stats = applyTalismans(run.levels); if (this._god) run.stats.ward = 1; setPlayerCharms(player.mesh, charmGlyphs()); syncWard(); syncFireflies(); },
   painted: () => pipeline.paintedRatio(),
 };
