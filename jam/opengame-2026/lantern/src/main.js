@@ -4,6 +4,7 @@ import { generateLevel, buildLevelMeshes, cellToWorld, worldToCell, isBlocked, m
 import { InkPipeline } from './post.js';
 import { Audio } from './audio.js';
 import { TALISMANS, applyTalismans, offerTalismans } from './talismans.js';
+import { ART, applyInk2d } from './art.js';
 import { makePlayer, makeWisp, makeBrute, makeShade, makeFox, makeNightKing, makeSeed, makeInkOrb, makeMote, makeFirefly, makeRing, makePointer, makePaper, makeSeal, setPlayerCharms, Particles } from './models.js';
 
 const FINAL_STAGE = 12;
@@ -109,6 +110,7 @@ const player = {
   dirX: 0, dirZ: 1, trailAcc: 0,
 };
 player.mesh.scale.setScalar(LOOK);
+if (ART === 'ink2d') applyInk2d(player.mesh, camera);
 scene.add(player.mesh);
 const pointer = makePointer();
 scene.add(pointer);
