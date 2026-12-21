@@ -22,6 +22,24 @@ const circle = (mass: number, r: number) => {
 };
 
 describe('gravity core (Rust → Wasm)', () => {
+  it('predicts the earliest moving impact even when both endpoints are clear', () => {
+    sim.load([3, 0].map(x => ({ x, y: 0, vx: -2, vy: 0, mass: 0, radius: 1 })));
+    sim.setShip(-5, 0, 8, 0);
+    const count = sim.predict(0, 0, 1, 1, 1);
+    expect(sim.predictHit).toBe(1);
+    expect(sim.step(1, 1)).toBe(1);
+    expect(sim.ship[0]).toBeCloseTo(-1.8);
+    expect(sim.path[2 * (count - 1)]).toBeCloseTo(sim.ship[0]);
+  });
+
+  it('allows grazing and parallel flight without false impacts', () => {
+    for (const [y, vx] of [[1, 0], [1.01, 0], [0, 10]]) {
+      sim.load([{ x: 0, y: 0, vx, vy: 0, mass: 0, radius: 1 }]);
+      sim.setShip(-5, y, 10, 0);
+      expect(sim.step(1, 1)).toBe(-1);
+    }
+  });
+
   it('keeps a circular orbit circular and returns on Kepler\'s period', () => {
     const mass = 400;
     const r = 12;

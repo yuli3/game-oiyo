@@ -126,18 +126,42 @@ fn advance(b: &mut [f64], nb: usize, ship: &mut [f64; 6], dt: f64) -> i32 {
     let mut acc = [0.0f64; MAX_BODIES * 2];
     let h = 0.5 * dt;
     let alive = ship[4] != 0.0;
+    let mut hit = -1;
+    let mut first = 1.0;
     body_accels(b, nb, &mut acc);
     if alive {
         let (ax, ay, _) = point_accel(b, nb, ship[0], ship[1]);
         ship[2] += ax * h;
         ship[3] += ay * h;
-        ship[0] += ship[2] * dt;
-        ship[1] += ship[3] * dt;
+
     }
     for i in 0..nb {
         let o = i * BODY_STRIDE;
         b[o + 2] += acc[i * 2] * h;
         b[o + 3] += acc[i * 2 + 1] * h;
+        // Both half-kicked velocities are constant during drift. Endpoint tests miss
+        // fast crossings, so solve for first entry in the body's frame (2026-12-21).
+        if alive && b[o + 5] > 0.0 {
+            let x = ship[0] - b[o];
+            let y = ship[1] - b[o + 1];
+            let dx = (ship[2] - b[o + 2]) * dt;
+            let dy = (ship[3] - b[o + 3]) * dt;
+            let c = x*x + y*y - b[o + 5]*b[o + 5];
+            let dot = x*dx + y*dy;
+            if c < 0.0 {
+                first = 0.0;
+                hit = i as i32;
+            } else if dot < 0.0 {
+                let disc = dot*dot - (dx*dx + dy*dy)*c;
+                if disc > 0.0 {
+                    let entry = c / (disc.sqrt() - dot);
+                    if entry < first {
+                        first = entry;
+                        hit = i as i32;
+                    }
+                }
+            }
+        }
         b[o] += b[o + 2] * dt;
         b[o + 1] += b[o + 3] * dt;
     }
@@ -147,8 +171,11 @@ fn advance(b: &mut [f64], nb: usize, ship: &mut [f64; 6], dt: f64) -> i32 {
         b[o + 2] += acc[i * 2] * h;
         b[o + 3] += acc[i * 2 + 1] * h;
     }
-    let mut hit = -1;
     if alive {
+        ship[0] += ship[2] * dt * first;
+        ship[1] += ship[3] * dt * first;
+    }
+    if alive && hit < 0 {
         let (ax, ay, inside) = point_accel(b, nb, ship[0], ship[1]);
         ship[2] += ax * h;
         ship[3] += ay * h;
