@@ -119,6 +119,7 @@ let w,
   immune = 0,
   time = 0,
   elapsed = 0,
+  coast = 0,
   tx,
   ty,
   frame = 0,
@@ -323,6 +324,10 @@ go.onclick = () => {
   }
   score = count = combo = cool = immune = elapsed = 0;
   life = 3;
+  coast = frame = 0;
+  $("#life").textContent = "♥♥♥";
+  $("#progress").textContent = "✦ 0/24";
+  $("#score").textContent = "0";
   dust.length = 0;
   sim.set_counts(1, comets.length);
   body.set([(tx = w * 0.36), (ty = h * 0.53), 0, 0, 265000, 23, 1, 0]);
@@ -372,13 +377,18 @@ canvas.onpointermove = (e) => {
   if (e.buttons || e.pointerType === "mouse") aim(e);
 };
 function tick() {
-  elapsed += 1 / 60;
-  cool--;
-  immune--;
   let dx = keys.has("ArrowRight") - keys.has("ArrowLeft"),
     dy = keys.has("ArrowDown") - keys.has("ArrowUp");
   tx = clamp(tx + dx * 6, 32, w - 32);
   ty = clamp(ty + dy * 6, 74, h - 32);
+  // A stationary planet previously won four of 80 idle replays. Require
+  // steering to launch and freeze the simulation after coasting (2026-12-22).
+  if (Math.hypot(tx - body[0], ty - body[1]) > 2) coast = 240;
+  if (!coast) return;
+  coast--;
+  elapsed += 1 / 60;
+  cool--;
+  immune--;
   let speed = Math.min(10, 480 / (Math.hypot(tx - body[0], ty - body[1]) || 1));
   body[2] = (tx - body[0]) * speed;
   body[3] = (ty - body[1]) * speed;
@@ -477,6 +487,7 @@ function draw(now) {
   prev = now;
   if (!reduce && mode !== "pause") time += dt;
   c.clearRect(0, 0, w, h);
+  $("#cue").hidden = true;
   if (mode === "play") {
     frame += dt;
     while (frame >= 1 / 60 && mode === "play") {
@@ -497,6 +508,11 @@ function draw(now) {
     for (let d of dust) circle(c, d.x, d.y, d.age / 8, d.col);
     if (immune > 0) halo(c, body[0], body[1], 62, "#ff5360bd");
     planet(body[0], body[1], 23, time);
+    if (!coast) {
+      const cue = $("#cue");
+      cue.textContent = s[1].split("\n")[0];
+      cue.hidden = false;
+    }
     c.restore();
   } else {
     const x = w > h ? w * 0.73 : w * 0.5,
