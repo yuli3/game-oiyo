@@ -1,0 +1,30 @@
+---
+import GameTile from "../GameTile.astro";
+import type { Locale } from "../../lib/i18n";
+import rush from "../../assets/flight/rush.png";
+import breach from "../../assets/flight/breach.png";
+import city from "../../assets/flight/city.png";
+import fleet from "../../assets/flight/fleet.jpg";
+
+interface Props { locale: Locale }
+const copy = {
+ ko: ["3D 실험실", "한국어 · WebGL 2", "로켓 러시", "폴트라인", "뉴욕 부수기", "초거대 우주전함 함대"],
+ en: ["3D lab", "Korean UI · WebGL 2", "Rocket Rush", "Faultline", "Block Colossus", "Orbit Fleet"],
+ ja: ["3D実験室", "韓国語表示 · WebGL 2", "ロケットラッシュ", "断層", "ニューヨーク破壊", "超巨大宇宙艦隊"],
+ zh: ["3D 实验室", "韩语界面 · WebGL 2", "火箭飞驰", "断层", "巨人拆城", "太空巨舰队"],
+ fr: ["Labo 3D", "Interface en coréen · WebGL 2", "Course fusée", "Faille", "Colosse urbain", "Flotte orbitale"],
+ es: ["Laboratorio 3D", "Interfaz en coreano · WebGL 2", "Carrera cohete", "Falla", "Coloso urbano", "Flota orbital"],
+};
+const [title, note, ...names] = copy[Astro.props.locale];
+const demos = [
+ {slug:"rocket-rush",art:rush}, {slug:"faultline",art:breach},
+ {slug:"new-york-breaker",art:city}, {slug:"orbit-fleet",art:fleet},
+];
+---
+<section id="flight-lab" data-shelf class="mt-10" aria-labelledby="flight-title">
+ <h2 id="flight-title" class="text-xl font-black text-foreground">{title}</h2>
+ <p class="mb-3 text-xs font-medium text-muted-foreground">{note}</p>
+ <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+ {demos.map(({slug,art},i)=><GameTile href={`/prototypes/${slug}.html`} slug={slug} name={names[i]} emoji="" art={art} />)}
+ </div>
+</section>
