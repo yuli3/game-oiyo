@@ -1,0 +1,80 @@
+{
+ "keeper": {
+  "cell": 384,
+  "faces": "left",
+  "sheets": [
+   {
+    "keyed": true,
+    "files": [
+     "keeper-keyed/view0.png",
+     "keeper-keyed/view1.png",
+     "keeper-keyed/view2.png",
+     "keeper-keyed/walk0.png",
+     "keeper-keyed/walk1.png",
+     "keeper-keyed/walk2.png",
+     "keeper-keyed/walk3.png"
+    ]
+   },
+   {
+    "file": "keeper-walk-front.png",
+    "n": 4
+   }
+  ],
+  "anim": {
+   "front": [
+    0
+   ],
+   "side": [
+    1
+   ],
+   "back": [
+    2
+   ],
+   "walkSide": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "walkFront": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "walkBack": [
+    2
+   ]
+  },
+  "bright": 1.0,
+  "contrast": 1.25
+ },
+ "wisp": {
+  "cell": 256,
+  "faces": "left",
+  "fit": 1.0,
+  "sheets": [
+   {
+    "file": "wisp.png",
+    "n": 5
+   }
+  ],
+  "anim": {
+   "idle": [
+    0,
+    1
+   ],
+   "move": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "attack": [
+    4
+   ],
+   "fps": 6
+  },
+  "bright": 1.25
+ }
+}
