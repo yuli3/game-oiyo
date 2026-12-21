@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <title>별무리 항해 · Star Tide</title>
+  <link rel="canonical" href="https://game.oiyo.net/prototypes/star-tide" />
+  <meta name="description" content="움직이는 행성의 중력으로 황금별 24개를 모으는 무료 아케이드 게임. 운석을 피해 연속 기록에 도전하세요." />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #05091d;
+      color: #f8f7ea;
+      font-family: system-ui, sans-serif;
+      text-align: center;
+      overflow: hidden;
+      user-select: none;
+    }
+    canvas,
+    main {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    main {
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      pointer-events: none;
+      padding: 15px;
+      text-shadow: 0 3px 18px #05091d;
+    }
+    main:not([hidden]) {
+      background: linear-gradient(90deg, #040b22ed, transparent);
+      justify-content: start;
+      padding-left: 8vw;
+    }
+    main[hidden],
+    header[hidden],
+    button[hidden] {
+      display: none;
+    }
+    h1 {
+      font-size: clamp(36px, 6vw, 94px);
+      line-height: 1.05;
+      letter-spacing: -0.055em;
+      margin: 20px 0;
+      color: #fff7dc;
+    }
+    small {
+      letter-spacing: 0.34em;
+      color: #8fffe3;
+      font-weight: 800;
+    }
+    p {
+      font-size: clamp(15px, 1.6vw, 22px);
+      font-weight: 600;
+      line-height: 1.7;
+      white-space: pre-line;
+      max-width: 44vw;
+      margin: 4px 0 24px;
+    }
+    button,
+    a {
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      pointer-events: auto;
+      font: 700 16px system-ui;
+      color: inherit;
+      border-radius: 30px;
+      background: #07142fbd;
+      border: 1px solid #b4def060;
+      height: 46px;
+      min-width: 46px;
+      text-decoration: none;
+    }
+    button:hover,
+    a:hover {
+      border-color: white;
+      filter: brightness(1.15);
+    }
+    #go {
+      background: #ffdb80;
+      color: #201920;
+      border: 0;
+      font-size: 18px;
+      padding: 0 44px;
+      height: 56px;
+      box-shadow: 0 0 40px #ffbd5040;
+    }
+    nav,
+    header {
+      position: absolute;
+      display: flex;
+      gap: 10px;
+      top: max(14px, env(safe-area-inset-top));
+      align-items: center;
+    }
+    nav {
+      right: 14px;
+    }
+    header {
+      left: 16px;
+      font-weight: 800;
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+    #life {
+      color: #ff9a95;
+    }
+    #progress {
+      color: #ffdc80;
+    }
+    #best {
+      font-size: 14px;
+      color: #b8d8ee;
+      margin: 18px 0;
+    }
+    a {
+      padding: 0 18px;
+      font-size: 14px;
+    }
+    @media (max-aspect-ratio: 1/1) {
+      main:not([hidden]) {
+        background: linear-gradient(0deg, #03071ef2 25%, transparent 70%);
+        justify-content: center;
+        align-content: end;
+        padding: 0 12px 6vh;
+      }
+      p {
+        max-width: 96vw;
+        font-size: 15px;
+        margin-bottom: 12px;
+      }
+      h1 {
+        margin: 10px 0;
+      }
+      header {
+        font-size: 14px;
+        gap: 6px;
+        left: 9px;
+      }
+      nav {
+        gap: 4px;
+        right: 7px;
+      }
+    }
+    @media (max-height: 520px) {
+      main:not([hidden]) {
+        padding-left: 4vw;
+      }
+      h1 {
+        font-size: 30px;
+        margin: 7px 0;
+      }
+      p {
+        font-size: 13px;
+        margin: 5px;
+      }
+      #best {
+        margin: 4px;
+      }
+      #go {
+        height: 45px;
+      }
+    }
+  </style>
+  <canvas id="sky"></canvas
+  ><canvas id="field"></canvas>
+  <header hidden>
+    <span id="life"></span><span id="progress"></span><span id="score"></span>
+  </header>
+  <main>
+    <small>✧ STAR TIDE ✧</small>
+    <h1>별무리 항해</h1>
+    <p></p>
+    <button id="go" disabled>…</button>
+    <div id="best"></div>
+    <a href="/ko/">OIYO Arcade ↗</a>
+  </main>
+  <nav>
+    <button id="sound" aria-label="Sound" aria-pressed="false">🔇</button
+    ><button id="pause" hidden aria-label="Pause">Ⅱ</button>
+  </nav>
+  <script type="module" src="./star-tide.js"></script>
+</html>
