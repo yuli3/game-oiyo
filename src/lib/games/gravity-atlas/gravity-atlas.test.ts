@@ -52,6 +52,14 @@ describe('gravity core (Rust → Wasm)', () => {
     expect(sim.path[2 * (count - 1)]).toBeCloseTo(sim.ship[0]);
   });
 
+  it('keeps slow entries and fast long-range crossings in the dust collision pass', () => {
+    sim.load([{ x: 0, y: 0, vx: 0, vy: 0, mass: 0, radius: 1 }], 4);
+    sim.particles.set([-1.1, 0, 0.2, 0, -50, 0, 100, 0, -50, 2, 0.1, 0, 0, 0, 0, 0]);
+    sim.step(4, 0.25);
+    expect(sim.absorbed).toBe(3);
+    expect(sim.particles[8]).toBeCloseTo(-49.9);
+  });
+
   it('allows grazing and parallel flight without false impacts', () => {
     for (const [y, vx] of [[1, 0], [1.01, 0], [0, 10]]) {
       sim.load([{ x: 0, y: 0, vx, vy: 0, mass: 0, radius: 1 }]);

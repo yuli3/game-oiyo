@@ -234,21 +234,29 @@ unsafe fn step_particles(dt: f32) {
     let mut by = [0.0f32; MAX_BODIES];
     let mut bm = [0.0f32; MAX_BODIES];
     let mut br2 = [0.0f32; MAX_BODIES];
+    let mut reach2 = [0.0f32; MAX_BODIES];
     for i in 0..nb {
         bx[i] = BODIES[i * BODY_STRIDE] as f32;
         by[i] = BODIES[i * BODY_STRIDE + 1] as f32;
         bm[i] = BODIES[i * BODY_STRIDE + 4] as f32;
         let r = BODIES[i * BODY_STRIDE + 5] as f32;
         br2[i] = r * r;
+        // A particle drifting under one unit cannot reach beyond this expanded
+        // sphere. Longer steps always take the exact path below (2026-12-21).
+        let [sx, sy] = DUST_ORIGIN[i];
+        let reach = r + 1.0 + (bx[i] - sx).hypot(by[i] - sy);
+        reach2[i] = reach * reach;
     }
     for p in PARTICLES[..NP * 4].chunks_exact_mut(4) {
         let (x, y) = (p[0], p[1]);
         if x > FAR { continue; }
         let (mut ax, mut ay) = (0.0f32, 0.0f32);
+        let mut near = false;
         for i in 0..nb {
             let dx = bx[i] - x;
             let dy = by[i] - y;
             let r2 = dx * dx + dy * dy;
+            near |= r2 <= reach2[i];
             let inv = bm[i] / (r2 * r2.sqrt() + 1.0e-6);
             ax += dx * inv;
             ay += dy * inv;
@@ -259,7 +267,8 @@ unsafe fn step_particles(dt: f32) {
         let end_y = y + p[3] * dt;
         // Closest point on the relative segment catches crossings missed by endpoint
         // sampling. Strict inequality preserves grazing trajectories (2026-12-21).
-        let dead = (0..nb).any(|i| {
+        let (mx, my) = (end_x - x, end_y - y);
+        let dead = (near || mx * mx + my * my >= 1.0) && (0..nb).any(|i| {
             let [sx, sy] = DUST_ORIGIN[i];
             let (rx, ry) = (x - sx, y - sy);
             let (dx, dy) = (end_x - bx[i] - rx, end_y - by[i] - ry);
