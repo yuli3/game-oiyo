@@ -4,10 +4,12 @@ import { generateLevel, buildLevelMeshes, cellToWorld, worldToCell, isBlocked, m
 import { InkPipeline } from './post.js';
 import { Audio } from './audio.js';
 import { TALISMANS, applyTalismans, offerTalismans } from './talismans.js';
+import { ART, inkKeeper, inkCreature } from './art.js';
 import { makePlayer, makeWisp, makeBrute, makeShade, makeFox, makeNightKing, makeSeed, makeInkOrb, makeMote, makeFirefly, makeRing, makePointer, makePaper, makeSeal, setPlayerCharms, Particles } from './models.js';
 
 const FINAL_STAGE = 12;
 const CAM_Y = 24, CAM_Z = 13.5;
+const ink = (g, kind) => (ART === 'ink' ? inkCreature(g, kind) : g); // hand-inked cards over the models
 const LOOK = 1.2; // characters are drawn a little larger than their hit circles so faces read from the high camera
 const $ = (id) => document.getElementById(id);
 
@@ -109,6 +111,7 @@ const player = {
   dirX: 0, dirZ: 1, trailAcc: 0,
 };
 player.mesh.scale.setScalar(LOOK);
+if (ART === 'ink') inkKeeper(player.mesh, camera);
 scene.add(player.mesh);
 const pointer = makePointer();
 scene.add(pointer);
@@ -313,11 +316,11 @@ function flowDir(ent) {
 
 // ---------- enemies ----------
 const ENEMY = {
-  wisp: { hp: 22, speed: 4.3, r: 0.45, dmg: 7, score: 10, make: () => makeWisp() },
-  brute: { hp: 75, speed: 2.5, r: 0.75, dmg: 15, score: 30, make: () => makeBrute() },
-  elite: { hp: 170, speed: 2.8, r: 0.95, dmg: 20, score: 70, make: () => makeBrute(0x2f5fb3, 1.3) },
-  shade: { hp: 32, speed: 3.1, r: 0.5, dmg: 4, drain: 12, score: 15, make: () => makeShade() },
-  fox: { hp: 38, speed: 3.6, r: 0.55, dmg: 6, score: 25, ranged: true, make: () => makeFox(1, 3) },
+  wisp: { hp: 22, speed: 4.3, r: 0.45, dmg: 7, score: 10, make: () => ink(makeWisp(), 'wisp') },
+  brute: { hp: 75, speed: 2.5, r: 0.75, dmg: 15, score: 30, make: () => ink(makeBrute(), 'brute') },
+  elite: { hp: 170, speed: 2.8, r: 0.95, dmg: 20, score: 70, make: () => ink(makeBrute(0x2f5fb3, 1.3), 'elite') },
+  shade: { hp: 32, speed: 3.1, r: 0.5, dmg: 4, drain: 12, score: 15, make: () => ink(makeShade(), 'shade') },
+  fox: { hp: 38, speed: 3.6, r: 0.55, dmg: 6, score: 25, ranged: true, make: () => ink(makeFox(1, 3), 'fox') },
 };
 
 function spawnEnemy(type, x, z) {
@@ -447,6 +450,7 @@ function updateEnemies(dt) {
       if (e.shootCd <= 0 && dist < 13 && !lineBlocked(e.x, e.z, player.x, player.z)) {
         e.shootCd = 2.4 - Math.min(0.9, run.stage * 0.06);
         fireOrb(e.x, e.z, dx / dist, dz / dist, 8.5, 8);
+        e.atkT = 0.4; // the ink fox shows its spitting drawing
       }
     }
     if (speed > 0 && mx === 0 && mz === 0) {
@@ -468,6 +472,7 @@ function updateEnemies(dt) {
     // contact damage
     if (dist < e.def.r + 0.45 && e.hitCd <= 0) {
       e.hitCd = 0.9;
+      e.atkT = 0.35; // ink cards show their lunge drawing
       hurtPlayer(e.state === 'charge' ? e.def.dmg * 1.5 : e.def.dmg, e.x, e.z);
       if (e.def.drain) { player.light -= e.def.drain * (1 - run.stats.ward) * 0.5; pipeline.erase(player.x, player.z, 2, 0.6); }
     }
@@ -483,6 +488,9 @@ function updateEnemies(dt) {
     if (bound && !e.bindSeal) { e.bindSeal = makeSeal('縛', '#ffb347', e.def.r * 1.5); e.bindSeal.position.y = 0.06; e.mesh.add(e.bindSeal); }
     if (e.bindSeal) { e.bindSeal.visible = bound; e.bindSeal.rotation.z = e.t * 1.5; }
     const s = e.flash > 0 ? 1.15 : 1;
+    e.mesh.userData.flash?.(e.flash > 0);
+    e.atkT = Math.max(0, (e.atkT || 0) - dt);
+    e.mesh.userData.attacking = e.atkT > 0;
     e.mesh.scale.setScalar((e.type === 'elite' ? 1.3 : 1) * s * LOOK);
   }
   enemies = enemies.filter((e) => { if (e.hp <= 0) { scene.remove(e.mesh); return false; } return true; });
@@ -673,9 +681,9 @@ function updateFireflies(dt) {
 function spawnBoss(stage) {
   const c = cellToWorld(level, (level.N - 1) / 2, 5);
   let mesh, hp, r;
-  if (stage === 4) { mesh = makeBrute(0xb8322a, 2.3, { boss: true }); hp = 1150; r = 1.6; }
-  else if (stage === 8) { mesh = makeFox(2.1, 9); hp = 1500; r = 1.4; }
-  else { mesh = makeNightKing(); hp = 2400; r = 1.7; }
+  if (stage === 4) { mesh = ink(makeBrute(0xb8322a, 2.3, { boss: true }), 'brute-boss'); hp = 1150; r = 1.6; }
+  else if (stage === 8) { mesh = ink(makeFox(2.1, 9), 'fox-boss'); hp = 1500; r = 1.4; }
+  else { mesh = ink(makeNightKing(), 'king'); hp = 2400; r = 1.7; }
   const armorMesh = new THREE.Mesh(new THREE.SphereGeometry(r * 1.6, 16, 12), new THREE.MeshBasicMaterial({ color: 0x0b0a09, transparent: true, opacity: 0.32, depthWrite: false }));
   armorMesh.position.y = r * 1.2;
   mesh.add(armorMesh);
@@ -798,6 +806,8 @@ function updateBoss(dt) {
   b.mesh.rotation.y = Math.atan2(dx, dz);
   if (b.stage === 12) b.mesh.userData.orbs.children.forEach((o, i) => { const a = b.t * 1.5 + i / 6 * Math.PI * 2; o.position.set(Math.cos(a) * 2.6, 2.5 + Math.sin(b.t * 2 + i) * 0.5, Math.sin(a) * 2.6); });
   if (b.stage === 8) b.mesh.userData.tails.rotation.y = Math.sin(b.t * 2) * 0.4;
+  b.mesh.userData.flash?.(b.flash > 0);
+  b.mesh.userData.attacking = b.state !== 'move' && b.state !== 'intro';
   b.mesh.userData.animate?.(b.t, b.state !== 'intro');
   const bf = $('bossFill');
   bf.style.width = `${Math.max(0, b.hp / b.maxHp) * 100}%`;

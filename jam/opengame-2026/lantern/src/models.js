@@ -544,6 +544,7 @@ export function makeFox(scale = 1, tails = 3) {
   g.scale.setScalar(scale);
   g.userData = {
     tails: tailGroup,
+    fire, // foxfire ring of the nine-tailed boss (stays drawn under the ink look)
     animate(t, moving) {
       const sw = moving ? Math.sin(t * 12) : 0;
       legs[0].rotation.x = sw * 0.6; legs[3].rotation.x = sw * 0.6;
