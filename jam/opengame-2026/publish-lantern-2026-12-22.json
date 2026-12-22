@@ -1,0 +1,49 @@
+{
+  "type": "result",
+  "command": "publish",
+  "data": {
+    "submission": {
+      "id": "62bd232f-6508-475a-8106-3df1c52c0f09",
+      "ref": "SUB-48370",
+      "state": "published",
+      "releaseId": "cd23982e-1ee2-49b5-aa30-bb42a525e98e",
+      "gameId": "2cbc71fd-5d35-4da3-810e-8d3539ed502b",
+      "gamePublicId": "4igd954227",
+      "submittedAt": "2026-12-22T05:20:32.560099+00:00",
+      "certifiedAt": "2026-12-22T05:20:32.560099+00:00",
+      "jam": null,
+      "certifyUrl": null,
+      "gameUrl": "https://opengame.io/g/4igd954227",
+      "queuePosition": null,
+      "outcome": {
+        "decision": "publish",
+        "reason": null,
+        "findings": [],
+        "appealable": false
+      },
+      "live": {
+        "url": "https://opengame.io/g/4igd954227",
+        "listed": true
+      },
+      "replacedBy": null,
+      "replayed": false,
+      "existing": false,
+      "hold": null
+    },
+    "done": true,
+    "url": "https://opengame.io/g/4igd954227",
+    "live": {
+      "url": "https://opengame.io/g/4igd954227",
+      "listed": true
+    },
+    "next": null,
+    "version": 3,
+    "already": false,
+    "message": "SUB-48370: published. Version 3, release cd23982e is live. Share https://opengame.io/g/4igd954227"
+  },
+  "ok": true,
+  "url": "https://opengame.io/g/4igd954227",
+  "next": null,
+  "findings": [],
+  "notices": []
+}
