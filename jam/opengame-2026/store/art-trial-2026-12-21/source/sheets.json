@@ -18,6 +18,10 @@
    {
     "file": "keeper-walk-front.png",
     "n": 4
+   },
+   {
+    "file": "keeper-walk-back.png",
+    "n": 4
    }
   ],
   "anim": {
@@ -43,7 +47,10 @@
     10
    ],
    "walkBack": [
-    2
+    11,
+    12,
+    13,
+    14
    ]
   },
   "bright": 1.0,
@@ -76,5 +83,179 @@
    "fps": 6
   },
   "bright": 1.25
+ },
+ "brute": {
+  "cell": 320,
+  "faces": "left",
+  "sheets": [
+   {
+    "file": "brute.png",
+    "n": 5
+   }
+  ],
+  "anim": {
+   "idle": [
+    0
+   ],
+   "move": [
+    0,
+    1
+   ],
+   "attack": [
+    4
+   ],
+   "fps": 5
+  }
+ },
+ "elite": {
+  "cell": 340,
+  "faces": "left",
+  "sheets": [
+   {
+    "file": "elite.png",
+    "n": 5
+   }
+  ],
+  "anim": {
+   "idle": [
+    0
+   ],
+   "move": [
+    0,
+    1
+   ],
+   "attack": [
+    4
+   ],
+   "fps": 5
+  }
+ },
+ "shade": {
+  "cell": 320,
+  "faces": "left",
+  "bright": 1.15,
+  "sheets": [
+   {
+    "file": "shade.png",
+    "n": 5
+   }
+  ],
+  "anim": {
+   "idle": [
+    0,
+    1
+   ],
+   "move": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "attack": [
+    4
+   ],
+   "fps": 5
+  }
+ },
+ "fox": {
+  "cell": 256,
+  "faces": "left",
+  "fit": 1.15,
+  "sheets": [
+   {
+    "file": "fox.png",
+    "n": 5
+   }
+  ],
+  "anim": {
+   "idle": [
+    0
+   ],
+   "move": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "attack": [
+    4
+   ],
+   "fps": 9
+  }
+ },
+ "boss-brute": {
+  "cell": 420,
+  "faces": "left",
+  "sheets": [
+   {
+    "file": "boss-brute.png",
+    "n": 4
+   }
+  ],
+  "anim": {
+   "idle": [
+    0
+   ],
+   "move": [
+    0,
+    1,
+    2
+   ],
+   "attack": [
+    3
+   ],
+   "fps": 4
+  },
+  "fit": 1.1
+ },
+ "boss-fox": {
+  "cell": 360,
+  "faces": "left",
+  "sheets": [
+   {
+    "file": "boss-fox.png",
+    "n": 4
+   }
+  ],
+  "anim": {
+   "idle": [
+    0
+   ],
+   "move": [
+    0,
+    1,
+    2
+   ],
+   "attack": [
+    3
+   ],
+   "fps": 5
+  },
+  "fit": 1.2
+ },
+ "boss-king": {
+  "cell": 420,
+  "faces": "left",
+  "bright": 1.2,
+  "sheets": [
+   {
+    "file": "boss-king.png",
+    "n": 4
+   }
+  ],
+  "anim": {
+   "idle": [
+    0
+   ],
+   "move": [
+    1,
+    2
+   ],
+   "attack": [
+    3
+   ],
+   "fps": 3
+  },
+  "fit": 1.35
  }
 }

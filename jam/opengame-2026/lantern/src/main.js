@@ -450,6 +450,7 @@ function updateEnemies(dt) {
       if (e.shootCd <= 0 && dist < 13 && !lineBlocked(e.x, e.z, player.x, player.z)) {
         e.shootCd = 2.4 - Math.min(0.9, run.stage * 0.06);
         fireOrb(e.x, e.z, dx / dist, dz / dist, 8.5, 8);
+        e.atkT = 0.4; // the ink fox shows its spitting drawing
       }
     }
     if (speed > 0 && mx === 0 && mz === 0) {
@@ -471,6 +472,7 @@ function updateEnemies(dt) {
     // contact damage
     if (dist < e.def.r + 0.45 && e.hitCd <= 0) {
       e.hitCd = 0.9;
+      e.atkT = 0.35; // ink cards show their lunge drawing
       hurtPlayer(e.state === 'charge' ? e.def.dmg * 1.5 : e.def.dmg, e.x, e.z);
       if (e.def.drain) { player.light -= e.def.drain * (1 - run.stats.ward) * 0.5; pipeline.erase(player.x, player.z, 2, 0.6); }
     }
@@ -487,6 +489,8 @@ function updateEnemies(dt) {
     if (e.bindSeal) { e.bindSeal.visible = bound; e.bindSeal.rotation.z = e.t * 1.5; }
     const s = e.flash > 0 ? 1.15 : 1;
     e.mesh.userData.flash?.(e.flash > 0);
+    e.atkT = Math.max(0, (e.atkT || 0) - dt);
+    e.mesh.userData.attacking = e.atkT > 0;
     e.mesh.scale.setScalar((e.type === 'elite' ? 1.3 : 1) * s * LOOK);
   }
   enemies = enemies.filter((e) => { if (e.hp <= 0) { scene.remove(e.mesh); return false; } return true; });
