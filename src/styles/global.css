@@ -104,6 +104,16 @@
   --color-whale-moss: #6a9a58;
   --color-whale-coral: #f08a72;
   --color-whale-teal: #2f8f88;
+  /* Dusk Suit: a city at sunset seen from the air; plum night, persimmon suit, brass trim, visor teal (2026-12-22). */
+  --color-suit-night: #120f1c;
+  --color-suit-glass: #1d1828;
+  --color-suit-rim: #4a3a52;
+  --color-suit-ink: #fff3e6;
+  --color-suit-dim: #d9c3b2;
+  --color-suit-persimmon: #ff7a45;
+  --color-suit-brass: #f2c062;
+  --color-suit-teal: #5fd8ff;
+  --color-suit-leaf: #7dffb0;
   /* Gravity Atlas: night observatory, black glass, brass dials and instrument light (2026-12-15). */
   --color-atlas-void: #04060c;
   --color-atlas-glass: #0c1424;
@@ -794,3 +804,24 @@ main .game-board-fit { max-width: none; }
 html[data-ad-anchor] { scroll-padding-bottom: calc(var(--ad-anchor-h, 0px) + 16px); }
 html[data-ad-anchor] body { padding-bottom: var(--ad-anchor-h, 0px); }
 html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(--ad-anchor-h, 0px))); }
+
+/* 노을 슈트(dusk-suit): 3D 무대. 좁은 화면은 세로로 길게, 넓은 화면은 16:9. 전체 화면에서는 남은 높이를 다 쓴다. */
+.dusk-suit-stage {
+  aspect-ratio: 9 / 15;
+  max-height: 88dvh;
+}
+@media (min-width: 640px) {
+  .dusk-suit-stage { aspect-ratio: 16 / 9; }
+}
+.dusk-suit-stage.dusk-suit-stage-full {
+  aspect-ratio: auto;
+  max-height: none;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.dusk-suit-float {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
