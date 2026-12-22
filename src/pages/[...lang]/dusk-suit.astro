@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import DuskSuit from "../../components/games/DuskSuit";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "노을 슈트 — 제트 슈트로 도시를 나는 3D 비행 게임",
+    description: "손바닥 분사 슈트를 입고 노을 진 도시 위를 날아요. 공중에 멈춰 떠 있다가 부스트로 빌딩 사이를 가르고, 옥상의 사람을 구하고, 도망치는 드론을 붙잡는 24단계. 강변 구시가부터 200m 유리 탑, 크레인 항구, 돌풍 부는 폭풍의 밤까지. 설치 없이 브라우저에서 바로 날아요.",
+  },
+  en: {
+    title: "Dusk Suit — A 3D flying game: soar over a city in a jet suit",
+    description: "Put on a palm-jet suit and fly a city at sunset. Hang still in the air, boost between towers, lift people off rooftops and chase down a fleeing drone across 24 stages, from an old riverside to 200 m glass towers, a crane harbour and a gusty storm night. Plays in your browser with nothing to install.",
+  },
+  ja: {
+    title: "夕焼けスーツ — ジェットスーツで街を飛ぶ3D飛行ゲーム",
+    description: "手のひら噴射スーツで夕焼けの街を飛ぼう。空中で静止し、ブーストでビルの間を抜け、屋上の人を救助し、逃げるドローンを捕まえる全24ステージ。川辺の旧市街から200mのガラスの塔、クレーンの港、突風の嵐の夜まで。インストール不要でブラウザですぐ遊べます。",
+  },
+  zh: {
+    title: "暮光飞行服 — 穿着喷气飞行服在城市上空翱翔的3D飞行游戏",
+    description: "穿上掌心喷射飞行服，在夕阳下的城市上空飞行。空中悬停，加速穿过高楼，把人从屋顶救下，追捕逃跑的无人机，共24关。从河畔老城到200米玻璃高塔、起重机港口和狂风暴雨之夜。无需安装，浏览器里直接飞。",
+  },
+  fr: {
+    title: "Combinaison Crépuscule — Un jeu de vol 3D au-dessus de la ville en combinaison à réaction",
+    description: "Enfilez une combinaison à jets de paume et survolez une ville au couchant. Restez suspendu, filez entre les tours, secourez des gens sur les toits et rattrapez un drone en fuite, en 24 étapes : vieux quais, tours de verre de 200 m, port aux grues et nuit d'orage. Dans le navigateur, sans rien installer.",
+  },
+  es: {
+    title: "Traje Ocaso — Un juego de vuelo 3D sobre la ciudad con un traje a reacción",
+    description: "Ponte un traje con propulsores en las palmas y vuela una ciudad al atardecer. Quédate suspendido, cruza entre torres con el turbo, rescata gente de las azoteas y atrapa un dron que huye, en 24 fases: ribera antigua, torres de cristal de 200 m, puerto de grúas y noche de tormenta. En el navegador, sin instalar nada.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["dusk-suit"]}>
+  <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4 sm:py-6">
+    <DuskSuit client:load locale={locale} />
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="dusk-suit" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>
