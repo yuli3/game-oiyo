@@ -32,8 +32,8 @@ export const siteConfig = {
       name: "Oiyo",
       canonicalUrl: "https://oiyo.net",
       logo: "https://oiyo.net/icon-512.png",
-      // sameAs: 실존하는 외부 공식 프로필이 생기면 추가(가짜 링크는 E-E-A-T에 해로움). 결속은 공유 @id가 담당.
-      sameAs: [] as string[]
+      // sameAs: 실존하는 OIYO 공식 채널만(2026-12-23 운영실 채널 점검). 결속은 공유 @id가 담당.
+      sameAs: ["https://www.youtube.com/channel/UCPce2JW_e3dJlsPinikQB8Q", "https://www.instagram.com/oiyo_net/", "https://x.com/oiyo_net"] as string[]
     }
   },
   analytics: {
