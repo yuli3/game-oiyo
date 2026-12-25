@@ -540,6 +540,9 @@ void draw_path(double px) {
   V prev = base + load(q);
   bool was = hidden(prev);
   double prev_t = q[3];
+  // Beside the craft the line runs to its vanishing point and then drops sharply round the world: let it fade before that.
+  double beside = CRAFT[37] > 0 ? smooth(50, 2, len(load(CRAFT) - eye.pos)) : 0;
+  auto far = [&](V p) { return 1 - beside * smooth(1.5, 9, len(p)); };
   for (size_t j = 1; j < n; j++) {
     V c = base + load(q + j * 4);
     double t = q[j * 4 + 3];
@@ -554,7 +557,7 @@ void draw_path(double px) {
     int part = 0;
     for (double m : marks) part += prev_t >= m - 1e-3;
     double past = t < now_t ? 0.35 : 1.0;
-    segment(prev, c, COLS[part > 3 ? 3 : part], (was ? 0.10 : 0.95) * past * accent, (hide ? 0.10 : 0.95) * past * accent, 2.3 * px);
+    segment(prev, c, COLS[part > 3 ? 3 : part], (was ? 0.10 : 0.95) * past * accent * far(prev), (hide ? 0.10 : 0.95) * past * accent * far(c), 2.3 * px);
     prev = c;
     prev_t = t;
     was = hide;
@@ -841,6 +844,9 @@ void draw_landing(int body, V cam, V sun) {
 // Where the orbit should be: dashes in the plane of the craft's path.
 void draw_goal(double px) {
   if (goal_hi <= 0 || CRAFT[37] != 1) return;
+  // From beside the craft it would only be a stray line at the edge of the sky.
+  double shown = smooth(2, 50, len(load(CRAFT) - eye.pos));
+  if (shown < 0.01) return;
   static const float GOLD[3] = {1.0f, 0.80f, 0.36f};
   V r = load(CRAFT + 7), n = unit(cross(r, load(CRAFT + 3)));
   V x = unit(r), y = cross(n, x);
@@ -853,7 +859,7 @@ void draw_goal(double px) {
       double a = i * PI / DASHES;
       V c = base + (x * m_cos(a) + y * m_sin(a)) * rings[k];
       if (i & 1) {
-        double show = hidden(c) ? 0.05 : 0.62;
+        double show = (hidden(c) ? 0.05 : 0.62) * shown;
         segment(prev, c, GOLD, show, show, 1.3 * px);
       }
       prev = c;
