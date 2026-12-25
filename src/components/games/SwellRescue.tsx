@@ -265,10 +265,16 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const clearDucks = useCallback(() => { engine.current?.clearDucks(); setDucks(0); sfx.current?.select(); }, []);
 
   useEffect(() => {
-    if (view !== "play" && view !== "lab") return;
     const down = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
+      // Enter goes on from the title and the result card, unless something else has the focus.
+      if (k === "enter" && !e.repeat && e.target === document.body) {
+        const button = containerRef.current?.querySelector<HTMLButtonElement>("[data-primary]");
+        if (button) { e.preventDefault(); button.click(); }
+        return;
+      }
+      if (view !== "play" && view !== "lab") return;
       if (k === "r" && stageRef.current) begin(stageRef.current);
       else if (k === "m") toggleMute();
       else if (k === "escape") { if (view === "lab") toTitle(); else toMap(); }
@@ -277,7 +283,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
-  }, [begin, toMap, toTitle, toggleMute, view]);
+  }, [begin, containerRef, toMap, toTitle, toggleMute, view]);
 
   const all = stages();
   const next = all[nextStage(save)];
@@ -310,7 +316,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
         {error !== "none" ? (
           <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-swell-night/90 p-6 text-center">
             <p className="max-w-sm text-base font-semibold">{error === "lost" ? c.lost : c.error}</p>
-            {error === "lost" ? <button type="button" className={primaryButton} onClick={() => window.location.reload()}>{c.reload}</button> : null}
+            {error === "lost" ? <button type="button" data-primary className={primaryButton} onClick={() => window.location.reload()}>{c.reload}</button> : null}
           </div>
         ) : null}
 
@@ -340,7 +346,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
             <h2 className="max-w-lg text-balance text-4xl font-black tracking-tight drop-shadow-lg sm:text-6xl">{c.title}</h2>
             <p className="max-w-sm text-pretty text-sm font-medium drop-shadow sm:text-base">{c.tagline}</p>
             <div className="pointer-events-auto mt-1 flex w-full max-w-sm flex-col gap-2">
-              <button type="button" disabled={!ready} className={primaryButton} onClick={() => begin(next)}><Play className="size-5" aria-hidden="true" /><span>{ready ? (next.index > 0 ? c.resume : c.start) : c.loading}</span></button>
+              <button type="button" data-primary disabled={!ready} className={primaryButton} onClick={() => begin(next)}><Play className="size-5" aria-hidden="true" /><span>{ready ? (next.index > 0 ? c.resume : c.start) : c.loading}</span></button>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" disabled={!ready} className={quietButton} onClick={() => toMap(next.chapter)}><Route className="size-4 shrink-0" aria-hidden="true" /><span>{c.stages}</span></button>
                 <button type="button" disabled={!ready} className={quietButton} onClick={openLab}><Waves className="size-4 shrink-0" aria-hidden="true" /><span>{c.lab}</span></button>
@@ -429,7 +435,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
                     <dt className="text-swell-dim">{c.hull}</dt><dd className="text-right font-bold tabular-nums">{result.hull}</dd>
                   </dl>
                   <div className="grid grid-cols-2 gap-2">
-                    {all[stage.index + 1] ? <button type="button" className={`col-span-2 ${primaryButton}`} onClick={() => begin(all[stage.index + 1])}><Play className="size-5" aria-hidden="true" /><span>{c.next}</span></button> : null}
+                    {all[stage.index + 1] ? <button type="button" data-primary className={`col-span-2 ${primaryButton}`} onClick={() => begin(all[stage.index + 1])}><Play className="size-5" aria-hidden="true" /><span>{c.next}</span></button> : null}
                     <button type="button" className={quietButton} onClick={() => begin(stage)}><RotateCcw className="size-4" aria-hidden="true" /><span>{c.retry}</span></button>
                     <button type="button" className={quietButton} onClick={share}><Share2 className="size-4" aria-hidden="true" /><span>{copied ? c.shared : c.share}</span></button>
                     <button type="button" className={`col-span-2 ${quietButton}`} onClick={() => toMap()}>{c.menu}</button>
@@ -440,7 +446,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
                   <p className="text-center text-2xl font-black text-swell-signal">{lossText[result.reason][0]}</p>
                   <p className="text-balance text-center text-sm">{lossText[result.reason][1]}</p>
                   <div className="grid gap-2">
-                    <button type="button" className={primaryButton} onClick={() => begin(stage)}><RotateCcw className="size-5" aria-hidden="true" /><span>{c.retry}</span></button>
+                    <button type="button" data-primary className={primaryButton} onClick={() => begin(stage)}><RotateCcw className="size-5" aria-hidden="true" /><span>{c.retry}</span></button>
                     <button type="button" className={quietButton} onClick={() => toMap()}>{c.menu}</button>
                   </div>
                 </>
