@@ -856,6 +856,23 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
   top: 0;
   will-change: transform;
 }
+.swell-reach {
+  border: 3px solid var(--color-swell-signal);
+  border-radius: 50%;
+}
+.swell-reach[data-ok="true"] {
+  border-color: var(--color-swell-leaf);
+}
+.swell-surge {
+  animation: swell-surge 0.45s ease-in-out infinite alternate;
+}
+@keyframes swell-surge {
+  from { opacity: 1; }
+  to { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swell-surge { animation: none; }
+}
 /* 엔진 레버: 손잡이 가운데가 위에서 22px~아래에서 22px 사이를 움직인다. 가로줄은 멈춤 자리(위에서 2/3). */
 .swell-lever-knob {
   position: absolute;

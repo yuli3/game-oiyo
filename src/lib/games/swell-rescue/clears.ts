@@ -14,7 +14,7 @@ export function clears(sea: SeaId) {
         let r = 0;
         for (let t = 0; t < stage.limit + 1 && !r; t += 1) r = sim.auto(60);
         expect(r).toBe(1);
-        expect(starsFor(stage, sim.state[S.seconds], sim.state[S.health])).toBe(3);
+        expect(starsFor(stage, sim.state[S.seconds], sim.state[S.health], sim.state[S.ran])).toBe(3);
       }, 120_000);
     }
   });

@@ -1,6 +1,7 @@
 //! The autopilot: steers a run by the same two levers the player has. It proves every stage can be done, sets the
 //! par times, and drives the title picture.
 use crate::vec::*;
+use std::f32::consts::PI;
 use crate::world::{At, World};
 
 /// (throttle, rudder)
@@ -24,6 +25,14 @@ pub fn steer(w: &World) -> (f32, f32) {
             // Nearest first, but whoever is coldest counts as nearer.
             let d = (s.x - x).hypot(s.z - z) * (0.35 + s.warmth);
             if d < best { best = d; tx = s.x; tz = s.z }
+        }
+        // While there is still way on, pass alongside, not over them.
+        let (dx, dz) = (tx - x, tz - z);
+        let d = dx.hypot(dz);
+        if d > 6.0 && b.v[0].hypot(b.v[2]) > 4.5 {
+            let s = if wrap(dx.atan2(dz) - b.yaw()) > 0.0 { -5.5 } else { 5.5 };
+            tx += dz / d * s;
+            tz -= dx / d * s;
         }
         stop = true;
     } else if let Some(t) = &w.tow {
@@ -62,13 +71,22 @@ pub fn steer(w: &World) -> (f32, f32) {
         }
         if cost < best { best = cost; heading = a }
     }
+    let speed = b.v[0].hypot(b.v[2]);
     for r in &w.rocks {
-        if (r.x - x).hypot(r.z - z) - r.r < 34.0 { cap = cap.min(8.0) }
+        if (r.x - x).hypot(r.z - z) - r.r < 26.0 + speed * 1.6 { cap = cap.min(8.0) }
+    }
+    // Never take a breaking crest on the side: bow or stern to it until it has gone by.
+    let (threat, to) = w.threat;
+    if threat > 0.12 && !towing && !(gate && dist < 16.0) {
+        let (stern, bow) = (wrap(heading - to), wrap(heading - to - PI));
+        let (off, base) = if stern.abs() < bow.abs() { (stern, to) } else { (bow, to + PI) };
+        heading = base + off.clamp(-0.45, 0.45);
+        cap = cap.min(9.0);
     }
     let turning = wrap(heading - b.yaw()).abs();
-    if gate && dist < 45.0 && turning > 0.35 { cap = cap.min(5.5) }
+    // The mark has to lie outside the boat's turning circle at this speed.
+    if gate { cap = cap.min((0.5 * dist / (2.0 * turning.min(1.57).sin().max(0.05))).max(4.5)) }
     // Hold the course made good, not just where the bow points: wind and sea set the boat sideways.
-    let speed = b.v[0].hypot(b.v[2]);
     let set = if speed > 4.0 { wrap(b.v[0].atan2(b.v[2]) - b.yaw()).clamp(-0.5, 0.5) * 0.55 } else { 0.0 };
     let off = wrap(heading - b.yaw() - set);
     let rudder = (-off * 1.9 + b.w[1] * 1.1).clamp(-1.0, 1.0);
@@ -79,9 +97,11 @@ pub fn steer(w: &World) -> (f32, f32) {
     let rise = b.velocity_at(mul(axes[2], 5.0))[1];
     let rough = ((rise - 1.6).max(0.0) * 1.5 + (pitch - 0.12).max(0.0) * 14.0).min(6.0);
     let mut want = (cap - rough).max(4.0) * (1.0 - 0.55 * (off.abs() / 1.6).min(1.0));
-    if stop { want = want.min(0.9 + (dist - 5.0).max(0.0) * 0.26) }
+    if stop { want = want.min(0.9 + (dist - 6.0).max(0.0) * 0.2) }
     if towing { want = want.min(1.6 + (w.seconds() * 0.03).min(4.0)) }
     let mut throttle = ((want - ahead) * 0.42 + want * 0.055).clamp(-0.8, 1.0);
+    // In the air, or about to be: engines off before the landing.
+    if b.wet < 0.6 { throttle = throttle.min(0.0) }
     if towing { throttle = throttle.min(1.0 - w.tension / 110_000.0).max(0.0) }
     // Too slow to steer with way on: use the jets.
     if off.abs() > 0.5 && ahead < 3.0 && dist > 9.0 { throttle = throttle.max(0.45) }

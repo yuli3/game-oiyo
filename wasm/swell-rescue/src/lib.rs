@@ -141,6 +141,11 @@ fn publish() {
     // How far the picture is between the last two ticks of the long waves.
     let phase = w.steps % TICK;
     o[40] = if phase == 0 { 1.0 } else { phase as f32 / TICK as f32 };
+    o[41] = w.threat.0;
+    o[42] = w.threat.1;
+    let (d, v, most) = w.near.unwrap_or((-1.0, 0.0, 0.0));
+    o[43..46].copy_from_slice(&[d, v, most]);
+    o[46] = w.ran as f32;
     for (i, p) in w.souls.iter().enumerate() {
         s.souls[i * SOUL..i * SOUL + 7].copy_from_slice(&[p.x, p.y, p.z, if p.at == At::Water { 0.0 } else { 1.0 }, p.warmth, if p.kind == Kind::Raft { 1.0 } else { 0.0 }, p.spin]);
     }

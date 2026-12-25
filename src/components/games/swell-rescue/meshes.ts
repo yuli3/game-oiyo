@@ -293,6 +293,15 @@ function raft(b: Builder) {
 
 function swimmer(b: Builder) { person(b, [0, -0.12, 0], C.orange, C.navy, C.yellow, true, true); }
 
+/** Somebody brought aboard: sitting low, wrapped to the chin in a foil blanket. */
+function saved(b: Builder) {
+  const foil = (p: Vec3): Rgb => (Math.sin(p[1] * 23 + Math.atan2(p[0], p[2]) * 7) > 0.1 ? C.yellow : C.orange);
+  b.lathe([0, 0, 0], [[0.36, 0], [0.42, 0.16], [0.38, 0.42], [0.3, 0.72], [0.24, 0.9], [0.13, 1.0]], foil, MAT.cloth, 18, [1, 1, 0.92]);
+  b.ball([0, 0.34, 0.24], 0.27, foil([0, 0.4, 1]), MAT.cloth, [1.15, 0.8, 1.1], 12);
+  b.ball([0, 1.1, 0.02], 0.115, C.skin, MAT.cloth, [0.95, 1.1, 1], 12);
+  b.ball([0, 1.16, -0.02], 0.13, C.navy, MAT.cloth, [1, 0.85, 1.05], 12);
+}
+
 function buoy(b: Builder, color: Rgb) {
   b.lathe([0, 0, 0], [[0.02, -1], [0.95, -0.7], [1.15, -0.1], [1.15, 0.45], [0.95, 0.62], [0.001, 0.64]], color, MAT.worn, 24);
   b.ring([0, 0.1, 0], 1.16, 0.09, 'y', C.black, MAT.rubber, 28);
@@ -381,9 +390,9 @@ function lighthouse(b: Builder) {
   b.box([5, 4.5, 0], [6.6, 0.9, 5.6], C.red, MAT.worn, 0.3);
 }
 
-export type MeshName = 'lifeboat' | 'trawler' | 'raft' | 'swimmer' | 'buoyRed' | 'buoyGreen' | 'home' | 'duck' | 'rock0' | 'rock1' | 'rock2' | 'island0' | 'island1' | 'lighthouse';
+export type MeshName = 'lifeboat' | 'trawler' | 'raft' | 'swimmer' | 'saved' | 'buoyRed' | 'buoyGreen' | 'home' | 'duck' | 'rock0' | 'rock1' | 'rock2' | 'island0' | 'island1' | 'lighthouse';
 const MAKERS: Record<MeshName, (b: Builder) => void> = {
-  lifeboat, trawler, raft, swimmer, home: homeMark, duck, lighthouse,
+  lifeboat, trawler, raft, swimmer, saved, home: homeMark, duck, lighthouse,
   buoyRed: (b) => buoy(b, C.red), buoyGreen: (b) => buoy(b, C.green),
   rock0: (b) => rock(b, 1.7), rock1: (b) => rock(b, 5.2), rock2: (b) => rock(b, 9.4), island0: (b) => island(b, 2.3), island1: (b) => island(b, 7.9),
 };

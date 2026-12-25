@@ -3,7 +3,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { SWELL_COPY, type GameLocale } from './copy';
 import { isUnlocked, nextStage, parseSave, SAVE_KEY, withClear, writeSave } from './save';
 import { GRID, instantiateSim, S, type SwellSim } from './sim';
-import { SEAS, setUp, stages } from './stages';
+import { SEAS, setUp, stages, starsFor } from './stages';
+
+/** Which way the bow points, 0 = +z toward +x. */
+const yawOf = (s: Float32Array) => { const [x, y, z, w] = s.subarray(S.quat, S.quat + 4); return Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)); };
+/** Wheel that brings the bow to a heading. */
+const toward = (s: Float32Array, want: number) => { const off = Math.atan2(Math.sin(want - yawOf(s)), Math.cos(want - yawOf(s))); return Math.max(-1, Math.min(1, -off * 2)); };
 
 let sim: SwellSim;
 beforeAll(async () => { sim = await instantiateSim(readFileSync('public/games/swell-rescue/sim.wasm')); });
@@ -65,6 +70,41 @@ describe('the calls', () => {
     sim.step(0, 0, Math.ceil(stage.warmth + 2) * 60);
     expect(sim.state[S.over]).toBe(2);
   }, 60_000);
+});
+
+describe('the storm punishes carelessness', () => {
+  it('full throttle all the way never earns three stars in the typhoon', () => {
+    for (const id of ['eye-wall', 'blind-channel']) {
+      const stage = stages().find((s) => s.id === id)!;
+      const gates = stage.gates!;
+      setUp(sim, stage);
+      while (sim.state[S.over] === 0) {
+        const s = sim.state, g = gates[Math.min(s[S.gate], gates.length - 1)];
+        sim.step(1, toward(s, Math.atan2(g[0] - s[S.pos], g[1] - s[S.pos + 2])), 6);
+      }
+      const s = sim.state;
+      if (s[S.over] === 1) expect(starsFor(stage, s[S.seconds], s[S.health], s[S.ran]), id).toBeLessThan(3);
+    }
+  }, 120_000);
+  it('lying side-on to the typhoon wrecks the boat, and to the bay does nothing', () => {
+    const lie = (i: number) => {
+      const stage = stages().filter((s) => s.kind === 'run')[i];
+      setUp(sim, stage, true);
+      for (let t = 0; t < 2400 && sim.state[S.over] === 0; t += 1) sim.step(0.25, toward(sim.state, stage.weather.swellDir + Math.PI / 2), 6);
+      return sim.state;
+    };
+    const storm = stages().filter((s) => s.kind === 'run').findIndex((s) => s.id === 'eye-wall');
+    expect(lie(storm)[S.over]).toBe(2);
+    expect(lie(0)[S.health]).toBe(100);
+  }, 120_000);
+  it('charging over somebody in the water is seen, and costs a star', () => {
+    const stage = stages()[1];
+    setUp(sim, stage);
+    for (let t = 0; t < 400 && sim.state[S.ran] === 0; t += 1) sim.step(1, toward(sim.state, Math.atan2(sim.souls[0] - sim.state[S.pos], sim.souls[2] - sim.state[S.pos + 2])), 6);
+    expect(sim.state[S.ran]).toBe(1);
+    expect(sim.souls[4]).toBeLessThan(0.8);
+    expect(starsFor(stage, 1, 100, 1)).toBe(2);
+  });
 });
 
 describe('progress', () => {

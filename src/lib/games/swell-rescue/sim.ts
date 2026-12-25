@@ -16,7 +16,7 @@ export interface Weather {
 }
 
 export const EVENT = {
-  gate: 1, pickup: 2, hooked: 3, snapped: 4, slam: 5, bump: 6, home: 7, won: 8, wrecked: 9, capsized: 10, cold: 11, late: 12, lost: 13, nearCold: 14,
+  gate: 1, pickup: 2, hooked: 3, snapped: 4, slam: 5, bump: 6, home: 7, won: 8, wrecked: 9, capsized: 10, cold: 11, late: 12, lost: 13, nearCold: 14, breaker: 15, ran: 16,
 } as const;
 export type EventName = keyof typeof EVENT;
 const EVENT_NAMES = Object.fromEntries(Object.entries(EVENT).map(([k, v]) => [v, k])) as Record<number, EventName>;
@@ -26,6 +26,7 @@ export interface SimEvent { type: EventName; value: number }
 export const S = {
   seconds: 0, pos: 1, quat: 4, vel: 8, spin: 11, throttle: 14, rudder: 15, health: 16, gate: 17, hold: 18, left: 19, hooked: 20,
   tension: 21, over: 22, speed: 23, wet: 24, wind: 25, time: 28, tow: 29, towPos: 30, towQuat: 33, souls: 37, floaters: 38, steps: 39, phase: 40,
+  threat: 41, threatDir: 42, nearDistance: 43, nearSpeed: 44, nearMost: 45, ran: 46,
 } as const;
 const STATE = 48;
 export const SOUL_STRIDE = 8;

@@ -20,6 +20,9 @@ const MAX_CARDS = 1500;
 const MAX_WAKE = 9000;
 interface Track { x: number; z: number; sx: number; sz: number; born: number; power: number }
 
+/** Places on the after deck for the people brought aboard, in the hull's frame. */
+const SEATS: readonly Vec3[] = [[0.35, 1.12, -2.7], [1.2, 1.28, -3.15], [-0.15, 1.12, -3.35], [-1.2, 1.28, -3.5], [0.5, 1.12, -3.6], [1.2, 1.28, -3.75], [-0.35, 1.12, -2.45], [0.95, 1.12, -2.45]];
+
 export class SeaScene {
   readonly gl: GL;
   readonly quality: Quality;
@@ -183,7 +186,8 @@ export class SeaScene {
 
   private full() { this.gl.bindVertexArray(this.empty); this.gl.drawArrays(this.gl.TRIANGLES, 0, 3); }
 
-  setMarks(marks: Marks) { this.marks = marks; this.tracks = []; this.lastTick = -1; }
+  get eyeAt(): Vec3 { return this.eye; }
+  setMarks(marks: Marks) { this.marks = marks; this.hauls.length = 0; this.tracks = []; this.lastTick = -1; }
 
   /** The weather changed under us: load both wave moments again. */
   forget() { this.lastTick = -1; }
@@ -346,6 +350,10 @@ export class SeaScene {
 
   // ---- things ---------------------------------------------------------------------------------------------------
 
+  /** People coming over the side: where they left the water and how far along they are, 0..1. */
+  private readonly hauls: { from: Vec3; t: number; seat: number }[] = [];
+  private readonly lift = mat4();
+
   private lamps: { p: Vec3; c: Vec3; size: number; k: number }[] = [];
 
   /** Draws all solids with the given program. `parts` limits it to what a pass needs. */
@@ -366,7 +374,22 @@ export class SeaScene {
     const souls = sim.souls;
     for (let i = 0; i < state[S.souls]; i += 1) {
       const o = i * SOUL_STRIDE;
-      if (souls[o + 3] !== 0) continue;
+      if (souls[o + 3] !== 0) {
+        const haul = (this.hauls[i] ??= { from: [souls[o], sim.seaAt(souls[o], souls[o + 2]), souls[o + 2]], t: 0, seat: this.hauls.filter(Boolean).length });
+        // Over the side with a swing, then on deck in a foil blanket.
+        const k = haul.t * haul.t * (3 - 2 * haul.t), first = haul.seat * 2;
+        for (let n = 0; n < (souls[o + 5] === 1 ? 2 : 1); n += 1) {
+          const spot = SEATS[(first + n) % SEATS.length];
+          const l = this.lift;
+          l.set(boat);
+          for (let a = 0; a < 3; a += 1) {
+            const deck = boat[a] * spot[0] + boat[4 + a] * spot[1] + boat[8 + a] * spot[2] + boat[12 + a];
+            l[12 + a] = haul.from[a] + (deck - haul.from[a]) * k + (a === 1 ? Math.sin(Math.PI * k) * 1.9 : 0);
+          }
+          draw(haul.t < 0.55 ? 'swimmer' : 'saved', l, 0.5, lampPower * 0.5);
+        }
+        continue;
+      }
       const raft = souls[o + 5] === 1;
       const [h, sx, sz] = slope(souls[o], souls[o + 2], 1.2);
       onSlope(m, souls[o], h - (raft ? 0.05 : 0.02) + Math.sin(time * 2 + i) * 0.04, souls[o + 2], sx, sz, souls[o + 6] + Math.sin(time * 0.7 + i) * 0.4);
@@ -430,6 +453,7 @@ export class SeaScene {
     this.uploadWaves(sim, time, Math.max(0.001, Math.min(0.1, dt)));
     this.storm(dt);
     this.lamps = [];
+    for (const haul of this.hauls) if (haul) haul.t = Math.min(1, haul.t + dt * 0.85);
 
     const { w, h } = this.sizes;
     const aspect = w / h;
@@ -498,6 +522,7 @@ export class SeaScene {
     gl.drawElements(gl.TRIANGLES, this.seaGrid.count, gl.UNSIGNED_INT, 0);
 
     this.towLine(state, lampAt, time);
+    this.heavingLine(state, sim, lampAt, time);
     this.soft(sim, right, up, time, lampAt);
 
     if (this.ms) {
@@ -517,12 +542,34 @@ export class SeaScene {
 
   private towLine(state: Float32Array, lampAt: (x: number, y: number, z: number) => Vec3, time: number) {
     if (!state[S.hooked]) return;
-    const gl = this.gl;
     const a = lampAt(0, 1.75, -5.35);
     const t = compose(this.tmp, state.subarray(S.towPos, S.towPos + 3), state.subarray(S.towQuat, S.towQuat + 4));
     const b: Vec3 = [t[4] * 2.6 + t[8] * 9.4 + t[12], t[5] * 2.6 + t[9] * 9.4 + t[13], t[6] * 2.6 + t[10] * 9.4 + t[14]];
     const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    const sag = Math.max(0.15, Math.sqrt(Math.max(0, 44 - d)) * 0.9) * (1 - state[S.tension]);
+    const hot = Math.max(0, (state[S.tension] - 0.55) / 0.45);
+    this.rope(a, b, Math.max(0.15, Math.sqrt(Math.max(0, 44 - d)) * 0.9) * (1 - state[S.tension]), [0.8 + hot * 1.5, 0.62 * (1 - hot * 0.8), 0.18 * (1 - hot)], time);
+  }
+
+  /** The line thrown to whoever is being lifted. */
+  private heavingLine(state: Float32Array, sim: SwellSim, lampAt: (x: number, y: number, z: number) => Vec3, time: number) {
+    if (state[S.hold] <= 0.02) return;
+    const souls = sim.souls;
+    let at = -1, near = 11;
+    for (let i = 0; i < state[S.souls]; i += 1) {
+      const o = i * SOUL_STRIDE;
+      const d = Math.hypot(souls[o] - state[S.pos], souls[o + 2] - state[S.pos + 2]);
+      if (souls[o + 3] === 0 && d < near) { near = d; at = o; }
+    }
+    if (at < 0) return;
+    const [l, r] = [lampAt(1.9, 1.9, -2.6), lampAt(-1.9, 1.9, -2.6)];
+    const to: Vec3 = [souls[at], sim.seaAt(souls[at], souls[at + 2]) + 0.7, souls[at + 2]];
+    const from = Math.hypot(l[0] - to[0], l[2] - to[2]) < Math.hypot(r[0] - to[0], r[2] - to[2]) ? l : r;
+    const k = Math.min(1, state[S.hold] * 3);
+    this.rope(from, [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k + (1 - k) * 1.2, from[2] + (to[2] - from[2]) * k], 0.5, [1.5, 1.1, 0.5], time);
+  }
+
+  private rope(a: Vec3, b: Vec3, sag: number, tint: Vec3, time: number) {
+    const gl = this.gl;
     const data = new Float32Array(21 * 2 * 7);
     for (let i = 0; i <= 20; i += 1) {
       const k = i / 20;
@@ -530,8 +577,7 @@ export class SeaScene {
       for (const s of [0, 1]) data.set([...p, s * 2 - 1, b[0] - a[0], b[1] - a[1], b[2] - a[2]], (i * 2 + s) * 7);
     }
     gl.bindVertexArray(this.line.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.line.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
-    const hot = Math.max(0, (state[S.tension] - 0.55) / 0.45);
-    this.light(this.programs.line.use(), time).m('uViewProj', this.viewProj).f('uTint', 0.8 + hot * 1.5, 0.62 * (1 - hot * 0.8), 0.18 * (1 - hot));
+    this.light(this.programs.line.use(), time).m('uViewProj', this.viewProj).f('uTint', ...tint);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 42);
   }
 

@@ -8,6 +8,8 @@ pub const RHO: f32 = 1025.0;
 pub const G: f32 = 9.81;
 const ROWS: usize = 9;
 const COLS: usize = 5;
+/// Topside a breaking crest can push on when it arrives square to the side, m2.
+const CREST_AREA: f32 = 11.0;
 
 #[derive(Clone, Copy)]
 struct Column { x: f32, z: f32, bottom: f32, top: f32, area: f32, was: f32 }
@@ -27,7 +29,7 @@ pub struct Hull {
     pub windage: f32,
 }
 
-pub const LIFEBOAT: Hull = Hull { length: 14.0, beam: 4.5, draught: 1.0, freeboard: 1.25, house: 1.9, weight_y: 0.05, thrust: 78_000.0, drag: 330.0, windage: 20.0 };
+pub const LIFEBOAT: Hull = Hull { length: 14.0, beam: 4.5, draught: 1.0, freeboard: 1.25, house: 1.9, weight_y: 0.05, thrust: 112_000.0, drag: 330.0, windage: 20.0 };
 pub const TRAWLER: Hull = Hull { length: 19.0, beam: 5.8, draught: 1.9, freeboard: 1.5, house: 2.4, weight_y: 0.1, thrust: 0.0, drag: 900.0, windage: 48.0 };
 
 pub struct Boat {
@@ -48,6 +50,16 @@ pub struct Boat {
     pub slam_at: V3,
     /// Bottom columns in the water, 0..1.
     pub wet: f32,
+    /// How hard a breaking crest is hitting now, 0..1.
+    pub breaker: f32,
+    /// The push of that crest.
+    crest: V3,
+}
+
+/// How strongly a wave is breaking here, 0..1: white on top, and water that runs.
+pub fn breaking(w: &Water) -> f32 {
+    if w.height < 0.5 { return 0.0 }
+    ((w.foam - 0.05) / 0.15).clamp(0.0, 1.0) * ((w.flow[0].hypot(w.flow[2]) - 1.7) / 1.5).clamp(0.0, 1.0)
 }
 
 impl Boat {
@@ -89,6 +101,8 @@ impl Boat {
             slam: 0.0,
             slam_at: [0.0; 3],
             wet: 1.0,
+            breaker: 0.0,
+            crest: [0.0; 3],
         }
     }
 
@@ -114,9 +128,28 @@ impl Boat {
                 sea::sample(x, z, time)
             }).collect()
         };
+        self.meet_crest(time);
         const SUB: usize = 3;
         let h = dt / SUB as f32;
         for _ in 0..SUB { self.substep(h, &waters, wind, pull) }
+    }
+
+    /// The white top of a breaking wave runs much faster than the water under it. Bow or stern on, it parts around the
+    /// hull; side on, it strikes the whole topside above the weight and rolls the boat over its own keel.
+    fn meet_crest(&mut self, time: f32) {
+        self.breaker = 0.0;
+        self.crest = [0.0; 3];
+        if self.hull.thrust <= 0.0 { return }
+        let w = sea::sample(self.p[0], self.p[2], time);
+        let run = w.flow[0].hypot(w.flow[2]);
+        let strength = breaking(&w);
+        if strength <= 0.0 { return }
+        let to = [w.flow[0] / run, 0.0, w.flow[2] / run];
+        let axes = self.q.axes();
+        let broad = dot(to, axes[0]).abs();
+        self.breaker = strength * broad * broad;
+        let fast = (run * 2.4 - dot(self.v, to)).max(0.0);
+        self.crest = mul(to, 0.5 * RHO * fast * fast * strength * (3.0 + CREST_AREA * broad * broad));
     }
 
     fn substep(&mut self, dt: f32, waters: &[Water], wind: V3, pull: Option<(V3, V3)>) {
@@ -165,11 +198,13 @@ impl Boat {
             let bite = stern_wet.min(1.0);
             let power = if self.throttle >= 0.0 { self.throttle } else { self.throttle * 0.45 };
             let a = self.rudder * 0.52;
+            let fast = dot(self.v, axes[2]).max(0.0);
             // Rudder +1 turns to starboard: the jets push the stern to port.
             let f = mul(add(mul(axes[2], a.cos()), mul(axes[0], a.sin())), self.hull.thrust * power * bite);
             push(f, add(self.p, to_world([0.0, -0.35, -self.hull.length * 0.46])));
+            // Fins behind the jets keep steering when the engines are eased.
+            push(mul(axes[0], self.rudder * fast.min(13.0).powi(2) * 420.0 * bite), add(self.p, to_world([0.0, -0.35, -self.hull.length * 0.42])));
             // With way on, the hull carries its bow a little high.
-            let fast = dot(self.v, axes[2]).max(0.0);
             push(mul(axes[1], 95.0 * fast * fast * wet), add(self.p, to_world([0.0, 0.0, self.hull.length * 0.13 + self.cog[2]])));
             // A turning hull leans into the turn.
             push(mul(axes[0], self.rudder * fast * fast * 22.0 * wet), add(self.p, to_world([0.0, -1.0, self.cog[2]])));
@@ -178,6 +213,7 @@ impl Boat {
         let gale = sub(wind, self.v);
         let broad = 0.45 + 0.55 * dot(gale, axes[0]).abs() / len(gale).max(0.1);
         push(mul(gale, 0.62 * self.hull.windage * broad * len(gale)), add(self.p, to_world([0.0, self.hull.freeboard + 0.5, 0.3])));
+        push(self.crest, add(self.p, to_world([0.0, self.hull.freeboard + 0.6, 0.6])));
         if let Some((f, local)) = pull { push(f, add(self.p, to_world(local))) }
 
         self.v = add(self.v, mul(force, dt / self.mass));

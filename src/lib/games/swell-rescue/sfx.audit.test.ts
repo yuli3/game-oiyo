@@ -14,6 +14,7 @@ const CUES: CueSpec<SwellSfx>[] = [
   { name: 'bump', maxDuration: 0.45, play: (s) => s.bump(1) },
   { name: 'home', maxDuration: 1.1, play: (s) => s.home() },
   { name: 'cold', maxDuration: 0.55, play: (s) => s.cold() },
+  { name: 'surge', maxDuration: 0.9, play: (s) => s.surge() },
   { name: 'clear', maxDuration: 1.8, play: (s) => s.clear() },
   { name: 'fail', maxDuration: 1.2, play: (s) => s.fail() },
   { name: 'duck', maxDuration: 0.3, play: (s) => s.duck() },

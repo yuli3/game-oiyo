@@ -26,6 +26,8 @@ interface Def {
   rocks?: readonly R[];
   home?: P;
   tow?: readonly [number, number, number];
+  /** Which waves of that weather, when the usual ones do not suit the call. */
+  seed?: number;
 }
 
 const DEFS: readonly Def[] = [
@@ -50,11 +52,11 @@ const DEFS: readonly Def[] = [
   { id: 'ice-spray', sea: 'winter', kind: 'rescue', people: [[180, 160], [130, 330], [-20, 420], [-150, 300], [-170, 150]], rocks: [[90, 240, 15], [-70, 340, 14], [-90, 220, 13]], home: [0, 80] },
   { id: 'hold-the-line', sea: 'winter', kind: 'tow', tow: [90, 280, 3.4], rocks: [[170, 250, 18], [160, 330, 15], [20, 170, 13]], home: [-120, 60] },
 
-  { id: 'eye-wall', sea: 'typhoon', kind: 'run', gates: [[0, 150], [70, 290], [-20, 430], [60, 570]] },
+  { id: 'eye-wall', sea: 'typhoon', seed: 2, kind: 'run', gates: [[0, 150], [70, 290], [-20, 430], [60, 570]] },
   { id: 'red-flare', sea: 'typhoon', kind: 'rescue', people: [[90, 320]], rafts: [[-70, 380]], home: [0, 90] },
   { id: 'blind-channel', sea: 'typhoon', kind: 'run', gates: [[50, 130], [-30, 250], [60, 370], [-40, 480], [40, 600]], rocks: [[8, 190, 16], [12, 312, 17], [8, 425, 16], [0, 540, 15], [120, 260, 20], [-115, 370, 19]] },
   { id: 'coastguard-down', sea: 'typhoon', kind: 'rescue', rafts: [[150, 300]], people: [[60, 420], [110, 460], [-90, 380]], rocks: [[70, 260, 16], [0, 340, 17]], home: [-20, 80] },
-  { id: 'all-hands', sea: 'typhoon', kind: 'rescue', rafts: [[-160, 260], [140, 400]], people: [[-80, 420], [20, 500], [190, 240]], rocks: [[-60, 320, 17], [80, 330, 18], [110, 200, 15]], home: [0, 80] },
+  { id: 'all-hands', sea: 'typhoon', seed: 1, kind: 'rescue', rafts: [[-160, 260], [140, 400]], people: [[-80, 420], [20, 500], [190, 240]], rocks: [[-60, 320, 17], [80, 330, 18], [110, 200, 15]], home: [0, 80] },
   { id: 'last-tow', sea: 'typhoon', kind: 'tow', tow: [-80, 330, 2.2], rocks: [[-170, 330, 20], [-150, 400, 18], [-30, 200, 15], [90, 250, 16]], home: [120, 60] },
 ];
 
@@ -83,7 +85,7 @@ export function stages(): readonly Stage[] {
     const people = (d.people?.length ?? 0) + (d.rafts?.length ?? 0) > 0;
     return {
       ...d, index, chapter, bot,
-      weather: { ...sea.weather, seed: sea.weather.seed + index },
+      weather: { ...sea.weather, seed: d.seed ?? sea.weather.seed + index },
       par: Math.ceil(bot * 1.12),
       limit: Math.ceil(bot * 4),
       warmth: people ? Math.ceil(Math.max(75, bot * sea.mercy)) : 0,
@@ -99,8 +101,14 @@ export function gateYaw(gates: readonly P[], i: number): number {
   return Math.atan2(b[0] - a[0], b[1] - a[1]);
 }
 
-export function starsFor(stage: Pick<Stage, 'par'>, seconds: number, health: number): 1 | 2 | 3 {
-  if (seconds <= stage.par && health >= 50) return 3;
+export const STAR_HULL = 50;
+/** What three stars ask for: a quick run, a sound hull, and nobody run into. */
+export function starChecks(stage: Pick<Stage, 'par'>, seconds: number, health: number, ran: number) {
+  return { time: seconds <= stage.par, hull: health >= STAR_HULL, clean: ran === 0 };
+}
+export function starsFor(stage: Pick<Stage, 'par'>, seconds: number, health: number, ran = 0): 1 | 2 | 3 {
+  const c = starChecks(stage, seconds, health, ran);
+  if (c.time && c.hull && c.clean) return 3;
   return seconds <= stage.par * 1.5 ? 2 : 1;
 }
 

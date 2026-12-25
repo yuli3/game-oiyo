@@ -1,6 +1,6 @@
 //! One run: the lifeboat, the people in the water, the drifting trawler, the rocks and the goals.
 //! Everything advances in steps of 1/60 s; the long waves are recomputed every third step.
-use crate::boat::{Boat, LIFEBOAT, TRAWLER};
+use crate::boat::{breaking, Boat, LIFEBOAT, TRAWLER};
 use crate::sea;
 use crate::vec::*;
 
@@ -26,7 +26,7 @@ pub struct Drop { pub p: V3, pub v: V3, pub age: f32, pub life: f32 }
 /// What just happened, for sound and screen. Numbers are shared with TypeScript (sim.ts).
 #[repr(u32)]
 #[derive(Clone, Copy)]
-pub enum Event { Gate = 1, Pickup = 2, Hooked = 3, Snapped = 4, Slam = 5, Bump = 6, Home = 7, Won = 8, Wrecked = 9, Capsized = 10, Cold = 11, Late = 12, Lost = 13, NearCold = 14 }
+pub enum Event { Gate = 1, Pickup = 2, Hooked = 3, Snapped = 4, Slam = 5, Bump = 6, Home = 7, Won = 8, Wrecked = 9, Capsized = 10, Cold = 11, Late = 12, Lost = 13, NearCold = 14, Breaker = 15, Ran = 16 }
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Over { No, Won, Lost }
@@ -55,13 +55,28 @@ pub struct World {
     pub rules: bool,
     upside_down: f32,
     slam_rest: f32,
+    blow: f32,
+    blow_rest: f32,
+    /// The breaking crest on its way here: strength 0..1 and the direction it runs to.
+    pub threat: (f32, f32),
     warned: bool,
     pub events: Vec<(Event, f32)>,
+    /// The thing to come alongside: metres away, speed over the water beside it, and the speed hands can manage.
+    pub near: Option<(f32, f32, f32)>,
+    /// People knocked by the hull at speed.
+    pub ran: u32,
+    ran_rest: f32,
     dice: Dice,
 }
 
 pub const ROPE: f32 = 42.0;
 pub const ROPE_LIMIT: f32 = 125_000.0;
+/// Slowest speed over the water, m/s, at which the hull hurts somebody it touches.
+const KNOCK: f32 = 5.0;
+/// Speeds over the water at which people can be lifted, a line passed, and a berth taken.
+const LIFT: f32 = 3.0;
+const PASS: f32 = 3.4;
+const BERTH: f32 = 5.0;
 
 impl World {
     pub fn new(start: f32, wind: f32, wind_dir: f32) -> World {
@@ -72,7 +87,7 @@ impl World {
             souls: Vec::with_capacity(16), gates: Vec::with_capacity(32), rocks: Vec::with_capacity(48), home: None,
             floaters: Vec::with_capacity(MAX_FLOATERS), spray: vec![Drop::default(); MAX_SPRAY], next_drop: 0,
             gate: 0, hold: 0.0, hooked: false, tension: 0.0, health: 100.0, limit: 0.0, over: Over::No, rules: true,
-            upside_down: 0.0, slam_rest: 0.0, warned: false, events: Vec::with_capacity(32), dice: Dice(0x9e37_79b9),
+            upside_down: 0.0, slam_rest: 0.0, blow: 0.0, blow_rest: 0.0, threat: (0.0, 0.0), warned: false, events: Vec::with_capacity(32), near: None, ran: 0, ran_rest: 0.0, dice: Dice(0x9e37_79b9),
         }
     }
 
@@ -110,17 +125,47 @@ impl World {
         self.drift(time, wind);
         self.float_things(time, wind);
         self.throw_spray(time, wind);
-        if self.boat.slam > 5.2 && self.slam_rest <= 0.0 {
+        if self.boat.slam > 4.4 && self.slam_rest <= 0.0 {
             let hard = self.boat.slam;
             self.slam_rest = 0.7;
             self.emit(Event::Slam, hard);
-            if self.rules { self.hurt((hard - 6.6).max(0.0) * 2.6) }
+            // Dropping off a crest with the engines still driving is what breaks a hull; eased off, it only bangs.
+            if self.rules { self.hurt((hard - 4.8).max(0.0) * (0.7 + 9.0 * self.boat.throttle.max(0.0).powi(2))) }
+        }
+        if self.steps % 6 == 0 { self.watch(time) }
+        // A crest breaking on the side: one blow per wave, worth as much as the worst of it.
+        self.blow_rest -= DT;
+        if self.boat.breaker > 0.12 { self.blow = self.blow.max(self.boat.breaker) }
+        else if self.blow > 0.0 && self.blow_rest <= 0.0 {
+            let v = self.blow;
+            self.blow = 0.0;
+            self.blow_rest = 1.5;
+            self.emit(Event::Breaker, v);
+            if self.rules { self.hurt(v * 34.0) }
+            self.burst(v);
         }
         self.slam_rest -= DT;
         if self.rules && self.over == Over::No { self.judge() }
     }
 
     fn hurt(&mut self, amount: f32) { if self.over == Over::No { self.health = (self.health - amount).max(0.0) } }
+
+    /// Look up the sea for the next breaking crest, about four seconds out.
+    fn watch(&mut self, time: f32) {
+        let mut worst = (0.0f32, self.threat.1);
+        for i in -2..=2i32 {
+            let a = self.wind_dir + i as f32 * 0.35;
+            for k in 1..=5 {
+                let d = k as f32 * 9.0;
+                let w = sea::sample(self.boat.p[0] - a.sin() * d, self.boat.p[2] - a.cos() * d, time);
+                let v = breaking(&w) * (1.0 - d / 110.0);
+                let to = w.flow[0].atan2(w.flow[2]);
+                // Only what is coming this way.
+                if v > worst.0 && wrap(to - a).abs() < 0.9 { worst = (v, to) }
+            }
+        }
+        self.threat = if worst.0 > self.threat.0 { worst } else { (self.threat.0 + (worst.0 - self.threat.0) * 0.2, worst.1) };
+    }
 
     /// Force on the lifeboat, where it acts on the lifeboat, where on the trawler.
     fn rope(&mut self) -> Option<(V3, V3, V3)> {
@@ -176,6 +221,7 @@ impl World {
 
     /// People ride the water: its own circles, a little wind drift, and the boat's side.
     fn drift(&mut self, time: f32, wind: V3) {
+        let mut knocked = false;
         for s in &mut self.souls {
             if s.at != At::Water { continue }
             let w = sea::sample(s.x, s.z, time);
@@ -184,8 +230,15 @@ impl World {
             s.z += (w.flow[2] + wind[2] * k) * DT;
             s.y = w.height;
             s.spin += DT * 0.2;
-            shove(&self.boat, &mut s.x, &mut s.z, if s.kind == Kind::Raft { 1.7 } else { 0.5 });
+            let touched = shove(&self.boat, &mut s.x, &mut s.z, if s.kind == Kind::Raft { 1.7 } else { 0.5 });
+            let rush = (self.boat.v[0] - w.flow[0]).hypot(self.boat.v[2] - w.flow[2]);
+            if touched && rush > KNOCK && self.ran_rest <= 0.0 && self.rules && self.over == Over::No {
+                s.warmth -= 0.2;
+                knocked = true;
+            }
         }
+        self.ran_rest -= DT;
+        if knocked { self.ran += 1; self.ran_rest = 3.0; self.emit(Event::Ran, self.ran as f32) }
     }
 
     fn float_things(&mut self, time: f32, wind: V3) {
@@ -210,6 +263,21 @@ impl World {
     fn drop(&mut self, p: V3, v: V3, life: f32) {
         self.spray[self.next_drop] = Drop { p, v, age: 0.0, life };
         self.next_drop = (self.next_drop + 1) % MAX_SPRAY;
+    }
+
+    /// A crest going to pieces against the side: a sheet of water the length of the hull, blown over the deck.
+    fn burst(&mut self, v: f32) {
+        let axes = self.boat.q.axes();
+        let to = [self.threat.1.sin(), 0.0, self.threat.1.cos()];
+        let side = if dot(to, axes[0]) > 0.0 { -1.0 } else { 1.0 };
+        for _ in 0..(60.0 + 160.0 * v) as usize {
+            let along = self.dice.signed() * 0.46;
+            let p = self.boat.world([side * self.boat.hull.beam * 0.55, 0.3 + self.dice.unit() * 0.9, self.boat.hull.length * along]);
+            let up = 3.0 + self.dice.unit() * (4.0 + 5.0 * v);
+            let vel = add(mul(to, 1.0 + self.dice.unit() * 5.0), [self.dice.signed() * 1.4, up, self.dice.signed() * 1.4]);
+            let life = 0.9 + self.dice.unit() * 1.1;
+            self.drop(p, add(vel, mul(self.boat.v, 0.6)), life);
+        }
     }
 
     fn throw_spray(&mut self, time: f32, wind: V3) {
@@ -287,6 +355,20 @@ impl World {
         (self.boat.v[0] - w.flow[0]).hypot(self.boat.v[2] - w.flow[2])
     }
 
+    /// Whatever the boat has to stop for next.
+    fn beside(&self) -> Option<(f32, f32, f32)> {
+        if self.gate < self.gates.len() { return None }
+        let (bx, bz) = (self.boat.p[0], self.boat.p[2]);
+        let nearest = self.souls.iter().filter(|s| s.at == At::Water).map(|s| ((bx - s.x).hypot(bz - s.z), s)).min_by(|a, b| a.0.total_cmp(&b.0));
+        if let Some((d, s)) = nearest { return Some((d, self.closing(s.x, s.z), LIFT)) }
+        if let Some(t) = &self.tow {
+            if self.hooked { return None }
+            let bow = t.world([0.0, 0.0, t.hull.length * 0.5]);
+            return Some((len(sub(bow, self.boat.world([0.0, 0.0, -6.0]))), self.closing(bow[0], bow[2]), PASS));
+        }
+        self.home.map(|(x, z, r)| (((bx - x).hypot(bz - z) - r).max(0.0), len(self.boat.v), BERTH))
+    }
+
     fn judge(&mut self) {
         let up = self.boat.q.axes()[1][1];
         self.upside_down = if up < -0.1 { self.upside_down + DT } else { 0.0 };
@@ -314,12 +396,13 @@ impl World {
             }
         }
 
+        self.near = self.beside();
         let mut holding = false;
         let mut got = None;
         for (i, s) in self.souls.iter().enumerate() {
             if s.at != At::Water { continue }
             let reach = if s.kind == Kind::Raft { 10.0 } else { 8.5 };
-            if (bx - s.x).hypot(bz - s.z) < reach && self.closing(s.x, s.z) < 3.0 {
+            if (bx - s.x).hypot(bz - s.z) < reach && self.closing(s.x, s.z) < LIFT {
                 holding = true;
                 let need = if s.kind == Kind::Raft { 2.6 } else { 1.4 };
                 self.hold += DT / need;
@@ -339,7 +422,7 @@ impl World {
             if !self.hooked {
                 let bow = t.world([0.0, 0.0, t.hull.length * 0.5]);
                 let stern = self.boat.world([0.0, 0.0, -6.0]);
-                if len(sub(bow, stern)) < 24.0 && self.closing(bow[0], bow[2]) < 3.4 {
+                if len(sub(bow, stern)) < 24.0 && self.closing(bow[0], bow[2]) < PASS {
                     holding = true;
                     self.hold += DT / 2.0;
                     if self.hold >= 1.0 { self.hold = 0.0; self.hooked = true; self.emit(Event::Hooked, 0.0) }
@@ -353,7 +436,7 @@ impl World {
                 done = match &self.tow {
                     Some(t) => self.hooked && (t.p[0] - hx).hypot(t.p[2] - hz) < hr,
                     None => {
-                        if (bx - hx).hypot(bz - hz) < hr && len(self.boat.v) < 5.0 { holding = true; self.hold += DT / 1.2; self.hold >= 1.0 } else { false }
+                        if (bx - hx).hypot(bz - hz) < hr && len(self.boat.v) < BERTH { holding = true; self.hold += DT / 1.2; self.hold >= 1.0 } else { false }
                     }
                 };
                 if done { self.emit(Event::Home, 0.0) }
@@ -365,15 +448,16 @@ impl World {
 }
 
 /// Keeps a small floating thing outside the lifeboat's hull.
-fn shove(boat: &Boat, x: &mut f32, z: &mut f32, r: f32) {
+fn shove(boat: &Boat, x: &mut f32, z: &mut f32, r: f32) -> bool {
     let axes = boat.q.axes();
     let (dx, dz) = (*x - boat.p[0], *z - boat.p[2]);
     let (side, ahead) = (dx * axes[0][0] + dz * axes[0][2], dx * axes[2][0] + dz * axes[2][2]);
     let (a, b) = (boat.hull.beam * 0.5 + r, boat.hull.length * 0.5 + r);
     let q = (side / a).powi(2) + (ahead / b).powi(2);
-    if q >= 1.0 || q < 1e-6 { return }
+    if q >= 1.0 || q < 1e-6 { return false }
     let k = (1.0 / q.sqrt() - 1.0).min(0.2);
     let (ps, pa) = (side * k, ahead * k * 0.3);
     *x += axes[0][0] * ps + axes[2][0] * pa;
     *z += axes[0][2] * ps + axes[2][2] * pa;
+    true
 }

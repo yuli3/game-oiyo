@@ -8,8 +8,16 @@ import { SeaScene, type Marks, type Quality } from './scene';
 export type Mode = 'title' | 'play' | 'lab' | 'ended';
 export interface Hud {
   mode: Mode; seconds: number; hull: number; knots: number; throttle: number; gate: number; left: number; aboard: number; hold: number;
-  hooked: boolean; tension: number; coldest: number; wind: number; waves: number;
+  hooked: boolean; tension: number; coldest: number; wind: number; waves: number; ran: number;
+  /** Something to stop beside is close: the most knots hands can manage, and whether the boat is slow enough. */
+  slow: { most: number; ok: boolean } | null;
+  /** A breaker is about to strike: which side it comes from. */
+  surge: 'left' | 'right' | null;
+  /** Far outside the call. */
+  far: boolean;
 }
+/** The ring on the water that the boat has to be inside, slowly. */
+export interface Reach { x: number; y: number; rx: number; ry: number; ok: boolean }
 export interface Arrow { visible: boolean; onScreen: boolean; x: number; y: number; angle: number; distance: number; kind: 'gate' | 'soul' | 'home' | 'tow' }
 export interface Sound { throttle: number; speed: number; wind: number; sea: number; rain: number; wet: number; tension: number; far: number }
 export interface LabState extends Weather { hour: number }
@@ -23,6 +31,7 @@ export interface EngineOptions {
   onArrow(a: Arrow): void;
   onSound(s: Sound): void;
   onThunder(): void;
+  onSurge(): void;
   onLost(): void;
 }
 
@@ -64,8 +73,9 @@ export class Engine {
   private readonly p = new Float32Array(3);
   private readonly q = new Float32Array(4);
   private readonly boat = mat4();
-  private readonly cam = { yaw: 0, turn: 0, tilt: 0, x: 0, y: 6, z: -20, h: 0, near: 0 };
+  private readonly cam = { yaw: 0, turn: 0, tilt: 0, x: 0, y: 6, z: -20, h: 0, near: 0, side: 0, by: 0, fx: 0, fz: 0 };
   private clock = 0;
+  private surge: Hud['surge'] = null;
   private readonly arrow: Arrow = { visible: false, onScreen: false, x: 0, y: 0, angle: 0, distance: 0, kind: 'gate' };
   private unbind: () => void = () => {};
 
@@ -111,7 +121,7 @@ export class Engine {
     this.remember();
     this.p.set(this.prevP); this.q.set(this.prevQ);
     const st = this.sim.state;
-    this.cam.yaw = 0; this.cam.turn = 0; this.cam.tilt = 0; this.cam.h = st[S.pos + 1];
+    this.cam.side = this.cam.by = this.cam.near = this.cam.fx = this.cam.fz = 0; this.cam.yaw = 0; this.cam.turn = 0; this.cam.tilt = 0; this.cam.h = st[S.pos + 1];
     this.cam.x = st[S.pos]; this.cam.z = st[S.pos + 2] - 20; this.cam.y = this.cam.h + 7;
   }
 
@@ -169,6 +179,8 @@ export class Engine {
 
   // ---- input ----------------------------------------------------------------------------------------------------
 
+  /** How hard the engines are driving now, 0..1. */
+  get driving() { return Math.max(0, this.sim.state[S.throttle]); }
   private get steering() { return this.mode === 'play' || this.mode === 'lab'; }
 
   private bind() {
@@ -275,6 +287,8 @@ export class Engine {
     const calm = this.o.reducedMotion;
     if (e.type === 'slam') { this.slamKick = Math.min(1, e.value / 9); if (!calm) this.shake = Math.max(this.shake, Math.min(0.55, e.value * 0.05)); }
     if (e.type === 'bump' && !calm) { this.shake = 1; this.hitStop = 0.07; }
+    if (e.type === 'breaker' && !calm) { this.shake = Math.max(this.shake, 0.4 + e.value * 0.6); this.hitStop = 0.05; }
+    if (e.type === 'ran' && !calm) this.shake = Math.max(this.shake, 0.4);
     if (e.type === 'snapped' && !calm) { this.shake = 0.7; this.hitStop = 0.05; }
     this.o.onEvent(e);
     if (e.type === 'won' || e.type === 'wrecked' || e.type === 'capsized' || e.type === 'cold' || e.type === 'late' || e.type === 'lost') { this.mode = 'ended'; this.auto = false; }
@@ -318,18 +332,48 @@ export class Engine {
       throttle: this.mode === 'title' || this.mode === 'ended' ? 0.35 : Math.abs(st[S.throttle]), speed: clamp(st[S.speed] / 14, 0, 1), wind: clamp(Math.hypot(st[S.wind], st[S.wind + 2]) / 30, 0, 1),
       sea: clamp(this.significant / 8, 0.05, 1), rain: this.lookSet.rain, wet: st[S.wet], tension: st[S.hooked] ? st[S.tension] : 0, far: this.mode === 'title' ? 0.4 : 0,
     });
+    const surge = this.abeam();
+    if (surge && !this.surge) this.o.onSurge();
+    this.surge = surge;
     this.hudAt += dt;
     if (this.hudAt > 0.09) { this.hudAt = 0; this.report(); }
   }
 
+  /** Side a breaking crest is coming from, when it will strike the topside. */
+  private abeam(): Hud['surge'] {
+    const st = this.sim.state;
+    if (this.mode === 'title' || this.mode === 'ended' || st[S.threat] < 0.16) return null;
+    const from = wrap(st[S.threatDir] + Math.PI - Math.atan2(this.boat[8], this.boat[10]));
+    // +x is to port when the bow points along +z.
+    return Math.abs(Math.sin(from)) > 0.55 ? (from > 0 ? 'left' : 'right') : null;
+  }
+
+  /** The reach of the crew's arms round the next person, on screen. */
+  reach(): Reach | null {
+    const st = this.sim.state, g = this.goal();
+    if (!g || g.kind !== 'soul' || st[S.nearDistance] > 70) return null;
+    const h = this.sim.seaAt(g.x, g.z) + 0.4;
+    const mid = this.scene.project([g.x, h, g.z]);
+    if (mid.behind) return null;
+    const [ex, ey, ez] = this.scene.eyeAt;
+    const d = Math.hypot(g.x - ex, g.z - ez) || 1;
+    const side = this.scene.project([g.x + ((g.z - ez) / d) * 8.5, h, g.z - ((g.x - ex) / d) * 8.5]);
+    const rx = Math.hypot(side.x - mid.x, side.y - mid.y);
+    return { x: mid.x, y: mid.y, rx, ry: Math.max(rx * 0.16, rx * Math.min(1, (ey - h) / Math.hypot(d, ey - h))), ok: st[S.nearSpeed] < st[S.nearMost] };
+  }
+
   private report() {
     const st = this.sim.state, v = this.sim.souls;
+    const near = this.mode === 'play' && st[S.nearDistance] >= 0 && st[S.nearDistance] < 60;
+    const goal = this.goal();
     let coldest = 1, aboard = 0;
     if (this.mode !== 'ended') this.clock = st[S.seconds];
     for (let i = 0; i < st[S.souls]; i += 1) { if (v[i * SOUL_STRIDE + 3]) aboard += 1; else coldest = Math.min(coldest, v[i * SOUL_STRIDE + 4]); }
     this.o.onHud({
       mode: this.mode, seconds: this.clock, hull: st[S.health], knots: st[S.speed] * 1.944, throttle: this.throttle, gate: st[S.gate], left: st[S.left], aboard, hold: st[S.hold],
-      hooked: st[S.hooked] > 0, tension: st[S.tension], coldest, wind: Math.hypot(st[S.wind], st[S.wind + 2]), waves: this.significant,
+      hooked: st[S.hooked] > 0, tension: st[S.tension], coldest, wind: Math.hypot(st[S.wind], st[S.wind + 2]), waves: this.significant, ran: st[S.ran],
+      slow: near ? { most: Math.floor(st[S.nearMost] * 1.944), ok: st[S.nearSpeed] < st[S.nearMost] } : null, surge: this.surge,
+      far: goal !== null && Math.hypot(goal.x - st[S.pos], goal.z - st[S.pos + 2]) > 700,
     });
   }
 
@@ -361,15 +405,24 @@ export class Engine {
       const goal = this.goal();
       const close = goal && goal.kind !== 'gate' ? clamp((46 - Math.hypot(goal.x - x, goal.z - z)) / 22, 0, 1) : 0;
       c.near += (close - c.near) * (1 - Math.exp(-dt * 1.3));
-      const w = c.yaw + c.turn, up = 0.24 + c.tilt + c.near * 0.46;
+      // Alongside, it swings to their side of the boat and looks between the two, and stays for the lift.
+      const beside = goal?.kind === 'soul' ? clamp((24 - Math.hypot(goal.x - x, goal.z - z)) / 11, 0, 1) : 0;
+      const ease = 1 - Math.exp(-dt * (beside > 0 ? 1.7 : 0.75));
+      if (goal && beside > 0) {
+        c.side += (-clamp(Math.sin(Math.atan2(goal.x - x, goal.z - z) - heading) * 1.4, -1, 1) - c.side) * ease;
+        c.fx += ((goal.x - x) - c.fx) * (1 - Math.exp(-dt * 3)); c.fz += ((goal.z - z) - c.fz) * (1 - Math.exp(-dt * 3));
+      } else { c.fx *= Math.exp(-dt * 0.9); c.fz *= Math.exp(-dt * 0.9); }
+      c.by += (beside - c.by) * ease;
+      const w = c.yaw + c.turn + c.side * c.by * 0.75, up = 0.24 + c.tilt + c.near * (0.46 - c.by * 0.12);
       const rough = Math.min(1, this.significant / 9);
-      const d = (tall ? 22 : 19) + rough * 2;
+      const d = (tall ? 22 : 19) + rough * 2 - c.by * 3.5;
       eye = [x - Math.sin(w) * Math.cos(up) * d, 0, z - Math.cos(w) * Math.cos(up) * d];
       const want = Math.max(c.h + 1.6 + Math.sin(up) * d - rough * 0.8, this.sim.seaAt(eye[0], eye[2]) + 2);
       c.y += (want - c.y) * (1 - Math.exp(-dt * 7));
       eye[1] = Math.max(c.y, this.sim.seaAt(eye[0], eye[2]) + 1.1);
       this.slamKick *= Math.exp(-dt * 5);
-      at = [x + Math.sin(w) * 7, c.h + (tall ? 0.6 : 2.0 - c.near * 1.4) - this.slamKick * 0.7, z + Math.cos(w) * 7];
+      const lead = 7 * (1 - c.by);
+      at = [x + Math.sin(w) * lead + c.fx * c.by * 0.5, c.h + (tall ? 0.6 : 2.0 - c.near * 1.4) - this.slamKick * 0.7, z + Math.cos(w) * lead + c.fz * c.by * 0.5];
       if (this.shake > 0.002) {
         const j = this.shake * 0.42;
         eye = [eye[0] + (Math.random() - 0.5) * j, eye[1] + (Math.random() - 0.5) * j, eye[2] + (Math.random() - 0.5) * j];
@@ -409,7 +462,7 @@ export class Engine {
   describe() {
     const st = this.sim.state;
     return {
-      mode: this.mode, stage: this.stage?.id ?? null, seconds: st[S.seconds], boat: { x: st[S.pos], y: st[S.pos + 1], z: st[S.pos + 2], knots: st[S.speed] * 1.944, hull: st[S.health] },
+      mode: this.mode, stage: this.stage?.id ?? null, seconds: st[S.seconds], ran: st[S.ran], boat: { x: st[S.pos], y: st[S.pos + 1], z: st[S.pos + 2], knots: st[S.speed] * 1.944, hull: st[S.health] },
       gate: st[S.gate], left: st[S.left], hooked: st[S.hooked] > 0, over: ['no', 'won', 'lost'][st[S.over]], goal: this.goal(), ducks: st[S.floaters], duck: st[S.floaters] ? [...this.sim.floaters.subarray(0, FLOATER_STRIDE)] : null,
     };
   }

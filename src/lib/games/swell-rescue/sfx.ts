@@ -2,7 +2,7 @@
 // Art direction "a small wheelhouse at sea: bell buoys, rope, wet deck, a radio voice made of pips":
 //   select a switch on the dash · gate a bell buoy struck twice · pickup a hand on the rail, warm rising third
 //   hooked a shackle closing on wire · snapped the line parting like a whip · slam the bow falling into a trough
-//   bump rock on hull · home two notes of the harbour horn · cold radio warning pips · clear the full ship's horn and bells
+//   surge the roar of a breaker coming from the side · bump rock on hull · home two notes of the harbour horn · cold radio warning pips · clear the full ship's horn and bells
 //   fail a falling reed · duck a rubber squeak · thunder far off
 // Under play: surf that rises with the sea, wind that sings with the gusts, rain on the roof, and the twin diesels.
 // One AudioContext per board; every call swallows audio errors, because sound is decoration.
@@ -11,7 +11,7 @@ type Ctor = new () => AudioContext;
 export interface SeaSound { throttle: number; speed: number; wind: number; sea: number; rain: number; wet: number; tension: number; far: number }
 export interface SwellSfx {
   select(): void; gate(): void; pickup(): void; hooked(): void; snapped(): void; slam(power?: number): void; bump(power?: number): void; home(): void;
-  cold(): void; clear(): void; fail(): void; duck(): void; thunder(): void;
+  cold(): void; surge(): void; clear(): void; fail(): void; duck(): void; thunder(): void;
   setSea(s: SeaSound): void;
   setAmbience(on: boolean): void;
   setMuted(muted: boolean): void;
@@ -197,6 +197,7 @@ export function createSwellSfx(resolveCtor: () => Ctor | undefined = defaultCtor
     },
     home() { horn(0, 220, 0.34, 0.1); horn(0.4, 293.7, 0.6, 0.11); },
     cold() { for (let i = 0; i < 3; i += 1) tone('square', 1568, 1568, i * 0.16, 0.085, 0.045); hiss(0, 0.45, 0.02, 2400, 1.5); },
+    surge() { hiss(0, 0.75, 0.2, 520, 0.8, 'bandpass', 1500, 0.24); tone('sine', 196, 330, 0, 0.6, 0.11, 0.18); tone('triangle', 392, 660, 0.05, 0.5, 0.06, 0.16); },
     clear() {
       horn(0, 174.6, 1.0, 0.1); horn(0.12, 220, 0.9, 0.08);
       [698.5, 880, 1046.5, 1396.9].forEach((f, i) => bell(0.45 + i * 0.15, f, 0.07, 0.8));
