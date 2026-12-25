@@ -664,7 +664,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
             </div>
           ) : null}
           <div className="flex items-end justify-between gap-2">
-            <dl className="flex gap-5 tabular-nums">
+            <dl className={`flex gap-5 px-3 py-1.5 tabular-nums ${plate}`}>
               <div><dt className="text-xs font-semibold text-orbit-dim">{c.speed}</dt><dd className="whitespace-nowrap text-lg font-black sm:text-xl">{f.kms(fly.speed)}</dd></div>
               <div><dt className="text-xs font-semibold text-orbit-dim">{c.bodies[fly.around]} · {c.height}</dt><dd className="whitespace-nowrap text-lg font-black sm:text-xl">{f.km(fly.height)}</dd></div>
             </dl>
