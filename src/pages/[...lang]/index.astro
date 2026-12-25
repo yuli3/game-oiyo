@@ -18,22 +18,22 @@ export async function getStaticPaths() {
 const { locale } = Astro.props as { locale: Locale };
 
 const meta: Record<Locale, { title: string; description: string }> = {
-  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 321종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 321종." },
-  en: { title: "OIYO Arcade — 321 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 321 free games you can play instantly in your browser." },
-  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム321種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム321種。" },
-  zh: { title: "OIYO 街机 — 无需安装的321款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，321款游戏无需安装即可畅玩。" },
-  fr: { title: "OIYO Arcade — 321 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 321 jeux gratuits dans le navigateur." },
-  es: { title: "OIYO Arcade — 321 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 321 juegos gratuitos en el navegador." },
+  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 322종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 322종." },
+  en: { title: "OIYO Arcade — 322 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 322 free games you can play instantly in your browser." },
+  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム322種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム322種。" },
+  zh: { title: "OIYO 街机 — 无需安装的322款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，322款游戏无需安装即可畅玩。" },
+  fr: { title: "OIYO Arcade — 322 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 322 jeux gratuits dans le navigateur." },
+  es: { title: "OIYO Arcade — 322 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 322 juegos gratuitos en el navegador." },
 };
 const m = meta[locale] ?? meta.en;
 
 const hero: Record<Locale, { eyebrow: string; title: string; sub: string }> = {
-  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 321종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
-  en: { eyebrow: "🎮 OIYO Arcade", title: "321 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
-  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム321種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
-  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的321款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
-  fr: { eyebrow: "🎮 OIYO Arcade", title: "321 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
-  es: { eyebrow: "🎮 OIYO Arcade", title: "321 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
+  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 322종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
+  en: { eyebrow: "🎮 OIYO Arcade", title: "322 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
+  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム322種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
+  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的322款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
+  fr: { eyebrow: "🎮 OIYO Arcade", title: "322 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
+  es: { eyebrow: "🎮 OIYO Arcade", title: "322 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
 };
 const h = hero[locale] ?? hero.en;
 
@@ -357,6 +357,7 @@ const GAMES: Game[] = [
   { slug: "market-oracle", emoji: "🔮", cat: "luck", name: { ko: "내일 장 예측", en: "Market Oracle", ja: "あしたの相場予想", zh: "明日行情预测", fr: "Oracle du marché", es: "Oráculo del mercado" } },
   { slug: "etf-forge", emoji: "🧺", cat: "puzzle", name: { ko: "나만의 ETF 만들기", en: "ETF Forge", ja: "じぶんETFづくり", zh: "打造我的ETF", fr: "Atelier ETF", es: "Taller de ETF" } },
   { slug: "peak-ski", emoji: "⛷️", cat: "arcade", name: { ko: "진짜 산 스키", en: "Real Peak Ski", ja: "リアル山スキー", zh: "真实雪山滑雪", fr: "Ski Vrais Sommets", es: "Esquí Cumbres Reales" } },
+  { slug: "true-orbit", emoji: "🛰️", cat: "puzzle", name: { ko: "실측 우주", en: "True Orbit", ja: "実測宇宙", zh: "实测宇宙", fr: "Orbite réelle", es: "Órbita real" } },
   { slug: "gravity-atlas", emoji: "🪐", cat: "puzzle", name: { ko: "그래비티 아틀라스", en: "Gravity Atlas", ja: "グラビティ・アトラス", zh: "引力星图", fr: "Gravity Atlas", es: "Gravity Atlas" } },
   { slug: "dusk-suit", emoji: "🦸", cat: "arcade", name: { ko: "노을 슈트", en: "Dusk Suit", ja: "夕焼けスーツ", zh: "暮光飞行服", fr: "Combinaison Crépuscule", es: "Traje Ocaso" } },
   { slug: "swell-rescue", emoji: "🛟", cat: "arcade", name: { ko: "너울 구조대", en: "Swell Rescue", ja: "うねり救助隊", zh: "涌浪救援队", fr: "Houle & Secours", es: "Rescate en el Oleaje" } },
@@ -451,6 +452,18 @@ const NEW_RELEASES_CONFIG: Array<{ slug: string; tag: Record<Locale, string>; de
       zh: "在真实海浪方程掀起的大海上救人",
       fr: "Sauvez des gens sur une mer levée par de vraies équations",
       es: "Rescata gente en un mar levantado por ecuaciones reales",
+    },
+  },
+  {
+    slug: "true-orbit",
+    tag: { ko: "진짜 크기·진짜 날짜의 우주", en: "Space at real size, on real dates", ja: "本当の大きさと日付の宇宙", zh: "真实大小与日期的太空", fr: "L'espace à sa vraie taille", es: "El espacio a tamaño real" },
+    desc: {
+      ko: "아폴로 11호를 내리고, 보이저 2호를 목성에 스치게 해요",
+      en: "Set Apollo 11 down, then skim Voyager 2 past Jupiter",
+      ja: "アポロ11号を着陸させ、ボイジャー2号を木星にかすめさせよう",
+      zh: "让阿波罗11号落地，再让旅行者2号掠过木星",
+      fr: "Posez Apollo 11, puis faites frôler Jupiter à Voyager 2",
+      es: "Posa el Apolo 11 y haz que la Voyager 2 roce Júpiter",
     },
   },
   {
