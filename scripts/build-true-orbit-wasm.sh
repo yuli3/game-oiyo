@@ -18,6 +18,9 @@ for s in render_init render_bake render set_stars set_heights add_patch set_site
   view_set view_go view_blend view_shift view_shake view_sunny show show_goal label_ptr; do
   LINK="$LINK -Clink-arg=--export=$s"
 done
+# Without this export the linker wraps every export so that each call reruns the C++ static constructors,
+# which wipes state between calls. The page calls it once instead (core.ts).
+LINK="$LINK -Clink-arg=--export=__wasm_call_ctors"
 # Cargo does not watch the C++ objects.
 touch src/lib.rs
 RUSTFLAGS="-Ctarget-feature=+simd128,+bulk-memory -Clink-arg=--allow-undefined $LINK" \

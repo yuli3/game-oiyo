@@ -352,6 +352,7 @@ export class Engine {
     this.wake();
   }
   private waiting = false;
+  private freeze = 0;
   steer(x: number, y: number) {
     if (x || y) this.waiting = false;
     this.stick = { x: clamp(x, -1, 1), y: clamp(y, -1, 1) };
@@ -359,7 +360,8 @@ export class Engine {
   /** The rate of descent to hold, m/s. */
   sinkAt(v: number) {
     this.waiting = false;
-    this.wanted = Math.max(0, v);
+    // No faster than the lever goes.
+    this.wanted = clamp(v, 0, Math.max(12, (this.lander?.sink ?? 0) * 1.35));
   }
   autopilot(on: boolean) {
     this.waiting = false;
@@ -525,6 +527,11 @@ export class Engine {
     if (this.stage.bridge.gl.isContextLost()) {
       this.dispose();
       this.o.onEvent({ type: 'lost' });
+      return;
+    }
+    // A crash stops the picture for a blink.
+    if (this.freeze > 0) {
+      this.freeze -= dt;
       return;
     }
     if (this.mode === 'plan') this.planning();
@@ -787,6 +794,7 @@ export class Engine {
       if (c.craft(22) !== 0) {
         const ok = c.craft(22) === 1;
         this.shake = ok ? 0.25 : 1.6;
+        if (!ok && !this.o.reducedMotion) this.freeze = 0.09;
         this.o.onEvent({ type: 'touch', ok });
       }
     } else {

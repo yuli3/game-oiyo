@@ -569,6 +569,7 @@ double site_ring = 0;
 struct Grain {
   V p, v; // metres from the anchor, body axes
   double life = 0, age = 0, size = 0;
+  bool scrap = false;
 };
 constexpr int GRAINS = 420;
 Grain grains[GRAINS];
@@ -584,11 +585,35 @@ double rnd() {
 int dust_buf = 0, dust_vao = 0;
 float dust_verts[GRAINS * 5];
 double last_clock = 0;
+double wreck_at = -1; // clock when the lander broke, or -1
+bool broke = false;   // it broke in this very frame
+
+/** A hard landing: a sheet of ground thrown up all at once, and scraps of the lander with it. */
+void burst(V up) {
+  bool mars = ground_body == MARS;
+  for (int i = 0; i < GRAINS; i++) {
+    Grain &g = grains[i];
+    g.scrap = i % 9 == 0;
+    double a = rnd() * 2 * PI, k = rnd();
+    V e = unit(cross(up, V{0.3, 0.9, 0.2})), n = cross(up, e);
+    V out = e * m_cos(a) + n * m_sin(a);
+    g.p = out * (0.5 + rnd() * 3) + up * (g.scrap ? 1.5 : 0.2);
+    g.v = g.scrap ? out * (3 + k * 11) + up * (3 + rnd() * 8) : out * (3 + k * 24) + up * (1 + rnd() * rnd() * 13);
+    g.age = 0;
+    g.life = g.scrap ? 60 : (mars ? 2.4 : 1.8) + rnd() * 3.4;
+    g.size = g.scrap ? 0.12 + rnd() * rnd() * 0.5 : 0.8 + rnd() * 1.8;
+  }
+}
 
 void step_dust(double dt, double blast, V under, V up) {
   if (len(under - anchor) > 2) {
     anchor = under;
     for (auto &g : grains) g.life = 0;
+  }
+  if (broke) {
+    broke = false;
+    anchor = under;
+    burst(up);
   }
   bool mars = ground_body == MARS;
   double emit = blast * dt * 330;
@@ -605,11 +630,20 @@ void step_dust(double dt, double blast, V under, V up) {
     g.age = 0;
     g.life = 0.5 + rnd() * (mars ? 1.7 : 0.9);
     g.size = 0.5 + rnd() * 1.4;
+    g.scrap = false;
   }
   for (auto &g : grains) {
     if (g.age >= g.life) continue;
     g.age += dt;
     g.p = g.p + g.v * dt;
+    if (g.scrap) {
+      g.v = g.v - up * ((mars ? 3.7 : 1.62) * dt);
+      if (dot(g.p, up) < 0.05) { // comes to rest
+        g.p = g.p + up * (0.05 - dot(g.p, up));
+        g.v = V{0, 0, 0};
+      }
+      continue;
+    }
     // No air on the Moon: grains fly straight. On Mars they billow.
     if (mars) {
       g.v = g.v * (1 - 1.8 * dt);
@@ -645,8 +679,23 @@ void draw_landing(int body, V cam, V sun) {
   V cup = to_body(body, load(CRAFT + 10)), cfw = to_body(body, load(CRAFT + 13));
   V cside = cross(cup, cfw);
   int shape = body == MARS ? 3 : 2;
-  double throttle = CRAFT[16], height = CRAFT[18];
-  bool near_craft = has_craft && len(at_craft) < 6000 && CRAFT[22] < 1.5;
+  bool wreck = has_craft && CRAFT[22] > 1.5;
+  double throttle = wreck ? 0 : CRAFT[16], height = CRAFT[18];
+  bool near_craft = has_craft && len(at_craft) < 6000;
+  V floor_up = unit(to_body(body, load(CRAFT + 7)));
+  if (!wreck) wreck_at = -1;
+  else {
+    if (wreck_at < 0) {
+      wreck_at = clock_s;
+      broke = true;
+    }
+    // Legs fold and it goes over on its side.
+    double k = clampd((clock_s - wreck_at) / 0.9, 0, 1), over = 1.32 * k * k;
+    V c0 = cup, s0 = cside;
+    cup = c0 * m_cos(over) + s0 * m_sin(over);
+    cside = cross(cup, cfw);
+    at_craft = at_craft - floor_up * ((body == MARS ? 0.7 : 1.5) * smooth(0, 0.35, k) + (body == MARS ? 0.8 : 1.0) * k);
+  }
   if (near_craft) {
     use(p_depth);
     gl_target(SHADOWS);
@@ -725,17 +774,20 @@ void draw_landing(int body, V cam, V sun) {
     V gu = cu;
     double dt = clampd(clock_s - last_clock, 0, 0.05);
     step_dust(dt, blast, under, gu);
-    int n = 0;
+    int n = 0, puffs = 0;
     V base = (anchor - cam) * 1000;
-    for (auto &g : grains) {
-      if (g.age >= g.life) continue;
+    for (int i = 0; i < GRAINS * 2; i++) {
+      if (i == GRAINS) puffs = n;
+      Grain &g = grains[i % GRAINS];
+      if (g.age >= g.life || g.scrap != (i >= GRAINS)) continue;
       V p = base + g.p;
       float *o = dust_verts + n++ * 5;
       double f = g.age / g.life;
       o[0] = (float)p.x;
       o[1] = (float)p.y;
       o[2] = (float)p.z;
-      o[3] = (float)((mars ? 0.20 : 0.15) * (1 - f) * smooth(0, 0.15, f));
+      // A scrap carries its angle here: it spins while it flies and stays put once down.
+      o[3] = g.scrap ? (float)(i * 2.4 + len(g.p) * 0.9) : (float)((wreck ? (mars ? 0.11 : 0.17) : mars ? 0.20 : 0.15) * (1 - f) * smooth(0, wreck ? 0.02 : 0.15, f));
       o[4] = (float)g.size;
     }
     if (n) {
@@ -743,11 +795,17 @@ void draw_landing(int body, V cam, V sun) {
       gl_blend(OVER);
       gl_mat4(at("uProj"), m.m);
       u("uH", eye.h / eye.tan_y);
-      double l = glow * 1.1 + 0.05;
+      double l = (glow * 1.1 + 0.05) * (!wreck ? 1 : mars ? 0.62 : 1.25); // a thrown-up sheet faces the sun all over
       u("uTint", mars ? V{0.62, 0.38, 0.23} * l : V{0.46, 0.45, 0.43} * l);
       gl_buffer_sub(dust_buf, 0, dust_verts, n * 20);
       gl_bind_vao(dust_vao);
-      gl_draw(GL_POINTS, 0, n);
+      u("uHard", 0);
+      gl_draw(GL_POINTS, 0, puffs);
+      if (n > puffs) {
+        u("uHard", 1);
+        u("uTint", V{0.95, 0.68, 0.30} * tmax(l, 0.5));
+        gl_draw(GL_POINTS, puffs, n - puffs);
+      }
       gl_bind_vao(0);
     }
     if (throttle > 0.01) {

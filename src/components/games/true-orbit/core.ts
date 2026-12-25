@@ -53,6 +53,7 @@ export interface CoreExports {
   ): void;
   land_step(t: number, n: number, leanE: number, leanN: number, power: number, auto: number): void;
   site_here(): void;
+  __wasm_call_ctors(): void;
   render_init(): void;
   render_bake(): void;
   render(w: number, h: number, px: number, t: number, seconds: number): void;
@@ -82,6 +83,7 @@ export class Core {
 
   constructor(x: CoreExports) {
     this.x = x;
+    x.__wasm_call_ctors(); // C++ static data, once and before any other call
     this.at = { world: x.world_ptr() / 8, craft: x.craft_ptr() / 8, io: x.io_ptr() / 8, label: x.label_ptr() / 4 };
   }
   /** Memory can move when it grows: always reached through here. */

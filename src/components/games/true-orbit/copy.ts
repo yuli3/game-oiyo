@@ -20,7 +20,7 @@ export interface Copy {
   fuelLeft: string; touchdown: string;
   /** Landing. */
   alt: string; sink: string; side: string; fuel: string; site: string; auto: string; autoOn: string; lean: string; rate: string; slower: string; faster: string;
-  landTip: string; keys: string; contact: string;
+  landTip: string; coast: string; brake: string; creep: string; lower: string; slow: string; keys: string; contact: string;
   /** Free roaming. */
   now: string; rates: [string, string, string, string, string]; inner: string; all: string; radius: string; gravity: string; fromSun: string; fromEarth: string;
   light: string; landHere: string; date: string; roamTip: string; freeDone: string;
@@ -47,8 +47,8 @@ const ko: Copy = {
   missFar: '{body}에서 {d} 떨어져 지나갔어요. 목표는 {g}예요.', missOrbit: '낮은 곳 {lo}, 높은 곳 {hi}가 됐어요. 목표는 {g}예요.', missMeet: '가장 가까울 때 {d}였어요. {g} 안으로 들어와야 해요.',
   failSink: '초속 {v} m로 내려앉았어요. 3 m보다 느려야 버텨요.', failSide: '옆으로 초속 {v} m로 미끄러졌어요. 1.5 m보다 느려야 해요.', failLean: '{v}도 기운 채로 닿았어요. 닿기 전에 바로 세워 주세요.', failSlope: '비탈이 {v}도였어요. 더 평평한 곳을 고르세요.', failFuel: '연료가 다 떨어져서 초속 {v} m로 떨어졌어요. 높은 곳에서 오래 멈춰 있지 마세요.', begin: '내려가기 시작',
   fuelLeft: '남은 연료', touchdown: '닿은 속도',
-  alt: '높이', sink: '내려가는 속도', side: '옆 속도', fuel: '연료', site: '과녁까지', auto: '자동 조종', autoOn: '자동 조종 중', lean: '기울이기', rate: '내려가는 속도 정하기', slower: '천천히', faster: '빨리',
-  landTip: '왼쪽을 아래로 당기면 앞으로 가던 속도가 줄어요. 과녁 위에서 멈춘 다음 천천히 내려오세요.', keys: '화살표: 기울이기 · W/S: 천천히/빨리', contact: '곧 닿아요',
+  alt: '높이', sink: '내려가는 속도', side: '수평 속도', fuel: '연료', site: '과녁까지', auto: '자동 조종', autoOn: '자동 조종 중', lean: '기울이기', rate: '내려가는 속도 정하기', slower: '천천히', faster: '빨리',
+  landTip: '왼쪽 손잡이로 기울여 방향을 잡고, 오른쪽 손잡이로 내려가는 속도를 정해요. 과녁 위에서 멈춘 다음 천천히 내려오세요.', coast: '노란 선이 고리를 향하면 그대로 날아가세요.', brake: '이제 멈춰요. 왼쪽 손잡이를 노란 선 반대쪽으로 당기세요.', creep: '고리 쪽으로 살짝 기울여 다가간 다음 다시 멈춰요.', lower: '과녁 위예요. 오른쪽 손잡이를 3보다 위로 올려 천천히 내려오세요.', slow: '더 천천히! 오른쪽 손잡이를 위로 올리세요.', keys: '화살표: 기울이기 · W/S: 천천히/빨리', contact: '곧 닿아요',
   now: '지금으로', rates: ['멈춤', '실제', '1초에 1시간', '1초에 하루', '1초에 한 달'], inner: '안쪽 행성', all: '태양계 전체', radius: '반지름', gravity: '표면 중력', fromSun: '태양까지', fromEarth: '지구까지', light: '빛으로 {t}', landHere: '내려 보기', date: '날짜', roamTip: '이름이나 별을 누르면 그곳으로 가요.', freeDone: '자유 착륙',
   spots: { apollo11: '고요의 바다', apollo15: '해들리 계곡', tycho: '티코 충돌구', jezero: '예제로 충돌구', gale: '게일 충돌구' },
   bodies: { sun: '태양', mercury: '수성', venus: '금성', earth: '지구', mars: '화성', jupiter: '목성', saturn: '토성', uranus: '천왕성', neptune: '해왕성', pluto: '명왕성', moon: '달', io: '이오', europa: '유로파', ganymede: '가니메데', callisto: '칼리스토', titan: '타이탄', enceladus: '엔셀라두스', triton: '트리톤', charon: '카론' },
@@ -93,8 +93,8 @@ const en: Copy = {
   missFar: 'You passed {d} from {body}. The goal is {g}.', missOrbit: 'You ended with lowest {lo}, highest {hi}. The goal is {g}.', missMeet: 'You came within {d}. It has to be under {g}.',
   failSink: 'You came down at {v} m/s. The legs hold up to 3.', failSide: 'You were sliding at {v} m/s. Keep it under 1.5.', failLean: 'You touched while leaning {v}°. Straighten up first.', failSlope: 'The ground sloped {v}°. Pick a flatter spot.', failFuel: 'The fuel ran out and you fell at {v} m/s. Do not hover high up for long.', begin: 'Start the descent',
   fuelLeft: 'Fuel left', touchdown: 'Touchdown speed',
-  alt: 'Height', sink: 'Going down', side: 'Sideways', fuel: 'Fuel', site: 'To target', auto: 'Autopilot', autoOn: 'Autopilot on', lean: 'Lean', rate: 'Choose how fast you go down', slower: 'Slower', faster: 'Faster',
-  landTip: 'Pull the left stick down to lose forward speed. Stop above the target, then come down gently.', keys: 'Arrows: lean · W/S: slower/faster', contact: 'Almost there',
+  alt: 'Height', sink: 'Going down', side: 'Level speed', fuel: 'Fuel', site: 'To target', auto: 'Autopilot', autoOn: 'Autopilot on', lean: 'Lean', rate: 'Choose how fast you go down', slower: 'Slower', faster: 'Faster',
+  landTip: 'The left stick leans you to steer, the right lever sets how fast you go down. Stop above the target, then come down gently.', coast: 'While the yellow line points at the ring, just keep flying.', brake: 'Now stop. Pull the left stick away from the yellow line.', creep: 'Lean gently towards the ring, then stop again.', lower: 'You are above the target. Raise the right lever above 3 and come down slowly.', slow: 'Slower! Raise the right lever.', keys: 'Arrows: lean · W/S: slower/faster', contact: 'Almost there',
   now: 'Now', rates: ['Stop', 'Real', '1 hour a second', '1 day a second', '1 month a second'], inner: 'Inner planets', all: 'Whole system', radius: 'Radius', gravity: 'Surface gravity', fromSun: 'To the Sun', fromEarth: 'To Earth', light: '{t} by light', landHere: 'Land here', date: 'Date', roamTip: 'Tap a name or a world to go there.', freeDone: 'Free landing',
   spots: { apollo11: 'Sea of Tranquility', apollo15: 'Hadley Rille', tycho: 'Tycho crater', jezero: 'Jezero crater', gale: 'Gale crater' },
   bodies: { sun: 'Sun', mercury: 'Mercury', venus: 'Venus', earth: 'Earth', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn', uranus: 'Uranus', neptune: 'Neptune', pluto: 'Pluto', moon: 'Moon', io: 'Io', europa: 'Europa', ganymede: 'Ganymede', callisto: 'Callisto', titan: 'Titan', enceladus: 'Enceladus', triton: 'Triton', charon: 'Charon' },
@@ -139,8 +139,8 @@ const ja: Copy = {
   missFar: '{body}から{d}離れて通りました。目標は{g}です。', missOrbit: '低い所 {lo}、高い所 {hi} になりました。目標は{g}です。', missMeet: '最も近いときで{d}でした。{g}以内に入りましょう。',
   failSink: '秒速{v} mで着きました。脚が耐えるのは3 mまでです。', failSide: '横に秒速{v} mで滑っていました。1.5 m未満にしましょう。', failLean: '{v}度傾いたまま着きました。着く前にまっすぐに。', failSlope: '斜面が{v}度ありました。もっと平らな所へ。', failFuel: '燃料が切れて秒速{v} mで落ちました。高い所で長く止まらないようにしましょう。', begin: '降下を始める',
   fuelLeft: '残りの燃料', touchdown: '着いた速さ',
-  alt: '高さ', sink: '降りる速さ', side: '横の速さ', fuel: '燃料', site: '的まで', auto: '自動操縦', autoOn: '自動操縦中', lean: '傾ける', rate: '降りる速さを決める', slower: 'ゆっくり', faster: '速く',
-  landTip: '左を下に引くと前への速さが落ちます。的の上で止まってから、ゆっくり降りましょう。', keys: '矢印: 傾ける · W/S: ゆっくり/速く', contact: 'もうすぐ着きます',
+  alt: '高さ', sink: '降りる速さ', side: '水平の速さ', fuel: '燃料', site: '的まで', auto: '自動操縦', autoOn: '自動操縦中', lean: '傾ける', rate: '降りる速さを決める', slower: 'ゆっくり', faster: '速く',
+  landTip: '左で傾けて向きを変え、右で降りる速さを決めます。的の上で止まってから、ゆっくり降りましょう。', coast: '黄色い線が輪を向いていれば、そのまま飛びましょう。', brake: 'ここで止まります。左を黄色い線の反対へ引きましょう。', creep: '輪の方へ少し傾けて近づき、また止まります。', lower: '的の上です。右を3より上に上げて、ゆっくり降りましょう。', slow: 'もっとゆっくり！右を上げましょう。', keys: '矢印: 傾ける · W/S: ゆっくり/速く', contact: 'もうすぐ着きます',
   now: '今へ', rates: ['停止', '実際', '1秒で1時間', '1秒で1日', '1秒で1か月'], inner: '内側の惑星', all: '太陽系全体', radius: '半径', gravity: '表面の重力', fromSun: '太陽まで', fromEarth: '地球まで', light: '光で{t}', landHere: '降りてみる', date: '日付', roamTip: '名前か星を押すとそこへ行きます。', freeDone: '自由着陸',
   spots: { apollo11: '静かの海', apollo15: 'ハドリー谷', tycho: 'ティコ', jezero: 'ジェゼロ', gale: 'ゲール' },
   bodies: { sun: '太陽', mercury: '水星', venus: '金星', earth: '地球', mars: '火星', jupiter: '木星', saturn: '土星', uranus: '天王星', neptune: '海王星', pluto: '冥王星', moon: '月', io: 'イオ', europa: 'エウロパ', ganymede: 'ガニメデ', callisto: 'カリスト', titan: 'タイタン', enceladus: 'エンケラドス', triton: 'トリトン', charon: 'カロン' },
@@ -185,8 +185,8 @@ const zh: Copy = {
   missFar: '你在距{body}{d}处飞过，目标是{g}。', missOrbit: '结果是最低 {lo}，最高 {hi}，目标是{g}。', missMeet: '最近时相距{d}，需要进入{g}以内。',
   failSink: '以每秒{v}米落地，支架最多承受3米。', failSide: '以每秒{v}米侧滑，要低于1.5米。', failLean: '倾斜{v}度时触地，落地前请先扶正。', failSlope: '坡度有{v}度，请找更平的地方。', failFuel: '燃料用完了，以每秒{v}米坠落。不要在高处停留太久。', begin: '开始下降',
   fuelLeft: '剩余燃料', touchdown: '触地速度',
-  alt: '高度', sink: '下降速度', side: '侧向速度', fuel: '燃料', site: '距靶心', auto: '自动驾驶', autoOn: '自动驾驶中', lean: '倾斜', rate: '设定下降速度', slower: '慢一点', faster: '快一点',
-  landTip: '把左边向下拉可以减掉前进速度。在靶心上方停住，再慢慢下降。', keys: '方向键：倾斜 · W/S：慢/快', contact: '马上触地',
+  alt: '高度', sink: '下降速度', side: '水平速度', fuel: '燃料', site: '距靶心', auto: '自动驾驶', autoOn: '自动驾驶中', lean: '倾斜', rate: '设定下降速度', slower: '慢一点', faster: '快一点',
+  landTip: '左边倾斜来控制方向，右边设定下降速度。先停在靶心上方，再慢慢下降。', coast: '黄线指向圆环时，继续飞就好。', brake: '现在停下来。把左边往黄线的反方向拉。', creep: '朝圆环轻轻倾斜靠近，然后再停住。', lower: '已在靶心上方。把右边推到3以上，慢慢下降。', slow: '再慢点！把右边往上推。', keys: '方向键：倾斜 · W/S：慢/快', contact: '马上触地',
   now: '回到现在', rates: ['停止', '实时', '每秒1小时', '每秒1天', '每秒1个月'], inner: '内侧行星', all: '整个太阳系', radius: '半径', gravity: '表面重力', fromSun: '距太阳', fromEarth: '距地球', light: '光行{t}', landHere: '试着降落', date: '日期', roamTip: '点名字或星球就能过去。', freeDone: '自由着陆',
   spots: { apollo11: '静海', apollo15: '哈德利月溪', tycho: '第谷环形山', jezero: '杰泽罗撞击坑', gale: '盖尔撞击坑' },
   bodies: { sun: '太阳', mercury: '水星', venus: '金星', earth: '地球', mars: '火星', jupiter: '木星', saturn: '土星', uranus: '天王星', neptune: '海王星', pluto: '冥王星', moon: '月球', io: '木卫一', europa: '木卫二', ganymede: '木卫三', callisto: '木卫四', titan: '土卫六', enceladus: '土卫二', triton: '海卫一', charon: '冥卫一' },
@@ -231,8 +231,8 @@ const fr: Copy = {
   missFar: 'Vous êtes passé à {d} ({body}). Le but est {g}.', missOrbit: 'Résultat : plus bas {lo}, plus haut {hi}. Le but est {g}.', missMeet: 'Au plus près : {d}. Il faut moins de {g}.',
   failSink: 'Contact à {v} m/s. Les pieds tiennent jusqu’à 3.', failSide: 'Vous glissiez à {v} m/s. Restez sous 1,5.', failLean: 'Contact avec {v}° d’inclinaison. Redressez avant de toucher.', failSlope: 'La pente faisait {v}°. Cherchez plus plat.', failFuel: 'Plus de carburant : chute à {v} m/s. Ne restez pas longtemps immobile en hauteur.', begin: 'Commencer la descente',
   fuelLeft: 'Carburant restant', touchdown: 'Vitesse au contact',
-  alt: 'Hauteur', sink: 'Descente', side: 'De côté', fuel: 'Carburant', site: 'Jusqu’à la cible', auto: 'Pilote auto', autoOn: 'Pilote auto actif', lean: 'Incliner', rate: 'Choisir la vitesse de descente', slower: 'Plus lent', faster: 'Plus vite',
-  landTip: 'Tirez le manche gauche vers le bas pour freiner l’avancée. Arrêtez-vous au-dessus de la cible, puis descendez doucement.', keys: 'Flèches : incliner · W/S : plus lent/plus vite', contact: 'Contact imminent',
+  alt: 'Hauteur', sink: 'Descente', side: 'Horizontal', fuel: 'Carburant', site: 'Jusqu’à la cible', auto: 'Pilote auto', autoOn: 'Pilote auto actif', lean: 'Incliner', rate: 'Choisir la vitesse de descente', slower: 'Plus lent', faster: 'Plus vite',
+  landTip: 'Le manche gauche incline pour vous diriger, le levier droit règle la descente. Arrêtez-vous au-dessus de la cible, puis descendez doucement.', coast: 'Tant que la ligne jaune vise l’anneau, laissez filer.', brake: 'Freinez. Tirez le manche gauche à l’opposé de la ligne jaune.', creep: 'Inclinez un peu vers l’anneau, puis arrêtez-vous.', lower: 'Vous êtes au-dessus. Montez le levier droit au-dessus de 3 et descendez doucement.', slow: 'Plus lent ! Montez le levier droit.', keys: 'Flèches : incliner · W/S : plus lent/plus vite', contact: 'Contact imminent',
   now: 'Maintenant', rates: ['Arrêt', 'Réel', '1 heure par seconde', '1 jour par seconde', '1 mois par seconde'], inner: 'Planètes proches', all: 'Tout le système', radius: 'Rayon', gravity: 'Gravité au sol', fromSun: 'Jusqu’au Soleil', fromEarth: 'Jusqu’à la Terre', light: '{t} de lumière', landHere: 'Se poser ici', date: 'Date', roamTip: 'Touchez un nom ou un astre pour y aller.', freeDone: 'Atterrissage libre',
   spots: { apollo11: 'Mer de la Tranquillité', apollo15: 'Rainure de Hadley', tycho: 'Cratère Tycho', jezero: 'Cratère Jezero', gale: 'Cratère Gale' },
   bodies: { sun: 'Soleil', mercury: 'Mercure', venus: 'Vénus', earth: 'Terre', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturne', uranus: 'Uranus', neptune: 'Neptune', pluto: 'Pluton', moon: 'Lune', io: 'Io', europa: 'Europe', ganymede: 'Ganymède', callisto: 'Callisto', titan: 'Titan', enceladus: 'Encelade', triton: 'Triton', charon: 'Charon' },
@@ -277,8 +277,8 @@ const es: Copy = {
   missFar: 'Pasaste a {d} de {body}. La meta es {g}.', missOrbit: 'Quedó en más bajo {lo}, más alto {hi}. La meta es {g}.', missMeet: 'Lo más cerca fue {d}. Tiene que ser menos de {g}.',
   failSink: 'Bajaste a {v} m/s. Las patas aguantan hasta 3.', failSide: 'Te deslizabas a {v} m/s. Baja de 1,5.', failLean: 'Tocaste con {v}° de inclinación. Endereza antes.', failSlope: 'La pendiente era de {v}°. Busca algo más llano.', failFuel: 'Te quedaste sin combustible y caíste a {v} m/s. No te quedes mucho tiempo quieto en lo alto.', begin: 'Empezar a bajar',
   fuelLeft: 'Combustible restante', touchdown: 'Velocidad al tocar',
-  alt: 'Altura', sink: 'Descenso', side: 'De lado', fuel: 'Combustible', site: 'Hasta el blanco', auto: 'Piloto automático', autoOn: 'Piloto automático activo', lean: 'Inclinar', rate: 'Elegir la velocidad de descenso', slower: 'Más lento', faster: 'Más rápido',
-  landTip: 'Tira de la palanca izquierda hacia abajo para perder avance. Párate sobre el blanco y baja despacio.', keys: 'Flechas: inclinar · W/S: más lento/más rápido', contact: 'Casi tocas',
+  alt: 'Altura', sink: 'Descenso', side: 'Horizontal', fuel: 'Combustible', site: 'Hasta el blanco', auto: 'Piloto automático', autoOn: 'Piloto automático activo', lean: 'Inclinar', rate: 'Elegir la velocidad de descenso', slower: 'Más lento', faster: 'Más rápido',
+  landTip: 'La palanca izquierda inclina para dirigir y la derecha fija la bajada. Párate sobre el blanco y baja despacio.', coast: 'Si la línea amarilla apunta al anillo, sigue volando.', brake: 'Frena ya. Tira de la palanca izquierda al lado contrario de la línea amarilla.', creep: 'Inclina un poco hacia el anillo y vuelve a parar.', lower: 'Estás encima. Sube la palanca derecha por encima de 3 y baja despacio.', slow: '¡Más lento! Sube la palanca derecha.', keys: 'Flechas: inclinar · W/S: más lento/más rápido', contact: 'Casi tocas',
   now: 'Ahora', rates: ['Parar', 'Real', '1 hora por segundo', '1 día por segundo', '1 mes por segundo'], inner: 'Planetas cercanos', all: 'Todo el sistema', radius: 'Radio', gravity: 'Gravedad en el suelo', fromSun: 'Hasta el Sol', fromEarth: 'Hasta la Tierra', light: '{t} de luz', landHere: 'Aterrizar aquí', date: 'Fecha', roamTip: 'Toca un nombre o un mundo para ir allí.', freeDone: 'Aterrizaje libre',
   spots: { apollo11: 'Mar de la Tranquilidad', apollo15: 'Grieta de Hadley', tycho: 'Cráter Tycho', jezero: 'Cráter Jezero', gale: 'Cráter Gale' },
   bodies: { sun: 'Sol', mercury: 'Mercurio', venus: 'Venus', earth: 'Tierra', mars: 'Marte', jupiter: 'Júpiter', saturn: 'Saturno', uranus: 'Urano', neptune: 'Neptuno', pluto: 'Plutón', moon: 'Luna', io: 'Ío', europa: 'Europa', ganymede: 'Ganimedes', callisto: 'Calisto', titan: 'Titán', enceladus: 'Encélado', triton: 'Tritón', charon: 'Caronte' },

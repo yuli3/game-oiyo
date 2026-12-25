@@ -801,12 +801,21 @@ void main() {
 static const char DUST_FS[] = R"(
 in float vA;
 uniform vec3 uTint;
+uniform float uHard; // 1: a solid scrap, not a puff
 out vec4 outColor;
 void main() {
   vec2 q = gl_PointCoord * 2.0 - 1.0;
   float a = max(1.0 - dot(q, q), 0.0);
-  a = a * a * vA;
-  outColor = vec4(uTint * a, a);
+  a *= a * vA;
+  vec3 c = uTint;
+  if (uHard > 0.5) { // a torn plate, tumbling: vA is its angle
+    float s = sin(vA), k = cos(vA);
+    q = mat2(k, s, -s, k) * q;
+    float thin = 0.18 + 0.5 * abs(sin(vA * 1.7));
+    a = 1.0 - smoothstep(0.5, 0.62, max(abs(q.x + q.y * 0.35), abs(q.y) / thin * 0.6));
+    c *= 0.25 + 0.9 * abs(cos(vA * 1.7));
+  }
+  outColor = vec4(c * a, a);
 }
 )";
 
