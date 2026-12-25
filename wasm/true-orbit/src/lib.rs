@@ -469,6 +469,16 @@ pub extern "C" fn start_landing(
     lander_out(t);
 }
 
+/// How full the tanks are when the player takes over, 0-1.
+#[no_mangle]
+pub extern "C" fn set_fuel(part: f64) {
+    let q = sim();
+    if let Some(l) = &mut q.lander {
+        l.fuel = l.craft.fuel * part.clamp(0.0, 1.0);
+    }
+    lander_out(q.t);
+}
+
 fn lander_out(t: f64) {
     let q = sim();
     let Some(l) = &q.lander else {

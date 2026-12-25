@@ -192,6 +192,7 @@ export function openLanding(core: Core, m: LandingMission) {
   core.x.clear_craft();
   core.x.set_time(t);
   core.x.start_landing(BODY[m.body], t, m.lat, m.lon, m.back, m.alt, m.heading, m.speed, m.sink);
+  if (m.fuel !== undefined) core.x.set_fuel(m.fuel);
 }
 
 export interface Score {
@@ -209,6 +210,23 @@ export function scoreLanding(m: LandingMission, core: Core, helped: boolean): Sc
 }
 
 // ---- Cutting the engine by hand ----------------------------------------------------------------------------------
+
+export interface BurnPace {
+  /** Seconds to the planned speed. */
+  len: number;
+  /** Above 1 the push builds up: a big burn empties the tanks, and a lighter craft gains speed faster. */
+  ease: number;
+  /** A braking burn: the gauge runs the other way. */
+  back: boolean;
+}
+/** How a burn plays: a nudge is a quick tap, leaving a world a long push that builds. The first mission takes it slowly. */
+export function burnPace(b: Burn, first: boolean): BurnPace {
+  const dv = Math.hypot(b[1], b[2], b[3]);
+  const back = b[1] < -0.7 * dv;
+  if (first) return { len: 3.6, ease: 1, back };
+  if (dv < 60) return { len: 2.1, ease: 1, back };
+  return dv > 1000 ? { len: 3.6, ease: 1.6, back } : { len: 2.6, ease: 1, back };
+}
 
 /**
  * A burn as the player sees it: the gauge runs from 0 past 1, where the planned speed is reached, to GAUGE_END, where the

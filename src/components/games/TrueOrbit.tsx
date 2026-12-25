@@ -13,6 +13,7 @@ import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games
 import { recordAchievementEvent, recordBest, recordResult } from "../../lib/games/records";
 import { useClipboardShare } from "../../lib/games/use-clipboard-share";
 import type { Locale } from "../../lib/i18n";
+import { drawCard, shareCard } from "./true-orbit/card";
 import { COPY, fill } from "./true-orbit/copy";
 import { BODY_IDS, type BodyId } from "./true-orbit/core";
 import type { Engine, EngineEvent, FlyHud, Label, LandHud, Slip } from "./true-orbit/engine";
@@ -33,7 +34,7 @@ type Outcome =
   | { kind: "flight"; score: Score; plan: PlanResult; burns: Burn[]; slip: Slip | null; spoiled: boolean }
   | { kind: "landing"; score: Score; touch: number[]; fuel: number; spot: number | null };
 /** A burn under way: its number, planned speed, and how it was cut once it has been. */
-type Gauge = { burn: number; dv: number; zone: number; lit: boolean; error: number | null };
+type Gauge = { burn: number; dv: number; zone: number; lit: boolean; error: number | null; back: boolean };
 
 const plate = "rounded-lg border border-orbit-line bg-orbit-panel/90 text-orbit-ink";
 const icon = "pointer-events-auto inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-orbit-line bg-orbit-panel/85 text-orbit-ink transition-transform active:scale-95 disabled:opacity-40";
@@ -62,7 +63,9 @@ export default function TrueOrbit({ locale }: { locale: string }) {
   const repeat = useRepeat();
 
   const [view, setView] = useState<View>("title");
+  const [awake, setAwake] = useState(false);
   const [ready, setReady] = useState(false);
+  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [save, setSave] = useState<OrbitSave>({ stars: {}, best: {} });
@@ -91,6 +94,8 @@ export default function TrueOrbit({ locale }: { locale: string }) {
   const head = useRef<HTMLDivElement | null>(null);
   const tags = useRef<HTMLDivElement | null>(null);
   const engine = useRef<Engine | null>(null);
+  /** Starts the core if it has not been, and waits for it. */
+  const boot = useRef<() => Promise<Engine | null>>(async () => null);
   const kit = useRef<typeof import("./true-orbit/engine") | null>(null);
   const sfx = useRef<OrbitSfx | null>(null);
   const buzz = useRef<Haptics | null>(null);
@@ -124,7 +129,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
       }, 500);
     } else if (e.type === "tuned") { s?.lock(); buzz.current?.fire("success"); flash(now.c.tuned); setTuning(false); }
     else if (e.type === "shown") setShown(true);
-    else if (e.type === "ready") setGauge({ burn: e.burn, dv: e.dv, zone: e.zone, lit: false, error: null });
+    else if (e.type === "ready") setGauge({ burn: e.burn, dv: e.dv, zone: e.zone, lit: false, error: null, back: e.back });
     else if (e.type === "coast") setGauge(null);
     else if (e.type === "gauge") {
       // Moves every frame, so by hand.
@@ -204,7 +209,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
     for (const el of box.children) if (!seen.has((el as HTMLElement).dataset.tag ?? "")) (el as HTMLElement).hidden = true;
   }, []);
 
-  // The core loads after the first paint, so the title and its button are there at once.
+  // The title is a picture until the core has loaded, once the page has settled. A button pressed before that waits for it.
   useEffect(() => {
     const quiet = readMutedPref(MUTE_KEY);
     setMuted(quiet);
@@ -216,31 +221,40 @@ export default function TrueOrbit({ locale }: { locale: string }) {
     live.current.save = kept;
     setChapter(MISSIONS[nextMission(kept)].chapter);
     let dead = false;
-    void (async () => {
+    let made: Promise<Engine | null> | null = null;
+    const start = async (): Promise<Engine | null> => {
       try {
         const lib = (kit.current = await import("./true-orbit/engine"));
-        if (dead || !canvas.current) return;
-        const made = await lib.Engine.create({
+        if (dead || !canvas.current) return null;
+        const e = await lib.Engine.create({
           canvas: canvas.current,
           reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true,
           high: new URLSearchParams(window.location.search).get("quality") === "high",
-          onEvent: (e) => { if (!dead) onEvent(e); },
+          onEvent: (x) => { if (!dead) onEvent(x); },
           onLabels: (l) => { if (!dead) onLabels(l); },
         });
-        if (dead) return made?.dispose();
-        if (!made) return setError(true);
-        engine.current = made;
-        const text = () => JSON.stringify({ view: live.current.view, mission: live.current.mission?.id, mode: made.mode, time: made.time, burns: live.current.burns, land: made.mode === "land" ? made.landHud() : undefined });
-        Object.assign(window, { game: { engine: made, text }, render_game_to_text: text });
+        if (dead) { e?.dispose(); return null; }
+        if (!e) { setError(true); return null; }
+        engine.current = e;
+        const text = () => JSON.stringify({ view: live.current.view, mission: live.current.mission?.id, mode: e.mode, time: e.time, burns: live.current.burns, land: e.mode === "land" ? e.landHud() : undefined });
+        Object.assign(window, { game: { engine: e, text }, render_game_to_text: text });
         setReady(true);
-        recordAchievementEvent(SLUG, "opened");
+        return e;
       } catch (err) {
         console.error("true-orbit", err);
         if (!dead) setError(true);
+        return null;
       }
-    })();
+    };
+    boot.current = () => (made ??= start());
+    setAwake(true);
+    recordAchievementEvent(SLUG, "opened");
+    const settle = () => { if (window.requestIdleCallback) window.requestIdleCallback(() => void boot.current(), { timeout: 1500 }); else window.setTimeout(() => void boot.current(), 200); };
+    if (document.readyState === "complete") settle();
+    else window.addEventListener("load", settle, { once: true });
     return () => {
       dead = true;
+      window.removeEventListener("load", settle);
       window.clearTimeout(noteTimer.current);
       window.clearTimeout(draftTimer.current);
       engine.current?.dispose();
@@ -270,11 +284,11 @@ export default function TrueOrbit({ locale }: { locale: string }) {
   // ---- Going places ----------------------------------------------------------------------------------------------
 
   const begin = useCallback(async (m: Mission, from?: { burns: Burn[]; helped: boolean }) => {
-    const e = engine.current;
-    if (!e) return;
     sfx.current?.select();
     sfx.current?.setAmbience(true);
     setBusy(true);
+    const e = engine.current ?? (await boot.current());
+    if (!e) return setBusy(false);
     setOutcome(null);
     setNote(null);
     setMission(m);
@@ -317,16 +331,20 @@ export default function TrueOrbit({ locale }: { locale: string }) {
     engine.current?.title();
   }, [persist]);
 
-  const roam = useCallback(() => {
+  const roam = useCallback(async () => {
     sfx.current?.select();
     sfx.current?.setAmbience(true);
+    setBusy(true);
+    const e = engine.current ?? (await boot.current());
+    setBusy(false);
+    if (!e) return;
     setOutcome(null);
     setMission(null);
     live.current.mission = null;
     setSpots(false);
     setRate(1);
     setView("explore");
-    engine.current?.explore("earth");
+    e.explore("earth");
     requestAnimationFrame(() => stage.current?.scrollIntoView({ block: "start" }));
     recordAchievementEvent(SLUG, "played");
   }, []);
@@ -379,6 +397,8 @@ export default function TrueOrbit({ locale }: { locale: string }) {
     if (live.current.mission !== m || engine.current?.mode !== "plan") return;
     setView("fly");
     engine.current.fly();
+    // The way to the burn has been seen.
+    engine.current.skip();
   }, [begin]);
 
   const toggleMute = useCallback(() => {
@@ -394,7 +414,14 @@ export default function TrueOrbit({ locale }: { locale: string }) {
     if (!outcome || !name) return;
     const detail = outcome.kind === "flight" ? f.dv(outcome.plan.dv) : `${c.touchdown} ${f.dv(outcome.touch[0])}`;
     const stars = outcome.score.stars.map((s) => (s ? "★" : "☆")).join("");
-    void shareText(`${fill(c.shareText, { name, stars, detail })}\n${window.location.origin}${window.location.pathname}`);
+    const text = `${fill(c.shareText, { name, stars, detail })}\n${window.location.origin}${window.location.pathname}`;
+    const scene = engine.current?.picture();
+    if (!scene) return void shareText(text);
+    void shareCard(drawCard(scene, { title: c.title, name, stars: outcome.score.stars, detail, site: window.location.host }), text).then((ok) => {
+      if (!ok) return shareText(text);
+      setSent(true);
+      window.setTimeout(() => setSent(false), 2000);
+    });
   }, [c, f, mission, outcome, shareText]);
 
   // Arrows lean the lander, W and S set the descent; Space flies the plan or skips ahead.
@@ -497,8 +524,14 @@ export default function TrueOrbit({ locale }: { locale: string }) {
 
   return (
     <div ref={containerRef} data-game={SLUG} data-juice="off" className={isImmersive ? "arcade-shell fixed inset-0 z-50 flex h-dvh w-screen flex-col overscroll-none bg-orbit-void" : "mx-auto flex w-full max-w-6xl flex-col gap-2"}>
-      <div ref={stage} className={`true-orbit-stage relative w-full touch-none select-none overflow-hidden bg-orbit-void text-orbit-ink ${isImmersive ? "true-orbit-full" : "rounded-xl border border-orbit-line"}`}>
-        <canvas ref={canvas} className={`absolute inset-0 size-full touch-none transition-opacity duration-700 ${shown || view !== "title" ? "" : "opacity-0"}`} role="img" aria-label={c.help} />
+      <div ref={stage} data-view={outcome ? "result" : view} className={`true-orbit-stage relative w-full touch-none select-none overflow-hidden bg-orbit-void text-orbit-ink ${isImmersive ? "true-orbit-full" : "rounded-xl border border-orbit-line"}`}>
+        {!shown && (view === "title" || view === "map") ? (
+          <picture>
+            <source media="(max-width: 639px)" srcSet="/games/true-orbit/title-tall.webp" />
+            <img src="/games/true-orbit/title.webp" alt="" fetchPriority="high" className="absolute inset-0 size-full object-cover" />
+          </picture>
+        ) : null}
+        <canvas ref={canvas} className={`absolute inset-0 size-full touch-none transition-opacity duration-700 ${shown || (view !== "title" && view !== "map") ? "" : "opacity-0"}`} role="img" aria-label={c.help} />
         <div ref={tags} className={`pointer-events-none absolute inset-0 overflow-hidden ${view === "title" || view === "map" || outcome || busy ? "invisible" : ""}`} aria-hidden="true" />
 
         {/* Top bar */}
@@ -536,17 +569,17 @@ export default function TrueOrbit({ locale }: { locale: string }) {
             <p className="max-w-sm text-base font-medium sm:text-lg">{c.tagline}</p>
             <div className="pointer-events-auto flex w-full max-w-sm flex-col gap-2">
               {draft && isOpen(save, MISSIONS.indexOf(draft)) ? (
-                <button type="button" className={main} disabled={!ready || busy} onClick={() => void begin(draft, save.draft)}><Rocket className="size-5" aria-hidden="true" /><span>{c.resume} · {c.mission[draft.id].name}</span></button>
+                <button type="button" className={main} disabled={!awake || busy} onClick={() => void begin(draft, save.draft)}><Rocket className="size-5" aria-hidden="true" /><span>{c.resume} · {c.mission[draft.id].name}</span></button>
               ) : (
-                <button type="button" className={main} disabled={!ready || busy} onClick={() => void begin(MISSIONS[nextMission(save)])}><Rocket className="size-5" aria-hidden="true" /><span>{stars ? c.mission[MISSIONS[nextMission(save)].id].name : c.start}</span></button>
+                <button type="button" className={main} disabled={!awake || busy} onClick={() => void begin(MISSIONS[nextMission(save)])}><Rocket className="size-5" aria-hidden="true" /><span>{stars ? c.mission[MISSIONS[nextMission(save)].id].name : c.start}</span></button>
               )}
-              {!save.stars.eagle && draft?.id !== "eagle" ? <button type="button" className={side} disabled={!ready || busy} onClick={() => void begin(missionById("eagle")!)}><span>{c.landNow}</span></button> : null}
+              {!save.stars.eagle && draft?.id !== "eagle" ? <button type="button" className={side} disabled={!awake || busy} onClick={() => void begin(missionById("eagle")!)}><span>{c.landNow}</span></button> : null}
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" className={side} disabled={!ready || busy} onClick={() => { sfx.current?.select(); setView("map"); }}><Star className="size-4" aria-hidden="true" /><span>{c.missions}</span></button>
-                <button type="button" className={side} disabled={!ready || busy} onClick={roam}><Globe2 className="size-4" aria-hidden="true" /><span>{c.explore}</span></button>
+                <button type="button" className={side} disabled={!awake || busy} onClick={() => { sfx.current?.select(); setView("map"); requestAnimationFrame(() => stage.current?.scrollIntoView({ block: "start" })); }}><Star className="size-4" aria-hidden="true" /><span>{c.missions}</span></button>
+                <button type="button" className={side} disabled={!awake || busy} onClick={() => void roam()}><Globe2 className="size-4" aria-hidden="true" /><span>{c.explore}</span></button>
               </div>
             </div>
-            <p className="min-h-5 text-xs font-semibold text-orbit-dim" role="status">{ready ? (stars ? fill(c.ofStars, { n: stars, m: MISSIONS.length * 3 }) : "") : c.loading}</p>
+            <p className="min-h-5 text-xs font-semibold text-orbit-dim" role="status">{stars ? fill(c.ofStars, { n: stars, m: MISSIONS.length * 3 }) : ""}</p>
           </div>
         ) : null}
 
@@ -625,7 +658,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
                   </span>
                   <span className="shrink-0 tabular-nums"><output className="inline-block min-w-24 text-right text-lg font-black">{gauge.lit ? null : f.dv(0)}</output> <span className="text-xs text-orbit-gold">/ {f.dv(gauge.dv)}</span></span>
                 </p>
-                <div className="true-orbit-gauge" aria-hidden="true"><i /><b /></div>
+                <div className="true-orbit-gauge" data-back={gauge.back} aria-hidden="true"><i /><b /></div>
               </div>
               {gauge.error === null ? <button type="button" className={`min-h-14 w-full ${main}`} disabled={!gauge.lit} onPointerDown={() => engine.current?.cut()} onClick={(e) => { if (e.detail === 0) engine.current?.cut(); }}>{c.cut}</button> : null}
             </div>
@@ -670,9 +703,9 @@ export default function TrueOrbit({ locale }: { locale: string }) {
                 {outcome.kind === "flight" && outcome.spoiled && mission ? <button type="button" className={side} onClick={() => void begin(mission, { burns: outcome.burns, helped: engine.current?.wasHelped ?? false })}>{c.adjust}</button> : null}
                 {outcome.kind === "landing" && outcome.spot !== null ? <button type="button" className={outcome.score.done ? side : `col-span-2 ${main}`} onClick={() => void drop(outcome.spot!)}><RotateCcw className="size-4" aria-hidden="true" /><span>{c.retry}</span></button> : null}
                 {!outcome.score.done && mission && !(outcome.kind === "flight" && outcome.spoiled) ? <button type="button" className={`col-span-2 ${main}`} onClick={() => void begin(mission, outcome.kind === "flight" ? { burns: outcome.burns, helped: engine.current?.wasHelped ?? false } : undefined)}><RotateCcw className="size-5" aria-hidden="true" /><span>{outcome.kind === "flight" ? c.adjust : c.retry}</span></button> : null}
-                {outcome.score.done ? <button type="button" className={side} onClick={share}><Share2 className="size-4" aria-hidden="true" /><span>{copied ? c.shared : c.share}</span></button> : null}
+                {outcome.score.done ? <button type="button" className={side} onClick={share}><Share2 className="size-4" aria-hidden="true" /><span>{copied || sent ? c.shared : c.share}</span></button> : null}
                 {outcome.score.done && mission ? <button type="button" className={side} onClick={() => void begin(mission, outcome.kind === "flight" ? { burns: outcome.burns, helped: engine.current?.wasHelped ?? false } : undefined)}><RotateCcw className="size-4" aria-hidden="true" /><span>{outcome.kind === "flight" ? c.adjust : c.retry}</span></button> : null}
-                <button type="button" className={`${outcome.kind === "flight" && outcome.spoiled ? "" : "col-span-2"} ${side}`} onClick={() => (mission ? leave("map") : roam())}>{mission ? c.toMap : c.explore}</button>
+                <button type="button" className={`${outcome.kind === "flight" && outcome.spoiled ? "" : "col-span-2"} ${side}`} onClick={() => (mission ? leave("map") : void roam())}>{mission ? c.toMap : c.explore}</button>
               </div>
             </div>
           </div>

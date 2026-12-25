@@ -56,6 +56,8 @@ export interface LandingMission extends Base {
   heading: number;
   speed: number;
   sink: number;
+  /** How full the tanks are, 0-1. Apollo 11 came down the last stretch with little to spare. */
+  fuel?: number;
   /** Metres: touching down inside earns the aim star. */
   ring: number;
 }
@@ -132,7 +134,7 @@ export const MISSIONS: Mission[] = [
   },
   {
     id: 'eagle', kind: 'landing', chapter: 'moon', date: '1969-07-20T20:15:00Z', body: 'moon', worlds: ['moon', 'earth'],
-    patch: 'apollo11', lat: 0.674, lon: 23.473, back: 900, alt: 320, heading: 270, speed: 22, sink: 6, ring: 40,
+    patch: 'apollo11', lat: 0.674, lon: 23.473, back: 900, alt: 320, heading: 270, speed: 22, sink: 6, ring: 40, fuel: 0.5,
   },
   {
     id: 'hadley', kind: 'landing', chapter: 'moon', date: '1971-07-30T22:14:00Z', body: 'moon', worlds: ['moon', 'earth'],

@@ -47,6 +47,7 @@ export interface CoreExports {
   mark_body(k: number, body: number, t: number, focus: number): void;
   mark_target(k: number, t: number): void;
   orbit_of(body: number, t: number, n: number): number;
+  set_fuel(part: number): void;
   start_landing(
     body: number, t: number, lat: number, lon: number, back: number, alt: number, heading: number, speed: number,
     sink: number,

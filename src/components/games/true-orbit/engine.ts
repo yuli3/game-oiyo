@@ -6,7 +6,7 @@ import { FrameBudgetGovernor } from '../../../lib/games/gravity-atlas/frame-gove
 import { BODY, BODY_IDS, CRAFT, fromDate, Stage, toDate, type BodyId, type Core, type PatchId } from './core';
 import type { FlightMission, LandingMission, Mission } from './missions';
 import {
-  blankBurns, burnt, cutBurn, cutError, cutZone, GAUGE_END, openFlight, openLanding, planFlight, scoreFlight, scoreLanding, startTime, tune, type Burn, type PlanResult,
+  blankBurns, burnPace, burnt, cutBurn, cutError, cutZone, GAUGE_END, openFlight, openLanding, planFlight, scoreFlight, scoreLanding, startTime, tune, type Burn, type PlanResult,
   type Score,
 } from './sim';
 import solved from './solved.json';
@@ -46,7 +46,7 @@ export type EngineEvent =
   | { type: 'tuned'; met: boolean }
   | { type: 'shown' }
   /** A burn is about to start: its number, its speed and how wide the exact cut is on the gauge. */
-  | { type: 'ready'; burn: number; dv: number; zone: number }
+  | { type: 'ready'; burn: number; dv: number; zone: number; back: boolean }
   | { type: 'ignite'; dv: number }
   | { type: 'gauge'; x: number }
   | { type: 'cut'; error: number }
@@ -128,6 +128,8 @@ export class Engine {
   private restless = 2;
   /** The title picture is hidden until its maps are here, so nothing is drawn for it before that. */
   private hold = false;
+  /** The page has its own picture for the first title. */
+  private first = true;
   private size = { w: 0, h: 0, css: 1 };
   private dead = false;
   private visible = true;
@@ -216,18 +218,21 @@ export class Engine {
     this.x.show(0, 0, BODY.earth, NEVER, NEVER, NEVER, 0);
     // A bare blue ball is no title picture: the page shows it once the Earth has its map.
     this.hold = true;
+    this.go(BODY.earth, { yaw: this.x.view_sunny(BODY.earth, 68), pitch: 0.12, dist: 21000 }, true);
+    // Without a graphics chip that picture stays, and nothing is fetched or drawn until the player picks something.
+    const still = this.soft && this.first;
+    this.first = false;
+    if (still) return;
     void Promise.allSettled([this.stage.sky(), this.stage.world('earth')]).then(() => {
       if (this.dead) return;
       if (this.mode === 'title') {
         this.hold = false;
         this.wake();
-        if (this.soft) this.restless = 0.01;
       }
       this.o.onEvent({ type: 'shown' });
       // The Moon is a speck here, but most missions want it next.
       if (!this.soft) void this.stage.world('moon').then(this.wake);
     });
-    this.go(BODY.earth, { yaw: this.x.view_sunny(BODY.earth, 68), pitch: 0.12, dist: 21000 }, true);
   }
 
   /** Load what a mission needs, then set it up. */
@@ -593,6 +598,11 @@ export class Engine {
     this.last = now;
     this.step(Math.min(gap, 0.1), gap);
   };
+  /** The picture as it stands, for a share card. Copy it at once: the browser clears it after this turn. */
+  picture(): HTMLCanvasElement {
+    this.draw();
+    return this.o.canvas;
+  }
   /** One frame. Tests may call it with their own clock. */
   step(dt: number, gap = 0) {
     this.clock += dt;
@@ -767,7 +777,7 @@ export class Engine {
       this.go(CRAFT, { yaw: this.sunSide(), pitch: 0.15, dist: 0.019 }, false);
       const b = this.burns[s.burn!];
       this.gauge = { x: 0, lit: false, cutAt: -1 };
-      this.o.onEvent({ type: 'ready', burn: s.burn!, dv: Math.hypot(b[1], b[2], b[3]), zone: cutZone(this.helped) });
+      this.o.onEvent({ type: 'ready', burn: s.burn!, dv: Math.hypot(b[1], b[2], b[3]), zone: cutZone(this.helped), back: burnPace(b, false).back });
     } else if (s.kind === 'pass') {
       const g = m.goals[s.goal!] as { body: BodyId };
       const b = BODY[g.body];
@@ -802,8 +812,9 @@ export class Engine {
         if (this.shotAt >= READY) {
           if (!g.lit) this.o.onEvent({ type: 'ignite', dv: Math.hypot(b[1], b[2], b[3]) });
           g.lit = true;
-          g.x = Math.min(GAUGE_END, (this.shotAt - READY) / (m.id === 'raise' ? 3.6 : 2.6));
-          fire = Math.min(1, g.x * 9) * (g.x < 0.6 ? 1 : 0.72);
+          const pace = burnPace(b, m.id === 'raise');
+          g.x = Math.min(GAUGE_END, ((this.shotAt - READY) / pace.len) ** pace.ease);
+          fire = Math.min(1, g.x * 9) * (pace.ease > 1 ? 0.6 + 0.4 * Math.min(1, g.x) : g.x < 0.6 ? 1 : 0.72);
           this.o.onEvent({ type: 'gauge', x: g.x });
           if (g.x >= GAUGE_END) this.cut();
         }
