@@ -6,7 +6,7 @@ import { FrameBudgetGovernor } from '../../../lib/games/gravity-atlas/frame-gove
 import { BODY, BODY_IDS, CRAFT, fromDate, Stage, toDate, type BodyId, type Core, type PatchId } from './core';
 import type { FlightMission, LandingMission, Mission } from './missions';
 import {
-  blankBurns, cutBurn, cutError, cutZone, GAUGE_END, openFlight, openLanding, planFlight, scoreFlight, scoreLanding, startTime, tune, type Burn, type PlanResult,
+  blankBurns, burnt, cutBurn, cutError, cutZone, GAUGE_END, openFlight, openLanding, planFlight, scoreFlight, scoreLanding, startTime, tune, type Burn, type PlanResult,
   type Score,
 } from './sim';
 import solved from './solved.json';
@@ -831,10 +831,19 @@ export class Engine {
       this.hudAt = this.clock;
       this.o.onEvent({
         type: 'fly',
-        hud: { t: this.t, speed: this.core.craft(30), height: this.core.craft(18), around: BODY_IDS[this.core.craft(6)], shot: s.kind, goals: [...this.passed] },
+        hud: { t: this.t, speed: this.speedNow(s), height: this.core.craft(18), around: BODY_IDS[this.core.craft(6)], shot: s.kind, goals: [...this.passed] },
       });
     }
     if (k >= 1) this.nextShot();
+  }
+  /** Speed for the read-out. The path takes a burn in one instant, so while the engine runs its push so far is added. */
+  private speedNow(s: Shot): number {
+    const v = this.core.craft(30);
+    const g = this.gauge;
+    if (s.kind !== 'burn' || g.cutAt >= 0) return v;
+    const [, pro, normal, radial] = this.burns[s.burn!];
+    const part = burnt(g.x) / 1000;
+    return Math.hypot(v + pro * part, normal * part, radial * part);
   }
   /** Turn the craft so that its engine pushes the way the burn does. */
   private point(b: Burn) {

@@ -584,6 +584,7 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
   .true-orbit-roam { max-height: calc(100% - 5rem); }
 }
 .true-orbit-worlds { scrollbar-width: thin; }
+.true-orbit-stage * { scrollbar-color: var(--color-orbit-line) transparent; }
 /* 점화 눈금: 금색 칸이 계획한 속도다. */
 .true-orbit-gauge {
   position: relative;
