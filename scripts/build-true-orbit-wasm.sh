@@ -15,7 +15,7 @@ for f in terrain craft scene; do
 done
 # Calls the page serves (gl_*) stay undefined; everything the page calls in C++ is exported by name.
 for s in render_init render_bake render set_stars set_heights add_patch set_site terrain_reset terrain_warm \
-  view_set view_go view_blend view_shift view_shake view_sunny show label_ptr; do
+  view_set view_go view_blend view_shift view_shake view_sunny show show_goal label_ptr; do
   LINK="$LINK -Clink-arg=--export=$s"
 done
 # Cargo does not watch the C++ objects.

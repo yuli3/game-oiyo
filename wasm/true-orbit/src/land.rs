@@ -185,6 +185,14 @@ impl Lander {
         }
     }
 
+    /// Throttle that settles on sinking at `sink` m/s, whatever the lean.
+    pub fn hold_sink(&self, sink: f64) -> f64 {
+        let up = self.p.unit();
+        let az = self.gravity() + (-sink - self.v.dot(up)) * 0.9;
+        let need = az * (self.craft.dry + self.fuel) / (self.craft.thrust * self.up.dot(up).max(0.5));
+        ((need - self.craft.idle) / (1.0 - self.craft.idle)).clamp(0.02, 1.0)
+    }
+
     /// A plain guidance law: cancel the sideways motion over the site while sinking on a height schedule.
     pub fn autopilot(&self) -> (f64, f64, f64) {
         let l = local_axes(self.p);

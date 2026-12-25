@@ -124,6 +124,16 @@
   --color-atlas-gold: #ffd66b;
   --color-atlas-ember: #ff6a4d;
   --color-atlas-leaf: #7dffb0;
+  /* 실측 우주(true-orbit): 임무 기록지 — 검은 필름, 크림색 종이, 계획선의 청록·호박 */
+  --color-orbit-void: #05070a;
+  --color-orbit-panel: #10151b;
+  --color-orbit-line: #34414c;
+  --color-orbit-ink: #f3eee2;
+  --color-orbit-dim: #aab4ba;
+  --color-orbit-teal: #3be3cc;
+  --color-orbit-amber: #ffae42;
+  --color-orbit-gold: #ffd166;
+  --color-orbit-rose: #ff7a90;
   /* Orbit Gardener: midnight greenhouse, night glass, wrought iron and a grow-lamp sun (2026-12-14). Kept equal to
      MIDNIGHT_GREENHOUSE in src/lib/games/orbit-gardener.ts by orbit-gardener.test.ts. */
   --color-greenhouse-night: #0b191b;
@@ -495,6 +505,99 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
   top: 0;
   will-change: transform;
 }
+
+/* 실측 우주(true-orbit): 3D 무대와 슬라이더, 화면 위 이름표. */
+.true-orbit-stage {
+  aspect-ratio: 9 / 17;
+  /* 아래에 떠 있는 사이트 메뉴가 출발 버튼을 가리지 않을 만큼 비운다. */
+  max-height: calc(100dvh - 6.75rem);
+  scroll-margin-top: 4.5rem;
+}
+@media (min-width: 640px) {
+  .true-orbit-stage { aspect-ratio: 1; }
+}
+@media (min-width: 1024px) {
+  .true-orbit-stage { aspect-ratio: 16 / 9; }
+}
+.true-orbit-stage.true-orbit-full {
+  aspect-ratio: auto;
+  max-height: none;
+  min-height: 0;
+  flex: 1 1 0;
+}
+.true-orbit-dial { grid-template-columns: auto auto; }
+.true-orbit-knob {
+  top: 50%;
+  left: 50%;
+  transform: translate(calc(-50% + var(--x, 0) * 36px), calc(-50% + var(--y, 0) * 36px));
+}
+.true-orbit-lever { top: calc(var(--at, 0) * (100% - 28px)); }
+.true-orbit-range {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 1.75rem;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+.true-orbit-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-orbit-line);
+}
+.true-orbit-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-orbit-line);
+}
+.true-orbit-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-top: calc((4px - 1.375rem) / 2);
+  border-radius: 50%;
+  background: var(--color-orbit-ink);
+  border: 5px solid var(--color-orbit-amber);
+}
+.true-orbit-range::-moz-range-thumb {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--color-orbit-ink);
+  border: 5px solid var(--color-orbit-amber);
+}
+.true-orbit-range:focus-visible {
+  outline: 2px solid var(--color-orbit-teal);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.true-orbit-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  color: var(--color-orbit-ink);
+}
+.true-orbit-tag[hidden] { display: none; }
+.true-orbit-tag > i {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+.true-orbit-tag > b {
+  position: absolute;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-shadow: 0 0 4px #000, 0 0 2px #000;
+}
+.true-orbit-tag[data-kind="ghost"] > i { border: 1.5px dashed var(--color-orbit-gold); }
+.true-orbit-tag[data-kind="ghost"] > b { color: var(--color-orbit-gold); }
+.true-orbit-tag[data-kind="burn"] > i { background: var(--color-orbit-amber); }
+.true-orbit-tag[data-kind="craft"] > i { background: var(--color-orbit-ink); }
+.true-orbit-tag[data-kind="mate"] > i { border: 2px solid var(--color-orbit-rose); }
+.true-orbit-tag[data-kind="site"] > b { color: var(--color-orbit-gold); }
 
 /* 진짜 산 스키(peak-ski): 3D 무대. 좁은 화면은 세로로 길게, 넓은 화면은 16:9. 코스 고르기 화면은 내용 높이대로. */
 .peak-ski-stage {

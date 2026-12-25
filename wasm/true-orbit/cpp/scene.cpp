@@ -117,6 +117,7 @@ int missing_chunks = 0;
 double exposure = 1;
 int build_budget = 2;
 double light_level = 1;
+double goal_lo = 0, goal_hi = 0; // km from the centre of the craft's world
 
 bool landing() { return CRAFT[37] > 1.5; }
 int craft_body() { return (int)CRAFT[6]; }
@@ -779,6 +780,29 @@ void draw_landing(int body, V cam, V sun) {
 }
 
 // A craft in open space, drawn in the inertial axes.
+// Where the orbit should be: dashes in the plane of the craft's path.
+void draw_goal(double px) {
+  if (goal_hi <= 0 || CRAFT[37] != 1) return;
+  static const float GOLD[3] = {1.0f, 0.80f, 0.36f};
+  V r = load(CRAFT + 7), n = unit(cross(r, load(CRAFT + 3)));
+  V x = unit(r), y = cross(n, x);
+  V base = body_pos(craft_body()) - eye.pos;
+  double rings[2] = {goal_lo, goal_hi};
+  for (int k = 0; k < (goal_hi > goal_lo ? 2 : 1); k++) {
+    constexpr int DASHES = 90;
+    V prev{0, 0, 0};
+    for (int i = 0; i <= DASHES * 2; i++) {
+      double a = i * PI / DASHES;
+      V c = base + (x * m_cos(a) + y * m_sin(a)) * rings[k];
+      if (i & 1) {
+        double show = hidden(c) ? 0.05 : 0.62;
+        segment(prev, c, GOLD, show, show, 1.3 * px);
+      }
+      prev = c;
+    }
+  }
+  flush_lines();
+}
 void draw_probe() {
   if (CRAFT[37] != 1) return;
   V rel = (load(CRAFT) - eye.pos) * 1000;
@@ -935,7 +959,7 @@ void bake_rings() {
   gl_tex_data(RINGS, W, 1, 4, px);
 }
 
-float labels[24 * 4];
+float labels[32 * 4];
 
 } // namespace
 
@@ -1064,6 +1088,12 @@ int terrain_warm(int builds) {
 
 float *label_ptr() { return labels; }
 
+// The height the orbit should reach, drawn as a dashed ring (or two) in its plane. 0 for none.
+void show_goal(double lo, double hi) {
+  goal_lo = lo;
+  goal_hi = hi;
+}
+
 void render(int w, int h, double px, double t, double seconds) {
   eye.w = w;
   eye.h = h;
@@ -1144,7 +1174,10 @@ void render(int w, int h, double px, double t, double seconds) {
     if (i == ground_body) draw_landing(i, cam, {0, 0, 0});
   }
   gl_depth(0, 0);
-  if (show_path) draw_path(px);
+  if (show_path) {
+    draw_goal(px);
+    draw_path(px);
+  }
   draw_probe();
 
   // Sun on the screen, for the glare.
@@ -1238,8 +1271,11 @@ void render(int w, int h, double px, double t, double seconds) {
   else labels[20 * 4 + 3] = -1;
   if (landing()) label(21, load(CRAFT) + load(CRAFT + 31) * 1e-3, 0.01);
   else labels[21 * 4 + 3] = -1;
-  // Slot 22: a place given in IO[120..123], for the page's own marker.
-  label(22, load(IO + 120), 0.001);
+  // Slots 24..31: places given in IO[120..], for the page's own markers.
+  for (int k = 0; k < 8; k++) {
+    if (IO[123 + k * 4] > 0) label(24 + k, load(IO + 120 + k * 4), IO[123 + k * 4]);
+    else labels[(24 + k) * 4 + 3] = -1;
+  }
   last_clock = seconds;
 }
 

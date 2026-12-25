@@ -43,6 +43,9 @@ export interface CoreExports {
   craft_at(t: number): void;
   target_at(t: number): number;
   path_seen_from(focus: number): number;
+  mark_path(k: number, t: number, focus: number): void;
+  mark_body(k: number, body: number, t: number, focus: number): void;
+  mark_target(k: number, t: number): void;
   orbit_of(body: number, t: number, n: number): number;
   start_landing(
     body: number, t: number, lat: number, lon: number, back: number, alt: number, heading: number, speed: number,
@@ -67,6 +70,7 @@ export interface CoreExports {
   view_shift(x: number, y: number): void;
   view_shake(s: number): void;
   view_sunny(focus: number, phase: number): number;
+  show_goal(lo: number, hi: number): void;
   show(path: number, orbits: number, frame: number, m0: number, m1: number, m2: number, ring: number): void;
 }
 
@@ -87,6 +91,9 @@ export class Core {
   }
   craft(i: number) {
     return this.f64[this.at.craft + i];
+  }
+  setCraft(i: number, v: number) {
+    this.f64[this.at.craft + i] = v;
   }
   world(body: number, i: number) {
     return this.f64[this.at.world + body * 12 + i];

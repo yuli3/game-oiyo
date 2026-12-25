@@ -33,7 +33,7 @@ pub static mut CRAFT: [f64; 40] = [0.0; 40];
 
 /// In and out numbers for the page. See each function.
 #[no_mangle]
-pub static mut IO: [f64; 128] = [0.0; 128];
+pub static mut IO: [f64; 160] = [0.0; 160];
 
 struct Sim {
     t: f64,
@@ -62,7 +62,7 @@ static mut SIM: Sim = Sim {
 fn sim() -> &'static mut Sim {
     unsafe { &mut *std::ptr::addr_of_mut!(SIM) }
 }
-fn io() -> &'static mut [f64; 128] {
+fn io() -> &'static mut [f64; 160] {
     unsafe { &mut *std::ptr::addr_of_mut!(IO) }
 }
 fn craft() -> &'static mut [f64; 40] {
@@ -403,6 +403,36 @@ pub extern "C" fn path_ptr() -> *const f64 {
     sim().drawn.as_ptr()
 }
 
+/// Marker `k` for the page (IO[120 + 4k]: place, km, and radius, km): where the plan is at `t`, drawn as the path is.
+#[no_mangle]
+pub extern "C" fn mark_path(k: usize, t: f64, focus: usize) {
+    let q = sim();
+    if k < 8 && !q.path.pts.is_empty() {
+        let p = q.path.sample(t);
+        let o = &mut io()[120 + k * 4..];
+        put(o, position(focus, q.t) + p.r - relative(focus, p.c, p.t));
+        o[3] = 0.001;
+    }
+}
+/// Marker `k`: where `body` will be at `t`, as seen from `focus`.
+#[no_mangle]
+pub extern "C" fn mark_body(k: usize, body: usize, t: f64, focus: usize) {
+    if k < 8 {
+        let o = &mut io()[120 + k * 4..];
+        put(o, position(focus, sim().t) + relative(body, focus, t));
+        o[3] = BODIES[body].radius;
+    }
+}
+/// Marker `k`: the other craft at `t`.
+#[no_mangle]
+pub extern "C" fn mark_target(k: usize, t: f64) {
+    if let (true, Some(g)) = (k < 8, &sim().target) {
+        let o = &mut io()[120 + k * 4..];
+        put(o, position(g.c, sim().t) + g.at(t).r);
+        o[3] = 0.001;
+    }
+}
+
 /// The orbit of a world round its parent, `n` points over one turn from `t`, into the same buffer.
 #[no_mangle]
 pub extern "C" fn orbit_of(body: usize, t: f64, n: usize) -> usize {
@@ -479,12 +509,17 @@ fn lander_out(t: f64) {
     o[39] = l.v.dot(ax.north);
 }
 
-/// Advance the lander by `n` steps of 1/120 s. `auto` hands the stick to the guidance.
+/// Advance the lander by `n` steps of 1/120 s. `auto` 1 hands everything to the guidance; 2 keeps the player's lean and
+/// works the engine to sink at `power` m/s, as Apollo's descent computer did for the last stretch (its program 66).
 #[no_mangle]
 pub extern "C" fn land_step(t: f64, n: usize, lean_e: f64, lean_n: f64, power: f64, auto: i32) {
     if let Some(l) = &mut sim().lander {
         for _ in 0..n {
-            let (e, no, p) = if auto != 0 { l.autopilot() } else { (lean_e, lean_n, power) };
+            let (e, no, p) = match auto {
+                1 => l.autopilot(),
+                2 => (lean_e, lean_n, l.hold_sink(power)),
+                _ => (lean_e, lean_n, power),
+            };
             l.step(1.0 / 120.0, e, no, p);
         }
     }
