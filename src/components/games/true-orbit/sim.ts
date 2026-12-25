@@ -101,6 +101,21 @@ export function* tune(core: Core, m: FlightMission, from: Burn[]): Generator<{ b
   };
   const wide = m.burns[0].fwd[1] - m.burns[0].fwd[0];
   const long = m.burns[0].t[1] - m.burns[0].t[0];
+  // A plan that works but wastes speed teaches the wrong lesson: ease the burns down to what the star asks for.
+  const thrift = function* () {
+    for (let s = 0.2; s > 0.004 && best.result.met && best.result.dv > m.par; ) {
+      const had = best.result.dv;
+      for (const shift of [0, -0.02, 0.02, -0.06, 0.06, -0.15, 0.15])
+        for (let i = 0; i < m.burns.length; i++) {
+          const next = clampBurns(m, best.burns.map((q, k): Burn => (k === i ? [q[0] + shift * long, q[1] * (1 - s), q[2] * (1 - s), q[3] * (1 - s)] : q)));
+          if (!ordered(next)) continue;
+          const result = planFlight(core, m, next);
+          if (result.met && result.dv < best.result.dv) best = { burns: next, result };
+        }
+      yield best;
+      if (best.result.dv > had - 1e-6) s /= 2;
+    }
+  };
   const refine = function* (rounds: number) {
     for (let k = 0; k < rounds && !best.result.met; k++) {
       const s = 0.03 / 3 ** (k % 5);
@@ -113,6 +128,7 @@ export function* tune(core: Core, m: FlightMission, from: Burn[]): Generator<{ b
   };
   if (!best.result.met && best.result.cost < 0.05) yield* refine(6);
   if (best.result.met) {
+    yield* thrift();
     yield best;
     return;
   }
@@ -159,6 +175,7 @@ export function* tune(core: Core, m: FlightMission, from: Burn[]): Generator<{ b
     }
   }
   yield* refine(30);
+  yield* thrift();
   yield best;
 }
 const clamp = (v: number, [a, b]: readonly [number, number, ...number[]] | [number, number]) => Math.min(b, Math.max(a, v));

@@ -73,6 +73,16 @@ describe('true orbit: missions', () => {
     expect(planFlight(core, m, last).met).toBe(true);
   });
 
+  it('cassini: the helper does not teach a wasteful burn', () => {
+    const m = flights.find((q) => q.id === 'cassini')!;
+    openFlight(core, m);
+    let last = blankBurns(m);
+    for (const step of tune(core, m, last)) last = step.burns;
+    const r = planFlight(core, m, last);
+    expect(r.met).toBe(true);
+    expect(r.dv).toBeLessThanOrEqual(m.par);
+  });
+
   /** Fly a landing. `hand` is asked ten times a second for the lean (east, north, degrees) and the sink rate (m/s). */
   const descend = (m: LandingMission, auto: number, hand: () => [number, number, number]) => {
     openLanding(core, m);

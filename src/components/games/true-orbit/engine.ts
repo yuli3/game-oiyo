@@ -36,6 +36,8 @@ export interface LandHud {
   seconds: number;
   wanted: number;
   auto: boolean;
+  /** Nothing moves yet: the player is still reading. */
+  waiting: boolean;
 }
 export type EngineEvent =
   | { type: 'plan'; burns: Burn[]; result: PlanResult; tuning: boolean }
@@ -330,6 +332,7 @@ export class Engine {
     this.wanted = m.sink;
     this.auto = false;
     this.helped = false;
+    this.waiting = true;
     this.spare = this.after = this.seconds = 0;
     this.wasNear = false;
     this.go(CRAFT, { yaw: Math.PI - (m.heading * Math.PI) / 180 + (this.o.canvas.clientWidth > this.o.canvas.clientHeight ? 0.3 : 0.13), pitch: 0.3, dist: 0.036 }, true);
@@ -343,14 +346,23 @@ export class Engine {
     }
     this.last = 0;
   }
+  /** The descent holds still until the player does something. */
+  begin() {
+    this.waiting = false;
+    this.wake();
+  }
+  private waiting = false;
   steer(x: number, y: number) {
+    if (x || y) this.waiting = false;
     this.stick = { x: clamp(x, -1, 1), y: clamp(y, -1, 1) };
   }
   /** The rate of descent to hold, m/s. */
   sinkAt(v: number) {
+    this.waiting = false;
     this.wanted = Math.max(0, v);
   }
   autopilot(on: boolean) {
+    this.waiting = false;
     this.auto = on;
     if (on) this.helped = true;
     else this.wanted = clamp(-this.core.craft(19), 0.5, 60);
@@ -748,7 +760,8 @@ export class Engine {
     const m = this.lander!;
     const c = this.core;
     const flying = c.craft(22) === 0;
-    if (flying) {
+    if (this.waiting) this.x.land_step(this.t, 0, 0, 0, 0, 0);
+    else if (flying) {
       this.spare += dt;
       const n = Math.floor(this.spare * 120);
       this.spare -= n / 120;
@@ -807,7 +820,7 @@ export class Engine {
     return {
       alt: c.craft(18), sink: -c.craft(19), side: c.craft(20), fuel: c.craft(17), throttle: c.craft(16),
       site: turn(dot(site, east), dot(site, north)), drift: turn(c.craft(38), c.craft(39)), room: c.craft(36), slope: c.craft(21),
-      seconds: this.seconds, wanted: this.wanted, auto: this.auto,
+      seconds: this.seconds, wanted: this.wanted, auto: this.auto, waiting: this.waiting,
     };
   }
 

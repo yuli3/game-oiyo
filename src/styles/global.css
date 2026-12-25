@@ -525,6 +525,37 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
   min-height: 0;
   flex: 1 1 0;
 }
+/* 옆으로 눕힌 휴대폰: 계획판은 오른쪽 끝에 세우고, 착륙 계기는 위 한 줄로 모은다. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .true-orbit-stage:not(.true-orbit-full) {
+    aspect-ratio: auto;
+    height: calc(100dvh - 4.5rem);
+    max-height: none;
+  }
+  .true-orbit-side {
+    inset: 0 0 0 auto;
+    width: 19rem;
+    max-height: none;
+    translate: none;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    padding: 0.5rem;
+  }
+  .true-orbit-beside { padding-right: 19.75rem; }
+  .true-orbit-cockpit { padding: 0.5rem; }
+  .true-orbit-gauges { justify-content: flex-start; padding-left: 3.25rem; }
+  .true-orbit-gauges svg { width: 4.25rem; height: 4.25rem; }
+  .true-orbit-stick { width: 6.5rem; height: 6.5rem; }
+  .true-orbit-throttle { height: 9rem; }
+  .true-orbit-word { display: none; }
+  /* 손잡이가 먼저 보이게, 시점 단추는 아래로. */
+  .true-orbit-looks { order: 9; }
+  .true-orbit-start { position: absolute; bottom: 0.5rem; left: 50%; width: 20rem; translate: -50% 0; }
+  .true-orbit-start > p + p { display: none; }
+  /* 낮은 화면에서는 사이트 알림이 결과 카드의 단추를 덮는다. */
+  body:has(.true-orbit-stage) [data-result-tool] { display: none; }
+  .true-orbit-tip { position: absolute; top: auto; bottom: 5.25rem; left: 50%; width: max-content; max-width: 20rem; translate: -50% 0; }
+}
 .true-orbit-stage:lang(ko) { word-break: keep-all; }
 .true-orbit-stage:not(:lang(ko)) { word-break: normal; overflow-wrap: break-word; }
 .true-orbit-dial { grid-template-columns: auto auto; }

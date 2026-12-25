@@ -212,11 +212,15 @@ uniform sampler2D uRing;
 uniform vec4 uGas;       // 0 map 1 bands, seed, band count, brightness
 uniform vec3 uBand0, uBand1, uBand2;
 uniform vec2 uRingSpan;  // inner and outer edge, radii (0 = none)
-vec4 ringAt(vec3 p, vec3 d) {
-  float r = length(p.xy);
-  if (uRingSpan.y <= 0.0 || r < uRingSpan.x || r > uRingSpan.y) return vec4(0.0);
-  float u = (r - uRingSpan.x) / (uRingSpan.y - uRingSpan.x);
-  return textureLod(uRing, vec2(u, 0.5), clamp(log2(max(fwidth(u) * 2048.0, 1e-4)), 0.0, 8.0));
+// w: how many radii one pixel spans here, for the blur level and a soft outer edge.
+vec4 ringAt(float r, float w) {
+  float span = uRingSpan.y - uRingSpan.x;
+  float u = clamp((r - uRingSpan.x) / span, 0.001, 0.999);
+  return textureLod(uRing, vec2(u, 0.5), clamp(log2(max(w / span * 2048.0, 1e-4)), 0.0, 8.0));
+}
+float ringCover(float r, float w) {
+  w = max(w, 1e-4);
+  return clamp((r - uRingSpan.x) / w + 0.5, 0.0, 1.0) * clamp((uRingSpan.y - r) / w + 0.5, 0.0, 1.0);
 }
 #endif
 float eclipse(vec3 p) {
@@ -340,7 +344,9 @@ void main() {
     if (uRingSpan.y > 0.0) {
       vec3 pr = p / vec3(1.0, 1.0, uFlat);
       float t = -pr.z / (abs(uSun.z) < 1e-4 ? 1e-4 : uSun.z);
-      if (t > 0.0) shade *= exp(-ringAt(pr + uSun * t, uSun).a * 2.1 / max(abs(uSun.z), 0.12));
+      float r = length((pr + uSun * t).xy), w = clamp(fwidth(r), 1e-4, 0.05);
+      float through = exp(-ringAt(r, w).a * 2.1 / max(abs(uSun.z), 0.12));
+      if (t > 0.0) shade *= mix(1.0, through, ringCover(r, w));
     }
     vec3 limb = mix(vec3(1.0), vec3(1.0, 0.82, 0.66), smoothstep(0.35, 0.0, sunUp));
     ground = tex * limb * (lit * shade + 0.0008) * uGas.w * uGain;
@@ -353,14 +359,14 @@ void main() {
   col = ground * cover * rimT + rim;
   float a = max(cover, 1.0 - dot(rimT, vec3(0.3333)));
 #ifdef GAS
-  if (uRingSpan.y > 0.0 && abs(d.z) > 1e-6) {
-    float t = -o.z / d.z;
-    vec3 rp = o + d * t;
-    float r = length(rp.xy);
-    if (t > 0.0 && r > uRingSpan.x * 0.98 && r < uRingSpan.y * 1.02) {
-      vec4 ring = ringAt(rp, d);
+  float t = -o.z / (abs(d.z) < 1e-6 ? 1e-6 : d.z);
+  vec3 rp = o + d * t;
+  float r = length(rp.xy), w = clamp(fwidth(r), 1e-4, 0.12), whole = ringCover(r, w);
+  if (uRingSpan.y > 0.0) {
+    if (t > 0.0 && whole > 0.0) {
+      vec4 ring = ringAt(r, w);
       float tau = ring.a * 2.1, mv = abs(d.z), ms = max(abs(uSun.z), 0.03);
-      float seen = 1.0 - exp(-tau / max(mv, 0.03));
+      float seen = (1.0 - exp(-tau / max(mv, 0.03))) * whole;
       float sameSide = step(0.0, -d.z * uSun.z);
       // Lit face: light thrown back. Dark face: light that leaks through.
       float back = (1.0 - exp(-tau * (1.0 / mv + 1.0 / ms))) * ms / (ms + mv) * 1.55;
@@ -370,7 +376,7 @@ void main() {
       float bs = dot(rs, normalize(uSun * vec3(1.0, 1.0, uFlat)));
       float gap = sqrt(max(dot(rs, rs) - bs * bs, 0.0));
       float dark = bs < 0.0 ? smoothstep(0.985, 1.012, gap) : 1.0;
-      vec3 rc = ring.rgb * mix(leak * fwd, back, sameSide) * (dark * 0.985 + 0.015) * 1.35 * uGain;
+      vec3 rc = ring.rgb * mix(leak * fwd, back, sameSide) * (dark * 0.985 + 0.015) * 1.35 * uGain * whole;
       float front = (cover > 0.0 && t > tHit) ? 1.0 - cover : 1.0;
       col = mix(col, col * (1.0 - seen) + rc, front);
       a = mix(a, 1.0 - (1.0 - a) * (1.0 - seen), front);

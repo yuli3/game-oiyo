@@ -16,7 +16,7 @@ export interface Copy {
   skip: string; speed: string; height: string; igniting: string; coasting: string; passing: string; meeting: string;
   /** Results. */
   cleared: string; missed: string; crashed: string; landed: string; real: string; starDone: string; starFuel: string; starAlone: string; starAim: string; starSoft: string;
-  missFar: string; missOrbit: string; missMeet: string; failSink: string; failSide: string; failLean: string; failSlope: string;
+  missFar: string; missOrbit: string; missMeet: string; failSink: string; failSide: string; failLean: string; failSlope: string; failFuel: string; begin: string;
   fuelLeft: string; touchdown: string;
   /** Landing. */
   alt: string; sink: string; side: string; fuel: string; site: string; auto: string; autoOn: string; lean: string; rate: string; slower: string; faster: string;
@@ -45,7 +45,7 @@ const ko: Copy = {
   skip: '건너뛰기', speed: '속도', height: '높이', igniting: '엔진 점화', coasting: '엔진 끄고 날아가는 중', passing: '{body} 스쳐 가는 중', meeting: '만나는 중',
   cleared: '해냈어요', missed: '조금 빗나갔어요', crashed: '착륙선을 잃었어요', landed: '내렸어요', real: '실제로는', starDone: '임무 완수', starFuel: '연료 아끼기', starAlone: '도움 없이', starAim: '과녁 안에', starSoft: '손으로 사뿐히',
   missFar: '{body}에서 {d} 떨어져 지나갔어요. 목표는 {g}예요.', missOrbit: '낮은 곳 {lo}, 높은 곳 {hi}가 됐어요. 목표는 {g}예요.', missMeet: '가장 가까울 때 {d}였어요. {g} 안으로 들어와야 해요.',
-  failSink: '초속 {v} m로 내려앉았어요. 3 m보다 느려야 버텨요.', failSide: '옆으로 초속 {v} m로 미끄러졌어요. 1.5 m보다 느려야 해요.', failLean: '{v}도 기운 채로 닿았어요. 닿기 전에 바로 세워 주세요.', failSlope: '비탈이 {v}도였어요. 더 평평한 곳을 고르세요.',
+  failSink: '초속 {v} m로 내려앉았어요. 3 m보다 느려야 버텨요.', failSide: '옆으로 초속 {v} m로 미끄러졌어요. 1.5 m보다 느려야 해요.', failLean: '{v}도 기운 채로 닿았어요. 닿기 전에 바로 세워 주세요.', failSlope: '비탈이 {v}도였어요. 더 평평한 곳을 고르세요.', failFuel: '연료가 다 떨어져서 초속 {v} m로 떨어졌어요. 높은 곳에서 오래 멈춰 있지 마세요.', begin: '내려가기 시작',
   fuelLeft: '남은 연료', touchdown: '닿은 속도',
   alt: '높이', sink: '내려가는 속도', side: '옆 속도', fuel: '연료', site: '과녁까지', auto: '자동 조종', autoOn: '자동 조종 중', lean: '기울이기', rate: '내려가는 속도 정하기', slower: '천천히', faster: '빨리',
   landTip: '왼쪽을 아래로 당기면 앞으로 가던 속도가 줄어요. 과녁 위에서 멈춘 다음 천천히 내려오세요.', keys: '화살표: 기울이기 · W/S: 천천히/빨리', contact: '곧 닿아요',
@@ -91,7 +91,7 @@ const en: Copy = {
   skip: 'Skip', speed: 'Speed', height: 'Height', igniting: 'Engine on', coasting: 'Coasting, engine off', passing: 'Passing {body}', meeting: 'Closing in',
   cleared: 'You did it', missed: 'Just off', crashed: 'Lander lost', landed: 'You are down', real: 'For real', starDone: 'Mission done', starFuel: 'Fuel saved', starAlone: 'No help', starAim: 'On target', starSoft: 'Soft, by hand',
   missFar: 'You passed {d} from {body}. The goal is {g}.', missOrbit: 'You ended with lowest {lo}, highest {hi}. The goal is {g}.', missMeet: 'You came within {d}. It has to be under {g}.',
-  failSink: 'You came down at {v} m/s. The legs hold up to 3.', failSide: 'You were sliding at {v} m/s. Keep it under 1.5.', failLean: 'You touched while leaning {v}°. Straighten up first.', failSlope: 'The ground sloped {v}°. Pick a flatter spot.',
+  failSink: 'You came down at {v} m/s. The legs hold up to 3.', failSide: 'You were sliding at {v} m/s. Keep it under 1.5.', failLean: 'You touched while leaning {v}°. Straighten up first.', failSlope: 'The ground sloped {v}°. Pick a flatter spot.', failFuel: 'The fuel ran out and you fell at {v} m/s. Do not hover high up for long.', begin: 'Start the descent',
   fuelLeft: 'Fuel left', touchdown: 'Touchdown speed',
   alt: 'Height', sink: 'Going down', side: 'Sideways', fuel: 'Fuel', site: 'To target', auto: 'Autopilot', autoOn: 'Autopilot on', lean: 'Lean', rate: 'Choose how fast you go down', slower: 'Slower', faster: 'Faster',
   landTip: 'Pull the left stick down to lose forward speed. Stop above the target, then come down gently.', keys: 'Arrows: lean · W/S: slower/faster', contact: 'Almost there',
@@ -137,7 +137,7 @@ const ja: Copy = {
   skip: '飛ばす', speed: '速さ', height: '高さ', igniting: 'エンジン点火', coasting: 'エンジンを切って飛行中', passing: '{body}をかすめています', meeting: '近づいています',
   cleared: 'やりました', missed: '少しそれました', crashed: '着陸船を失いました', landed: '着きました', real: '実際には', starDone: '任務達成', starFuel: '燃料を節約', starAlone: '手助けなし', starAim: '的の中', starSoft: '手動でそっと',
   missFar: '{body}から{d}離れて通りました。目標は{g}です。', missOrbit: '低い所 {lo}、高い所 {hi} になりました。目標は{g}です。', missMeet: '最も近いときで{d}でした。{g}以内に入りましょう。',
-  failSink: '秒速{v} mで着きました。脚が耐えるのは3 mまでです。', failSide: '横に秒速{v} mで滑っていました。1.5 m未満にしましょう。', failLean: '{v}度傾いたまま着きました。着く前にまっすぐに。', failSlope: '斜面が{v}度ありました。もっと平らな所へ。',
+  failSink: '秒速{v} mで着きました。脚が耐えるのは3 mまでです。', failSide: '横に秒速{v} mで滑っていました。1.5 m未満にしましょう。', failLean: '{v}度傾いたまま着きました。着く前にまっすぐに。', failSlope: '斜面が{v}度ありました。もっと平らな所へ。', failFuel: '燃料が切れて秒速{v} mで落ちました。高い所で長く止まらないようにしましょう。', begin: '降下を始める',
   fuelLeft: '残りの燃料', touchdown: '着いた速さ',
   alt: '高さ', sink: '降りる速さ', side: '横の速さ', fuel: '燃料', site: '的まで', auto: '自動操縦', autoOn: '自動操縦中', lean: '傾ける', rate: '降りる速さを決める', slower: 'ゆっくり', faster: '速く',
   landTip: '左を下に引くと前への速さが落ちます。的の上で止まってから、ゆっくり降りましょう。', keys: '矢印: 傾ける · W/S: ゆっくり/速く', contact: 'もうすぐ着きます',
@@ -183,7 +183,7 @@ const zh: Copy = {
   skip: '跳过', speed: '速度', height: '高度', igniting: '发动机点火', coasting: '关机滑行中', passing: '正掠过{body}', meeting: '正在靠近',
   cleared: '成功了', missed: '差了一点', crashed: '失去了着陆器', landed: '着陆了', real: '真实历史', starDone: '完成任务', starFuel: '节省燃料', starAlone: '没有求助', starAim: '落在靶内', starSoft: '手动轻落',
   missFar: '你在距{body}{d}处飞过，目标是{g}。', missOrbit: '结果是最低 {lo}，最高 {hi}，目标是{g}。', missMeet: '最近时相距{d}，需要进入{g}以内。',
-  failSink: '以每秒{v}米落地，支架最多承受3米。', failSide: '以每秒{v}米侧滑，要低于1.5米。', failLean: '倾斜{v}度时触地，落地前请先扶正。', failSlope: '坡度有{v}度，请找更平的地方。',
+  failSink: '以每秒{v}米落地，支架最多承受3米。', failSide: '以每秒{v}米侧滑，要低于1.5米。', failLean: '倾斜{v}度时触地，落地前请先扶正。', failSlope: '坡度有{v}度，请找更平的地方。', failFuel: '燃料用完了，以每秒{v}米坠落。不要在高处停留太久。', begin: '开始下降',
   fuelLeft: '剩余燃料', touchdown: '触地速度',
   alt: '高度', sink: '下降速度', side: '侧向速度', fuel: '燃料', site: '距靶心', auto: '自动驾驶', autoOn: '自动驾驶中', lean: '倾斜', rate: '设定下降速度', slower: '慢一点', faster: '快一点',
   landTip: '把左边向下拉可以减掉前进速度。在靶心上方停住，再慢慢下降。', keys: '方向键：倾斜 · W/S：慢/快', contact: '马上触地',
@@ -229,7 +229,7 @@ const fr: Copy = {
   skip: 'Passer', speed: 'Vitesse', height: 'Hauteur', igniting: 'Moteur allumé', coasting: 'En chute libre, moteur coupé', passing: 'Survol : {body}', meeting: 'Rapprochement',
   cleared: 'Réussi', missed: 'Un peu à côté', crashed: 'Atterrisseur perdu', landed: 'Posé', real: 'En vrai', starDone: 'Mission réussie', starFuel: 'Carburant épargné', starAlone: 'Sans aide', starAim: 'Dans la cible', starSoft: 'En douceur, à la main',
   missFar: 'Vous êtes passé à {d} ({body}). Le but est {g}.', missOrbit: 'Résultat : plus bas {lo}, plus haut {hi}. Le but est {g}.', missMeet: 'Au plus près : {d}. Il faut moins de {g}.',
-  failSink: 'Contact à {v} m/s. Les pieds tiennent jusqu’à 3.', failSide: 'Vous glissiez à {v} m/s. Restez sous 1,5.', failLean: 'Contact avec {v}° d’inclinaison. Redressez avant de toucher.', failSlope: 'La pente faisait {v}°. Cherchez plus plat.',
+  failSink: 'Contact à {v} m/s. Les pieds tiennent jusqu’à 3.', failSide: 'Vous glissiez à {v} m/s. Restez sous 1,5.', failLean: 'Contact avec {v}° d’inclinaison. Redressez avant de toucher.', failSlope: 'La pente faisait {v}°. Cherchez plus plat.', failFuel: 'Plus de carburant : chute à {v} m/s. Ne restez pas longtemps immobile en hauteur.', begin: 'Commencer la descente',
   fuelLeft: 'Carburant restant', touchdown: 'Vitesse au contact',
   alt: 'Hauteur', sink: 'Descente', side: 'De côté', fuel: 'Carburant', site: 'Jusqu’à la cible', auto: 'Pilote auto', autoOn: 'Pilote auto actif', lean: 'Incliner', rate: 'Choisir la vitesse de descente', slower: 'Plus lent', faster: 'Plus vite',
   landTip: 'Tirez le manche gauche vers le bas pour freiner l’avancée. Arrêtez-vous au-dessus de la cible, puis descendez doucement.', keys: 'Flèches : incliner · W/S : plus lent/plus vite', contact: 'Contact imminent',
@@ -275,7 +275,7 @@ const es: Copy = {
   skip: 'Saltar', speed: 'Velocidad', height: 'Altura', igniting: 'Motor encendido', coasting: 'En caída libre, motor apagado', passing: 'Pasando junto a {body}', meeting: 'Acercándose',
   cleared: 'Lo lograste', missed: 'Por poco', crashed: 'Módulo perdido', landed: 'En el suelo', real: 'En la realidad', starDone: 'Misión cumplida', starFuel: 'Combustible ahorrado', starAlone: 'Sin ayuda', starAim: 'En el blanco', starSoft: 'Suave y a mano',
   missFar: 'Pasaste a {d} de {body}. La meta es {g}.', missOrbit: 'Quedó en más bajo {lo}, más alto {hi}. La meta es {g}.', missMeet: 'Lo más cerca fue {d}. Tiene que ser menos de {g}.',
-  failSink: 'Bajaste a {v} m/s. Las patas aguantan hasta 3.', failSide: 'Te deslizabas a {v} m/s. Baja de 1,5.', failLean: 'Tocaste con {v}° de inclinación. Endereza antes.', failSlope: 'La pendiente era de {v}°. Busca algo más llano.',
+  failSink: 'Bajaste a {v} m/s. Las patas aguantan hasta 3.', failSide: 'Te deslizabas a {v} m/s. Baja de 1,5.', failLean: 'Tocaste con {v}° de inclinación. Endereza antes.', failSlope: 'La pendiente era de {v}°. Busca algo más llano.', failFuel: 'Te quedaste sin combustible y caíste a {v} m/s. No te quedes mucho tiempo quieto en lo alto.', begin: 'Empezar a bajar',
   fuelLeft: 'Combustible restante', touchdown: 'Velocidad al tocar',
   alt: 'Altura', sink: 'Descenso', side: 'De lado', fuel: 'Combustible', site: 'Hasta el blanco', auto: 'Piloto automático', autoOn: 'Piloto automático activo', lean: 'Inclinar', rate: 'Elegir la velocidad de descenso', slower: 'Más lento', faster: 'Más rápido',
   landTip: 'Tira de la palanca izquierda hacia abajo para perder avance. Párate sobre el blanco y baja despacio.', keys: 'Flechas: inclinar · W/S: más lento/más rápido', contact: 'Casi tocas',
