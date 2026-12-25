@@ -594,7 +594,7 @@ export class Engine {
     const H = this.o.canvas.clientHeight;
     const kept: Label[] = [];
     for (const l of out)
-      if (l.kind === 'ghost' || !kept.some((k) => k.kind !== 'ghost' && Math.abs(k.x - l.x) * W < 58 && Math.abs(k.y + (k.r - l.r) / H - l.y) * H < 20)) kept.push(l);
+      if (l.kind === 'ghost' || !kept.some((k) => Math.abs(k.x - l.x) * W < 58 && Math.abs(k.y + (k.r - l.r) / H - l.y) * H < 20)) kept.push(l);
     this.o.onLabels(kept);
   }
 

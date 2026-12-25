@@ -457,15 +457,15 @@ export default function TrueOrbit({ locale }: { locale: string }) {
           {view !== "title" ? (
             <button type="button" className={icon} aria-label={c.back} onClick={() => (view === "map" || view === "explore" ? leave("title") : mission ? leave("map") : roam())}><ChevronLeft className="size-5" aria-hidden="true" /></button>
           ) : null}
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 max-w-md flex-1">
             {mission && !outcome && (view === "plan" || view === "fly") ? (
-              <div ref={head} className={`w-fit max-w-md px-3 py-1.5 ${plate}`}>
+              <div ref={head} className={`w-fit max-w-full px-3 py-1.5 ${plate}`}>
                 <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-black"><span>{c.mission[mission.id].name}</span><span className="text-xs font-semibold text-orbit-dim">{view === "fly" && fly ? f.stamp(fly.t) : f.day(mission.date)}</span></p>
-                {view === "plan" ? <p className="text-xs font-medium leading-snug break-keep text-orbit-dim sm:text-sm">{c.mission[mission.id].brief}</p> : <p className="text-xs font-bold text-orbit-amber" role="status">{shotText}</p>}
+                {view === "plan" ? <p className={`text-xs font-medium leading-snug break-keep text-orbit-dim sm:block sm:text-sm ${untouched ? "" : "hidden"}`}>{c.mission[mission.id].brief}</p> : <p className="text-xs font-bold text-orbit-amber" role="status">{shotText}</p>}
               </div>
             ) : null}
           </div>
-          <div className="flex shrink-0 gap-1.5">
+          <div className="ml-auto flex shrink-0 gap-1.5">
             {lander && view === "land" ? <button type="button" className={icon} aria-label={c.retry} onClick={() => void begin(lander)}><RotateCcw className="size-5" aria-hidden="true" /></button> : null}
             <button type="button" className={icon} aria-pressed={muted} aria-label={muted ? c.unmute : c.mute} onClick={toggleMute}>{muted ? <VolumeX className="size-5" aria-hidden="true" /> : <Volume2 className="size-5" aria-hidden="true" />}</button>
             <button type="button" className={icon} aria-label={isImmersive ? c.exitFull : c.full} onClick={togglePortal}>{isImmersive ? <Minimize2 className="size-5" aria-hidden="true" /> : <Maximize2 className="size-5" aria-hidden="true" />}</button>
@@ -526,8 +526,8 @@ export default function TrueOrbit({ locale }: { locale: string }) {
 
         {/* Planning */}
         {view === "plan" && flight && !busy ? (
-          <div ref={panel} className="absolute inset-x-0 bottom-0 flex max-h-3/5 flex-col gap-2 overflow-y-auto border-t border-orbit-line bg-orbit-panel/92 p-2.5 touch-pan-y sm:bottom-auto sm:left-auto sm:right-3 sm:top-1/2 sm:max-h-full sm:w-80 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:p-3">
-            <div className="flex gap-1.5 overflow-x-auto" role="group" aria-label={c.help}>
+          <div ref={panel} className="absolute inset-x-0 bottom-0 flex max-h-2/3 flex-col gap-2 overflow-y-auto border-t border-orbit-line bg-orbit-panel/92 p-2.5 touch-pan-y sm:bottom-auto sm:left-auto sm:right-3 sm:top-1/2 sm:max-h-full sm:w-80 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:p-3">
+            <div className="flex shrink-0 gap-1.5 overflow-x-auto" role="group" aria-label={c.help}>
               {(["whole", ...flight.goals.flatMap((g, i) => (g.kind === "flyby" ? [i] : [])), "craft"] as const).map((w) => (
                 <button key={w} type="button" aria-pressed={look === w} className={tab(look === w)} onClick={() => { sfx.current?.select(); setLook(w); engine.current?.look(w); }}>
                   {w === "whole" ? c.whole : w === "craft" ? c.craft : fill(c.near, { body: c.bodies[(flight.goals[w] as { body: BodyId }).body] })}
@@ -565,8 +565,8 @@ export default function TrueOrbit({ locale }: { locale: string }) {
         {view === "fly" && !outcome && fly ? (
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
             <dl className="flex gap-5 tabular-nums">
-              <div><dt className="text-xs font-semibold text-orbit-dim">{c.speed}</dt><dd className="text-xl font-black">{f.kms(fly.speed)}</dd></div>
-              <div><dt className="text-xs font-semibold text-orbit-dim">{c.bodies[fly.around]} · {c.height}</dt><dd className="text-xl font-black">{f.km(fly.height)}</dd></div>
+              <div><dt className="text-xs font-semibold text-orbit-dim">{c.speed}</dt><dd className="whitespace-nowrap text-lg font-black sm:text-xl">{f.kms(fly.speed)}</dd></div>
+              <div><dt className="text-xs font-semibold text-orbit-dim">{c.bodies[fly.around]} · {c.height}</dt><dd className="whitespace-nowrap text-lg font-black sm:text-xl">{f.km(fly.height)}</dd></div>
             </dl>
             <button type="button" className={side} onClick={() => engine.current?.skip()}><FastForward className="size-4" aria-hidden="true" /><span>{c.skip}</span></button>
           </div>
@@ -675,7 +675,7 @@ function Landing({ hud, c, f, engine, note, mission }: Shared & { hud: LandHud; 
         </div>
       </div>
       <div className="flex flex-col gap-3">
-      {tip ? <p className={`mx-auto max-w-sm break-keep px-3 py-1.5 text-center text-sm font-bold ${plate}`} role="status">{tip}</p> : null}
+      {tip ? <p className={`mx-auto max-w-sm break-keep sm:absolute sm:left-1/2 sm:top-16 sm:-translate-x-1/2 lg:top-3 px-3 py-1.5 text-center text-sm font-bold ${plate}`} role="status">{tip}</p> : null}
       <div className="flex items-end justify-between gap-3">
         <div className="pointer-events-auto flex flex-col items-center gap-1">
           <div role="application" aria-label={`${c.lean}. ${c.keys}`} className="relative size-32 touch-none rounded-full border-2 border-orbit-line bg-orbit-panel/60"
@@ -707,7 +707,7 @@ function Roam({ c, f, engine, focus, time, rate, spots, spotList, panelRef, onRa
   const canLand = focus === "moon" || focus === "mars";
   return (
     <div ref={panelRef} className="absolute inset-x-0 bottom-0 flex flex-col gap-2 overflow-y-auto border-t border-orbit-line bg-orbit-panel/92 p-2.5 sm:bottom-auto sm:left-auto sm:right-3 sm:top-1/2 sm:max-h-full sm:w-80 lg:w-96 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:p-3">
-      <div className="flex gap-1.5 overflow-x-auto touch-pan-x sm:flex-wrap" role="group" aria-label={c.explore}>
+      <div className="flex shrink-0 gap-1.5 overflow-x-auto touch-pan-x sm:flex-wrap" role="group" aria-label={c.explore}>
         {PLANETS.map((b) => <button key={b} type="button" aria-pressed={focus === b} className={tab(focus === b)} onClick={() => onVisit(b)}>{c.bodies[b]}</button>)}
       </div>
       <div className="hidden gap-1.5 sm:flex">
@@ -735,7 +735,7 @@ function Roam({ c, f, engine, focus, time, rate, spots, spotList, panelRef, onRa
         </label>
         <button type="button" className={side} onClick={() => { engine.current?.setTime((Date.now() - Date.UTC(2000, 0, 1, 12)) / 1000); onRate(1); }}>{c.now}</button>
       </div>
-      <div className="flex gap-1.5 overflow-x-auto touch-pan-x sm:flex-wrap" role="group" aria-label={c.when}>
+      <div className="flex shrink-0 gap-1.5 overflow-x-auto touch-pan-x sm:flex-wrap" role="group" aria-label={c.when}>
         {RATES.map((r, i) => <button key={r} type="button" aria-pressed={rate === r} className={tab(rate === r)} onClick={() => onRate(i)}>{c.rates[i]}</button>)}
       </div>
     </div>

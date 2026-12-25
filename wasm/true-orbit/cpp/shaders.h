@@ -511,6 +511,38 @@ vec3 bump(vec3 n, vec3 w, float size, float k) {
   g -= n * dot(g, n);
   return n - g * k;
 }
+// Craters too small for the mesh at this range, on a lattice in metres that repeats with the wrapped place.
+vec2 bowls(vec2 p, float cell, float seed) {
+  vec2 q = p / cell, c = floor(q), slope = vec2(0.0);
+  float n = 4096.0 / cell;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 k = c + vec2(i, j), m = mod(k, n);
+    float h = hash12(m + seed), h2 = hash12(m * 1.7 + seed + 31.0), h3 = hash12(m.yx + seed * 3.0 + 7.0);
+    vec2 d = q - k - 0.1 - 0.8 * vec2(h, h2);
+    float size = 0.05 + 0.30 * h3 * h3 * h3, r = length(d) / size;
+    if (r > 1.8) continue;
+    float s = r < 1.0 ? smoothstep(0.0, 0.7, r) * (1.0 - smoothstep(0.84, 1.0, r)) : -0.35 * smoothstep(1.0, 1.08, r) * (1.8 - r);
+    slope += d / max(r * size, 1e-4) * s * (0.15 + 0.85 * h * h);
+  }
+  return slope;
+}
+vec3 cratered(vec3 n, vec3 up, float dist, float k) {
+  vec3 a = abs(up), e, u;
+  vec2 q;
+  if (a.x >= a.y && a.x >= a.z) { q = vDet.yz; e = vec3(0, 1, 0); u = vec3(0, 0, 1); }
+  else if (a.y >= a.z) { q = vDet.zx; e = vec3(0, 0, 1); u = vec3(1, 0, 0); }
+  else { q = vDet.xy; e = vec3(1, 0, 0); u = vec3(0, 1, 0); }
+  vec2 s = vec2(0.0);
+  float px = dist * uPixel, cell = 256.0;
+  for (int i = 0; i < 5; i++) {
+    float w = smoothstep(0.10, 0.03, px / cell) * smoothstep(0.8, 3.5, dist / cell);
+    if (w > 0.0) s += bowls(q, cell, float(i) * 13.0 + 5.0) * w;
+    cell *= 0.25;
+  }
+  vec3 g = e * s.x + u * s.y;
+  g -= n * dot(g, n);
+  return normalize(n - g * k * 0.62);
+}
 void main() {
   float dist = length(vRel);
   vec3 v = -vRel / dist;
@@ -532,21 +564,37 @@ void main() {
   float f1 = smoothstep(26000.0, 5000.0, dist), f2 = smoothstep(3200.0, 500.0, dist), f3 = smoothstep(260.0, 30.0, dist), f4 = smoothstep(42.0, 6.0, dist);
   float d0 = tri(w, 4096.0).x - 0.5;
   float d1 = (tri(w, 1024.0).x - 0.5) * mix(1.0, 0.35, smoothstep(1500.0, 7000.0, dist)) + d0 * 0.5, d2 = tri(w, 128.0).x - 0.5, d3 = tri(w, 16.0).x - 0.5;
-  float tone = 1.0 + d1 * 0.42 * f1 + d2 * 0.34 * f2 + d3 * 0.36 * f3;
+  float tone = 1.0 + d1 * mix(0.20, 0.16, uMars) * f1 + d2 * 0.34 * f2 + d3 * 0.36 * f3;
   float bumpK = mix(1.0, 0.85, uMars);
   float mid = smoothstep(6000.0, 1200.0, dist);
-  if (f1 > 0.0) n = bump(n, w, 2048.0, 0.40 * f1 * bumpK);
-  if (mid > 0.0) n = bump(n, w, 512.0, 0.50 * mid * bumpK);
+  if (f1 > 0.0) n = bump(n, w, 2048.0, mix(0.16, 0.34, uMars) * f1);
+  if (mid > 0.0) n = bump(n, w, 512.0, mix(0.20, 0.42, uMars) * mid);
   if (f2 > 0.0) n = bump(n, w, 64.0, 0.75 * f2 * bumpK);
   if (f3 > 0.0) n = bump(n, w, 8.0, 0.85 * f3 * bumpK);
   if (f4 > 0.0) n = bump(n, w, 1.0, 0.75 * f4);
   n = normalize(n);
+  float bed = 0.0;
+  if (uMars > 0.5) {
+    // Pale bedrock with hard edges where the sand is thin, and wind ripples where it is deep.
+    float d2b = tri(w, 256.0).x - 0.5, px = dist * uPixel;
+    bed = smoothstep(0.02, 0.02 + clamp(px * 0.012, 0.035, 0.2), d1 * 0.8 + d2b * 0.55 + d2 * 0.30) * f1;
+    vec3 e1 = normalize(cross(up, vec3(0.35, 0.2, 0.9))), e2 = cross(up, e1);
+    float x = dot(vDet, e1) + (d2b * 60.0 + d2 * 26.0);
+    float w1 = smoothstep(0.30, 0.08, px / 30.0), w2 = smoothstep(0.30, 0.08, px / 7.0) * f2;
+    float slope = cos(x * 0.2094) * 0.20 * w1 + cos(x * 0.8976 + d3 * 3.0) * 0.16 * w2;
+    n = normalize(n - e1 * slope * (1.0 - bed) * smoothstep(-0.30, 0.10, d2b + 0.05));
+    // Cracks and ledges in the rock.
+    n = bump(n, w, 24.0, 0.9 * bed * f2);
+    n = normalize(n);
+  }
+  if (uPits > 0.0) n = cratered(n, up, dist, uPits * mix(1.0, 1.9, uMars));
   // Steep faces shed dust and show brighter rock.
   float steep = 1.0 - max(dot(normalize(vNor), up), 0.0);
   // Seen from close by, dust is browner than from orbit.
   tex = mix(tex, dot(tex, vec3(0.4, 0.45, 0.15)) * vec3(1.30, 0.98, 0.70), uMars * 0.55);
   tex *= tone * mix(uTintA, uTintB, clamp(d1 * 1.6 + 0.5, 0.0, 1.0)) * (1.0 + smoothstep(0.02, 0.25, steep) * 0.35);
   tex *= 1.0 - 0.22 * clamp(vLit.y, 0.0, 1.0);
+  tex = mix(tex, tex * vec3(1.22, 1.30, 1.42), bed * 0.75);
   float shade = vLit.x;
   if (uHasShadow > 0.5 && all(greaterThan(vShadow, vec3(0.0))) && all(lessThan(vShadow.xy, vec2(1.0)))) {
     float s = 0.0;

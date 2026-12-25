@@ -66,9 +66,15 @@ export function makeBridge(canvas: HTMLCanvasElement): Bridge | null {
   let screenW = 1;
   let screenH = 1;
 
-  const blank = gl.createTexture()!;
-  gl.bindTexture(gl.TEXTURE_2D, blank);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([90, 88, 86, 255]));
+  // What a map reads as before its file arrives: grey ground, no slope, and no clouds, city lights or sky.
+  const flat = (...rgba: number[]) => {
+    const t = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(rgba));
+    return t;
+  };
+  const [ground, level, nothing] = [flat(22, 26, 32, 255), flat(128, 128, 255, 255), flat(0, 0, 0, 0)];
+  const blank = (slot: number) => (slot < SLOT.relief ? ground : slot < SLOT.cloud ? level : nothing);
 
   const texture = (slot: number) => {
     let t = textures[slot];
@@ -204,7 +210,7 @@ export function makeBridge(canvas: HTMLCanvasElement): Bridge | null {
     },
     gl_tex(unit, slot) {
       gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, textures[slot] ?? blank);
+      gl.bindTexture(gl.TEXTURE_2D, textures[slot] ?? blank(slot));
     },
     gl_tex_data(slot, w, h, _channels, p) {
       texture(slot);
@@ -290,7 +296,7 @@ export function makeBridge(canvas: HTMLCanvasElement): Bridge | null {
       shaders.length = 0;
     },
     dispose() {
-      for (const t of textures) if (t) gl.deleteTexture(t);
+      for (const t of [...textures, ground, level, nothing]) if (t) gl.deleteTexture(t);
       for (const b of buffers) gl.deleteBuffer(b);
       for (const v of vaos) gl.deleteVertexArray(v);
       for (const p of programs) gl.deleteProgram(p);

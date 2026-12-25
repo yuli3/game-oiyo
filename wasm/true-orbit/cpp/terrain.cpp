@@ -173,7 +173,7 @@ double ground_height(int body, V d, double spacing) {
   for (double cell = 16384; cell > spacing * 5; cell *= 0.5, seed += 13) {
     double k = smooth(1.6, 0.5, cell / known / 2.2);
     if (k <= 0) continue;
-    add += k * craters(p, cell, mars ? 0.16 : 0.62, seed) * (mars ? 0.55 : 0.85);
+    add += k * craters(p, cell, mars ? 0.16 : 0.80, seed) * (mars ? 0.55 : 0.85);
   }
   seed = body * 131 + 7;
   for (double wave = 24576; wave > spacing * 3; wave *= 0.5, seed += 5) {

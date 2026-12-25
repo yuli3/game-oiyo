@@ -1124,7 +1124,7 @@ void render(int w, int h, double px, double t, double seconds) {
   ground_gain = 1;
   if (ground_body >= 0) {
     double up = dot(unit(cam), to_body(ground_body, sun_dir(body_pos(ground_body))));
-    double want = (ground_body == MARS ? 1.25 : 1.0) * m_pow(clampd(up, 0.05, 1), -0.62);
+    double want = (ground_body == MARS ? 1.25 : 1.55) * m_pow(clampd(up, 0.05, 1), -0.62);
     double alt = len(cam) - body_radius(ground_body);
     ground_gain = mixd(1, want, smooth(300, 20, alt));
   }
