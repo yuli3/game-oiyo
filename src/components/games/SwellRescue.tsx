@@ -1,0 +1,455 @@
+// 너울 구조대 / Swell Rescue (2026-12-26).
+// 세운이 "러스트와 C++로 해양시뮬레이터"를 주문해서 만든 오리지널. 바다는 C++(wasm/swell-rescue/cpp), 배와 규칙은 Rust
+// (wasm/swell-rescue/src), 그림은 3D 엔진 없이 WebGL2로 직접 그린다(swell-rescue/scene.ts). 여기는 패널과 소리·저장만 맡는다.
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { ChevronLeft, Lock, Maximize2, Minimize2, Navigation, Play, RotateCcw, Route, Share2, SlidersHorizontal, Star, Volume2, VolumeX, Waves } from "lucide-react";
+import { useArcadePortal } from "../../lib/games/arcade-portal";
+import { readMutedPref, writeMutedPref } from "../../lib/games/game-audio";
+import { normalizeGameLocale } from "../../lib/games/game-text";
+import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games/haptics";
+import { recordAchievementEvent, recordBest, recordResult } from "../../lib/games/records";
+import { useClipboardShare } from "../../lib/games/use-clipboard-share";
+import { fill, SWELL_COPY, type GameLocale } from "../../lib/games/swell-rescue/copy";
+import { isUnlocked, loadSave, MUTE_KEY, nextStage, totalStars, withClear, writeSave, type SwellSave } from "../../lib/games/swell-rescue/save";
+import { createSwellSfx, type SwellSfx } from "../../lib/games/swell-rescue/sfx";
+import { MAX_FLOATERS, type SimEvent } from "../../lib/games/swell-rescue/sim";
+import { SEAS, stages, starsFor, type Stage } from "../../lib/games/swell-rescue/stages";
+import type { Arrow, Engine, Hud, LabState } from "./swell-rescue/engine";
+import { LAB_PRESETS, LabPanel } from "./swell-rescue/LabPanel";
+import type { Locale } from "../../lib/i18n";
+
+const SLUG = "swell-rescue";
+type View = "title" | "map" | "play" | "lab";
+type Loss = "wrecked" | "capsized" | "cold" | "late" | "lost";
+type Result = { kind: "cleared"; stars: 1 | 2 | 3; seconds: number; hull: number; best: boolean } | { kind: "failed"; reason: Loss };
+
+const chip = "rounded-xl border border-swell-rim bg-swell-glass/80 text-swell-ink shadow backdrop-blur";
+const iconButton = "inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-swell-rim bg-swell-glass/80 text-swell-ink backdrop-blur transition-transform active:scale-95 disabled:opacity-40";
+const primaryButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-swell-signal px-5 text-base font-black text-swell-night shadow-lg transition-transform active:scale-95 disabled:opacity-50";
+const quietButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-swell-rim bg-swell-glass/80 px-3 text-sm font-bold text-swell-ink backdrop-blur transition-transform active:scale-95 disabled:opacity-50";
+const secs = (v: number) => v.toFixed(1);
+
+function Meter({ label, value, tone }: { label: string; value: number; tone: string }) {
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-2 text-xs font-semibold"><span className="text-swell-dim">{label}</span><span className="tabular-nums">{Math.round(value)}</span></div>
+      <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-swell-rim"><div className={`h-full w-(--swell-fill) rounded-full ${tone}`} style={{ "--swell-fill": `${Math.max(0, Math.min(100, value))}%` } as CSSProperties} /></div>
+    </div>
+  );
+}
+
+export default function SwellRescue({ locale }: { locale: string }) {
+  const lang = normalizeGameLocale(locale) as GameLocale;
+  const c = SWELL_COPY[lang] ?? SWELL_COPY.en;
+  const { isImmersive, containerRef, togglePortal } = useArcadePortal({ locale: locale as Locale });
+  const { copied, shareText } = useClipboardShare();
+  const [view, setView] = useState<View>("title");
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<"none" | "unsupported" | "lost">("none");
+  const [save, setSave] = useState<SwellSave>({ stars: {}, best: {} });
+  const [chapter, setChapter] = useState(0);
+  const [stage, setStage] = useState<Stage | null>(null);
+  const [hud, setHud] = useState<Hud | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const [muted, setMuted] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [touch, setTouch] = useState(false);
+  const [lab, setLab] = useState<LabState>(LAB_PRESETS[1]);
+  const [panel, setPanel] = useState(true);
+  const [ducks, setDucks] = useState(0);
+  const [lever, setLever] = useState(0);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const arrowRef = useRef<HTMLDivElement | null>(null);
+  const wheelRef = useRef<HTMLDivElement | null>(null);
+  const engine = useRef<Engine | null>(null);
+  const sfx = useRef<SwellSfx | null>(null);
+  const haptics = useRef<Haptics | null>(null);
+  const saveRef = useRef(save);
+  const stageRef = useRef<Stage | null>(null);
+  const noteTimer = useRef(0);
+  const cRef = useRef(c);
+  cRef.current = c;
+  saveRef.current = save;
+
+  const flash = useCallback((text: string) => {
+    setNote(text);
+    window.clearTimeout(noteTimer.current);
+    noteTimer.current = window.setTimeout(() => setNote(null), 2800);
+  }, []);
+
+  const onEvent = useCallback((e: SimEvent) => {
+    const s = sfx.current, buzz = haptics.current;
+    if (e.type === "gate") { s?.gate(); buzz?.fire("tap"); }
+    else if (e.type === "pickup") { s?.pickup(); buzz?.fire("success"); }
+    else if (e.type === "hooked") { s?.hooked(); buzz?.fire("success"); }
+    else if (e.type === "snapped") { s?.snapped(); buzz?.fire("fail"); flash(cRef.current.snappedNote); }
+    else if (e.type === "slam") { s?.slam(e.value / 9); if (e.value > 5) buzz?.fire("place"); }
+    else if (e.type === "bump") { s?.bump(Math.min(1, e.value / 30)); buzz?.fire("place"); }
+    else if (e.type === "nearCold") { s?.cold(); flash(cRef.current.coldNote); }
+    else if (e.type === "home") s?.home();
+    else if (e.type === "won") {
+      const st = stageRef.current, en = engine.current;
+      if (!st || !en) return;
+      const seconds = en.describe().seconds;
+      const stars = starsFor(st, seconds, e.value);
+      const before = saveRef.current.best[st.id];
+      const next = withClear(saveRef.current, st.id, stars, seconds);
+      saveRef.current = next;
+      setSave(next);
+      writeSave(next);
+      s?.clear();
+      buzz?.fire("win");
+      recordResult(SLUG, "w");
+      recordAchievementEvent(SLUG, "cleared");
+      recordBest(SLUG, totalStars(next), "score", `${Object.keys(next.stars).length}/${stages().length}`);
+      setResult({ kind: "cleared", stars, seconds, hull: Math.round(e.value), best: before === undefined || seconds < before - 1e-9 });
+    } else if (e.type === "wrecked" || e.type === "capsized" || e.type === "cold" || e.type === "late" || e.type === "lost") {
+      s?.fail();
+      buzz?.fire("fail");
+      recordResult(SLUG, "l");
+      setResult({ kind: "failed", reason: e.type });
+    }
+  }, [flash]);
+
+  const onArrow = useCallback((a: Arrow) => {
+    const el = arrowRef.current;
+    if (el) {
+      el.hidden = !a.visible;
+      if (a.visible) {
+        el.style.transform = `translate(${Math.round(a.x)}px, ${Math.round(a.y)}px)`;
+        const pointer = el.firstElementChild as HTMLElement | null;
+        // The icon points up-right at rest.
+        if (pointer) pointer.style.transform = `rotate(${(a.angle * 180) / Math.PI + 45}deg)`;
+        const label = el.lastElementChild as HTMLElement | null;
+        if (label) label.textContent = fill(cRef.current.meters, { d: Math.round(a.distance) });
+      }
+    }
+    const wheel = wheelRef.current, w = engine.current?.wheel();
+    if (wheel) {
+      wheel.hidden = !w;
+      if (w) {
+        wheel.style.transform = `translate(${Math.round(w.x)}px, ${Math.round(w.y)}px)`;
+        const dot = wheel.firstElementChild as HTMLElement | null;
+        if (dot) dot.style.transform = `translateX(${Math.round(w.turn * 44)}px)`;
+      }
+    }
+  }, []);
+
+  // Boot: the sea loads after the first paint, so the page itself stays light.
+  useEffect(() => {
+    const mu = readMutedPref(MUTE_KEY);
+    setMuted(mu);
+    sfx.current = createSwellSfx();
+    sfx.current.setMuted(mu);
+    haptics.current = createHaptics({ enabled: readHapticsEnabled() });
+    const loaded = loadSave();
+    setSave(loaded);
+    saveRef.current = loaded;
+    const first = stages()[nextStage(loaded)];
+    setChapter(first.chapter);
+    const coarse = window.matchMedia?.("(pointer: coarse)").matches === true;
+    setTouch(coarse);
+    let dead = false;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    void (async () => {
+      try {
+        const { Engine: EngineClass } = await import("./swell-rescue/engine");
+        if (dead) return;
+        const params = new URLSearchParams(window.location.search);
+        const asked = params.get("quality");
+        const quality = asked === "low" || asked === "high" ? asked : coarse || (navigator.hardwareConcurrency ?? 8) <= 4 ? "low" : "high";
+        const made = await EngineClass.create({
+          canvas, quality, lockScale: params.has("swell-hq"), reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true,
+          onHud: (h) => { if (!dead) { setHud(h); } },
+          onEvent: (e) => { if (!dead) onEvent(e); },
+          onArrow, onSound: (s) => sfx.current?.setSea(s), onThunder: () => sfx.current?.thunder(), onLost: () => { if (!dead) setError("lost"); },
+        }, first.sea);
+        if (dead) { made.dispose(); return; }
+        engine.current = made;
+        const w = window as Window & { __swell?: Engine; render_game_to_text?: () => string };
+        w.__swell = made;
+        w.render_game_to_text = () => JSON.stringify(made.describe());
+        setReady(true);
+        recordAchievementEvent(SLUG, "opened");
+      } catch {
+        if (!dead) setError("unsupported");
+      }
+    })();
+    return () => {
+      dead = true;
+      window.clearTimeout(noteTimer.current);
+      engine.current?.dispose();
+      engine.current = null;
+      sfx.current?.close();
+    };
+  }, [onEvent, onArrow]);
+
+  useEffect(() => {
+    const hidden = () => { engine.current?.setPaused(document.hidden); sfx.current?.setAmbience(!document.hidden && engine.current?.mode !== "title"); };
+    document.addEventListener("visibilitychange", hidden);
+    return () => document.removeEventListener("visibilitychange", hidden);
+  }, []);
+  useEffect(() => { requestAnimationFrame(() => engine.current?.scene.resize()); }, [isImmersive, view]);
+
+  const pull = useCallback((v: number) => { setLever(v); if (engine.current) engine.current.lever = v; }, []);
+
+  const begin = useCallback((s: Stage) => {
+    const e = engine.current;
+    if (!e) return;
+    setStage(s);
+    stageRef.current = s;
+    setResult(null);
+    setNote(null);
+    setView("play");
+    e.start(s);
+    pull(0);
+    if (new URLSearchParams(window.location.search).get("auto") === "1") e.autopilot(true);
+    sfx.current?.select();
+    sfx.current?.setAmbience(true);
+    recordAchievementEvent(SLUG, "played");
+    requestAnimationFrame(() => containerRef.current?.scrollIntoView({ block: "start" }));
+  }, [containerRef, pull]);
+
+  const openLab = useCallback(() => {
+    const e = engine.current;
+    if (!e) return;
+    setStage(null);
+    stageRef.current = null;
+    setResult(null);
+    setView("lab");
+    setDucks(0);
+    setPanel(!window.matchMedia?.("(max-width: 639px)").matches);
+    e.startLab(lab);
+    pull(0);
+    flash(cRef.current.labNote);
+    sfx.current?.select();
+    sfx.current?.setAmbience(true);
+    recordAchievementEvent(SLUG, "played");
+    requestAnimationFrame(() => containerRef.current?.scrollIntoView({ block: "start" }));
+  }, [containerRef, flash, lab, pull]);
+
+  const toMap = useCallback((at?: number) => {
+    const ch = at ?? stageRef.current?.chapter ?? 0;
+    setChapter(ch);
+    setResult(null);
+    setStage(null);
+    stageRef.current = null;
+    setView("map");
+    engine.current?.showcase(SEAS[ch].id);
+    sfx.current?.select();
+    sfx.current?.setAmbience(false);
+  }, []);
+  const toTitle = useCallback(() => {
+    setResult(null);
+    setStage(null);
+    stageRef.current = null;
+    setView("title");
+    engine.current?.showcase(stages()[nextStage(saveRef.current)].sea);
+    sfx.current?.setAmbience(false);
+  }, []);
+  const pickSea = useCallback((i: number) => { setChapter(i); engine.current?.showcase(SEAS[i].id); sfx.current?.select(); }, []);
+
+  const toggleMute = useCallback(() => {
+    setMuted((was) => { const next = !was; writeMutedPref(MUTE_KEY, next); sfx.current?.setMuted(next); return next; });
+  }, []);
+  const share = useCallback(() => {
+    if (!stage || result?.kind !== "cleared") return;
+    const text = fill(c.shareText, { name: c.stage[stage.id], time: secs(result.seconds), stars: "★".repeat(result.stars) + "☆".repeat(3 - result.stars) });
+    void shareText(`${text}\n${window.location.origin}${window.location.pathname}`);
+  }, [c, result, shareText, stage]);
+  const changeLab = useCallback((l: LabState) => { setLab(l); engine.current?.setLab(l); }, []);
+  const spectrum = useCallback((w: number) => engine.current?.sim.energy(w) ?? 0, []);
+  const dropDucks = useCallback(() => { engine.current?.ducks(8); setDucks((n) => Math.min(MAX_FLOATERS, n + 8)); sfx.current?.duck(); }, []);
+  const clearDucks = useCallback(() => { engine.current?.clearDucks(); setDucks(0); sfx.current?.select(); }, []);
+
+  useEffect(() => {
+    if (view !== "play" && view !== "lab") return;
+    const down = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === "r" && stageRef.current) begin(stageRef.current);
+      else if (k === "m") toggleMute();
+      else if (k === "escape") { if (view === "lab") toTitle(); else toMap(); }
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  }, [begin, toMap, toTitle, toggleMute, view]);
+
+  const all = stages();
+  const next = all[nextStage(save)];
+  const brief = !stage ? "" : stage.kind === "run" ? c.briefRun : stage.kind === "rescue" ? c.briefRescue : c.briefTow;
+  const goalText = !stage || !hud ? "" : stage.kind === "run" ? fill(c.gate, { n: Math.min(hud.gate + 1, stage.gates?.length ?? 1), m: stage.gates?.length ?? 1 })
+    : stage.kind === "tow" ? (hud.hooked ? c.tow : c.hook) : hud.left > 0 ? fill(c.pickup, { n: hud.left }) : c.home;
+  const holdText = !stage || !hud || hud.hold <= 0 ? "" : stage.kind === "rescue" && hud.left === 0 ? c.dock : c.slow;
+  const sailing = (view === "play" || view === "lab") && hud && !result;
+  const lossText = { wrecked: [c.wrecked, c.wreckedTip], capsized: [c.capsized, c.capsizedTip], cold: [c.cold, c.coldTip], late: [c.late, c.lateTip], lost: [c.lostTow, c.lostTowTip] } as const;
+  const leverAt = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const v = 1 - ((e.clientY - r.top - 22) / (r.height - 44)) * 1.5;
+    pull(Math.abs(v) < 0.1 ? 0 : Math.max(-0.5, Math.min(1, v)));
+  };
+
+  return (
+    <div ref={containerRef} data-game={SLUG} data-juice="off" className={isImmersive ? "arcade-shell fixed inset-0 z-50 flex h-dvh w-screen flex-col gap-2 overscroll-none bg-swell-night p-2" : "mx-auto flex w-full max-w-6xl scroll-mt-16 flex-col gap-2"}>
+      <div className={`swell-stage relative w-full select-none overflow-hidden rounded-2xl border border-swell-rim bg-swell-night text-swell-ink ${isImmersive ? "swell-stage-full" : ""}`}>
+        <canvas ref={canvasRef} className={`absolute inset-0 size-full ${view === "play" || view === "lab" ? "touch-none" : ""}`} role="img" aria-label={c.help} onPointerDown={(e) => { if (e.pointerType === "touch") setTouch(true); }} />
+
+        <div ref={arrowRef} hidden className="swell-float pointer-events-none -ml-8 -mt-5 w-16">
+          <Navigation className="mx-auto size-8 fill-swell-lamp text-swell-night drop-shadow" aria-hidden="true" />
+          <span className="mx-auto mt-0.5 block w-fit whitespace-nowrap rounded bg-swell-night/75 px-1.5 text-xs font-bold tabular-nums text-swell-lamp" />
+        </div>
+        <div ref={wheelRef} hidden className="swell-float pointer-events-none -ml-16 -mt-7">
+          <div className="absolute left-9 top-0 z-10 size-14 rounded-full bg-swell-ink/60 shadow" />
+          <div className="h-14 w-32 rounded-full border-2 border-swell-ink/35 bg-swell-night/30" />
+        </div>
+
+        {error !== "none" ? (
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-swell-night/90 p-6 text-center">
+            <p className="max-w-sm text-base font-semibold">{error === "lost" ? c.lost : c.error}</p>
+            {error === "lost" ? <button type="button" className={primaryButton} onClick={() => window.location.reload()}>{c.reload}</button> : null}
+          </div>
+        ) : null}
+
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start gap-2 p-2 sm:p-3">
+          {view !== "title" ? (
+            <button type="button" className={`pointer-events-auto ${iconButton}`} aria-label={c.back} onClick={() => (view === "play" ? toMap() : toTitle())}><ChevronLeft className="size-5" aria-hidden="true" /></button>
+          ) : null}
+          {view === "play" && stage && hud ? (
+            <div className={`min-w-0 max-w-md flex-1 px-3 py-1.5 ${chip}`}>
+              <p className="flex gap-1.5 text-xs font-semibold text-swell-dim"><span className="truncate">{stage.index + 1}. {c.stage[stage.id]}</span><span className="ml-auto shrink-0 tabular-nums text-swell-ink">{fill(c.sec, { n: secs(hud.seconds) })}</span></p>
+              <p className="text-sm font-bold leading-snug" role="status">{holdText || goalText}</p>
+              {hud.hold > 0 ? <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-swell-rim"><div className="h-full w-(--swell-fill) rounded-full bg-swell-leaf" style={{ "--swell-fill": `${hud.hold * 100}%` } as CSSProperties} /></div> : null}
+            </div>
+          ) : null}
+          <div className="pointer-events-auto ml-auto flex shrink-0 gap-1.5">
+            {view === "play" && stage ? <button type="button" className={iconButton} aria-label={c.retry} title={c.retry} onClick={() => begin(stage)}><RotateCcw className="size-5" aria-hidden="true" /></button> : null}
+            {view === "lab" ? <button type="button" className={iconButton} aria-label={c.panel} aria-expanded={panel} onClick={() => setPanel((p) => !p)}><SlidersHorizontal className="size-5" aria-hidden="true" /></button> : null}
+            <button type="button" className={iconButton} aria-pressed={muted} aria-label={muted ? c.unmute : c.mute} onClick={toggleMute}>{muted ? <VolumeX className="size-5" aria-hidden="true" /> : <Volume2 className="size-5" aria-hidden="true" />}</button>
+            <button type="button" className={iconButton} aria-label={isImmersive ? c.exitFull : c.full} onClick={togglePortal}>{isImmersive ? <Minimize2 className="size-5" aria-hidden="true" /> : <Maximize2 className="size-5" aria-hidden="true" />}</button>
+          </div>
+        </div>
+
+        {/* Title */}
+        {error === "none" && view === "title" ? (
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-end gap-2.5 bg-linear-to-t from-swell-night via-swell-night/35 to-transparent p-4 pb-5 text-center sm:items-start sm:justify-center sm:bg-linear-to-r sm:from-swell-night/85 sm:pl-10 sm:text-left">
+            <p className="text-xs font-bold text-swell-lamp">{c.badge}</p>
+            <h2 className="max-w-lg text-balance text-4xl font-black tracking-tight drop-shadow-lg sm:text-6xl">{c.title}</h2>
+            <p className="max-w-sm text-pretty text-sm font-medium drop-shadow sm:text-base">{c.tagline}</p>
+            <div className="pointer-events-auto mt-1 flex w-full max-w-sm flex-col gap-2">
+              <button type="button" disabled={!ready} className={primaryButton} onClick={() => begin(next)}><Play className="size-5" aria-hidden="true" /><span>{ready ? (next.index > 0 ? c.resume : c.start) : c.loading}</span></button>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" disabled={!ready} className={quietButton} onClick={() => toMap(next.chapter)}><Route className="size-4 shrink-0" aria-hidden="true" /><span>{c.stages}</span></button>
+                <button type="button" disabled={!ready} className={quietButton} onClick={openLab}><Waves className="size-4 shrink-0" aria-hidden="true" /><span>{c.lab}</span></button>
+              </div>
+            </div>
+            <p className="flex items-center gap-1 text-xs font-semibold text-swell-lamp"><Star className="size-3.5 fill-current" aria-hidden="true" /><span>{fill(c.allStars, { n: totalStars(save), m: all.length * 3 })}</span></p>
+          </div>
+        ) : null}
+
+        {/* Seas and calls */}
+        {view === "map" ? (
+          <div className="absolute inset-x-0 bottom-0 top-14 flex flex-col gap-2 overflow-y-auto p-2 sm:top-16 sm:p-3">
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              {c.seas.map((name, i) => (
+                <button key={name} type="button" aria-pressed={chapter === i} onClick={() => pickSea(i)} className={`min-h-11 rounded-xl border px-1 text-sm font-bold backdrop-blur transition-transform active:scale-95 ${chapter === i ? "border-swell-lamp bg-swell-lamp text-swell-night" : "border-swell-rim bg-swell-glass/80 text-swell-ink"}`}>{name}</button>
+              ))}
+            </div>
+            <p className={`mx-auto px-3 py-1 text-center text-xs font-medium ${chip}`}>{c.seaNotes[chapter]}</p>
+            <div className="mt-auto grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              {all.filter((s) => s.chapter === chapter).map((s) => {
+                const open = isUnlocked(save, s.index);
+                const got = save.stars[s.id] ?? 0;
+                const best = save.best[s.id];
+                return (
+                  <button key={s.id} type="button" disabled={!open} onClick={() => begin(s)} aria-label={open ? `${s.index + 1}. ${c.stage[s.id]}` : `${s.index + 1}. ${c.locked}`} className="flex min-h-24 flex-col items-start gap-1 rounded-xl border border-swell-rim bg-swell-glass/85 p-2.5 text-left backdrop-blur transition-transform active:scale-95 disabled:opacity-60">
+                    <span className="flex w-full items-center justify-between gap-1 text-xs font-semibold text-swell-dim">
+                      <span>{s.index + 1}</span>
+                      {open ? <span className="flex text-swell-lamp" aria-hidden="true">{[1, 2, 3].map((n) => <Star key={n} className={`size-3.5 ${n <= got ? "fill-current" : "opacity-40"}`} />)}</span> : <Lock className="size-3.5" aria-hidden="true" />}
+                    </span>
+                    <span className="text-sm font-bold leading-tight">{c.stage[s.id]}</span>
+                    <span className="mt-auto text-xs tabular-nums text-swell-dim">{best !== undefined ? `${c.best} ${fill(c.sec, { n: secs(best) })}` : `${c.par} ${fill(c.sec, { n: s.par })}`}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {/* At sea */}
+        {sailing ? (
+          <>
+            {note ? <p className={`pointer-events-none absolute inset-x-2 top-16 sm:top-20 mx-auto w-fit px-3 py-1.5 text-center text-sm font-bold ${chip}`} role="status">{note}</p>
+              : view === "play" && stage && hud.seconds < 7 ? <p className={`pointer-events-none absolute inset-x-2 top-16 sm:top-20 mx-auto w-fit max-w-md px-3 py-1.5 text-center text-sm font-semibold ${chip}`}>{brief}<br /><span className="text-xs text-swell-dim">{touch ? c.touch : c.keys}</span></p> : null}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2 sm:p-3">
+              <div className={`grid w-36 gap-1 px-2.5 py-1.5 sm:w-48 ${chip}`}>
+                <p className="flex items-baseline justify-between gap-2"><span className="text-xl font-black tabular-nums">{Math.round(hud.knots)}<span className="ml-1 text-xs font-semibold text-swell-dim">kn</span></span><span className="truncate text-xs tabular-nums text-swell-dim">{c.waves} {hud.waves.toFixed(1)} m</span></p>
+                {view === "play" ? <Meter label={c.hull} value={hud.hull} tone={hud.hull < 35 ? "bg-swell-signal" : "bg-swell-leaf"} /> : null}
+                {stage?.kind === "rescue" && hud.left > 0 ? <Meter label={c.warmth} value={hud.coldest * 100} tone={hud.coldest < 0.25 ? "bg-swell-signal" : "bg-swell-lamp"} /> : null}
+                {stage?.kind === "tow" && hud.hooked ? <Meter label={c.rope} value={hud.tension * 100} tone={hud.tension > 0.7 ? "bg-swell-signal" : "bg-swell-sea"} /> : null}
+              </div>
+              {touch && !(view === "lab" && panel) ? (
+                <div
+                  role="slider" tabIndex={0} aria-label={c.throttle} aria-orientation="vertical" aria-valuemin={-50} aria-valuemax={100} aria-valuenow={Math.round(lever * 100)}
+                  className="pointer-events-auto relative h-48 w-16 touch-none rounded-2xl border border-swell-rim bg-swell-glass/70 backdrop-blur"
+                  style={{ "--swell-lever": (1 - lever) / 1.5 } as CSSProperties}
+                  onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); leverAt(e); }}
+                  onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) leverAt(e); }}
+                  onKeyDown={(e) => { if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); pull(Math.max(-0.5, Math.min(1, lever + (e.key === "ArrowUp" ? 0.1 : -0.1)))); } }}
+                >
+                  <span className="swell-lever-rest" aria-hidden="true" />
+                  <span className="swell-lever-knob" aria-hidden="true" />
+                </div>
+              ) : null}
+            </div>
+            {view === "lab" && panel ? (
+              <div className={`absolute inset-x-2 bottom-2 top-16 mt-auto h-fit max-h-1/2 touch-pan-y overflow-y-auto p-3 sm:left-auto sm:right-3 sm:top-16 sm:mt-0 sm:max-h-5/6 sm:w-80 ${chip}`}>
+                <LabPanel c={c} lab={lab} waves={hud.waves} ducks={ducks} spectrum={spectrum} onChange={changeLab} onDucks={dropDucks} onClearDucks={clearDucks} />
+              </div>
+            ) : null}
+          </>
+        ) : null}
+
+        {/* Result */}
+        {view === "play" && stage && result ? (
+          <div className="absolute inset-0 z-10 flex items-end justify-center overflow-y-auto p-3 sm:items-center" role="dialog" aria-label={result.kind === "cleared" ? c.cleared : lossText[result.reason][0]}>
+            <div className={`flex w-full max-w-sm flex-col gap-3 rounded-2xl border p-4 shadow-lg backdrop-blur ${result.kind === "cleared" ? "border-swell-lamp bg-swell-glass/90" : "border-swell-signal bg-swell-night/90"}`}>
+              <p className="text-center text-xs font-semibold text-swell-dim">{stage.index + 1}. {c.stage[stage.id]}</p>
+              {result.kind === "cleared" ? (
+                <>
+                  <p className="text-center text-2xl font-black text-swell-lamp">{c.cleared}</p>
+                  <p className="flex justify-center gap-1 text-swell-lamp" role="img" aria-label={`${result.stars}/3`}>{[1, 2, 3].map((n) => <Star key={n} className={`size-9 ${n <= result.stars ? "fill-current" : "opacity-25"}`} aria-hidden="true" />)}</p>
+                  {result.best ? <p className="text-center text-sm font-bold text-swell-leaf">{c.newBest}</p> : null}
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                    <dt className="text-swell-dim">{c.time}</dt><dd className="text-right font-bold tabular-nums">{fill(c.sec, { n: secs(result.seconds) })}</dd>
+                    <dt className="text-swell-dim">{c.par}</dt><dd className="text-right font-bold tabular-nums">{fill(c.sec, { n: stage.par })}</dd>
+                    <dt className="text-swell-dim">{c.hull}</dt><dd className="text-right font-bold tabular-nums">{result.hull}</dd>
+                  </dl>
+                  <div className="grid grid-cols-2 gap-2">
+                    {all[stage.index + 1] ? <button type="button" className={`col-span-2 ${primaryButton}`} onClick={() => begin(all[stage.index + 1])}><Play className="size-5" aria-hidden="true" /><span>{c.next}</span></button> : null}
+                    <button type="button" className={quietButton} onClick={() => begin(stage)}><RotateCcw className="size-4" aria-hidden="true" /><span>{c.retry}</span></button>
+                    <button type="button" className={quietButton} onClick={share}><Share2 className="size-4" aria-hidden="true" /><span>{copied ? c.shared : c.share}</span></button>
+                    <button type="button" className={`col-span-2 ${quietButton}`} onClick={() => toMap()}>{c.menu}</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-center text-2xl font-black text-swell-signal">{lossText[result.reason][0]}</p>
+                  <p className="text-balance text-center text-sm">{lossText[result.reason][1]}</p>
+                  <div className="grid gap-2">
+                    <button type="button" className={primaryButton} onClick={() => begin(stage)}><RotateCcw className="size-5" aria-hidden="true" /><span>{c.retry}</span></button>
+                    <button type="button" className={quietButton} onClick={() => toMap()}>{c.menu}</button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        ) : null}
+      </div>
+      <p className="px-1 text-xs text-muted-foreground">{c.credit}</p>
+    </div>
+  );
+}

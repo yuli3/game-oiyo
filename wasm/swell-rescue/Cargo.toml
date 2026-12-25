@@ -1,0 +1,17 @@
+[package]
+name = "swell-rescue-sim"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "Boat, rescue rules and autopilot (Rust) on top of an FFT ocean (C++) for Swell Rescue (game.oiyo.net). One WebAssembly module, no bindings."
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
