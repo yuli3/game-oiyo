@@ -10,7 +10,8 @@ use std::cell::UnsafeCell;
 use vec::len;
 use world::*;
 
-const STATE: usize = 52;
+const STATE: usize = 54;
+const SAVE: usize = 128;
 const SOUL: usize = 8;
 const FLOATER: usize = 6;
 const DROP: usize = 5;
@@ -23,13 +24,14 @@ struct Shared {
     spray: [f32; MAX_SPRAY * DROP],
     events: [f32; 64],
     probe: [f32; 8],
+    save: [f32; SAVE],
 }
 struct Cell(UnsafeCell<Shared>);
 // WebAssembly without threads: one caller at a time.
 unsafe impl Sync for Cell {}
 static SHARED: Cell = Cell(UnsafeCell::new(Shared {
     world: None, state: [0.0; STATE], souls: [0.0; 16 * SOUL], floaters: [0.0; MAX_FLOATERS * FLOATER],
-    spray: [0.0; MAX_SPRAY * DROP], events: [0.0; 64], probe: [0.0; 8],
+    spray: [0.0; MAX_SPRAY * DROP], events: [0.0; 64], probe: [0.0; 8], save: [0.0; SAVE],
 }));
 #[allow(clippy::mut_from_ref)]
 fn shared() -> &'static mut Shared { unsafe { &mut *SHARED.0.get() } }
@@ -89,6 +91,23 @@ pub extern "C" fn world_floater(x: f32, z: f32, yaw: f32, height: f32) {
 }
 #[no_mangle]
 pub extern "C" fn world_clear_floaters() { world().floaters.clear() }
+
+/// Write the run under way into the save buffer; returns how many numbers.
+#[no_mangle]
+pub extern "C" fn world_save() -> u32 {
+    let d = world().pack();
+    if d.len() > SAVE { return 0 }
+    shared().save[..d.len()].copy_from_slice(&d);
+    d.len() as u32
+}
+/// Read it back, after the same stage has been set up. Follow with world_weather(), which moves the sea to that time.
+#[no_mangle]
+pub extern "C" fn world_load(n: u32) -> u32 {
+    let d = shared().save;
+    let ok = world().unpack(&d[..(n as usize).min(SAVE)]);
+    publish();
+    ok as u32
+}
 
 #[no_mangle]
 pub extern "C" fn world_step(throttle: f32, rudder: f32, steps: u32) {
@@ -151,6 +170,8 @@ fn publish() {
     o[46] = w.ran as f32;
     o[47] = w.alarm;
     o[48..51].copy_from_slice(&w.toll);
+    o[51] = w.lookout.eta;
+    o[52] = if w.lookout.steady { 1.0 } else { 0.0 };
     for (i, p) in w.souls.iter().enumerate() {
         s.souls[i * SOUL..i * SOUL + 7].copy_from_slice(&[p.x, p.y, p.z, if p.at == At::Water { 0.0 } else { 1.0 }, p.warmth, if p.kind == Kind::Raft { 1.0 } else { 0.0 }, p.spin]);
     }
@@ -196,6 +217,7 @@ pub extern "C" fn sea_at(x: f32, z: f32) -> f32 {
 #[no_mangle] pub extern "C" fn floaters_ptr() -> *const f32 { shared().floaters.as_ptr() }
 #[no_mangle] pub extern "C" fn spray_ptr() -> *const f32 { shared().spray.as_ptr() }
 #[no_mangle] pub extern "C" fn events_ptr() -> *const f32 { shared().events.as_ptr() }
+#[no_mangle] pub extern "C" fn save_ptr() -> *const f32 { shared().save.as_ptr() }
 #[no_mangle] pub extern "C" fn probe_ptr() -> *const f32 { shared().probe.as_ptr() }
 
 #[no_mangle] pub extern "C" fn sea_detail(time: f32, dt: f32, fine: u32) { unsafe { sea::ocean_detail(time, dt, fine) } }

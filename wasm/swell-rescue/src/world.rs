@@ -57,15 +57,14 @@ pub struct World {
     slam_rest: f32,
     blow: f32,
     blow_rest: f32,
+    fair: f32,
     /// The breaking crest on its way here: strength 0..1 and the direction it runs to.
     pub threat: (f32, f32),
-    /// The breaker that will strike the side if nothing changes: + from port, - from starboard, 0 none.
+    /// A breaker will strike the side: the way to turn to meet it, + to port, - to starboard, 0 none.
     pub alarm: f32,
-    lookout: Option<Watch>,
+    pub lookout: Lookout,
     /// Whether this sea can break at all; a calm one needs no lookout.
     scouting: bool,
-    /// Way through the water with the swing of the waves smoothed out.
-    way: [f32; 2],
     /// Hull lost to rocks, dropping off crests, breakers.
     pub toll: [f32; 3],
     warned: bool,
@@ -78,10 +77,30 @@ pub struct World {
     dice: Dice,
 }
 
-/// A breaker foreseen: seconds since, how hard it broke round the hull, whether it struck.
-struct Watch { age: f32, side: f32, surf: f32, struck: bool }
-/// How far ahead the lookout sees, s.
-pub const LEAD: f32 = 3.0;
+/// How far ahead the lookout sees, in tenths of a second, and the patch of sea it keeps for each of them.
+const AHEAD: usize = 30;
+const CELLS: usize = 37;
+const CELL: f32 = 3.5;
+
+/// Where the sea will be breaking at one moment to come: strength and direction, on a grid round (x, z).
+struct Patch { x: f32, z: f32, cells: Vec<[f32; 3]> }
+
+/// What the lookout has seen coming.
+#[derive(Default)]
+struct Watch { on: bool, sure: u32, turn: f32, age: f32, quiet: f32, surf: f32, struck: bool }
+
+#[derive(Default)]
+pub struct Lookout {
+    patches: Vec<Patch>,
+    next: usize,
+    /// Way through the water with the swing of the waves smoothed out, and the smoothed turn.
+    way: [f32; 2],
+    turning: f32,
+    seen: Watch,
+    /// Seconds to the blow, and whether the boat now lies so that it will part round the hull.
+    pub eta: f32,
+    pub steady: bool,
+}
 
 pub const ROPE: f32 = 42.0;
 pub const ROPE_LIMIT: f32 = 125_000.0;
@@ -101,8 +120,38 @@ impl World {
             souls: Vec::with_capacity(16), gates: Vec::with_capacity(32), rocks: Vec::with_capacity(48), home: None,
             floaters: Vec::with_capacity(MAX_FLOATERS), spray: vec![Drop::default(); MAX_SPRAY], next_drop: 0,
             gate: 0, hold: 0.0, hooked: false, tension: 0.0, health: 100.0, limit: 0.0, over: Over::No, rules: true,
-            upside_down: 0.0, slam_rest: 0.0, blow: 0.0, blow_rest: 0.0, threat: (0.0, 0.0), alarm: 0.0, lookout: None, scouting: false, way: [0.0; 2], toll: [0.0; 3], warned: false, events: Vec::with_capacity(32), near: None, ran: 0, ran_rest: 0.0, dice: Dice(0x9e37_79b9),
+            upside_down: 0.0, slam_rest: 0.0, blow: 0.0, blow_rest: 0.0, fair: 1.0, threat: (0.0, 0.0), alarm: 0.0, lookout: Lookout::default(), scouting: false, toll: [0.0; 3], warned: false, events: Vec::with_capacity(32), near: None, ran: 0, ran_rest: 0.0, dice: Dice(0x9e37_79b9),
         }
+    }
+
+    /// Everything about a run that the stage and the weather do not already say.
+    pub fn pack(&self) -> Vec<f32> {
+        let mut o = vec![self.steps as f32, self.health, self.gate as f32, if self.hooked { 1.0 } else { 0.0 }, self.ran as f32, self.toll[0], self.toll[1], self.toll[2]];
+        o.extend(self.boat.pack());
+        if let Some(t) = &self.tow { o.extend(t.pack()) }
+        for s in &self.souls { o.extend([s.x, s.z, if s.at == At::Water { 0.0 } else { 1.0 }, s.warmth, s.spin]) }
+        o
+    }
+    /// Take a run up again in a world that holds the same stage. False if the numbers do not fit it.
+    pub fn unpack(&mut self, d: &[f32]) -> bool {
+        let boats = if self.tow.is_some() { 2 } else { 1 };
+        if d.len() != 8 + boats * Boat::PACK + self.souls.len() * 5 || d.iter().any(|v| !v.is_finite()) { return false }
+        // On a tick, so the next step reads fresh water.
+        self.steps = d[0] as u32 / TICK * TICK;
+        self.health = d[1].clamp(1.0, 100.0);
+        self.gate = (d[2] as usize).min(self.gates.len());
+        self.hooked = d[3] > 0.5 && self.tow.is_some();
+        self.ran = d[4] as u32;
+        self.toll.copy_from_slice(&d[5..8]);
+        self.boat.unpack(&d[8..]);
+        if let Some(t) = &mut self.tow { t.unpack(&d[8 + Boat::PACK..]) }
+        for (s, v) in self.souls.iter_mut().zip(d[8 + boats * Boat::PACK..].chunks(5)) {
+            (s.x, s.z, s.warmth, s.spin) = (v[0], v[1], v[3], v[4]);
+            s.at = if v[2] > 0.5 { At::Aboard } else { At::Water };
+        }
+        // The first splash back into the water is not a slam.
+        self.slam_rest = 1.0;
+        true
     }
 
     pub fn time(&self) -> f32 { self.start + self.steps as f32 * DT }
@@ -144,19 +193,23 @@ impl World {
             self.slam_rest = 0.7;
             self.emit(Event::Slam, hard);
             // Dropping off a crest with the engines still driving is what breaks a hull; eased off, it only bangs.
-            if self.rules { self.hurt(1, (hard - 4.8).max(0.0) * (0.7 + 9.0 * self.boat.throttle.max(0.0).powi(2))) }
+            if self.rules { self.hurt(1, (hard - 4.8).max(0.0) * (0.7 + 12.0 * self.boat.throttle.max(0.0).powi(2))) }
         }
         if self.steps % 6 == 0 { self.watch(time); if self.scouting { self.look_out(time) } }
         // A crest breaking on the side: one blow per wave, worth as much as the worst of it.
         self.blow_rest -= DT;
+        if self.boat.breaker > 0.12 && self.blow <= 0.0 {
+            // A blow nobody could see coming costs a third.
+            self.fair = if !self.scouting || (self.lookout.seen.on && self.lookout.seen.age > 1.1) { 1.0 } else { 0.35 };
+        }
         if self.boat.breaker > 0.12 { self.blow = self.blow.max(self.boat.breaker) }
         else if self.blow > 0.0 && self.blow_rest <= 0.0 {
             let v = self.blow;
             self.blow = 0.0;
             self.blow_rest = 1.5;
             self.emit(Event::Breaker, v);
-            if self.rules { self.hurt(2, v * 34.0) }
-            if let Some(l) = &mut self.lookout { l.struck = true }
+            if self.rules { self.hurt(2, v * 34.0 * self.fair) }
+            self.lookout.seen.struck = true;
             self.burst(v);
         }
         self.slam_rest -= DT;
@@ -173,33 +226,83 @@ impl World {
     pub fn post_lookout(&mut self) {
         self.scouting = unsafe { sea::ocean_significant() } > 3.0;
         self.alarm = 0.0;
-        self.lookout = None;
-        if self.scouting { unsafe { sea::ocean_scout_start(self.time() + LEAD) } }
+        self.lookout = Lookout::default();
+        if !self.scouting { return }
+        let time = self.time();
+        unsafe { sea::ocean_scout_start(time) }
+        for n in 1..=AHEAD { self.chart(time + n as f32 * 0.1) }
     }
 
-    /// Where the boat will be in a moment, will a crest break on its side? Asked ten times a second.
+    /// Write down where the sea breaks at `time`, round where the boat may be by then.
+    fn chart(&mut self, time: f32) {
+        unsafe { sea::ocean_scout(time) };
+        let l = &mut self.lookout;
+        if l.patches.len() < AHEAD { l.patches.push(Patch { x: 0.0, z: 0.0, cells: vec![[0.0; 3]; CELLS * CELLS] }) }
+        let at = l.next;
+        l.next = (at + 1) % AHEAD;
+        let half = (CELLS / 2) as f32 * CELL;
+        let p = &mut l.patches[at];
+        p.x = self.boat.p[0] + l.way[0] * 2.0 - half;
+        p.z = self.boat.p[2] + l.way[1] * 2.0 - half;
+        for j in 0..CELLS { for i in 0..CELLS {
+            let w = sea::ahead(p.x + i as f32 * CELL, p.z + j as f32 * CELL);
+            let run = w.flow[0].hypot(w.flow[2]).max(0.1);
+            p.cells[j * CELLS + i] = [breaking(&w), w.flow[0] / run, w.flow[2] / run];
+        } }
+    }
+
+    /// Follow the boat's course through the seas of the next three seconds, ten times a second.
     fn look_out(&mut self, time: f32) {
-        unsafe { sea::ocean_scout(time + LEAD) };
-        for (w, v) in self.way.iter_mut().zip([self.boat.v[0], self.boat.v[2]]) { *w += (v - *w) * 0.07 }
-        let side = self.boat.q.axes()[0];
-        if let Some(l) = &mut self.lookout {
-            l.age += 0.1;
-            if l.age > LEAD - 1.2 { l.surf = l.surf.max(self.boat.surf) }
-            let (age, from, surf, struck) = (l.age, l.side, l.surf, l.struck);
-            self.alarm = if struck || age > LEAD + 0.3 { 0.0 } else { from };
-            if age > LEAD + 1.8 {
-                if !struck && surf > 0.25 { self.emit(Event::Dodged, surf) }
-                self.lookout = None;
+        self.chart(time + AHEAD as f32 * 0.1);
+        let yaw = self.boat.yaw();
+        let l = &mut self.lookout;
+        for (w, v) in l.way.iter_mut().zip([self.boat.v[0], self.boat.v[2]]) { *w += (v - *w) * 0.09 }
+        l.turning += (self.boat.w[1] - l.turning) * 0.25;
+        // The worst blow on the side, and the hardest crest whichever way the boat lies.
+        let (mut blow, mut crest) = ((0.0f32, 0.0f32, 0.0f32), 0.0f32);
+        for n in 2..=l.patches.len() {
+            let tau = n as f32 * 0.1;
+            // The newest patch is AHEAD tenths away, the oldest one tenth.
+            let p = &l.patches[(l.next + n - 1) % AHEAD];
+            let swing = l.turning * tau.min(1.6);
+            let (s, c) = (swing * 0.5).sin_cos();
+            let (vx, vz) = (l.way[0] * c + l.way[1] * s, l.way[1] * c - l.way[0] * s);
+            let (gx, gz) = ((self.boat.p[0] + vx * tau - p.x) / CELL, (self.boat.p[2] + vz * tau - p.z) / CELL);
+            let (i, j) = (gx.round(), gz.round());
+            if i < 1.0 || j < 1.0 || i > (CELLS - 2) as f32 || j > (CELLS - 2) as f32 { continue }
+            let (i, j) = (i as usize, j as usize);
+            let side = yaw + swing;
+            for (at, weight) in [(j * CELLS + i, 1.0), (j * CELLS + i - 1, 0.4), (j * CELLS + i + 1, 0.4), ((j - 1) * CELLS + i, 0.4), ((j + 1) * CELLS + i, 0.4)] {
+                let [strength, x, z] = p.cells[at];
+                let broad = x * side.cos() - z * side.sin();
+                let hit = strength * weight * broad * broad;
+                if hit > blow.0 { blow = (hit, tau, x.atan2(z)) }
+                crest = crest.max(strength * weight);
             }
-            return;
         }
-        let w = sea::ahead(self.boat.p[0] + self.way[0] * LEAD, self.boat.p[2] + self.way[1] * LEAD);
-        let run = w.flow[0].hypot(w.flow[2]).max(0.1);
-        let across = (w.flow[0] * side[0] + w.flow[2] * side[2]) / run;
-        if breaking(&w) * across * across > 0.2 {
-            // +x is to port; a crest running to starboard comes from port.
-            self.alarm = -across.signum();
-            self.lookout = Some(Watch { age: 0.0, side: self.alarm, surf: 0.0, struck: false });
+        let w = &mut l.seen;
+        w.age += 0.1;
+        if !w.on {
+            // Seen three times running, so a flicker of foam raises no alarm.
+            w.sure = if blow.0 > 0.25 { w.sure + 1 } else { 0 };
+            if w.sure >= 3 {
+                // Bow or stern to it, whichever is the shorter turn.
+                let (stern, bow) = (wrap(blow.2 - yaw), wrap(blow.2 + std::f32::consts::PI - yaw));
+                let off = if stern.abs() < bow.abs() { stern } else { bow };
+                *w = Watch { on: true, turn: if off < 0.0 { -1.0 } else { 1.0 }, ..Watch::default() };
+            }
+        } else {
+            w.surf = w.surf.max(self.boat.surf);
+            w.quiet = if blow.0 > 0.09 || self.boat.breaker > 0.09 { 0.0 } else { w.quiet + 0.1 };
+        }
+        l.eta = blow.1;
+        l.steady = w.on && w.quiet > 0.15 && crest > 0.14;
+        self.alarm = if w.on { w.turn } else { 0.0 };
+        if w.on && w.quiet > 0.55 && crest <= 0.14 {
+            let (surf, struck) = (w.surf, w.struck);
+            w.on = false;
+            self.alarm = 0.0;
+            if !struck && surf > 0.2 { self.emit(Event::Dodged, surf) }
         }
     }
 

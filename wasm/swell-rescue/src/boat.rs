@@ -109,6 +109,20 @@ impl Boat {
         }
     }
 
+    pub const PACK: usize = 15;
+    pub fn pack(&self) -> [f32; Boat::PACK] {
+        let (p, q, v, w) = (self.p, self.q.0, self.v, self.w);
+        [p[0], p[1], p[2], q[0], q[1], q[2], q[3], v[0], v[1], v[2], w[0], w[1], w[2], self.throttle, self.rudder]
+    }
+    pub fn unpack(&mut self, d: &[f32]) {
+        self.p.copy_from_slice(&d[0..3]);
+        self.q.0.copy_from_slice(&d[3..7]);
+        self.q.spin([0.0; 3], 0.0); // back to unit length
+        self.v.copy_from_slice(&d[7..10]);
+        self.w.copy_from_slice(&d[10..13]);
+        (self.throttle, self.rudder) = (d[13], d[14]);
+    }
+
     pub fn world(&self, local: V3) -> V3 {
         let a = self.q.axes();
         add(self.p, add(mul(a[0], local[0]), add(mul(a[1], local[1]), mul(a[2], local[2]))))

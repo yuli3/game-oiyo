@@ -2,7 +2,7 @@
 // 세운이 "러스트와 C++로 해양시뮬레이터"를 주문해서 만든 오리지널. 바다는 C++(wasm/swell-rescue/cpp), 배와 규칙은 Rust
 // (wasm/swell-rescue/src), 그림은 3D 엔진 없이 WebGL2로 직접 그린다(swell-rescue/scene.ts). 여기는 패널과 소리·저장만 맡는다.
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Check, ChevronLeft, Lock, Maximize2, Minimize2, Navigation, Play, RotateCcw, Route, Share2, SlidersHorizontal, Star, Volume2, VolumeX, Waves, X } from "lucide-react";
+import { ArrowBigLeft, ArrowBigRight, Check, ChevronLeft, Lock, Maximize2, Minimize2, Navigation, Play, RotateCcw, Route, Share2, SlidersHorizontal, Star, Volume2, VolumeX, Waves, X } from "lucide-react";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
 import { readMutedPref, writeMutedPref } from "../../lib/games/game-audio";
 import { normalizeGameLocale } from "../../lib/games/game-text";
@@ -10,7 +10,7 @@ import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games
 import { recordAchievementEvent, recordBest, recordResult } from "../../lib/games/records";
 import { useClipboardShare } from "../../lib/games/use-clipboard-share";
 import { fill, SWELL_COPY, type GameLocale } from "../../lib/games/swell-rescue/copy";
-import { isUnlocked, loadSave, MUTE_KEY, nextStage, readLast, totalStars, withClear, writeLast, writeSave, type SwellSave } from "../../lib/games/swell-rescue/save";
+import { isUnlocked, loadSave, MUTE_KEY, nextStage, readLast, readRun, totalStars, withClear, writeLast, writeRun, writeSave, type KeptRun, type SwellSave } from "../../lib/games/swell-rescue/save";
 import { createSwellSfx, type SwellSfx } from "../../lib/games/swell-rescue/sfx";
 import { MAX_FLOATERS, type SimEvent } from "../../lib/games/swell-rescue/sim";
 import { SEAS, starHull, stages, starChecks, starsFor, type Stage } from "../../lib/games/swell-rescue/stages";
@@ -22,8 +22,8 @@ const SLUG = "swell-rescue";
 type View = "title" | "map" | "play" | "lab";
 type Loss = "wrecked" | "capsized" | "cold" | "late" | "lost";
 /** What cost the most: rocks, dropping off crests, breakers on the side, running into people. */
-type Cause = "rocks" | "drops" | "breakers" | "ran" | null;
-type Result = { kind: "cleared"; stars: 1 | 2 | 3; seconds: number; hull: number; ran: number; best: boolean } | { kind: "failed"; reason: Loss; cause: Cause };
+type Cause = "rocks" | "drops" | "breakers" | "ran" | "idle" | null;
+type Result = { kind: "cleared"; stars: 1 | 2 | 3; seconds: number; hull: number; ran: number; best: boolean } | { kind: "failed"; reason: Loss; cause: Cause; seconds: number; tolls: readonly number[] };
 
 const chip = "rounded-xl border border-swell-rim bg-swell-glass/80 text-swell-ink shadow backdrop-blur";
 const iconButton = "inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-swell-rim bg-swell-glass/80 text-swell-ink backdrop-blur transition-transform active:scale-95 disabled:opacity-40";
@@ -52,6 +52,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<"none" | "unsupported" | "lost">("none");
   const [save, setSave] = useState<SwellSave>({ stars: {}, best: {} });
+  const [kept, setKept] = useState<KeptRun | null>(null);
   const [last, setLast] = useState<number | null>(null);
   const [chapter, setChapter] = useState(0);
   const [stage, setStage] = useState<Stage | null>(null);
@@ -89,6 +90,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
 
   const onEvent = useCallback((e: SimEvent) => {
     const s = sfx.current, buzz = haptics.current;
+    if (e.type === "won" || e.type === "wrecked" || e.type === "capsized" || e.type === "cold" || e.type === "late" || e.type === "lost") writeRun(null);
     if (e.type === "gate") { s?.gate(); buzz?.fire("tap"); }
     else if (e.type === "pickup") { s?.pickup(); buzz?.fire("success"); }
     else if (e.type === "hooked") { s?.hooked(); buzz?.fire("success"); }
@@ -125,7 +127,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
       const d = engine.current?.describe();
       const tolls = d ? ([["rocks", d.rocks], ["drops", d.drops], ["breakers", d.breakers]] as const) : [];
       const worst = tolls.reduce<readonly [Cause, number]>((a, b) => (b[1] > a[1] ? b : a), [null, 0]);
-      setResult({ kind: "failed", reason: e.type, cause: e.type === "cold" ? (d?.ran ? "ran" : null) : e.type === "wrecked" ? worst[0] : null });
+      setResult({ kind: "failed", reason: e.type, cause: e.type === "cold" ? (d?.ran ? "ran" : null) : e.type === "wrecked" ? worst[0] : e.type === "late" && d && d.gate === 0 && d.left === (stageRef.current?.people?.length ?? 0) + (stageRef.current?.rafts?.length ?? 0) && !d.hooked ? "idle" : null, seconds: d?.seconds ?? 0, tolls: tolls.map((t) => Math.round(t[1])) });
     }
   }, [flash]);
 
@@ -182,6 +184,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
     const first = stages()[nextStage(loaded)];
     setChapter(first.chapter);
     setLast(readLast(loaded));
+    setKept(readRun(loaded));
     const coarse = window.matchMedia?.("(pointer: coarse)").matches === true;
     setTouch(coarse);
     return () => { window.clearTimeout(noteTimer.current); sfx.current?.close(); };
@@ -258,7 +261,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
 
   const pull = useCallback((v: number) => { setLever(v); if (engine.current) engine.current.lever = v; }, []);
 
-  const begin = useCallback((s: Stage) => {
+  const begin = useCallback((s: Stage, from: KeptRun | null = null) => {
     const e = engine.current;
     if (!e) return;
     setStage(s);
@@ -268,7 +271,9 @@ export default function SwellRescue({ locale }: { locale: string }) {
     setResult(null);
     setNote(null);
     setView("play");
-    e.start(s);
+    writeRun(null);
+    setKept(null);
+    if (from) e.resume(s, from.run); else e.start(s);
     pull(0);
     if (new URLSearchParams(window.location.search).get("auto") === "1") e.autopilot(true);
     sfx.current?.select();
@@ -276,6 +281,15 @@ export default function SwellRescue({ locale }: { locale: string }) {
     recordAchievementEvent(SLUG, "played");
     requestAnimationFrame(() => containerRef.current?.scrollIntoView({ block: "start" }));
   }, [containerRef, pull]);
+
+  // A run is kept every few seconds, and when the page goes away.
+  useEffect(() => {
+    if (view !== "play") return;
+    const keep = () => { const k = engine.current?.keep(); if (k) writeRun(k); };
+    const timer = window.setInterval(keep, 4000);
+    window.addEventListener("pagehide", keep);
+    return () => { window.clearInterval(timer); window.removeEventListener("pagehide", keep); };
+  }, [view]);
 
   const openLab = useCallback(() => {
     const e = engine.current;
@@ -296,6 +310,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
   }, [containerRef, flash, lab, pull]);
 
   const toMap = useCallback((at?: number) => {
+    if (stageRef.current) writeRun(null);
     const ch = at ?? stageRef.current?.chapter ?? 0;
     setChapter(ch);
     setResult(null);
@@ -358,7 +373,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
   }, [begin, containerRef, leave, toMap, toTitle, toggleMute, view]);
 
   const all = stages();
-  const next = all[last ?? nextStage(save)];
+  const next = all.find((s) => s.id === kept?.id) ?? all[last ?? nextStage(save)];
   const brief = !stage ? "" : stage.kind === "run" ? c.briefRun : stage.kind === "rescue" ? c.briefRescue : c.briefTow;
   const goalText = !stage || !hud ? "" : stage.kind === "run" ? fill(c.gate, { n: Math.min(hud.gate + 1, stage.gates?.length ?? 1), m: stage.gates?.length ?? 1 })
     : stage.kind === "tow" ? (hud.hooked ? c.tow : c.hook) : hud.left > 0 ? fill(c.pickup, { n: hud.left }) : c.home;
@@ -368,7 +383,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const hurry = tight || hud?.slow?.ok === false || hud?.far === true;
   const sailing = (view === "play" || view === "lab") && hud && !result;
   const lossText = { wrecked: [c.wrecked, c.wreckedTip], capsized: [c.capsized, c.capsizedTip], cold: [c.cold, c.coldTip], late: [c.late, c.lateTip], lost: [c.lostTow, c.lostTowTip] } as const;
-  const lossTip = (r: Extract<Result, { kind: "failed" }>) => (r.cause === "breakers" ? c.breakerTip : r.cause === "drops" ? c.slamTip : r.cause === "ran" ? c.ranTip : lossText[r.reason][1]);
+  const lossTip = (r: Extract<Result, { kind: "failed" }>) => (r.cause === "breakers" ? c.breakerTip : r.cause === "drops" ? c.slamTip : r.cause === "ran" ? c.ranTip : r.cause === "idle" ? c.idleTip : lossText[r.reason][1]);
   const wonTitle = stage?.kind === "run" ? c.clearedRun : c.cleared;
   const conditions = (st: Stage, r: Extract<Result, { kind: "cleared" }>): [string, boolean][] => {
     const ok = starChecks(st, r.seconds, r.hull, r.ran);
@@ -431,7 +446,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
             <h2 className="swell-name max-w-lg text-balance text-4xl font-black tracking-tight drop-shadow-lg sm:text-6xl">{c.title}</h2>
             <p className="swell-tall-only max-w-sm text-pretty text-sm font-medium drop-shadow sm:text-base">{c.tagline}</p>
             <div className="pointer-events-auto mt-1 flex w-full max-w-sm flex-col gap-2">
-              <button type="button" data-primary disabled={waiting} className={primaryButton} onClick={() => whenReady(() => begin(next))}><Play className="size-5" aria-hidden="true" /><span>{waiting ? c.loading : last !== null ? fill(c.again, { n: next.index + 1 }) : next.index > 0 ? c.resume : c.start}</span></button>
+              <button type="button" data-primary disabled={waiting} className={primaryButton} onClick={() => whenReady(() => begin(next, kept))}><Play className="size-5" aria-hidden="true" /><span>{waiting ? c.loading : kept ? fill(c.goOn, { n: next.index + 1 }) : last !== null ? fill(c.again, { n: next.index + 1 }) : next.index > 0 ? c.resume : c.start}</span></button>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(() => toMap(next.chapter))}><Route className="size-4 shrink-0" aria-hidden="true" /><span>{c.stages}</span></button>
                 <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(openLab)}><Waves className="size-4 shrink-0" aria-hidden="true" /><span>{c.lab}</span></button>
@@ -473,9 +488,13 @@ export default function SwellRescue({ locale }: { locale: string }) {
         {/* At sea */}
         {sailing ? (
           <>
-            {hud.surge ? (
-              <p className={`swell-surge pointer-events-none absolute top-2/5 flex items-center gap-1.5 rounded-xl bg-swell-signal px-3 py-2 text-sm font-black text-swell-night shadow-lg ${hud.surge === "left" ? "left-2 sm:left-4" : "right-2 flex-row-reverse sm:right-4"}`} role="alert">
-                <Waves className="size-5 shrink-0" aria-hidden="true" /><span>{c.surge}</span>
+            {hud.surge === "steady" ? (
+              <p className="pointer-events-none absolute inset-x-0 top-3/10 mx-auto flex w-fit items-center gap-1.5 rounded-xl bg-swell-leaf px-3 py-2 text-sm font-black text-swell-night shadow-lg" role="status">
+                <Check className="size-5 shrink-0" aria-hidden="true" /><span>{c.steady}</span>
+              </p>
+            ) : hud.surge ? (
+              <p className={`swell-surge pointer-events-none absolute top-3/10 flex items-center gap-1.5 rounded-xl bg-swell-signal px-3 py-2 text-sm font-black text-swell-night shadow-lg ${hud.surge === "left" ? "left-2 sm:left-1/4" : "right-2 flex-row-reverse sm:right-1/4"}`} role="alert">
+                {hud.surge === "left" ? <ArrowBigLeft className="size-7 shrink-0 fill-current" aria-hidden="true" /> : <ArrowBigRight className="size-7 shrink-0 fill-current" aria-hidden="true" />}<span>{c.surge}</span>
               </p>
             ) : null}
             {note ? <p className={`pointer-events-none absolute inset-x-2 top-28 sm:top-20 mx-auto w-fit px-3 py-1.5 text-center text-sm font-bold ${chip}`} role="status">{note}</p>
@@ -539,6 +558,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
                 <>
                   <p className="text-center text-2xl font-black text-swell-signal">{lossText[result.reason][0]}</p>
                   <p className="text-balance text-center text-sm">{lossTip(result)}</p>
+                  <p className="text-center text-xs tabular-nums text-swell-dim">{c.time} {fill(c.sec, { n: secs(result.seconds) })}{result.tolls.some((t) => t > 0) ? <span> · {c.toll}: {[c.tollRocks, c.tollDrops, c.tollBreakers].map((name, i) => [name, result.tolls[i]] as const).filter(([, t]) => t > 0).map(([name, t]) => `${name} ${t}`).join(", ")}</span> : null}</p>
                   <div className="grid gap-2">
                     <button type="button" data-primary className={primaryButton} onClick={() => begin(stage)}><RotateCcw className="size-5" aria-hidden="true" /><span>{c.retry}</span></button>
                     <button type="button" className={quietButton} onClick={() => toMap()}>{c.menu}</button>

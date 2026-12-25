@@ -27,12 +27,14 @@ export const S = {
   seconds: 0, pos: 1, quat: 4, vel: 8, spin: 11, throttle: 14, rudder: 15, health: 16, gate: 17, hold: 18, left: 19, hooked: 20,
   tension: 21, over: 22, speed: 23, wet: 24, wind: 25, time: 28, tow: 29, towPos: 30, towQuat: 33, souls: 37, floaters: 38, steps: 39, phase: 40,
   threat: 41, threatDir: 42, nearDistance: 43, nearSpeed: 44, nearMost: 45, ran: 46,
-  /** A breaker will strike the side in about three seconds: + from port, - from starboard. */
+  /** A breaker will strike the side within three seconds: the way to turn to meet it, + to port, - to starboard. */
   alarm: 47,
   /** Hull lost to rocks, dropping off crests, breakers. */
   toll: 48,
+  /** Seconds to that blow, and whether the boat now lies right to take it. */
+  eta: 51, steady: 52,
 } as const;
-const STATE = 52;
+const STATE = 54;
 export const SOUL_STRIDE = 8;
 export const FLOATER_STRIDE = 6;
 export const SPRAY_STRIDE = 5;
@@ -58,6 +60,9 @@ interface Core {
   world_clear_floaters(): void;
   world_step(throttle: number, rudder: number, steps: number): void;
   world_auto(steps: number): number;
+  world_save(): number;
+  world_load(n: number): number;
+  save_ptr: Ptr;
   spray_pack(): number;
   events_take(): number;
   sea_at(x: number, z: number): number;
@@ -122,6 +127,17 @@ export class SwellSim {
   step(throttle: number, rudder: number, steps = 1) { this.core.world_step(throttle, rudder, steps); }
   /** The autopilot steers. 0 running, 1 won, 2 lost. */
   auto(steps = 1): 0 | 1 | 2 { return this.core.world_auto(steps) as 0 | 1 | 2; }
+
+  /** The run under way, as numbers to keep. */
+  save(): number[] { const n = this.core.world_save(); return Array.from(new Float32Array(this.core.memory.buffer, this.core.save_ptr(), n)); }
+  /** Take a kept run up again. The same stage must have been set up just before. */
+  load(run: number[], w: Weather): boolean {
+    if (run.length > 128) return false;
+    new Float32Array(this.core.memory.buffer, this.core.save_ptr(), 128).set(run);
+    if (!this.core.world_load(run.length)) return false;
+    this.weather(w);
+    return true;
+  }
 
   events(): SimEvent[] {
     const n = this.core.events_take();

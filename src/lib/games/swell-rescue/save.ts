@@ -66,6 +66,21 @@ export function writeLast(id: string, store: StorageLike | null = storage()) {
   try { store?.setItem(LAST_KEY, id); } catch { /* as above */ }
 }
 
+/** A run in progress, kept every few seconds. */
+export const RUN_KEY = 'oiyo:swell-rescue:run:v1';
+export interface KeptRun { id: string; run: number[] }
+export function readRun(save: SwellSave, store: StorageLike | null = storage()): KeptRun | null {
+  try {
+    const d = JSON.parse(store?.getItem(RUN_KEY) ?? 'null') as Partial<KeptRun> | null;
+    if (!d || !Array.isArray(d.run) || !d.run.every(finite)) return null;
+    const at = stages().findIndex((s) => s.id === d.id);
+    return at >= 0 && isUnlocked(save, at) ? { id: stages()[at].id, run: d.run } : null;
+  } catch { return null; }
+}
+export function writeRun(kept: KeptRun | null, store: StorageLike | null = storage()) {
+  try { store?.setItem(RUN_KEY, JSON.stringify(kept)); } catch { /* as above */ }
+}
+
 /** The first open stage not yet cleared, else the last open one. */
 export function nextStage(save: SwellSave): number {
   const all = stages();

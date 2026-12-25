@@ -11,8 +11,8 @@ export interface Hud {
   hooked: boolean; tension: number; coldest: number; wind: number; waves: number; ran: number;
   /** Something to stop beside is close: the most knots hands can manage, and whether the boat is slow enough. */
   slow: { most: number; ok: boolean } | null;
-  /** A breaker is about to strike: which side it comes from. */
-  surge: 'left' | 'right' | null;
+  /** A breaker is about to strike: which way to turn, or 'steady' once the boat lies right for it. */
+  surge: 'left' | 'right' | 'steady' | null;
   /** Far outside the call. */
   far: boolean;
 }
@@ -147,6 +147,16 @@ export class Engine {
     setUp(this.sim, stage);
     this.scene.setMarks(this.marks(stage, stage.sea === 'bay' || stage.sea === 'swell'));
     this.open(LOOKS[stage.sea]);
+  }
+
+  /** The run under way, to be taken up again later. Null when there is none. */
+  keep(): { id: string; run: number[] } | null { return this.mode === 'play' && this.stage && !this.auto ? { id: this.stage.id, run: this.sim.save() } : null; }
+  /** Start a stage from a kept run. False if it does not fit, and then the stage starts fresh. */
+  resume(stage: Stage, run: number[]): boolean {
+    this.start(stage);
+    if (!this.sim.load(run, stage.weather)) { this.start(stage); return false; }
+    this.open(LOOKS[stage.sea]);
+    return true;
   }
 
   startLab(l: LabState) {
@@ -342,11 +352,11 @@ export class Engine {
     if (this.hudAt > 0.09) { this.hudAt = 0; this.report(); }
   }
 
-  /** Side a breaking crest will strike in about three seconds. The core works that sea out ahead of time. */
+  /** Which way to turn for a crest that will break on the side within three seconds. The core works that sea out ahead of time. */
   private abeam(): Hud['surge'] {
     const st = this.sim.state;
     if (this.mode === 'title' || this.mode === 'ended' || !st[S.alarm]) return null;
-    return st[S.alarm] > 0 ? 'left' : 'right';
+    return st[S.steady] ? 'steady' : st[S.alarm] > 0 ? 'left' : 'right';
   }
 
   /** The reach of the crew's arms round the next person, on screen. */
