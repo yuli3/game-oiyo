@@ -121,10 +121,13 @@ export class Engine {
   readonly core: Core;
   private readonly x: Core['x'];
   private readonly gov: FrameBudgetGovernor;
+  private readonly soft: boolean;
   private raf = 0;
   private last = 0;
   private clock = 0;
   private restless = 2;
+  /** The title picture is hidden until its maps are here, so nothing is drawn for it before that. */
+  private hold = false;
   private size = { w: 0, h: 0, css: 1 };
   private dead = false;
   private visible = true;
@@ -191,8 +194,9 @@ export class Engine {
     const gl = stage.bridge.gl;
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
-    // Without a graphics chip, begin coarse and let the governor decide.
-    this.gov = new FrameBudgetGovernor({ initialScale: /swiftshader|llvmpipe|software|basic render/i.test(name) ? 0.35 : 1 });
+    // Without a graphics chip, begin coarse and let the governor decide. The title is then a still picture.
+    this.soft = /swiftshader|llvmpipe|software|basic render/i.test(name);
+    this.gov = new FrameBudgetGovernor({ initialScale: this.soft ? 0.35 : 1 });
     if (o.high) this.gov.lock(1);
     this.watch = new IntersectionObserver((e) => (this.visible = e.some((q) => q.isIntersecting)));
     this.watch.observe(o.canvas);
@@ -210,13 +214,19 @@ export class Engine {
     this.t = fromDate(Date.now());
     this.x.set_time(this.t);
     this.x.show(0, 0, BODY.earth, NEVER, NEVER, NEVER, 0);
-    void this.stage.sky().then(this.wake);
     // A bare blue ball is no title picture: the page shows it once the Earth has its map.
-    void this.stage.world('earth').finally(() => {
-      this.wake();
-      if (!this.dead) this.o.onEvent({ type: 'shown' });
+    this.hold = true;
+    void Promise.allSettled([this.stage.sky(), this.stage.world('earth')]).then(() => {
+      if (this.dead) return;
+      if (this.mode === 'title') {
+        this.hold = false;
+        this.wake();
+        if (this.soft) this.restless = 0.01;
+      }
+      this.o.onEvent({ type: 'shown' });
+      // The Moon is a speck here, but most missions want it next.
+      if (!this.soft) void this.stage.world('moon').then(this.wake);
     });
-    void this.stage.world('moon').then(this.wake);
     this.go(BODY.earth, { yaw: this.x.view_sunny(BODY.earth, 68), pitch: 0.12, dist: 21000 }, true);
   }
 
@@ -504,6 +514,7 @@ export class Engine {
 
   private leave(to: Mode) {
     this.mode = to;
+    this.hold = false;
     this.tuner = null;
     this.flight = null;
     this.lander = null;
@@ -595,14 +606,15 @@ export class Engine {
       this.freeze -= dt;
       return;
     }
+    if (this.hold) return;
     if (this.mode === 'plan') this.planning();
     else if (this.mode === 'fly') this.flying(dt);
     else if (this.mode === 'land') this.descending(dt);
     else if (this.mode === 'explore') this.roaming(dt);
-    else this.cam.yaw += this.o.reducedMotion ? 0 : dt * 0.018;
+    else this.cam.yaw += this.o.reducedMotion || this.soft ? 0 : dt * 0.018;
     this.camera(dt);
     this.restless -= dt;
-    if (this.restless < 0 && this.mode === 'plan') {
+    if (this.restless < 0 && (this.mode === 'plan' || (this.mode === 'title' && this.soft))) {
       this.last = 0; // a still picture needs no new frames
       return;
     }
