@@ -1,0 +1,191 @@
+/** Putting a mission into the core, and judging it. Shared by the page, the solver and the tests. */
+import { BODY, utc, type Core } from './core';
+import type { FlightMission, LandingMission } from './missions';
+
+/** One burn: seconds after the start, and m/s forward, up (north of the orbit) and out (away from the world). */
+export type Burn = [t: number, fwd: number, up: number, out: number];
+
+export interface Verdict {
+  met: boolean;
+  a: number;
+  b: number;
+  t: number;
+}
+export interface PlanResult {
+  met: boolean;
+  cost: number;
+  hit: number;
+  end: number;
+  goals: Verdict[];
+  dv: number;
+}
+
+export const startTime = (m: { date: string }) => utc(m.date);
+
+export function openFlight(core: Core, m: FlightMission) {
+  const x = core.x;
+  const t = startTime(m);
+  const b = BODY[m.body];
+  x.clear_craft();
+  x.set_time(t);
+  const s = m.start;
+  if (s.kind === 'orbit') x.start_orbit(b, t, s.pe, s.ap, s.inc, s.node, s.angle);
+  else if (s.kind === 'towards') x.start_orbit_towards(b, t, s.alt, BODY[s.target], utc(s.arrive), s.angle);
+  else if (s.kind === 'departure') x.start_departure(b, t, s.alt, BODY[s.target], utc(s.arrive), s.angle);
+  else {
+    s.r.forEach((v, i) => core.setIo(i, v));
+    s.v.forEach((v, i) => core.setIo(3 + i, v));
+    x.start_state(b, t);
+  }
+  if (m.target) x.add_target(m.target.alt, m.target.ahead);
+  m.goals.forEach((g, i) => {
+    const q =
+      g.kind === 'orbit'
+        ? [1, BODY[g.body], ...g.pe, ...g.ap]
+        : g.kind === 'flyby'
+          ? [2, BODY[g.body], ...g.height, 0, 0]
+          : [3, b, 0, g.within, 0, 0];
+    q.forEach((v, k) => core.setIo(i * 6 + k, v));
+  });
+  x.set_goals(m.goals.length);
+}
+
+export const totalDv = (burns: Burn[]) => burns.reduce((s, q) => s + Math.hypot(q[1], q[2], q[3]), 0);
+
+function write(core: Core, m: FlightMission, burns: Burn[]) {
+  const t = startTime(m);
+  burns.forEach((q, i) => {
+    core.setIo(i * 4, t + q[0]);
+    for (let k = 1; k < 4; k++) core.setIo(i * 4 + k, q[k] / 1000);
+  });
+}
+function read(core: Core, m: FlightMission, burns: Burn[], cost: number): PlanResult {
+  const goals = m.goals.map((_, i) => ({
+    met: core.io(8 + i * 4) <= 0,
+    a: core.io(9 + i * 4),
+    b: core.io(10 + i * 4),
+    t: core.io(11 + i * 4),
+  }));
+  return { met: goals.every((g) => g.met), cost, hit: core.io(1), end: core.io(2), goals, dv: totalDv(burns) };
+}
+
+/** Burns have to be in order of time. */
+export const ordered = (burns: Burn[]) => burns.every((q, i) => !i || q[0] >= burns[i - 1][0]);
+
+export function planFlight(core: Core, m: FlightMission, burns: Burn[]): PlanResult {
+  write(core, m, burns);
+  return read(core, m, burns, core.x.plan(burns.length, m.span));
+}
+function nudge(core: Core, m: FlightMission, burns: Burn[], free: number, tStep: number, vStep: number, rounds: number): Burn[] {
+  write(core, m, burns);
+  core.x.nudge(burns.length, free, m.span, tStep, vStep / 1000, rounds);
+  const t = startTime(m);
+  return clampBurns(m, burns.map((_, i) => [
+    core.io(64 + i * 4) - t,
+    core.io(65 + i * 4) * 1000,
+    core.io(66 + i * 4) * 1000,
+    core.io(67 + i * 4) * 1000,
+  ]));
+}
+
+/**
+ * The helper behind "tune it for me": looks round the sliders for a plan that meets the goal, a little at a time so the
+ * page keeps moving. Yields the best plan so far; the last one yielded is the answer.
+ */
+export function* tune(core: Core, m: FlightMission, from: Burn[]): Generator<{ burns: Burn[]; result: PlanResult }> {
+  let best = { burns: from, result: planFlight(core, m, from) };
+  const consider = (burns: Burn[]) => {
+    if (!ordered(burns)) return;
+    const result = planFlight(core, m, burns);
+    if (result.cost < best.result.cost || (result.met && !best.result.met)) best = { burns, result };
+  };
+  const wide = m.burns[0].fwd[1] - m.burns[0].fwd[0];
+  const long = m.burns[0].t[1] - m.burns[0].t[0];
+  const refine = function* (rounds: number) {
+    for (let k = 0; k < rounds && !best.result.met; k++) {
+      const s = 0.03 / 3 ** (k % 5);
+      // Each burn by itself, then all together.
+      for (let free = m.burns.length - 1; free >= 0 && !best.result.met; free--) {
+        consider(nudge(core, m, best.burns, free, long * s, wide * s, m.span > 1e7 ? 2 : 8));
+        yield best;
+      }
+    }
+  };
+  if (!best.result.met && best.result.cost < 0.05) yield* refine(6);
+  if (best.result.met) {
+    yield best;
+    return;
+  }
+  // Big burns: sweep time and strength. Small corrections start from nothing.
+  if (wide > 60 || m.goals[0].kind === 'meet') {
+    const [t0, t1] = m.burns[0].t;
+    const [v0, v1] = m.burns[0].fwd;
+    const g = m.goals[0];
+    if (g.kind === 'orbit' && m.burns.length > 1) {
+      // Two burns to a new round orbit: the first sets the far side, the second is made there.
+      const t = from[0][0];
+      let [lo, hi] = [v0, v1];
+      for (let k = 0; k < 14; k++) {
+        const mid = (lo + hi) / 2;
+        const r = planFlight(core, m, [[t, mid, 0, 0]]);
+        if (r.goals[0].b < (g.ap[0] + g.ap[1]) / 2) lo = mid;
+        else hi = mid;
+      }
+      const d = m.burns[1];
+      for (let i = 0; i < 36 && !best.result.met; i++) {
+        for (let k = 1; k < 16; k++)
+          consider([[t, lo, 0, 0], [d.t[0] + ((d.t[1] - d.t[0]) * i) / 36, d.fwd[0] + ((d.fwd[1] - d.fwd[0]) * k) / 16, 0, 0]]);
+        yield best;
+      }
+    } else {
+      const rest = from.slice(1);
+      const sweep = function* (ta: number, tb: number, va: number, vb: number, nt: number, nv: number) {
+        for (let i = 0; i < nt && !best.result.met; i++) {
+          for (let k = 0; k <= nv; k++) {
+            const t = ta + ((tb - ta) * (i + 0.5)) / nt;
+            if (t >= t0 && t <= t1) consider([[t, Math.min(v1, Math.max(v0, va + ((vb - va) * k) / nv)), 0, 0], ...rest]);
+          }
+          yield best;
+        }
+      };
+      yield* sweep(t0, t1, v0, v1, 40, 24);
+      // Then closer round the best of those.
+      for (let z = 1; z <= 3 && !best.result.met; z++) {
+        const [t, v] = best.burns[0];
+        const dt = ((t1 - t0) / 40) * 0.4 ** (z - 1);
+        const dv = ((v1 - v0) / 24) * 0.3 ** (z - 1);
+        yield* sweep(t - dt, t + dt, v - dv, v + dv, 7, 10);
+      }
+    }
+  }
+  yield* refine(30);
+  yield best;
+}
+const clamp = (v: number, [a, b]: readonly [number, number, ...number[]] | [number, number]) => Math.min(b, Math.max(a, v));
+export function clampBurns(m: FlightMission, burns: Burn[]): Burn[] {
+  return burns.map((q, i) => {
+    const d = m.burns[i];
+    return [clamp(q[0], d.t), clamp(q[1], d.fwd), clamp(q[2], d.up ?? [0, 0]), clamp(q[3], d.out ?? [0, 0])];
+  });
+}
+export const blankBurns = (m: FlightMission): Burn[] => m.burns.map((d) => [d.t[2], 0, 0, 0]);
+
+export function openLanding(core: Core, m: LandingMission) {
+  const t = startTime(m);
+  core.x.clear_craft();
+  core.x.set_time(t);
+  core.x.start_landing(BODY[m.body], t, m.lat, m.lon, m.back, m.alt, m.heading, m.speed, m.sink);
+}
+
+export interface Score {
+  done: boolean;
+  /** The task, the fuel or the aim, and doing it without help or softly. */
+  stars: [boolean, boolean, boolean];
+}
+export function scoreFlight(m: FlightMission, r: PlanResult, helped: boolean): Score {
+  return { done: r.met, stars: [r.met, r.met && r.dv <= m.par, r.met && !helped] };
+}
+export function scoreLanding(m: LandingMission, core: Core, helped: boolean): Score {
+  const ok = core.craft(22) === 1;
+  return { done: ok, stars: [ok, ok && core.craft(27) <= m.ring, ok && !helped && core.craft(23) <= 1.8] };
+}
