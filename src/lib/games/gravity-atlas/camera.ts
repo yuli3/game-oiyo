@@ -62,9 +62,9 @@ export class OrbitalCameraRig {
   private polarGoal: number;
   private lift: number;
   private drift: number;
-  private reducedMotion = false;
-  private readonly minDistance: number;
-  private readonly maxDistance: number;
+  private reducedMotionState = false;
+  minDistance: number;
+  maxDistance: number;
   private readonly minPolar: number;
   private readonly maxPolar: number;
   private readonly focusRate: number;
@@ -167,12 +167,26 @@ export class OrbitalCameraRig {
   }
 
   setReducedMotion(value: boolean): void {
-    this.reducedMotion = value;
+    this.reducedMotionState = value;
   }
+
+  setMinDistance(value: number): void {
+    this.minDistance = Math.min(this.maxDistance, value);
+    if (this.distance < this.minDistance) this.distance = this.minDistance;
+    if (this.distanceGoal < this.minDistance) this.distanceGoal = this.minDistance;
+  }
+
+  setMaxDistance(value: number): void {
+    this.maxDistance = Math.max(this.minDistance, value);
+    if (this.distance > this.maxDistance) this.distance = this.maxDistance;
+    if (this.distanceGoal > this.maxDistance) this.distanceGoal = this.maxDistance;
+  }
+
+  get reducedMotion(): boolean { return this.reducedMotionState; }
 
   update(dt: number): void {
     if (!Number.isFinite(dt) || dt <= 0) return;
-    if (this.drift !== 0 && !this.reducedMotion) this.azimuthGoal += this.drift * dt;
+    if (this.drift !== 0 && !this.reducedMotionState) this.azimuthGoal += this.drift * dt;
 
     const focusEase = 1 - Math.exp(-this.focusRate * dt);
     this.focus.x += (this.focusGoal.x - this.focus.x) * focusEase;
