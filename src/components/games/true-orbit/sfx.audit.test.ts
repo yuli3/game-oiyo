@@ -8,6 +8,7 @@ const CUES: CueSpec<OrbitSfx>[] = [
   { name: 'select', maxDuration: 0.2, play: (s) => s.select() },
   { name: 'lock', maxDuration: 0.4, play: (s) => s.lock() },
   { name: 'ignite', maxDuration: 1.6, play: (s) => s.ignite(1) },
+  { name: 'cut', maxDuration: 0.4, play: (s) => s.cut() },
   { name: 'beep', maxDuration: 0.3, play: (s) => s.beep() },
   { name: 'pass', maxDuration: 1.5, play: (s) => s.pass() },
   { name: 'near', maxDuration: 0.4, play: (s) => s.near() },

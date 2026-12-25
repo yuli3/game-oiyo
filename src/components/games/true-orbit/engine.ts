@@ -6,7 +6,7 @@ import { FrameBudgetGovernor } from '../../../lib/games/gravity-atlas/frame-gove
 import { BODY, BODY_IDS, CRAFT, fromDate, Stage, toDate, type BodyId, type Core, type PatchId } from './core';
 import type { FlightMission, LandingMission, Mission } from './missions';
 import {
-  blankBurns, openFlight, openLanding, planFlight, scoreFlight, scoreLanding, startTime, tune, type Burn, type PlanResult,
+  blankBurns, cutBurn, cutError, cutZone, GAUGE_END, openFlight, openLanding, planFlight, scoreFlight, scoreLanding, startTime, tune, type Burn, type PlanResult,
   type Score,
 } from './sim';
 import solved from './solved.json';
@@ -38,22 +38,36 @@ export interface LandHud {
   auto: boolean;
   /** Nothing moves yet: the player is still reading. */
   waiting: boolean;
+  /** Down, one way or the other. */
+  over: boolean;
 }
 export type EngineEvent =
   | { type: 'plan'; burns: Burn[]; result: PlanResult; tuning: boolean }
   | { type: 'tuned'; met: boolean }
+  | { type: 'shown' }
+  /** A burn is about to start: its number, its speed and how wide the exact cut is on the gauge. */
+  | { type: 'ready'; burn: number; dv: number; zone: number }
   | { type: 'ignite'; dv: number }
+  | { type: 'gauge'; x: number }
+  | { type: 'cut'; error: number }
+  | { type: 'coast' }
   | { type: 'pass'; goal: number; met: boolean }
   | { type: 'time'; t: number }
   | { type: 'fly'; hud: FlyHud }
   | { type: 'land'; hud: LandHud }
   | { type: 'near' }
   | { type: 'touch'; ok: boolean }
-  | { type: 'flown'; score: Score; result: PlanResult }
+  | { type: 'flown'; score: Score; result: PlanResult; slip: Slip | null; planned: boolean }
   | { type: 'landed'; score: Score; touch: number[]; fuel: number; seconds: number }
   | { type: 'focus'; id: BodyId }
   | { type: 'lost' };
 
+/** A cut that was not on time. */
+export interface Slip {
+  burn: number;
+  /** m/s, more than planned is positive. */
+  dv: number;
+}
 interface Shot {
   kind: 'coast' | 'burn' | 'pass' | 'meet' | 'end';
   t0: number;
@@ -80,6 +94,9 @@ const unit = (a: V3): V3 => {
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (v: number) => v * v * (3 - 2 * v);
 const NEVER = 1e300;
+/** Seconds of getting ready for a burn, and of watching it after the cut. */
+const READY = 1.5;
+const TAIL = 1.3;
 
 export const PARENT: Partial<Record<BodyId, BodyId>> = {
   moon: 'earth', io: 'jupiter', europa: 'jupiter', ganymede: 'jupiter', callisto: 'jupiter', titan: 'saturn',
@@ -133,6 +150,11 @@ export class Engine {
   private shotAt = 0;
   private hudAt = 0;
   private passed: boolean[] = [];
+  /** The burns as they were really made. */
+  private made: Burn[] = [];
+  private planned = false;
+  private slips: Slip[] = [];
+  private gauge: { x: number; lit: boolean; cutAt: number } = { x: 0, lit: false, cutAt: -1 };
 
   // Landing.
   private lander: LandingMission | null = null;
@@ -189,7 +211,11 @@ export class Engine {
     this.x.set_time(this.t);
     this.x.show(0, 0, BODY.earth, NEVER, NEVER, NEVER, 0);
     void this.stage.sky().then(this.wake);
-    void this.stage.world('earth').then(this.wake);
+    // A bare blue ball is no title picture: the page shows it once the Earth has its map.
+    void this.stage.world('earth').finally(() => {
+      this.wake();
+      if (!this.dead) this.o.onEvent({ type: 'shown' });
+    });
     void this.stage.world('moon').then(this.wake);
     this.go(BODY.earth, { yaw: this.x.view_sunny(BODY.earth, 68), pitch: 0.12, dist: 21000 }, true);
   }
@@ -279,19 +305,30 @@ export class Engine {
     const m = this.flight;
     if (this.mode !== 'plan' || !m) return;
     this.tuner = null;
-    const r = (this.plan = planFlight(this.core, m, this.burns));
+    this.made = this.burns.map((b) => [...b] as Burn);
+    this.plan = planFlight(this.core, m, this.made);
+    this.planned = this.plan.met;
+    this.slips = [];
     this.mode = 'fly';
     this.passed = m.goals.map(() => false);
+    this.shots = this.schedule(startTime(m), -1);
+    this.shot = -1;
+    this.nextShot();
+  }
+  /** What there is to see from `now` on, once burn number `done` has been made. */
+  private schedule(now: number, done: number): Shot[] {
+    const m = this.flight!;
+    const r = this.plan!;
     const t0 = startTime(m);
     type Stop = { t: number; kind: 'burn' | 'pass' | 'meet'; i: number };
     const stops: Stop[] = [];
-    this.burns.forEach((b, i) => Math.hypot(b[1], b[2], b[3]) > 0.04 && stops.push({ t: t0 + b[0], kind: 'burn', i }));
-    m.goals.forEach((g, i) => g.kind !== 'orbit' && stops.push({ t: r.goals[i].t, kind: g.kind === 'meet' ? 'meet' : 'pass', i }));
+    this.made.forEach((b, i) => i > done && Math.hypot(b[1], b[2], b[3]) > 0.04 && stops.push({ t: t0 + b[0], kind: 'burn', i }));
+    m.goals.forEach((g, i) => g.kind !== 'orbit' && !this.passed[i] && stops.push({ t: r.goals[i].t, kind: g.kind === 'meet' ? 'meet' : 'pass', i }));
     stops.sort((a, b) => a.t - b.t);
     const orbit = m.goals.some((g) => g.kind === 'orbit');
     const shots: Shot[] = [];
-    let now = t0;
     for (const s of stops) {
+      if (s.t < now - 1) continue;
       if (s.t > r.end + 1 || (r.hit >= 0 && s.t >= r.end - 1 && s.kind !== 'burn')) break;
       let w = 9;
       if (s.kind === 'pass') {
@@ -303,16 +340,40 @@ export class Engine {
       const from = Math.max(now, s.t - w);
       if (from - now > 1) shots.push({ kind: 'coast', t0: now, t1: from, len: 3.2 + Math.min(2.6, Math.log10((from - now) / 600 + 1)) });
       const to = Math.max(from + 0.5, Math.min(r.end, s.t + w));
-      shots.push({ kind: s.kind, t0: from, t1: to, len: s.kind === 'burn' ? 2.9 : 5.2, goal: s.kind === 'burn' ? undefined : s.i, burn: s.kind === 'burn' ? s.i : undefined });
+      shots.push({ kind: s.kind, t0: from, t1: to, len: 5.2, goal: s.kind === 'burn' ? undefined : s.i, burn: s.kind === 'burn' ? s.i : undefined });
       now = to;
     }
-    if (orbit || r.hit >= 0 || !stops.length) shots.push({ kind: 'end', t0: now, t1: r.end, len: 5 });
-    this.shots = shots;
-    this.shot = -1;
+    if (orbit || r.hit >= 0 || !shots.length) shots.push({ kind: 'end', t0: now, t1: Math.max(now, r.end), len: 5 });
+    return shots;
+  }
+  /** On to the next burn, or to the end if there is none. A burn cannot be skipped: it is the player's. */
+  skip() {
+    if (this.mode !== 'fly' || this.burning) return;
+    const next = this.shots.findIndex((s, i) => i > this.shot && s.kind === 'burn');
+    if (next < 0) return this.finishFlight();
+    this.shot = next - 1;
     this.nextShot();
   }
-  skip() {
-    if (this.mode === 'fly') this.finishFlight();
+  private get burning() {
+    return this.mode === 'fly' && this.shots[this.shot]?.kind === 'burn' && this.gauge.cutAt < 0;
+  }
+  /** Cut the engine. What it has given by now is what the flight goes on with. */
+  cut() {
+    const g = this.gauge;
+    if (!this.burning || !g.lit) return;
+    const s = this.shots[this.shot];
+    const i = s.burn!;
+    const b = this.burns[i];
+    const error = cutError(g.x, this.helped);
+    g.cutAt = this.shotAt;
+    if (error) {
+      this.slips.push({ burn: i, dv: Math.hypot(b[1], b[2], b[3]) * error });
+      this.made[i] = cutBurn(b, error);
+      this.plan = planFlight(this.core, this.flight!, this.made);
+      s.t1 = Math.max(startTime(this.flight!) + b[0] + 0.5, Math.min(s.t1, this.plan.end));
+      this.shots = [...this.shots.slice(0, this.shot + 1), ...this.schedule(s.t1, i)];
+    }
+    this.o.onEvent({ type: 'cut', error });
   }
 
   private async landing(m: LandingMission, free: boolean): Promise<void> {
@@ -686,13 +747,15 @@ export class Engine {
     const s = this.shots[++this.shot];
     if (!s) return this.finishFlight();
     this.shotAt = 0;
+    if (s.kind !== 'burn') this.o.onEvent({ type: 'coast' });
     const x = this.x;
     x.set_time(s.t0);
     x.craft_at(s.t0);
     if (s.kind === 'burn') {
       this.go(CRAFT, { yaw: this.sunSide(), pitch: 0.15, dist: 0.019 }, false);
       const b = this.burns[s.burn!];
-      this.o.onEvent({ type: 'ignite', dv: Math.hypot(b[1], b[2], b[3]) });
+      this.gauge = { x: 0, lit: false, cutAt: -1 };
+      this.o.onEvent({ type: 'ready', burn: s.burn!, dv: Math.hypot(b[1], b[2], b[3]), zone: cutZone(this.helped) });
     } else if (s.kind === 'pass') {
       const g = m.goals[s.goal!] as { body: BodyId };
       const b = BODY[g.body];
@@ -714,13 +777,33 @@ export class Engine {
     const s = this.shots[this.shot];
     if (!s) return;
     this.shotAt += dt;
-    const k = clamp(this.shotAt / s.len, 0, 1);
-    this.t = s.t0 + (s.t1 - s.t0) * (s.kind === 'coast' || s.kind === 'end' ? smooth(k) : k);
-    this.x.set_time(this.t);
-    this.x.craft_at(this.t);
+    let k = clamp(this.shotAt / s.len, 0, 1);
     let fire = 0;
     if (s.kind === 'burn') {
-      fire = clamp(Math.min(k * 6 - 1.4, (1 - k) * 6 - 0.6), 0, 1);
+      const b = this.burns[s.burn!];
+      const g = this.gauge;
+      const at = startTime(m) + b[0];
+      if (g.cutAt < 0) {
+        // The world waits a blink before the burn until the engine is cut.
+        k = 0;
+        this.t = s.t0 + Math.max(0, at - 0.5 - s.t0) * clamp(this.shotAt / READY, 0, 1);
+        if (this.shotAt >= READY) {
+          if (!g.lit) this.o.onEvent({ type: 'ignite', dv: Math.hypot(b[1], b[2], b[3]) });
+          g.lit = true;
+          g.x = Math.min(GAUGE_END, (this.shotAt - READY) / (m.id === 'raise' ? 3.6 : 2.6));
+          fire = Math.min(1, g.x * 9) * (g.x < 0.6 ? 1 : 0.72);
+          this.o.onEvent({ type: 'gauge', x: g.x });
+          if (g.x >= GAUGE_END) this.cut();
+        }
+      } else {
+        k = clamp((this.shotAt - g.cutAt) / TAIL, 0, 1);
+        this.t = at + (s.t1 - at) * k;
+        fire = clamp(1 - k * 7, 0, 1) * 0.7;
+      }
+    } else this.t = s.t0 + (s.t1 - s.t0) * (s.kind === 'pass' || s.kind === 'meet' ? k : smooth(k));
+    this.x.set_time(this.t);
+    this.x.craft_at(this.t);
+    if (s.kind === 'burn') {
       this.point(this.burns[s.burn!]);
       this.shake = Math.max(this.shake, fire * 0.5);
     }
@@ -758,7 +841,8 @@ export class Engine {
     const r = this.plan!;
     this.mode = 'title';
     this.core.setCraft(16, 0);
-    this.o.onEvent({ type: 'flown', score: scoreFlight(m, r, this.helped), result: r });
+    const slip = [...this.slips].sort((a, b) => Math.abs(b.dv) - Math.abs(a.dv))[0] ?? null;
+    this.o.onEvent({ type: 'flown', score: scoreFlight(m, r, this.helped, !slip), result: r, slip, planned: this.planned });
   }
 
   // ---- Landing ---------------------------------------------------------------------------------------------------
@@ -828,7 +912,7 @@ export class Engine {
     return {
       alt: c.craft(18), sink: -c.craft(19), side: c.craft(20), fuel: c.craft(17), throttle: c.craft(16),
       site: turn(dot(site, east), dot(site, north)), drift: turn(c.craft(38), c.craft(39)), room: c.craft(36), slope: c.craft(21),
-      seconds: this.seconds, wanted: this.wanted, auto: this.auto, waiting: this.waiting,
+      seconds: this.seconds, wanted: this.wanted, auto: this.auto, waiting: this.waiting, over: c.craft(22) !== 0,
     };
   }
 

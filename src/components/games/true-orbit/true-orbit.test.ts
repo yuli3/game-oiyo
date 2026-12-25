@@ -6,7 +6,8 @@ import { COPY } from './copy';
 import { BODY, BODY_IDS, headlessCore, PATCHES, useDem, usePatch, utc, type Core, type PatchId } from './core';
 import { MISSIONS, type FlightMission, type LandingMission } from './missions';
 import { isOpen, nextMission, parseSave, starsOf, totalStars, withResult } from './save';
-import { blankBurns, openFlight, openLanding, planFlight, scoreFlight, scoreLanding, startTime, tune, type Burn } from './sim';
+import { STORY_SOURCES } from './sources';
+import { blankBurns, burnt, cutBurn, cutError, GAUGE_END, openFlight, openLanding, planFlight, scoreFlight, scoreLanding, startTime, tune, type Burn } from './sim';
 import solved from './solved.json';
 
 const files = path.resolve(process.cwd(), 'public/games/true-orbit');
@@ -63,6 +64,28 @@ describe('true orbit: missions', () => {
       expect(b[0]).toBeGreaterThanOrEqual(m.burns[i].t[0]);
       expect(b[0]).toBeLessThanOrEqual(m.burns[i].t[1]);
     });
+  });
+
+  it('a cut on time flies the plan, an early or a late one does not', () => {
+    for (const helped of [false, true]) expect(cutError(1, helped)).toBe(0);
+    expect(cutError(0.93, false)).toBe(0);
+    expect(cutError(0.88, false)).toBeCloseTo(-0.03);
+    expect(cutError(0.88, true)).toBe(0);
+    expect(cutError(9, false)).toBeCloseTo(burnt(GAUGE_END) - 1);
+    const at = (id: string, x: number) => {
+      const m = flights.find((q) => q.id === id)!;
+      openFlight(core, m);
+      const kept = (solved as unknown as Record<string, Burn[]>)[id];
+      return planFlight(core, m, kept.map((b) => cutBurn(b, cutError(x, false)))).met;
+    };
+    for (const m of flights) {
+      expect(at(m.id, 1), m.id).toBe(true);
+      expect(at(m.id, 0.4), m.id).toBe(false);
+    }
+    const lucky = flights.find((q) => q.id === 'pluto')!;
+    expect(scoreFlight(lucky, { met: true, cost: 0, hit: -1, end: 0, goals: [], dv: 1 }, false, false).stars).toEqual([true, false, true]);
+    // Leaving the engine to stop by itself ruins the flights that have no room for it.
+    for (const id of ['round', 'home', 'meet', 'still', 'tli', 'apollo13', 'loi', 'mars', 'raise', 'voyager']) expect(at(id, GAUGE_END), id).toBe(false);
   });
 
   it.each(['raise', 'round', 'home', 'meet', 'tli', 'loi', 'pluto'])('%s: the helper finds a plan from untouched sliders', (id) => {
@@ -130,6 +153,8 @@ describe('true orbit: save and words', () => {
     let s = parseSave(null);
     expect(isOpen(s, 1)).toBe(false);
     expect(isOpen(s, MISSIONS.findIndex((m) => m.chapter === 'moon'))).toBe(true);
+    expect(isOpen(s, MISSIONS.findIndex((m) => m.id === 'eagle'))).toBe(true);
+    expect(isOpen(s, MISSIONS.findIndex((m) => m.id === 'hadley'))).toBe(false);
     s = withResult(s, 'raise', [true, false, true], 240);
     s = withResult(s, 'raise', [true, true, false], 200);
     expect(starsOf(s, 'raise')).toEqual([true, true, true]);
@@ -153,5 +178,6 @@ describe('true orbit: save and words', () => {
       for (const m of MISSIONS) expect(c.mission[m.id].name).toBeTruthy();
       for (const b of BODY_IDS) expect(c.facts[b]).toBeTruthy();
     }
+    for (const m of MISSIONS) if (m.id !== 'raise') expect(STORY_SOURCES[m.id]?.length, m.id).toBeGreaterThan(0);
   });
 });

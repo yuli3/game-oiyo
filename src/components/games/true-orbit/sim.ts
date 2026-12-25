@@ -199,10 +199,26 @@ export interface Score {
   /** The task, the fuel or the aim, and doing it without help or softly. */
   stars: [boolean, boolean, boolean];
 }
-export function scoreFlight(m: FlightMission, r: PlanResult, helped: boolean): Score {
-  return { done: r.met, stars: [r.met, r.met && r.dv <= m.par, r.met && !helped] };
+/** `clean`: every engine cut was on time. A late one burns fuel the plan did not ask for. */
+export function scoreFlight(m: FlightMission, r: PlanResult, helped: boolean, clean = true): Score {
+  return { done: r.met, stars: [r.met, r.met && clean && r.dv <= m.par, r.met && !helped] };
 }
 export function scoreLanding(m: LandingMission, core: Core, helped: boolean): Score {
   const ok = core.craft(22) === 1;
   return { done: ok, stars: [ok, ok && core.craft(27) <= m.ring, ok && !helped && core.craft(23) <= 1.8] };
 }
+
+// ---- Cutting the engine by hand ----------------------------------------------------------------------------------
+
+/**
+ * A burn as the player sees it: the gauge runs from 0 past 1, where the planned speed is reached, to GAUGE_END, where the
+ * engine stops by itself. It rushes to 90%, eases round the aim, and runs away again when it is missed.
+ */
+export const GAUGE_END = 1.5;
+/** Either side of 1 that counts as exact. The helper's plans are more patient. */
+export const cutZone = (helped: boolean) => (helped ? 0.15 : 0.08);
+/** Share of the planned speed given when the gauge stands at x. */
+export const burnt = (x: number) => (x < 0.6 ? x * 1.5 : 1 + (x - 1) * 0.25 + Math.max(0, x - 1.15));
+/** How far off the plan a cut at x leaves the burn: 0 is exact, 0.03 is 3% too much. */
+export const cutError = (x: number, helped: boolean) => (Math.abs(x - 1) <= cutZone(helped) ? 0 : burnt(Math.min(x, GAUGE_END)) - 1);
+export const cutBurn = (b: Burn, error: number): Burn => [b[0], b[1] * (1 + error), b[2] * (1 + error), b[3] * (1 + error)];

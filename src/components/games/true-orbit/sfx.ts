@@ -5,7 +5,7 @@
 //   beep     the tone that opened and closed each radio call from Houston (2,525 and 2,475 Hz)
 //   pass     closest approach: a rising sweep, like a radio signal bending past a world
 //   near     30 m to go: two calls            contact  the feet meet the ground
-//   crash    the hull gives way               clear    the mission is done
+//   cut      the engine stops: valves shut   crash    the hull gives way               clear    the mission is done
 //   miss     the pass was wide
 // Ambience: cabin fans and a quiet hum. The landing engine is a steady roar that follows the throttle.
 type Ctor = new () => AudioContext;
@@ -15,6 +15,7 @@ export interface OrbitSfx {
   select(): void;
   lock(): void;
   ignite(power?: number): void;
+  cut(): void;
   beep(end?: boolean): void;
   pass(): void;
   near(): void;
@@ -189,6 +190,11 @@ export function createOrbitSfx(resolveCtor: () => Ctor | undefined = defaultCtor
       tone('sine', 300, 215, 0, 0.35, 0.2 * p, 0.012);
       hiss(0, 1.5, 0.34 * p, 1500, 0.7, 'lowpass', 520, 0.05);
       hiss(0.04, 0.9, 0.08 * p, 2600, 1, 'bandpass', 1200, 0.08);
+    },
+    cut() {
+      hiss(0, 0.05, 0.42, 1300, 2, 'bandpass', 500);
+      tone('triangle', 420, 240, 0, 0.16, 0.16, 0.004);
+      hiss(0.03, 0.3, 0.12, 1800, 0.8, 'bandpass', 500, 0.02);
     },
     beep(end = false) {
       const f = end ? 2475 : 2525;

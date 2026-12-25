@@ -77,12 +77,12 @@ export function withResult(save: OrbitSave, id: string, stars: readonly boolean[
 export const starsOf = (save: OrbitSave, id: string) => [1, 2, 4].map((b) => ((save.stars[id] ?? 0) & b) !== 0);
 export const totalStars = (save: OrbitSave) => MISSIONS.reduce((s, m) => s + starsOf(save, m.id).filter(Boolean).length, 0);
 
-/** A mission opens after the one before it; the first of each chapter is always open. */
+/** A mission opens after the one before it; the first of each chapter and the Eagle's landing are always open. */
 export function isOpen(save: OrbitSave, index: number): boolean {
   const m = MISSIONS[index];
   if (!m) return false;
   const before = MISSIONS[index - 1];
-  return !before || before.chapter !== m.chapter || !!save.stars[before.id];
+  return !before || m.id === 'eagle' || before.chapter !== m.chapter || !!save.stars[before.id];
 }
 export function nextMission(save: OrbitSave): number {
   const i = MISSIONS.findIndex((m, k) => isOpen(save, k) && !save.stars[m.id]);

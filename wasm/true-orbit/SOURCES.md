@@ -40,6 +40,13 @@
 - `stars.bin`: d3-celestial(Olaf Frohn, BSD-3-Clause, https://github.com/ofrohn/d3-celestial)의 Hipparcos 기반 별 목록에서 자리·등급·색만 뽑았다.
 - 행성 자리: JPL, *Approximate Positions of the Planets* (E. M. Standish), 1800~2050년 표.
 
+## 역사 이야기와 행성 사실
+
+임무마다 붙는 「실제로는」과 행성 한 줄 설명은 NASA·ESA 원문을 2026-12-26에 대조했다. 주소는 `src/components/games/true-orbit/sources.ts`에 있고 게임 아래 「숫자와 이야기의 출처」로도 보인다.
+
 ## 지어낸 것
 
 지도 간격(달 118 m, 화성 463 m)보다 작은 구덩이·돌·모래결·암반 무늬는 정해진 난수로 만든다. 실제 그 자리에 있는 돌이 아니다.
+
+
+점화 눈금도 게임을 위한 것이다. 계획한 속도는 진짜 값이지만, 몇 초 만에 차는 눈금과 끄는 때의 어긋남은 손맛에 맞춰 정했다.
