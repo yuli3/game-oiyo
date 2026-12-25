@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import TrueOrbit from "../../components/games/TrueOrbit";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "실측 우주 — 진짜 크기, 진짜 날짜로 나는 3D 우주 시뮬레이터",
+    description: "탐사선이 잰 지도 위에서 직접 우주선을 몰아요. 아폴로 11호 착륙, 보이저 2호의 목성 스윙바이, 뉴허라이즌스의 명왕성까지 대부분 실제 날짜로 나는 임무 15개와 1801~2049년 태양계 자유 탐험. 설치 없이 브라우저에서 바로 열려요.",
+  },
+  en: {
+    title: "True Orbit — A 3D space simulator at real size, on real dates",
+    description: "Fly over ground measured by space probes. 15 missions, most on their real dates, from the Apollo 11 landing to Voyager 2 at Jupiter and New Horizons at Pluto, plus free roaming of the solar system from 1801 to 2049. Runs in your browser with nothing to install.",
+  },
+  ja: {
+    title: "実測宇宙 — 本当の大きさと日付で飛ぶ3D宇宙シミュレーター",
+    description: "探査機が測った地図の上を自分で操縦します。アポロ11号の着陸、ボイジャー2号の木星スイングバイ、ニューホライズンズの冥王星まで、多くが実際の日付で飛ぶ15の任務と、1801〜2049年の太陽系自由探検。インストール不要、ブラウザですぐ開きます。",
+  },
+  zh: {
+    title: "实测宇宙 — 真实大小、真实日期的3D太空模拟器",
+    description: "在探测器测出的地图上亲自驾驶飞船。阿波罗11号着陆、旅行者2号掠过木星、新视野号飞越冥王星，15个任务大多用真实日期，还能自由探索1801至2049年的太阳系。无需安装，浏览器里直接打开。",
+  },
+  fr: {
+    title: "Orbite réelle — Simulateur spatial 3D aux vraies tailles et aux vraies dates",
+    description: "Pilotez au-dessus de sols mesurés par des sondes. 15 missions, la plupart à leurs dates réelles, d’Apollo 11 à Voyager 2 près de Jupiter et New Horizons à Pluton, et l’exploration libre du système solaire de 1801 à 2049. Dans le navigateur, sans rien installer.",
+  },
+  es: {
+    title: "Órbita real — Simulador espacial 3D a tamaño real y en fechas reales",
+    description: "Pilota sobre suelos medidos por sondas. 15 misiones, la mayoría en sus fechas reales, del alunizaje del Apolo 11 a la Voyager 2 en Júpiter y New Horizons en Plutón, y exploración libre del sistema solar de 1801 a 2049. En tu navegador y sin instalar nada.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["true-orbit"]}>
+  <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4 sm:py-6">
+    <TrueOrbit client:load locale={locale} />
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="true-orbit" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>

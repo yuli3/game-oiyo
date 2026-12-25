@@ -15,7 +15,8 @@
         "http://localhost:8080/ko/minesweeper/",
         "http://localhost:8080/ko/gomoku/",
         "http://localhost:8080/ko/aim-trainer/",
-        "http://localhost:8080/ko/tile-rummy/"
+        "http://localhost:8080/ko/tile-rummy/",
+        "http://localhost:8080/ko/true-orbit/"
       ],
       "numberOfRuns": 3,
       "settings": { "preset": "desktop" }
