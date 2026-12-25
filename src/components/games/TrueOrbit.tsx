@@ -461,7 +461,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
             {mission && !outcome && (view === "plan" || view === "fly") ? (
               <div ref={head} className={`w-fit max-w-full px-3 py-1.5 ${plate}`}>
                 <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-black"><span>{c.mission[mission.id].name}</span><span className="text-xs font-semibold text-orbit-dim">{view === "fly" && fly ? f.stamp(fly.t) : f.day(mission.date)}</span></p>
-                {view === "plan" ? <p className={`text-xs font-medium leading-snug break-keep text-orbit-dim sm:block sm:text-sm ${untouched ? "" : "hidden"}`}>{c.mission[mission.id].brief}</p> : <p className="text-xs font-bold text-orbit-amber" role="status">{shotText}</p>}
+                {view === "plan" ? <p className={`text-xs font-medium leading-snug text-orbit-dim sm:block sm:text-sm ${untouched ? "" : "hidden"}`}>{c.mission[mission.id].brief}</p> : <p className="text-xs font-bold text-orbit-amber" role="status">{shotText}</p>}
               </div>
             ) : null}
           </div>
@@ -484,7 +484,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
         {view === "title" && !error ? (
           <div className="pointer-events-none absolute inset-0 flex flex-col justify-end gap-3 bg-linear-to-t from-orbit-void/90 via-orbit-void/20 to-transparent p-4 sm:justify-center sm:bg-linear-to-r sm:from-orbit-void/80 sm:p-10">
             <p role="heading" aria-level={2} className="font-sans text-5xl font-black tracking-tight sm:text-7xl">{c.title}</p>
-            <p className="max-w-sm break-keep text-base font-medium sm:text-lg">{c.tagline}</p>
+            <p className="max-w-sm text-base font-medium sm:text-lg">{c.tagline}</p>
             <div className="pointer-events-auto flex w-full max-w-sm flex-col gap-2">
               {draft && isOpen(save, MISSIONS.indexOf(draft)) ? (
                 <button type="button" className={main} disabled={!ready || busy} onClick={() => void begin(draft, save.draft)}><Rocket className="size-5" aria-hidden="true" /><span>{c.resume} · {c.mission[draft.id].name}</span></button>
@@ -675,7 +675,7 @@ function Landing({ hud, c, f, engine, note, mission }: Shared & { hud: LandHud; 
         </div>
       </div>
       <div className="flex flex-col gap-3">
-      {tip ? <p className={`mx-auto max-w-sm break-keep sm:absolute sm:left-1/2 sm:top-16 sm:-translate-x-1/2 lg:top-3 px-3 py-1.5 text-center text-sm font-bold ${plate}`} role="status">{tip}</p> : null}
+      {tip ? <p className={`mx-auto max-w-sm sm:absolute sm:left-1/2 sm:top-16 sm:-translate-x-1/2 lg:top-3 px-3 py-1.5 text-center text-sm font-bold ${plate}`} role="status">{tip}</p> : null}
       <div className="flex items-end justify-between gap-3">
         <div className="pointer-events-auto flex flex-col items-center gap-1">
           <div role="application" aria-label={`${c.lean}. ${c.keys}`} className="relative size-32 touch-none rounded-full border-2 border-orbit-line bg-orbit-panel/60"

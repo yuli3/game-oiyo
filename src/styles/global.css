@@ -525,6 +525,8 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
   min-height: 0;
   flex: 1 1 0;
 }
+.true-orbit-stage:lang(ko) { word-break: keep-all; }
+.true-orbit-stage:not(:lang(ko)) { word-break: normal; overflow-wrap: break-word; }
 .true-orbit-dial { grid-template-columns: auto auto; }
 .true-orbit-knob {
   top: 50%;

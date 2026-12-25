@@ -615,6 +615,9 @@ void main() {
     lamp = vec3(1.0, 0.62, 0.34) * uFlame.w * max(dot(n, l) / sqrt(q), 0.0) * 60.0 / (q + 25.0);
   }
   vec3 col = tex * (lit * sunTint + sky + bounce + lamp + uShine * max(dot(n, uShineDir), 0.0) + 0.0015) * uRock.w * uGain;
+  // Slopes that face a low Sun must not burn out when the exposure is set for flat ground.
+  float glare = max(col.r, max(col.g, col.b));
+  col *= min(1.0, (0.42 + (1.0 - exp(-max(glare - 0.42, 0.0) * 1.6)) * 0.42) / max(glare, 1e-4));
   if (uBlast.w > 0.0) {
     vec3 q = vRel - uBlast.xyz;
     float r = length(q);
