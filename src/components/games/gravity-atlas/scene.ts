@@ -6,7 +6,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { BODY_STRIDE, type GravitySim } from '../../../lib/games/gravity-atlas/sim';
+import { isSoftwareRenderer } from '../../../lib/games/gravity-atlas/backend';
 import { OrbitalCameraRig } from '../../../lib/games/gravity-atlas/camera';
+import { FrameBudgetGovernor, type FrameBudgetMetrics } from '../../../lib/games/gravity-atlas/frame-governor';
 import type { BodyKind } from '../../../lib/games/gravity-atlas/systems';
 import {
   ATMO_FRAG, BODY_VERT, CORONA_FRAG, CORONA_VERT, DUST_FRAG, DUST_VERT, HOLE_FRAG, PLANET_FRAG, PLUME_FRAG, RIBBON_FRAG,
@@ -195,10 +197,7 @@ export class AtlasScene {
   private readonly zoneRadius: number[] = [];
   private readonly bursts: Burst[] = [];
   private readonly glowTexture: THREE.Texture;
-  private pixelScale = 1;
-  private slow = 0;
-  private crawl = 0;
-  private scaleLocked = false;
+  private readonly frameGovernor: FrameBudgetGovernor;
   private width = 1;
   private height = 1;
 
@@ -226,7 +225,7 @@ export class AtlasScene {
     const gl = this.renderer.getContext();
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const gpu = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-    if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) this.pixelScale = 0.3;
+    this.frameGovernor = new FrameBudgetGovernor({ initialScale: isSoftwareRenderer(gpu) ? 0.3 : 1 });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.setClearColor(0x000004, 1);
@@ -628,7 +627,7 @@ export class AtlasScene {
     this.width = w;
     this.height = h;
     const cap = this.quality === 'high' ? 2 : 1.5;
-    const ratio = Math.min(window.devicePixelRatio || 1, cap) * this.pixelScale;
+    const ratio = Math.min(window.devicePixelRatio || 1, cap) * this.frameGovernor.scale;
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
     this.composer.setPixelRatio(ratio);
@@ -681,19 +680,15 @@ export class AtlasScene {
     this.composer.render(dt);
 
     // Hold the frame rate: shed pixels when frames run long, give them back when there is room.
-    if (dt > 0.03) this.slow += 1;
-    else if (dt < 0.019) this.slow -= 0.25;
-    // No usable GPU (frames over 70 ms in a row): drop hard and at once, so the page stays responsive.
-    this.crawl = dt > 0.07 ? this.crawl + 1 : 0;
-    if (!this.scaleLocked && this.crawl >= 4 && this.pixelScale > 0.3) { this.pixelScale = Math.max(0.3, this.pixelScale * 0.55); this.crawl = 0; this.slow = 0; this.resize(); }
-    else if (this.slow > 45 && this.pixelScale > 0.55) { this.pixelScale = Math.max(0.55, this.pixelScale - 0.15); this.slow = 0; this.resize(); }
-    else if (this.slow < -240 && this.pixelScale < 1) { this.pixelScale = Math.min(1, this.pixelScale + 0.15); this.slow = 0; this.resize(); }
+    if (this.frameGovernor.recordFrame(dt)) this.resize();
   }
 
   precompile() { return this.renderer.compileAsync(this.scene, this.camera); }
 
   /** Lock the render scale (screenshots, tests). */
-  lockScale(scale: number) { this.pixelScale = scale; this.slow = -1e9; this.scaleLocked = true; this.resize(); }
+  lockScale(scale: number) { this.frameGovernor.lock(scale); this.resize(); }
+
+  get frameMetrics(): FrameBudgetMetrics { return this.frameGovernor.metrics(); }
 
   dispose() {
     this.clearBodies();
