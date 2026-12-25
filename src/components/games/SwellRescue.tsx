@@ -45,6 +45,9 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const { copied, shareText } = useClipboardShare();
   const [view, setView] = useState<View>("title");
   const [ready, setReady] = useState(false);
+  // The picture stands in for the sea until the visitor moves, so a passer-by's phone does no work.
+  const [awake, setAwake] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<"none" | "unsupported" | "lost">("none");
   const [save, setSave] = useState<SwellSave>({ stars: {}, best: {} });
   const [chapter, setChapter] = useState(0);
@@ -64,6 +67,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const wheelRef = useRef<HTMLDivElement | null>(null);
   const reachRef = useRef<HTMLDivElement | null>(null);
   const leaving = useRef(0);
+  const pending = useRef<(() => void) | null>(null);
   const engine = useRef<Engine | null>(null);
   const sfx = useRef<SwellSfx | null>(null);
   const haptics = useRef<Haptics | null>(null);
@@ -150,7 +154,13 @@ export default function SwellRescue({ locale }: { locale: string }) {
     }
   }, []);
 
-  // Boot: the sea loads after the first paint, so the page itself stays light.
+  useEffect(() => {
+    const kinds = ["pointermove", "pointerdown", "touchstart", "keydown", "wheel", "scroll"] as const;
+    const wake = () => { setAwake(true); kinds.forEach((k) => window.removeEventListener(k, wake)); };
+    kinds.forEach((k) => window.addEventListener(k, wake, { passive: true }));
+    return () => kinds.forEach((k) => window.removeEventListener(k, wake));
+  }, []);
+
   useEffect(() => {
     const mu = readMutedPref(MUTE_KEY);
     setMuted(mu);
@@ -164,6 +174,14 @@ export default function SwellRescue({ locale }: { locale: string }) {
     setChapter(first.chapter);
     const coarse = window.matchMedia?.("(pointer: coarse)").matches === true;
     setTouch(coarse);
+    return () => { window.clearTimeout(noteTimer.current); sfx.current?.close(); };
+  }, []);
+
+  // Boot: the sea loads at the first sign of a visitor.
+  useEffect(() => {
+    if (!awake) return;
+    const coarse = window.matchMedia?.("(pointer: coarse)").matches === true;
+    const first = stages()[nextStage(saveRef.current)];
     let dead = false;
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -193,17 +211,38 @@ export default function SwellRescue({ locale }: { locale: string }) {
     })();
     return () => {
       dead = true;
-      window.clearTimeout(noteTimer.current);
       engine.current?.dispose();
       engine.current = null;
-      sfx.current?.close();
     };
-  }, [onEvent, onArrow]);
+  }, [awake, onEvent, onArrow]);
+
+  /** Runs now, or as soon as the sea is ready. */
+  const whenReady = useCallback((go: () => void) => {
+    if (engine.current) { go(); return; }
+    pending.current = go;
+    setWaiting(true);
+    setAwake(true);
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    const go = pending.current;
+    pending.current = null;
+    setWaiting(false);
+    go?.();
+  }, [ready]);
 
   useEffect(() => {
-    const hidden = () => { engine.current?.setPaused(document.hidden); sfx.current?.setAmbience(!document.hidden && engine.current?.mode !== "title"); };
-    document.addEventListener("visibilitychange", hidden);
-    return () => document.removeEventListener("visibilitychange", hidden);
+    let seen = true;
+    const settle = () => {
+      const rest = document.hidden || !seen;
+      engine.current?.setPaused(rest);
+      sfx.current?.setAmbience(!rest && engine.current !== null && engine.current.mode !== "title");
+    };
+    // Reading the guide below, or another tab: the sea rests.
+    const watch = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([e]) => { if (e.isIntersecting !== seen) { seen = e.isIntersecting; settle(); } });
+    if (canvasRef.current) watch?.observe(canvasRef.current);
+    document.addEventListener("visibilitychange", settle);
+    return () => { watch?.disconnect(); document.removeEventListener("visibilitychange", settle); };
   }, []);
   useEffect(() => { requestAnimationFrame(() => engine.current?.scene.resize()); }, [isImmersive, view]);
 
@@ -333,6 +372,8 @@ export default function SwellRescue({ locale }: { locale: string }) {
       <div className={`swell-stage relative w-full select-none overflow-hidden rounded-2xl border border-swell-rim bg-swell-night text-swell-ink ${isImmersive ? "swell-stage-full" : ""}`}>
         <canvas ref={canvasRef} className={`absolute inset-0 size-full ${view === "play" || view === "lab" ? "touch-none" : ""}`} role="img" aria-label={c.help} onPointerDown={(e) => { if (e.pointerType === "touch") setTouch(true); }} />
 
+        <img src="/games/swell-rescue-keyart.webp" alt="" width={1280} height={720} fetchPriority="high" className={`pointer-events-none absolute inset-0 size-full object-cover transition-opacity duration-700 ${ready ? "opacity-0" : ""}`} />
+
         <div ref={arrowRef} hidden className="swell-float pointer-events-none -ml-8 -mt-5 w-16">
           <Navigation className="mx-auto size-8 fill-swell-lamp text-swell-night drop-shadow" aria-hidden="true" />
           <span className="mx-auto mt-0.5 block w-fit whitespace-nowrap rounded bg-swell-night/75 px-1.5 text-xs font-bold tabular-nums text-swell-lamp" />
@@ -376,10 +417,10 @@ export default function SwellRescue({ locale }: { locale: string }) {
             <h2 className="max-w-lg text-balance text-4xl font-black tracking-tight drop-shadow-lg sm:text-6xl">{c.title}</h2>
             <p className="max-w-sm text-pretty text-sm font-medium drop-shadow sm:text-base">{c.tagline}</p>
             <div className="pointer-events-auto mt-1 flex w-full max-w-sm flex-col gap-2">
-              <button type="button" data-primary disabled={!ready} className={primaryButton} onClick={() => begin(next)}><Play className="size-5" aria-hidden="true" /><span>{ready ? (next.index > 0 ? c.resume : c.start) : c.loading}</span></button>
+              <button type="button" data-primary disabled={waiting} className={primaryButton} onClick={() => whenReady(() => begin(next))}><Play className="size-5" aria-hidden="true" /><span>{waiting ? c.loading : next.index > 0 ? c.resume : c.start}</span></button>
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" disabled={!ready} className={quietButton} onClick={() => toMap(next.chapter)}><Route className="size-4 shrink-0" aria-hidden="true" /><span>{c.stages}</span></button>
-                <button type="button" disabled={!ready} className={quietButton} onClick={openLab}><Waves className="size-4 shrink-0" aria-hidden="true" /><span>{c.lab}</span></button>
+                <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(() => toMap(next.chapter))}><Route className="size-4 shrink-0" aria-hidden="true" /><span>{c.stages}</span></button>
+                <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(openLab)}><Waves className="size-4 shrink-0" aria-hidden="true" /><span>{c.lab}</span></button>
               </div>
             </div>
             <p className="flex items-center gap-1 text-xs font-semibold text-swell-lamp"><Star className="size-3.5 fill-current" aria-hidden="true" /><span>{fill(c.allStars, { n: totalStars(save), m: all.length * 3 })}</span></p>
