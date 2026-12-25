@@ -37,6 +37,8 @@ export interface EngineOptions {
 
 const ISLANDS: Marks['islands'] = [[-900, 2600, 330, 1], [1500, 3300, 520, 0], [-2700, 1500, 480, 0]];
 const NO_ISLANDS: Marks['islands'] = [];
+/** Metres ahead of the lens and to its side. */
+const LENS = [[0, 0], [3, 0], [6, -3], [6, 3], [10, 0]] as const;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -326,6 +328,7 @@ export class Engine {
     compose(this.boat, this.p, this.q);
 
     const view = this.camera(dt);
+    this.scene.heave = this.significant;
     this.scene.render(this.sim, this.boat, view, dt, clamp(st[S.phase] - (1 - a) / 3, 0, 1));
     this.point();
     this.o.onSound({
@@ -339,13 +342,11 @@ export class Engine {
     if (this.hudAt > 0.09) { this.hudAt = 0; this.report(); }
   }
 
-  /** Side a breaking crest is coming from, when it will strike the topside. */
+  /** Side a breaking crest will strike in about three seconds. The core works that sea out ahead of time. */
   private abeam(): Hud['surge'] {
     const st = this.sim.state;
-    if (this.mode === 'title' || this.mode === 'ended' || st[S.threat] < 0.16) return null;
-    const from = wrap(st[S.threatDir] + Math.PI - Math.atan2(this.boat[8], this.boat[10]));
-    // +x is to port when the bow points along +z.
-    return Math.abs(Math.sin(from)) > 0.55 ? (from > 0 ? 'left' : 'right') : null;
+    if (this.mode === 'title' || this.mode === 'ended' || !st[S.alarm]) return null;
+    return st[S.alarm] > 0 ? 'left' : 'right';
   }
 
   /** The reach of the crew's arms round the next person, on screen. */
@@ -377,6 +378,14 @@ export class Engine {
     });
   }
 
+  /** Highest water round the lens and just in front of it, so no crest ever swallows the camera. */
+  private waterBefore(ex: number, ez: number, x: number, z: number) {
+    const d = Math.hypot(x - ex, z - ez) || 1, ux = (x - ex) / d, uz = (z - ez) / d;
+    let top = -Infinity;
+    for (const [on, off] of LENS) top = Math.max(top, this.sim.seaAt(ex + ux * on - uz * off, ez + uz * on + ux * off) - on * 0.12);
+    return top;
+  }
+
   private camera(dt: number) {
     const c = this.cam;
     const [x, y, z] = this.p;
@@ -384,7 +393,9 @@ export class Engine {
     const size = this.scene.size;
     const tall = size.h > size.w;
     const heading = Math.atan2(this.boat[8], this.boat[10]);
-    c.h += (y - c.h) * (1 - Math.exp(-dt * (calm ? 1.4 : 3.2)));
+    const rough = Math.min(1, this.significant / 9);
+    // In big seas the camera follows late, so the boat is seen to climb and drop.
+    c.h += (y - c.h) * (1 - Math.exp(-dt * (calm ? 1.4 : 3.2 - rough * 1.5)));
     let fov = (tall ? 62 : 48) * (Math.PI / 180);
     let eye: Vec3, at: Vec3;
     if (this.mode === 'title') {
@@ -413,13 +424,17 @@ export class Engine {
         c.fx += ((goal.x - x) - c.fx) * (1 - Math.exp(-dt * 3)); c.fz += ((goal.z - z) - c.fz) * (1 - Math.exp(-dt * 3));
       } else { c.fx *= Math.exp(-dt * 0.9); c.fz *= Math.exp(-dt * 0.9); }
       c.by += (beside - c.by) * ease;
-      const w = c.yaw + c.turn + c.side * c.by * 0.75, up = 0.24 + c.tilt + c.near * (0.46 - c.by * 0.12);
-      const rough = Math.min(1, this.significant / 9);
-      const d = (tall ? 22 : 19) + rough * 2 - c.by * 3.5;
+      const w = c.yaw + c.turn + c.side * c.by * 0.75;
+      // In big seas the camera rides low, so the next crest stands above the boat and cuts the horizon.
+      const up = 0.24 - rough * rough * 0.17 + c.tilt + c.near * (0.46 - c.by * 0.12);
+      // A longer lens from further back stacks the wave trains up behind the boat.
+      const lens = rough * rough * (1 - c.by);
+      const d = (tall ? 22 : 19) + lens * 9 - c.by * 3.5;
       eye = [x - Math.sin(w) * Math.cos(up) * d, 0, z - Math.cos(w) * Math.cos(up) * d];
-      const want = Math.max(c.h + 1.6 + Math.sin(up) * d - rough * 0.8, this.sim.seaAt(eye[0], eye[2]) + 2);
+      const water = this.waterBefore(eye[0], eye[2], x, z);
+      const want = Math.max(c.h + 1.6 + Math.sin(up) * d - rough * 0.8, water + 2.4);
       c.y += (want - c.y) * (1 - Math.exp(-dt * 7));
-      eye[1] = Math.max(c.y, this.sim.seaAt(eye[0], eye[2]) + 1.1);
+      eye[1] = Math.max(c.y, water + 1.5);
       this.slamKick *= Math.exp(-dt * 5);
       const lead = 7 * (1 - c.by);
       at = [x + Math.sin(w) * lead + c.fx * c.by * 0.5, c.h + (tall ? 0.6 : 2.0 - c.near * 1.4) - this.slamKick * 0.7, z + Math.cos(w) * lead + c.fz * c.by * 0.5];
@@ -428,6 +443,7 @@ export class Engine {
         eye = [eye[0] + (Math.random() - 0.5) * j, eye[1] + (Math.random() - 0.5) * j, eye[2] + (Math.random() - 0.5) * j];
         this.shake *= Math.exp(-dt * 6);
       }
+      fov -= lens * 0.2;
       if (!calm) fov += clamp(this.sim.state[S.speed] / 14, 0, 1) * 0.1;
     }
     return this.shot ?? { eye, at, fov };
@@ -452,6 +468,9 @@ export class Engine {
         x = cx + dx * k; y = cy + dy * k;
         a.angle = Math.atan2(dy, dx);
       } else a.angle = Math.PI / 2;
+      // Clear of the ring round somebody in the water.
+      const ring = inside ? this.reach() : null;
+      if (ring) y = Math.max(top, Math.min(y, ring.y - ring.ry - 36));
       a.x = x; a.y = y; a.onScreen = inside; a.kind = g.kind;
       a.distance = Math.hypot(g.x - this.p[0], g.z - this.p[2]);
     }
@@ -463,7 +482,7 @@ export class Engine {
     const st = this.sim.state;
     return {
       mode: this.mode, stage: this.stage?.id ?? null, seconds: st[S.seconds], ran: st[S.ran], boat: { x: st[S.pos], y: st[S.pos + 1], z: st[S.pos + 2], knots: st[S.speed] * 1.944, hull: st[S.health] },
-      gate: st[S.gate], left: st[S.left], hooked: st[S.hooked] > 0, over: ['no', 'won', 'lost'][st[S.over]], goal: this.goal(), ducks: st[S.floaters], duck: st[S.floaters] ? [...this.sim.floaters.subarray(0, FLOATER_STRIDE)] : null,
+      gate: st[S.gate], left: st[S.left], hooked: st[S.hooked] > 0, rocks: st[S.toll], drops: st[S.toll + 1], breakers: st[S.toll + 2], over: ['no', 'won', 'lost'][st[S.over]], goal: this.goal(), ducks: st[S.floaters], duck: st[S.floaters] ? [...this.sim.floaters.subarray(0, FLOATER_STRIDE)] : null,
     };
   }
 

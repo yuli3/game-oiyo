@@ -101,12 +101,13 @@ export function gateYaw(gates: readonly P[], i: number): number {
   return Math.atan2(b[0] - a[0], b[1] - a[1]);
 }
 
-export const STAR_HULL = 50;
+/** Hull three stars ask for. Calm seas leave no excuse for scraping rocks. */
+export const starHull = (stage: Pick<Stage, 'chapter'>) => [80, 80, 60, 50][stage.chapter];
 /** What three stars ask for: a quick run, a sound hull, and nobody run into. */
-export function starChecks(stage: Pick<Stage, 'par'>, seconds: number, health: number, ran: number) {
-  return { time: seconds <= stage.par, hull: health >= STAR_HULL, clean: ran === 0 };
+export function starChecks(stage: Pick<Stage, 'par' | 'chapter'>, seconds: number, health: number, ran: number) {
+  return { time: seconds <= stage.par, hull: health >= starHull(stage), clean: ran === 0 };
 }
-export function starsFor(stage: Pick<Stage, 'par'>, seconds: number, health: number, ran = 0): 1 | 2 | 3 {
+export function starsFor(stage: Pick<Stage, 'par' | 'chapter'>, seconds: number, health: number, ran = 0): 1 | 2 | 3 {
   const c = starChecks(stage, seconds, health, ran);
   if (c.time && c.hull && c.clean) return 3;
   return seconds <= stage.par * 1.5 ? 2 : 1;

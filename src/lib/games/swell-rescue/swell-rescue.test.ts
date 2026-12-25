@@ -97,6 +97,30 @@ describe('the storm punishes carelessness', () => {
     expect(lie(storm)[S.over]).toBe(2);
     expect(lie(0)[S.health]).toBe(100);
   }, 120_000);
+  it('the side-wave warning is true if nobody acts, and turning to the wave halves the damage', () => {
+    let warned = 0, struck = 0;
+    const damage = [0, 0];
+    for (const id of ['blind-channel', 'eye-wall']) for (const course of [1.1, 3.3, 4.4]) for (const act of [0, 1]) {
+      const stage = stages().find((s) => s.id === id)!;
+      setUp(sim, stage, true);
+      sim.boat(course * 37, course * 51, course);
+      let was = 0, since = 99;
+      for (let t = 0; t < 600; t += 1) {
+        const alarm = sim.state[S.alarm];
+        if (alarm && !was) { since = 0; if (!act) warned += 1; }
+        was = alarm;
+        if (act && since < 4.5) sim.step(0.8, -alarm, 6); else sim.step(0.6, toward(sim.state, course), 6);
+        since += 0.1;
+        for (const e of sim.events()) if (e.type === 'breaker') {
+          damage[act] += e.value;
+          if (!act && since < 5.2) { struck += 1; since = 99; }
+        }
+      }
+    }
+    expect(warned).toBeGreaterThan(5);
+    expect(struck / warned).toBeGreaterThan(0.7);
+    expect(damage[1]).toBeLessThan(damage[0] * 0.6);
+  }, 120_000);
   it('charging over somebody in the water is seen, and costs a star', () => {
     const stage = stages()[1];
     setUp(sim, stage);

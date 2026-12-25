@@ -10,10 +10,10 @@ import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games
 import { recordAchievementEvent, recordBest, recordResult } from "../../lib/games/records";
 import { useClipboardShare } from "../../lib/games/use-clipboard-share";
 import { fill, SWELL_COPY, type GameLocale } from "../../lib/games/swell-rescue/copy";
-import { isUnlocked, loadSave, MUTE_KEY, nextStage, totalStars, withClear, writeSave, type SwellSave } from "../../lib/games/swell-rescue/save";
+import { isUnlocked, loadSave, MUTE_KEY, nextStage, readLast, totalStars, withClear, writeLast, writeSave, type SwellSave } from "../../lib/games/swell-rescue/save";
 import { createSwellSfx, type SwellSfx } from "../../lib/games/swell-rescue/sfx";
 import { MAX_FLOATERS, type SimEvent } from "../../lib/games/swell-rescue/sim";
-import { SEAS, STAR_HULL, stages, starChecks, starsFor, type Stage } from "../../lib/games/swell-rescue/stages";
+import { SEAS, starHull, stages, starChecks, starsFor, type Stage } from "../../lib/games/swell-rescue/stages";
 import type { Arrow, Engine, Hud, LabState } from "./swell-rescue/engine";
 import { LAB_PRESETS, LabPanel } from "./swell-rescue/LabPanel";
 import type { Locale } from "../../lib/i18n";
@@ -21,7 +21,9 @@ import type { Locale } from "../../lib/i18n";
 const SLUG = "swell-rescue";
 type View = "title" | "map" | "play" | "lab";
 type Loss = "wrecked" | "capsized" | "cold" | "late" | "lost";
-type Result = { kind: "cleared"; stars: 1 | 2 | 3; seconds: number; hull: number; ran: number; best: boolean } | { kind: "failed"; reason: Loss };
+/** What cost the most: rocks, dropping off crests, breakers on the side, running into people. */
+type Cause = "rocks" | "drops" | "breakers" | "ran" | null;
+type Result = { kind: "cleared"; stars: 1 | 2 | 3; seconds: number; hull: number; ran: number; best: boolean } | { kind: "failed"; reason: Loss; cause: Cause };
 
 const chip = "rounded-xl border border-swell-rim bg-swell-glass/80 text-swell-ink shadow backdrop-blur";
 const iconButton = "inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-swell-rim bg-swell-glass/80 text-swell-ink backdrop-blur transition-transform active:scale-95 disabled:opacity-40";
@@ -50,6 +52,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<"none" | "unsupported" | "lost">("none");
   const [save, setSave] = useState<SwellSave>({ stars: {}, best: {} });
+  const [last, setLast] = useState<number | null>(null);
   const [chapter, setChapter] = useState(0);
   const [stage, setStage] = useState<Stage | null>(null);
   const [hud, setHud] = useState<Hud | null>(null);
@@ -92,6 +95,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
     else if (e.type === "snapped") { s?.snapped(); buzz?.fire("fail"); flash(cRef.current.snappedNote); }
     else if (e.type === "slam") { s?.slam(e.value / 9); if (e.value > 5) buzz?.fire("place"); if (e.value > 6.2 && (engine.current?.driving ?? 0) > 0.6) flash(cRef.current.slamNote); }
     else if (e.type === "breaker") { s?.slam(1); buzz?.fire("fail"); flash(cRef.current.hitNote); }
+    else if (e.type === "dodged") { s?.select(); buzz?.fire("tap"); if (stageRef.current) flash(cRef.current.dodgedNote); }
     else if (e.type === "ran") { s?.bump(0.4); buzz?.fire("fail"); flash(cRef.current.ranNote); }
     else if (e.type === "bump") { s?.bump(Math.min(1, e.value / 30)); buzz?.fire("place"); }
     else if (e.type === "nearCold") { s?.cold(); flash(cRef.current.coldNote); }
@@ -106,6 +110,8 @@ export default function SwellRescue({ locale }: { locale: string }) {
       saveRef.current = next;
       setSave(next);
       writeSave(next);
+      writeLast("");
+      setLast(null);
       s?.clear();
       buzz?.fire("win");
       recordResult(SLUG, "w");
@@ -116,7 +122,10 @@ export default function SwellRescue({ locale }: { locale: string }) {
       s?.fail();
       buzz?.fire("fail");
       recordResult(SLUG, "l");
-      setResult({ kind: "failed", reason: e.type });
+      const d = engine.current?.describe();
+      const tolls = d ? ([["rocks", d.rocks], ["drops", d.drops], ["breakers", d.breakers]] as const) : [];
+      const worst = tolls.reduce<readonly [Cause, number]>((a, b) => (b[1] > a[1] ? b : a), [null, 0]);
+      setResult({ kind: "failed", reason: e.type, cause: e.type === "cold" ? (d?.ran ? "ran" : null) : e.type === "wrecked" ? worst[0] : null });
     }
   }, [flash]);
 
@@ -172,6 +181,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
     saveRef.current = loaded;
     const first = stages()[nextStage(loaded)];
     setChapter(first.chapter);
+    setLast(readLast(loaded));
     const coarse = window.matchMedia?.("(pointer: coarse)").matches === true;
     setTouch(coarse);
     return () => { window.clearTimeout(noteTimer.current); sfx.current?.close(); };
@@ -253,6 +263,8 @@ export default function SwellRescue({ locale }: { locale: string }) {
     if (!e) return;
     setStage(s);
     stageRef.current = s;
+    writeLast(s.id);
+    setLast(s.index);
     setResult(null);
     setNote(null);
     setView("play");
@@ -346,7 +358,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
   }, [begin, containerRef, leave, toMap, toTitle, toggleMute, view]);
 
   const all = stages();
-  const next = all[nextStage(save)];
+  const next = all[last ?? nextStage(save)];
   const brief = !stage ? "" : stage.kind === "run" ? c.briefRun : stage.kind === "rescue" ? c.briefRescue : c.briefTow;
   const goalText = !stage || !hud ? "" : stage.kind === "run" ? fill(c.gate, { n: Math.min(hud.gate + 1, stage.gates?.length ?? 1), m: stage.gates?.length ?? 1 })
     : stage.kind === "tow" ? (hud.hooked ? c.tow : c.hook) : hud.left > 0 ? fill(c.pickup, { n: hud.left }) : c.home;
@@ -356,9 +368,11 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const hurry = tight || hud?.slow?.ok === false || hud?.far === true;
   const sailing = (view === "play" || view === "lab") && hud && !result;
   const lossText = { wrecked: [c.wrecked, c.wreckedTip], capsized: [c.capsized, c.capsizedTip], cold: [c.cold, c.coldTip], late: [c.late, c.lateTip], lost: [c.lostTow, c.lostTowTip] } as const;
+  const lossTip = (r: Extract<Result, { kind: "failed" }>) => (r.cause === "breakers" ? c.breakerTip : r.cause === "drops" ? c.slamTip : r.cause === "ran" ? c.ranTip : lossText[r.reason][1]);
+  const wonTitle = stage?.kind === "run" ? c.clearedRun : c.cleared;
   const conditions = (st: Stage, r: Extract<Result, { kind: "cleared" }>): [string, boolean][] => {
     const ok = starChecks(st, r.seconds, r.hull, r.ran);
-    const list: [string, boolean][] = [[fill(c.condTime, { n: st.par }), ok.time], [fill(c.condHull, { n: STAR_HULL }), ok.hull]];
+    const list: [string, boolean][] = [[fill(c.condTime, { n: st.par }), ok.time], [fill(c.condHull, { n: starHull(st) }), ok.hull]];
     return st.kind === "rescue" ? [...list, [c.condRan, ok.clean]] : list;
   };
   const leverAt = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -413,11 +427,11 @@ export default function SwellRescue({ locale }: { locale: string }) {
         {/* Title */}
         {error === "none" && view === "title" ? (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-end gap-2.5 bg-linear-to-t from-swell-night via-swell-night/35 to-transparent p-4 pb-5 text-center sm:items-start sm:justify-center sm:bg-linear-to-r sm:from-swell-night/85 sm:pl-10 sm:text-left">
-            <p className="text-xs font-bold text-swell-lamp">{c.badge}</p>
-            <h2 className="max-w-lg text-balance text-4xl font-black tracking-tight drop-shadow-lg sm:text-6xl">{c.title}</h2>
-            <p className="max-w-sm text-pretty text-sm font-medium drop-shadow sm:text-base">{c.tagline}</p>
+            <p className="swell-tall-only text-xs font-bold text-swell-lamp">{c.badge}</p>
+            <h2 className="swell-name max-w-lg text-balance text-4xl font-black tracking-tight drop-shadow-lg sm:text-6xl">{c.title}</h2>
+            <p className="swell-tall-only max-w-sm text-pretty text-sm font-medium drop-shadow sm:text-base">{c.tagline}</p>
             <div className="pointer-events-auto mt-1 flex w-full max-w-sm flex-col gap-2">
-              <button type="button" data-primary disabled={waiting} className={primaryButton} onClick={() => whenReady(() => begin(next))}><Play className="size-5" aria-hidden="true" /><span>{waiting ? c.loading : next.index > 0 ? c.resume : c.start}</span></button>
+              <button type="button" data-primary disabled={waiting} className={primaryButton} onClick={() => whenReady(() => begin(next))}><Play className="size-5" aria-hidden="true" /><span>{waiting ? c.loading : last !== null ? fill(c.again, { n: next.index + 1 }) : next.index > 0 ? c.resume : c.start}</span></button>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(() => toMap(next.chapter))}><Route className="size-4 shrink-0" aria-hidden="true" /><span>{c.stages}</span></button>
                 <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(openLab)}><Waves className="size-4 shrink-0" aria-hidden="true" /><span>{c.lab}</span></button>
@@ -465,7 +479,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
               </p>
             ) : null}
             {note ? <p className={`pointer-events-none absolute inset-x-2 top-28 sm:top-20 mx-auto w-fit px-3 py-1.5 text-center text-sm font-bold ${chip}`} role="status">{note}</p>
-              : view === "play" && stage && hud.seconds < 7 ? <p className={`pointer-events-none absolute inset-x-2 top-28 sm:top-20 mx-auto w-fit max-w-md px-3 py-1.5 text-center text-sm font-semibold ${chip}`}>{brief}<br /><span className="text-xs text-swell-dim">{touch ? c.touch : c.keys}</span></p> : null}
+              : view === "play" && stage && hud.seconds < 5 ? <p className={`pointer-events-none absolute inset-x-2 top-28 sm:top-20 mx-auto w-fit max-w-md px-3 py-1.5 text-center text-sm font-semibold ${chip}`}>{brief}<br /><span className="text-xs text-swell-dim">{touch ? c.touch : c.keys}</span></p> : null}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2 sm:p-3">
               <div className={`grid w-36 gap-1 px-2.5 py-1.5 sm:w-48 ${chip}`}>
                 <p className="flex items-baseline justify-between gap-2"><span className={`text-xl font-black tabular-nums ${!hud.slow ? "" : hud.slow.ok ? "text-swell-leaf" : "text-swell-signal"}`}>{Math.round(hud.knots)}<span className="ml-1 text-xs font-semibold text-swell-dim">kn</span></span><span className="truncate text-xs tabular-nums text-swell-dim">{c.waves} {hud.waves.toFixed(1)} m</span></p>
@@ -497,12 +511,13 @@ export default function SwellRescue({ locale }: { locale: string }) {
 
         {/* Result */}
         {view === "play" && stage && result ? (
-          <div className="absolute inset-0 z-10 flex items-end justify-center overflow-y-auto p-3 sm:items-center" role="dialog" aria-label={result.kind === "cleared" ? c.cleared : lossText[result.reason][0]}>
+          <div className="absolute inset-0 z-10 flex items-end justify-center overflow-y-auto p-3 sm:items-center" role="dialog" aria-label={result.kind === "cleared" ? wonTitle : lossText[result.reason][0]}>
             <div className={`flex w-full max-w-sm flex-col gap-2 rounded-2xl border p-3 sm:p-4 shadow-lg backdrop-blur ${result.kind === "cleared" ? "border-swell-lamp bg-swell-glass/90" : "border-swell-signal bg-swell-night/90"}`}>
               <p className="text-center text-xs font-semibold text-swell-dim">{stage.index + 1}. {c.stage[stage.id]}</p>
               {result.kind === "cleared" ? (
                 <>
-                  <p className="text-center text-2xl font-black text-swell-lamp">{c.cleared}</p>
+                  <p className="text-center text-2xl font-black text-swell-lamp">{wonTitle}</p>
+                  {stage.index === all.length - 1 ? <p className="text-balance text-center text-sm font-semibold">{c.finale}</p> : null}
                   <p className="flex justify-center gap-1 text-swell-lamp" role="img" aria-label={`${result.stars}/3`}>{[1, 2, 3].map((n) => <Star key={n} className={`size-9 ${n <= result.stars ? "fill-current" : "opacity-25"}`} aria-hidden="true" />)}</p>
                   <p className="text-center text-sm tabular-nums"><span className="text-swell-dim">{c.time} </span><b>{fill(c.sec, { n: secs(result.seconds) })}</b><span className="text-swell-dim"> · {c.hull} </span><b>{result.hull}</b>{result.best ? <span className="font-bold text-swell-leaf"> · {c.newBest}</span> : null}</p>
                   <div className="rounded-xl border border-swell-rim px-3 py-2 text-sm">
@@ -523,7 +538,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
               ) : (
                 <>
                   <p className="text-center text-2xl font-black text-swell-signal">{lossText[result.reason][0]}</p>
-                  <p className="text-balance text-center text-sm">{lossText[result.reason][1]}</p>
+                  <p className="text-balance text-center text-sm">{lossTip(result)}</p>
                   <div className="grid gap-2">
                     <button type="button" data-primary className={primaryButton} onClick={() => begin(stage)}><RotateCcw className="size-5" aria-hidden="true" /><span>{c.retry}</span></button>
                     <button type="button" className={quietButton} onClick={() => toMap()}>{c.menu}</button>

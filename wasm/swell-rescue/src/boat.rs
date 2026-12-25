@@ -52,6 +52,8 @@ pub struct Boat {
     pub wet: f32,
     /// How hard a breaking crest is hitting now, 0..1.
     pub breaker: f32,
+    /// How hard it is breaking round the hull, whichever way the boat lies.
+    pub surf: f32,
     /// The push of that crest.
     crest: V3,
 }
@@ -102,6 +104,7 @@ impl Boat {
             slam_at: [0.0; 3],
             wet: 1.0,
             breaker: 0.0,
+            surf: 0.0,
             crest: [0.0; 3],
         }
     }
@@ -138,12 +141,14 @@ impl Boat {
     /// hull; side on, it strikes the whole topside above the weight and rolls the boat over its own keel.
     fn meet_crest(&mut self, time: f32) {
         self.breaker = 0.0;
+        self.surf = 0.0;
         self.crest = [0.0; 3];
         if self.hull.thrust <= 0.0 { return }
         let w = sea::sample(self.p[0], self.p[2], time);
         let run = w.flow[0].hypot(w.flow[2]);
         let strength = breaking(&w);
         if strength <= 0.0 { return }
+        self.surf = strength;
         let to = [w.flow[0] / run, 0.0, w.flow[2] / run];
         let axes = self.q.axes();
         let broad = dot(to, axes[0]).abs();

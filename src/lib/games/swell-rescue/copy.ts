@@ -10,7 +10,7 @@ export interface SwellCopy {
   hull: string; warmth: string; rope: string; time: string; par: string; best: string; newBest: string; sec: string; meters: string;
   cleared: string; wrecked: string; capsized: string; cold: string; late: string; lostTow: string; wreckedTip: string; capsizedTip: string; coldTip: string; lateTip: string; lostTowTip: string;
   snappedNote: string; coldNote: string; slowTo: string; surge: string; hitNote: string; ranNote: string; tightNote: string; slamNote: string; farNote: string; quitNote: string;
-  three: string; condTime: string; condHull: string; condRan: string;
+  dodgedNote: string; breakerTip: string; slamTip: string; ranTip: string; clearedRun: string; finale: string; again: string; three: string; condTime: string; condHull: string; condRan: string;
   wind: string; fetch: string; swell: string; period: string; windDir: string; swellDir: string; hour: string; waves: string; spectrum: string; spectrumNote: string; ducks: string; clearDucks: string; ducksFull: string;
   panel: string; presets: string; beaufort: string[]; help: string; credit: string;
 }
@@ -21,6 +21,7 @@ export const fill = (s: string, v: Record<string, string | number>) => s.replace
 
 export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
   ko: {
+    dodgedNote: '좋아요! 파도를 뱃머리로 넘겼어요.', breakerTip: '옆에서 부서진 파도에 가장 많이 다쳤어요. 「옆 파도!」가 뜨면 바로 뱃머리나 배 뒤쪽을 파도에 맞추세요.', slamTip: '마루에서 떨어질 때 가장 많이 다쳤어요. 배가 떠오르면 엔진을 놓으세요.', ranTip: '빠르게 부딪치면 체온이 확 떨어져요. 고리 안에서는 속도를 줄이세요.', clearedRun: '물길을 다 지났어요', finale: '마지막 배까지 항구로 돌아왔어요. 바다가 잠잠해졌습니다. 고마워요, 구조대.', again: '{n}번 다시 출동',
     title: '너울 구조대', tagline: '진짜 파도 방정식으로 일렁이는 바다. 구조정을 몰고 나가 물에 빠진 사람을 데려오세요.', badge: '구조정 해양 시뮬레이터',
     start: '출동하기', resume: '이어서 출동', stages: '바다와 단계', lab: '바다 실험실', labNote: '바람과 너울을 바꾸면 바다가 따라 바뀌어요.', loading: '파도를 계산하는 중…',
     error: '이 브라우저에서는 바다를 그릴 수 없어요. 최신 브라우저나 다른 기기에서 열어 보세요.', lost: '그래픽이 잠시 끊겼어요. 다시 불러오면 이어서 할 수 있어요.', reload: '다시 불러오기',
@@ -42,6 +43,7 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     help: '파도치는 바다 위의 구조정', credit: '파도는 JONSWAP 스펙트럼과 고속 푸리에 변환(C++), 배의 부력과 규칙은 Rust로 계산해 웹어셈블리로 돌려요. 배·바다·하늘·소리에 쓴 그림이나 소리 파일은 없어요.',
   },
   en: {
+    dodgedNote: 'Well met! You rode that breaker out.', breakerTip: 'Breakers on the side did most of the damage. When “Side wave!” shows, turn the bow or stern to it at once.', slamTip: 'Dropping off crests did most of the damage. Let go of the engine when the boat lifts.', ranTip: 'Hitting someone at speed chills them fast. Slow down inside the ring.', clearedRun: 'Through every gate', finale: 'The last boat is home and the sea has gone quiet. Thank you, crew.', again: 'Retry call {n}',
     title: 'Swell Rescue', tagline: 'A sea that rises from real wave equations. Take the lifeboat out and bring people home.', badge: 'Lifeboat ocean simulator',
     start: 'Launch', resume: 'Next call', stages: 'Seas and calls', lab: 'Sea lab', labNote: 'Change the wind and swell, and the sea follows.', loading: 'Working out the waves…',
     error: 'This browser cannot draw the sea. Try an up-to-date browser or another device.', lost: 'The graphics dropped out for a moment. Reload to carry on.', reload: 'Reload',
@@ -63,6 +65,7 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     help: 'A lifeboat on a rolling sea', credit: 'Waves come from a JONSWAP spectrum and a fast Fourier transform in C++; the boat’s buoyancy and the rules are Rust, both running as WebAssembly. No image or sound files are used for the boat, sea, sky or audio.',
   },
   ja: {
+    dodgedNote: 'お見事！波をうまくいなしました。', breakerTip: '横からの砕け波で一番傷みました。「横波！」が出たら、すぐに船首か船尾を波へ向けましょう。', slamTip: '波の頂から落ちた時に一番傷みました。船が浮いたらエンジンを切りましょう。', ranTip: '速いままぶつかると体温が一気に下がります。輪の中では減速しましょう。', clearedRun: 'すべての水路を通過', finale: '最後の船も港に戻り、海は静かになりました。ありがとう、救助隊。', again: '{n}番に再出動',
     title: 'うねり救助隊', tagline: '本物の波の方程式で動く海。救助艇で沖へ出て、人を連れて帰ろう。', badge: '救助艇の海洋シミュレーター',
     start: '出動する', resume: '続きから出動', stages: '海とステージ', lab: '海の実験室', labNote: '風とうねりを変えると、海も変わります。', loading: '波を計算しています…',
     error: 'このブラウザでは海を描けません。最新のブラウザか別の端末でお試しください。', lost: '描画が一時的に止まりました。読み込み直すと続けられます。', reload: '読み込み直す',
@@ -84,6 +87,7 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     help: 'うねる海に浮かぶ救助艇', credit: '波はJONSWAPスペクトルと高速フーリエ変換（C++）、船の浮力とルールはRustで計算し、WebAssemblyで動かしています。船・海・空・音に画像や音声のファイルは使っていません。',
   },
   zh: {
+    dodgedNote: '漂亮！你顶住了这道浪。', breakerTip: '侧面打来的碎浪造成的损伤最大。出现侧浪警告时，马上把船头或船尾对准浪。', slamTip: '从浪尖摔下来造成的损伤最大。船身腾起时松开引擎。', ranTip: '高速撞到人会让体温骤降。进入圆圈后请减速。', clearedRun: '所有水道都已通过', finale: '最后一艘船也回到港口，大海平静了。谢谢你，救援队。', again: '重新出动第 {n} 关',
     title: '涌浪救援队', tagline: '用真实海浪方程掀起的大海。驾救援艇出海，把人带回来。', badge: '救援艇海洋模拟器',
     start: '出动', resume: '继续出动', stages: '海域与关卡', lab: '海洋实验室', labNote: '改变风和涌浪，大海也随之改变。', loading: '正在计算海浪…',
     error: '此浏览器无法绘制海面。请用新版浏览器或换一台设备。', lost: '图形暂时中断了。重新加载即可继续。', reload: '重新加载',
@@ -105,6 +109,7 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     help: '起伏海面上的救援艇', credit: '海浪由 JONSWAP 谱和快速傅里叶变换（C++）算出，船的浮力和规则用 Rust 计算，都以 WebAssembly 运行。船、海、天空和声音都没有使用图片或音频文件。',
   },
   fr: {
+    dodgedNote: 'Bien joué ! La déferlante est passée.', breakerTip: 'Les déferlantes de côté ont fait le plus de dégâts. À l’alerte, tournez aussitôt l’étrave ou la poupe vers la vague.', slamTip: 'Les chutes derrière les crêtes ont fait le plus de dégâts. Lâchez le moteur quand le canot décolle.', ranTip: 'Un choc à pleine vitesse refroidit vite la personne. Ralentissez dans le cercle.', clearedRun: 'Toutes les portes sont passées', finale: 'Le dernier bateau est rentré et la mer s’est calmée. Merci, l’équipage.', again: 'Reprendre la sortie {n}',
     title: 'Houle & Secours', tagline: 'Une mer levée par de vraies équations de vagues. Sortez le canot et ramenez tout le monde.', badge: 'Simulateur d’océan en canot de sauvetage',
     start: 'Appareiller', resume: 'Appel suivant', stages: 'Mers et appels', lab: 'Labo de la mer', labNote: 'Changez le vent et la houle : la mer suit.', loading: 'Calcul des vagues…',
     error: 'Ce navigateur ne peut pas dessiner la mer. Essayez un navigateur à jour ou un autre appareil.', lost: 'L’affichage s’est interrompu. Rechargez pour continuer.', reload: 'Recharger',
@@ -126,6 +131,7 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     help: 'Un canot de sauvetage sur une mer formée', credit: 'Les vagues viennent d’un spectre JONSWAP et d’une transformée de Fourier rapide en C++ ; la flottabilité et les règles sont en Rust, le tout en WebAssembly. Aucun fichier d’image ni de son pour le canot, la mer, le ciel ou l’audio.',
   },
   es: {
+    dodgedNote: '¡Bien hecho! Has pasado la rompiente.', breakerTip: 'Las rompientes de costado hicieron más daño. Al ver el aviso, gira enseguida la proa o la popa hacia la ola.', slamTip: 'Caer desde las crestas hizo más daño. Suelta el motor cuando la lancha se eleve.', ranTip: 'Un golpe a toda velocidad enfría mucho a la persona. Frena dentro del círculo.', clearedRun: 'Has pasado todas las puertas', finale: 'El último barco está en puerto y el mar se ha calmado. Gracias, tripulación.', again: 'Repetir la salida {n}',
     title: 'Rescate en el Oleaje', tagline: 'Un mar que se levanta con ecuaciones reales de olas. Saca la lancha y trae a todos a casa.', badge: 'Simulador oceánico de salvamento',
     start: 'Zarpar', resume: 'Siguiente aviso', stages: 'Mares y avisos', lab: 'Laboratorio del mar', labNote: 'Cambia el viento y el mar de fondo, y el mar te sigue.', loading: 'Calculando las olas…',
     error: 'Este navegador no puede dibujar el mar. Prueba con uno actualizado o con otro dispositivo.', lost: 'Los gráficos se cortaron un momento. Recarga para seguir.', reload: 'Recargar',

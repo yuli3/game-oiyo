@@ -5,6 +5,9 @@ import { stages } from './stages';
 export const SAVE_KEY = 'oiyo:swell-rescue:save:v1';
 export const MUTE_KEY = 'oiyo:swell-rescue:muted';
 
+/** The call under way when the page closed, so it can be taken up again. */
+export const LAST_KEY = 'oiyo:swell-rescue:last:v1';
+
 export interface SwellSave { stars: Record<string, number>; best: Record<string, number> }
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
@@ -51,6 +54,16 @@ export function isUnlocked(save: SwellSave, index: number): boolean {
   if (!stage) return false;
   if (index === 0 || save.stars[all[index - 1].id]) return true;
   return stage.chapter !== all[index - 1].chapter && chapterStars(save, stage.chapter - 1) >= 10;
+}
+
+export function readLast(save: SwellSave, store: StorageLike | null = storage()): number | null {
+  try {
+    const at = stages().findIndex((s) => s.id === store?.getItem(LAST_KEY));
+    return at >= 0 && isUnlocked(save, at) ? at : null;
+  } catch { return null; }
+}
+export function writeLast(id: string, store: StorageLike | null = storage()) {
+  try { store?.setItem(LAST_KEY, id); } catch { /* as above */ }
 }
 
 /** The first open stage not yet cleared, else the last open one. */

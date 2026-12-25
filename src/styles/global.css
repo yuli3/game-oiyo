@@ -850,6 +850,14 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
   flex: 1 1 0;
   min-height: 0;
 }
+/* 가로로 든 휴대폰: 무대가 화면 높이 안에 들어오고, 위의 소개 글은 접는다. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .swell-stage:not(.swell-stage-full) { aspect-ratio: auto; height: calc(100dvh - 4.5rem); min-height: 15rem; }
+  .swell-stage .swell-tall-only { display: none; }
+  .swell-stage .swell-name { font-size: 2.25rem; line-height: 1.1; }
+  #main-content > div:has(+ * .swell-stage) :is(nav, p) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #main-content > div:has(+ * .swell-stage) h1 { overflow: hidden; font-size: 1rem; line-height: 1.5rem; white-space: nowrap; text-overflow: ellipsis; }
+}
 .swell-float {
   position: absolute;
   left: 0;

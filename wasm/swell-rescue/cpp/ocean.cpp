@@ -270,6 +270,13 @@ struct Cascade {
 
   // Move the surface to time t. The previous moment stays readable in disp[1 - now].
   void evolve(float t, float dt, float foamBias) {
+    const float* old = disp[now];
+    now = 1 - now;
+    evolve(t, dt, foamBias, old, disp[now], slope);
+  }
+
+  // The same waves at any moment, written wherever it is asked for. `old` carries the foam from the moment before.
+  void evolve(float t, float dt, float foamBias, const float* old, float* d, float* slopes) {
     const v128_t zero = wasm_f32x4_splat(0);
     for (int i = 0; i < N * N; ++i) { grid[i].re = zero; grid[i].im = zero; }
     const v128_t vt = wasm_f32x4_splat(t);
@@ -290,9 +297,6 @@ struct Cascade {
       }
     }
     fft().inverse(grid);
-    const float* old = disp[now];
-    now = 1 - now;
-    float* d = disp[now];
     const float fade = sw_expf(-dt * 0.42f);
     const float grow = clampf(dt * 9.0f, 0, 1);
     for (int i = 0; i < N * N; ++i) {
@@ -307,10 +311,11 @@ struct Cascade {
       d[i * 4 + 1] = re[0];
       d[i * 4 + 2] = re[1];
       d[i * 4 + 3] = fresh > before ? before + (fresh - before) * grow : before;
-      slope[i * 4] = re[2];
-      slope[i * 4 + 1] = im[2];
-      slope[i * 4 + 2] = dxx;
-      slope[i * 4 + 3] = dzz;
+      if (!slopes) continue;
+      slopes[i * 4] = re[2];
+      slopes[i * 4 + 1] = im[2];
+      slopes[i * 4 + 2] = dxx;
+      slopes[i * 4 + 3] = dzz;
     }
   }
 };
@@ -325,6 +330,19 @@ Cascade<128> shortWaves;
 float tickTime = 0;   // time of longWaves.disp[now]
 float tickStep = 0.05f;
 constexpr float kLongFoam = 0.80f;
+
+// The lookout: the long waves a few seconds from now. Every wave keeps its speed, so the sea to come is known.
+float scout[2][256 * 256 * 4];
+int scoutNow = 0;
+constexpr float kScoutStep = 0.1f;
+
+void lookAhead(float time) {
+  const float* old = scout[scoutNow];
+  scoutNow = 1 - scoutNow;
+  longWaves.evolve(time, kScoutStep, kLongFoam, old, scout[scoutNow], nullptr);
+}
+
+void sampleBetween(const float* a, const float* b, float f, float step, float x, float z, float* out);
 
 inline void readGrid(const float* g, float x, float z, float* out) {
   constexpr int N = 256;
@@ -362,6 +380,17 @@ EXPORT void ocean_set(float wind, float windDir, float fetch, float swellHeight,
   for (int i = 14; i >= 0; --i) longWaves.evolve(start - step * i, step, kLongFoam);
 }
 
+/** The lookout's sea, starting `lead` seconds ahead, then 0.1 s on at every call. */
+EXPORT void ocean_scout_start(float time) {
+  for (int i = 0; i < 256 * 256 * 4; ++i) scout[scoutNow][i] = 0;
+  for (int i = 7; i >= 0; --i) lookAhead(time - kScoutStep * i);
+}
+EXPORT void ocean_scout(float time) { lookAhead(time); }
+/** Same seven numbers as ocean_sample, from the lookout's sea. */
+EXPORT void ocean_scout_sample(float x, float z, float* out) {
+  sampleBetween(scout[1 - scoutNow], scout[scoutNow], 1, kScoutStep, x, z, out);
+}
+
 /** The long waves one tick on. The boat reads between the last two ticks. */
 EXPORT void ocean_tick(float time) {
   tickTime = time;
@@ -376,9 +405,11 @@ EXPORT void ocean_detail(float time, float dt, uint32_t fine) {
 
 /** out: shift x, height, shift z, foam, then the water's own velocity x, y, z at the surface point above (x, z). */
 extern "C" void ocean_sample(float x, float z, float time, float* out) {
-  const float f = clampf(1 - (tickTime - time) / tickStep, 0, 1);
-  const float* a = longWaves.disp[1 - longWaves.now];
-  const float* b = longWaves.disp[longWaves.now];
+  sampleBetween(longWaves.disp[1 - longWaves.now], longWaves.disp[longWaves.now], clampf(1 - (tickTime - time) / tickStep, 0, 1), tickStep, x, z, out);
+}
+
+namespace {
+void sampleBetween(const float* a, const float* b, float f, float step, float x, float z, float* out) {
   float pa[4], pb[4];
   float sx = 0, sz = 0;
   // Which bit of water was pushed to (x, z)? Three rounds settle to a few centimetres.
@@ -392,10 +423,11 @@ extern "C" void ocean_sample(float x, float z, float time, float* out) {
   out[1] = pa[1] + (pb[1] - pa[1]) * f;
   out[2] = sz;
   out[3] = pa[3] + (pb[3] - pa[3]) * f;
-  out[4] = (pb[0] - pa[0]) / tickStep;
-  out[5] = (pb[1] - pa[1]) / tickStep;
-  out[6] = (pb[2] - pa[2]) / tickStep;
+  out[4] = (pb[0] - pa[0]) / step;
+  out[5] = (pb[1] - pa[1]) / step;
+  out[6] = (pb[2] - pa[2]) / step;
 }
+}  // namespace
 
 EXPORT const float* ocean_disp(uint32_t cascade) {
   return cascade == 0 ? longWaves.disp[longWaves.now] : cascade == 1 ? midWaves.disp[midWaves.now] : shortWaves.disp[shortWaves.now];

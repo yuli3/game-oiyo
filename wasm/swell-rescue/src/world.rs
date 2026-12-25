@@ -26,7 +26,7 @@ pub struct Drop { pub p: V3, pub v: V3, pub age: f32, pub life: f32 }
 /// What just happened, for sound and screen. Numbers are shared with TypeScript (sim.ts).
 #[repr(u32)]
 #[derive(Clone, Copy)]
-pub enum Event { Gate = 1, Pickup = 2, Hooked = 3, Snapped = 4, Slam = 5, Bump = 6, Home = 7, Won = 8, Wrecked = 9, Capsized = 10, Cold = 11, Late = 12, Lost = 13, NearCold = 14, Breaker = 15, Ran = 16 }
+pub enum Event { Gate = 1, Pickup = 2, Hooked = 3, Snapped = 4, Slam = 5, Bump = 6, Home = 7, Won = 8, Wrecked = 9, Capsized = 10, Cold = 11, Late = 12, Lost = 13, NearCold = 14, Breaker = 15, Ran = 16, Dodged = 17 }
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Over { No, Won, Lost }
@@ -59,6 +59,15 @@ pub struct World {
     blow_rest: f32,
     /// The breaking crest on its way here: strength 0..1 and the direction it runs to.
     pub threat: (f32, f32),
+    /// The breaker that will strike the side if nothing changes: + from port, - from starboard, 0 none.
+    pub alarm: f32,
+    lookout: Option<Watch>,
+    /// Whether this sea can break at all; a calm one needs no lookout.
+    scouting: bool,
+    /// Way through the water with the swing of the waves smoothed out.
+    way: [f32; 2],
+    /// Hull lost to rocks, dropping off crests, breakers.
+    pub toll: [f32; 3],
     warned: bool,
     pub events: Vec<(Event, f32)>,
     /// The thing to come alongside: metres away, speed over the water beside it, and the speed hands can manage.
@@ -68,6 +77,11 @@ pub struct World {
     ran_rest: f32,
     dice: Dice,
 }
+
+/// A breaker foreseen: seconds since, how hard it broke round the hull, whether it struck.
+struct Watch { age: f32, side: f32, surf: f32, struck: bool }
+/// How far ahead the lookout sees, s.
+pub const LEAD: f32 = 3.0;
 
 pub const ROPE: f32 = 42.0;
 pub const ROPE_LIMIT: f32 = 125_000.0;
@@ -87,7 +101,7 @@ impl World {
             souls: Vec::with_capacity(16), gates: Vec::with_capacity(32), rocks: Vec::with_capacity(48), home: None,
             floaters: Vec::with_capacity(MAX_FLOATERS), spray: vec![Drop::default(); MAX_SPRAY], next_drop: 0,
             gate: 0, hold: 0.0, hooked: false, tension: 0.0, health: 100.0, limit: 0.0, over: Over::No, rules: true,
-            upside_down: 0.0, slam_rest: 0.0, blow: 0.0, blow_rest: 0.0, threat: (0.0, 0.0), warned: false, events: Vec::with_capacity(32), near: None, ran: 0, ran_rest: 0.0, dice: Dice(0x9e37_79b9),
+            upside_down: 0.0, slam_rest: 0.0, blow: 0.0, blow_rest: 0.0, threat: (0.0, 0.0), alarm: 0.0, lookout: None, scouting: false, way: [0.0; 2], toll: [0.0; 3], warned: false, events: Vec::with_capacity(32), near: None, ran: 0, ran_rest: 0.0, dice: Dice(0x9e37_79b9),
         }
     }
 
@@ -130,9 +144,9 @@ impl World {
             self.slam_rest = 0.7;
             self.emit(Event::Slam, hard);
             // Dropping off a crest with the engines still driving is what breaks a hull; eased off, it only bangs.
-            if self.rules { self.hurt((hard - 4.8).max(0.0) * (0.7 + 9.0 * self.boat.throttle.max(0.0).powi(2))) }
+            if self.rules { self.hurt(1, (hard - 4.8).max(0.0) * (0.7 + 9.0 * self.boat.throttle.max(0.0).powi(2))) }
         }
-        if self.steps % 6 == 0 { self.watch(time) }
+        if self.steps % 6 == 0 { self.watch(time); if self.scouting { self.look_out(time) } }
         // A crest breaking on the side: one blow per wave, worth as much as the worst of it.
         self.blow_rest -= DT;
         if self.boat.breaker > 0.12 { self.blow = self.blow.max(self.boat.breaker) }
@@ -141,14 +155,53 @@ impl World {
             self.blow = 0.0;
             self.blow_rest = 1.5;
             self.emit(Event::Breaker, v);
-            if self.rules { self.hurt(v * 34.0) }
+            if self.rules { self.hurt(2, v * 34.0) }
+            if let Some(l) = &mut self.lookout { l.struck = true }
             self.burst(v);
         }
         self.slam_rest -= DT;
         if self.rules && self.over == Over::No { self.judge() }
     }
 
-    fn hurt(&mut self, amount: f32) { if self.over == Over::No { self.health = (self.health - amount).max(0.0) } }
+    fn hurt(&mut self, by: usize, amount: f32) {
+        if self.over != Over::No { return }
+        self.toll[by] += amount;
+        self.health = (self.health - amount).max(0.0)
+    }
+
+    /// Start looking ahead, once the weather is set.
+    pub fn post_lookout(&mut self) {
+        self.scouting = unsafe { sea::ocean_significant() } > 3.0;
+        self.alarm = 0.0;
+        self.lookout = None;
+        if self.scouting { unsafe { sea::ocean_scout_start(self.time() + LEAD) } }
+    }
+
+    /// Where the boat will be in a moment, will a crest break on its side? Asked ten times a second.
+    fn look_out(&mut self, time: f32) {
+        unsafe { sea::ocean_scout(time + LEAD) };
+        for (w, v) in self.way.iter_mut().zip([self.boat.v[0], self.boat.v[2]]) { *w += (v - *w) * 0.07 }
+        let side = self.boat.q.axes()[0];
+        if let Some(l) = &mut self.lookout {
+            l.age += 0.1;
+            if l.age > LEAD - 1.2 { l.surf = l.surf.max(self.boat.surf) }
+            let (age, from, surf, struck) = (l.age, l.side, l.surf, l.struck);
+            self.alarm = if struck || age > LEAD + 0.3 { 0.0 } else { from };
+            if age > LEAD + 1.8 {
+                if !struck && surf > 0.25 { self.emit(Event::Dodged, surf) }
+                self.lookout = None;
+            }
+            return;
+        }
+        let w = sea::ahead(self.boat.p[0] + self.way[0] * LEAD, self.boat.p[2] + self.way[1] * LEAD);
+        let run = w.flow[0].hypot(w.flow[2]).max(0.1);
+        let across = (w.flow[0] * side[0] + w.flow[2] * side[2]) / run;
+        if breaking(&w) * across * across > 0.2 {
+            // +x is to port; a crest running to starboard comes from port.
+            self.alarm = -across.signum();
+            self.lookout = Some(Watch { age: 0.0, side: self.alarm, surf: 0.0, struck: false });
+        }
+    }
 
     /// Look up the sea for the next breaking crest, about four seconds out.
     fn watch(&mut self, time: f32) {
@@ -214,7 +267,7 @@ impl World {
         if hurt > 0.0 && self.slam_rest <= 0.0 {
             self.slam_rest = 0.6;
             self.emit(Event::Bump, hurt);
-            if self.rules { self.hurt(hurt) }
+            if self.rules { self.hurt(0, hurt) }
         }
         if lost && self.rules && self.over == Over::No { self.over = Over::Lost; self.emit(Event::Lost, 0.0) }
     }

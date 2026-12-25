@@ -10,7 +10,7 @@ use std::cell::UnsafeCell;
 use vec::len;
 use world::*;
 
-const STATE: usize = 48;
+const STATE: usize = 52;
 const SOUL: usize = 8;
 const FLOATER: usize = 6;
 const DROP: usize = 5;
@@ -42,7 +42,9 @@ pub extern "C" fn world_reset(wind: f32, wind_dir: f32, fetch: f32, swell_h: f32
     // The spectrum measures angles from +x; the game from +z.
     let turn = |a: f32| std::f32::consts::FRAC_PI_2 - a;
     unsafe { sea::ocean_set(wind, turn(wind_dir), fetch, swell_h, swell_t, turn(swell_dir), chop, seed, start, TICK_DT) };
-    shared().world = Some(World::new(start, wind, wind_dir));
+    let mut w = World::new(start, wind, wind_dir);
+    w.post_lookout();
+    shared().world = Some(w);
     publish();
 }
 /// Change the weather under a running world, keeping everything afloat (sea lab).
@@ -55,6 +57,7 @@ pub extern "C" fn world_weather(wind: f32, wind_dir: f32, fetch: f32, swell_h: f
     unsafe { sea::ocean_set(wind, turn(wind_dir), fetch, swell_h, swell_t, turn(swell_dir), chop, seed, w.time(), TICK_DT) };
     w.wind = wind;
     w.wind_dir = wind_dir;
+    w.post_lookout();
 }
 #[no_mangle]
 pub extern "C" fn world_boat(x: f32, z: f32, yaw: f32) { let w = world(); w.boat = boat::Boat::new(boat::LIFEBOAT, x, z, yaw, w.start); publish() }
@@ -146,6 +149,8 @@ fn publish() {
     let (d, v, most) = w.near.unwrap_or((-1.0, 0.0, 0.0));
     o[43..46].copy_from_slice(&[d, v, most]);
     o[46] = w.ran as f32;
+    o[47] = w.alarm;
+    o[48..51].copy_from_slice(&w.toll);
     for (i, p) in w.souls.iter().enumerate() {
         s.souls[i * SOUL..i * SOUL + 7].copy_from_slice(&[p.x, p.y, p.z, if p.at == At::Water { 0.0 } else { 1.0 }, p.warmth, if p.kind == Kind::Raft { 1.0 } else { 0.0 }, p.spin]);
     }

@@ -512,8 +512,10 @@ export class SeaScene {
     const look: Vec3 = normalize([view.at[0] - view.eye[0], view.at[1] - view.eye[1], view.at[2] - view.eye[2]]);
     const hfov = 2 * Math.atan(Math.tan(view.fov / 2) * aspect);
     const wide = look[1] < -0.55 || view.eye[1] > 60 ? Math.PI : Math.min(Math.PI, hfov / 2 / Math.max(0.35, Math.cos(Math.asin(look[1]))) + 0.35);
+    // Steep waves carry the grid several metres sideways, so its tip sits well behind the lens.
+    const yaw = Math.atan2(look[0], look[2]), back = Math.min(12, this.heave * 1.3);
     const wind = Math.hypot(state[S.wind], state[S.wind + 2]) || 1;
-    this.light(this.programs.sea.use(), time).m('uViewProj', this.viewProj).f('uCentre', view.eye[0], view.eye[2]).f('uYaw', Math.atan2(look[0], look[2])).f('uHalf', wide)
+    this.light(this.programs.sea.use(), time).m('uViewProj', this.viewProj).f('uCentre', view.eye[0] - Math.sin(yaw) * back, view.eye[2] - Math.cos(yaw) * back).f('uYaw', yaw).f('uHalf', wide)
       .tex('uDispA0', this.dispA[0]).tex('uDispA1', this.dispA[1]).tex('uDispB', this.dispB).tex('uSlopeA0', this.slopeA[0]).tex('uSlopeA1', this.slopeA[1]).tex('uSlopeB', this.slopeB).tex('uSlopeC', this.slopeC)
       .f('uPatch', sim.patch(0), sim.patch(1), sim.patch(2)).f('uPhase', phase).tex('uWake', this.wake.tex).f('uWakeAt', state[S.pos], state[S.pos + 2], WAKE_SPAN, 0).tex('uFoamTex', this.foam.tex)
       .tex('uMirror', this.mirror.tex).f('uMirrorOn', 1).f('uScreen', w, h).f('uDeep', ...this.look.deep).f('uShallow', ...this.look.shallow).f('uWind', wind).f('uWindDir', state[S.wind] / wind, state[S.wind + 2] / wind)
@@ -538,6 +540,8 @@ export class SeaScene {
     this.nextFlash -= dt;
     if (this.nextFlash <= 0) { this.flash = 0.35 + Math.random() * 0.5; this.nextFlash = Math.random() < 0.35 ? 0.16 : 5 + Math.random() * 9; this.onThunder?.(); }
   }
+  /** Significant wave height of the sea on show, m. */
+  heave = 1;
   onThunder: (() => void) | null = null;
 
   private towLine(state: Float32Array, lampAt: (x: number, y: number, z: number) => Vec3, time: number) {
