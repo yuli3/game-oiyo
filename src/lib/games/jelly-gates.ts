@@ -370,3 +370,57 @@ export function buildStage(stage: number): JellyStage {
 
 /** The 30 trays, built once by scripts/build-jelly-gates-stages.ts (building takes minutes, too slow for a page). */
 export { JELLY_STAGES } from "./jelly-gates-stages";
+
+/**
+ * A turned tray for replays (stage-variety, 2026-12-26): bit 1 mirrors left-right, bit 2 flips top-bottom.
+ * Blocks, gates and the planned answer turn with it, so the fewest-moves answer stays the same length.
+ */
+export function stageVariant(st: JellyStage, variant: number): JellyStage {
+  const mx = (variant & 1) === 1;
+  const my = (variant & 2) === 2;
+  if (!mx && !my) return st;
+  const fd = (d: Dir): Dir => (mx && (d === 1 || d === 3) ? ((4 - d) as Dir) : my && (d === 0 || d === 2) ? ((2 - d) as Dir) : d);
+  const blocks = st.blocks.map((b) => ({ ...b, x: mx ? st.cols - b.x - b.w : b.x, y: my ? st.rows - b.y - b.h : b.y }));
+  const gates = st.gates.map((g) => {
+    const along = g.side === 0 || g.side === 2 ? (mx ? st.cols - g.from - g.len : g.from) : my ? st.rows - g.from - g.len : g.from;
+    return { ...g, side: fd(g.side), from: along };
+  });
+  return { ...st, blocks, gates, plan: st.plan.map((m) => ({ ...m, d: fd(m.d) })) };
+}
+
+/**
+ * Per stage, the turned boards checked offline (2026-12-26) to be as fair as the original: the careful and
+ * human-like bots win at least as often and as well, and no random run that lost on the original wins.
+ */
+export const JELLY_VARIANTS: readonly (readonly number[])[] = [
+  [],
+  [2, 3],
+  [3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [],
+  [1],
+  [1],
+  [3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2],
+  [1, 2, 3],
+  [2, 3],
+  [1, 2],
+  [3],
+  [],
+  [1],
+  [3],
+  [2, 3],
+  [],
+  [3],
+  [2, 3],
+  [],
+  [1],
+  [],
+];

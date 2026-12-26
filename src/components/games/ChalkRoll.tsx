@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { CHALK_SLUG, CHALK_STAGES, DT, STAGE_COUNT, addPoint, newBoard, release, starsFor, step, type Board } from "../../lib/games/chalk-roll";
+import { CHALK_SLUG, CHALK_STAGES, stageVariant, CHALK_VARIANTS, DT, STAGE_COUNT, addPoint, newBoard, release, starsFor, step, type Board } from "../../lib/games/chalk-roll";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import { MARBLE_ART, PAIL_ART, TACK_ART } from "../../lib/games/chalk-roll-art";
 import type { Locale } from "../../lib/i18n";
 
@@ -159,10 +160,11 @@ export default function ChalkRoll({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage((i, v) => stageVariant(CHALK_STAGES[i], pickVariant(CHALK_VARIANTS[i], v)), s);
     setStage(s);
-    boardRef.current = newBoard(CHALK_STAGES[s]);
+    boardRef.current = newBoard(fresh);
     drawing.current = false;
-    pen.current = { x: CHALK_STAGES[s].ball[0], y: CHALK_STAGES[s].ball[1] + 30, down: false, shown: false };
+    pen.current = { x: fresh.ball[0], y: fresh.ball[1] + 30, down: false, shown: false };
     acc.current = 0;
     setUsed(0);
     parts.current = [];

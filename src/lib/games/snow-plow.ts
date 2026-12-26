@@ -83,6 +83,30 @@ export const PUZZLES: PlowPuzzle[] = DATA.map(([s, best], i) => parsePuzzle(i, s
 /** A recorded shortest answer per puzzle ("URDL"), used by the tests. */
 export const ANSWERS: string[] = DATA.map((d) => d[2]);
 
+/** Mirror (bit 1) and/or flip (bit 2) a "/"-separated grid string. 2026-12-26 */
+function turnGrid(s: string, variant: number): string {
+  let rows = s.split("/");
+  if (variant & 1) rows = rows.map((r) => [...r].reverse().join(""));
+  if (variant & 2) rows = [...rows].reverse();
+  return rows.join("/");
+}
+
+/**
+ * The stage turned for a replay (stage-variety): bit 1 mirrors left-right, bit 2 flips top-bottom. The plow
+ * moves the same in every direction, so the turned yard has the same shortest answer. 0 = as drawn.
+ */
+export function puzzleVariant(stage: number, variant = 0): PlowPuzzle {
+  if (!(variant & 3)) return PUZZLES[stage];
+  const [s, best] = DATA[stage];
+  return parsePuzzle(stage, turnGrid(s, variant), best);
+}
+
+/** The stage's answer turned the same way as `puzzleVariant`. */
+export function answerVariant(stage: number, variant = 0): string {
+  const swap: Record<string, string> = { U: variant & 2 ? "D" : "U", D: variant & 2 ? "U" : "D", L: variant & 1 ? "R" : "L", R: variant & 1 ? "L" : "R" };
+  return [...ANSWERS[stage]].map((ch) => swap[ch] ?? ch).join("");
+}
+
 export const DIRS: Array<[number, number]> = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 export function stepTo(p: { w: number; h: number }, i: number, d: number): number {

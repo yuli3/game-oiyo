@@ -21,6 +21,7 @@ import {
   type Build, type CivState, type Plot,
 } from "../../lib/games/one-button-civ";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 const MUTE_KEY = "oiyo:one-button-civ:muted";
@@ -168,7 +169,7 @@ export default function OneButtonCiv({ locale: pageLocale }: { locale?: string }
   const prevStatus = useRef(civ.status);
 
   const load = useCallback((i: number) => {
-    const s = newCiv(i);
+    const s = rollStage(newCiv, i);
     civRef.current = s;
     logSeen.current = 0;
     fx.current = [];

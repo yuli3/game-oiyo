@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BALL_R, DT, FOUL, HEAD_Y, LANE_L, LANE_R, MAX_SPEED, MIN_SPEED, PIN_R, PIN_SLUG, PIN_STAGES, POST_R, STAGE_COUNT, newAlley, roll, starsFor, step, type Alley } from "../../lib/games/pin-roll";
+import { BALL_R, DT, FOUL, HEAD_Y, LANE_L, LANE_R, MAX_SPEED, MIN_SPEED, PIN_R, PIN_SLUG, PIN_STAGES, stageVariant, PIN_VARIANTS, POST_R, STAGE_COUNT, newAlley, roll, starsFor, step, type Alley } from "../../lib/games/pin-roll";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -176,7 +177,8 @@ export default function PinRoll({ locale: pageLocale }: { locale?: string }) {
   const keyed = useRef(false);
   const acc = useRef(0);
   const banner = useRef<{ text: string; t: number } | null>(null);
-  const st = PIN_STAGES[stage];
+  const [board, setBoard] = useState<(typeof PIN_STAGES)[number]>(PIN_STAGES[0]);
+  const st = board;
 
   useRunRecord(PIN_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -187,8 +189,10 @@ export default function PinRoll({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage((i, v) => stageVariant(PIN_STAGES[i], pickVariant(PIN_VARIANTS[i], v)), s);
+    setBoard(fresh);
     setStage(s);
-    alleyRef.current = newAlley(PIN_STAGES[s]);
+    alleyRef.current = newAlley(fresh);
     aim.current = { x: (LANE_L + LANE_R) / 2, angle: 0, speed: 560 };
     pending.current = null;
     drag.current = null;

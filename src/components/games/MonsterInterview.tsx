@@ -22,6 +22,7 @@ import {
   type Candidate, type Color, type DeskState, type Element, type Reason, type Rule, type Traits, type Verdict,
 } from "../../lib/games/monster-interview";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 const MUTE_KEY = "oiyo:monster-interview:muted";
@@ -500,7 +501,7 @@ export default function MonsterInterview({ locale: pageLocale }: { locale?: stri
   }, []);
 
   const load = useCallback((i: number) => {
-    const d = newDesk(i);
+    const d = rollStage(newDesk, i);
     setDesk(d);
     sparks.current = [];
     anim.current = { phase: "idle", t: 0, cand: null, verdict: null, right: true, drag: null, shake: 0, flash: 0, mark: null, elapsed: 0 };

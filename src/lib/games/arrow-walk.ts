@@ -6,6 +6,7 @@
  * Hamiltonian path), points each arrow along it, then turns the free arrows.
  */
 import { mulberry32 } from "./number-trail";
+import { mixSeed } from "./stage-variety";
 
 export type WalkLevel = "easy" | "medium" | "hard";
 export const WALK_SIZE: Record<WalkLevel, number> = { easy: 4, medium: 5, hard: 6 };
@@ -120,7 +121,7 @@ export function hintCell(p: WalkPuzzle, arrows: Dir[]): number | null {
 
 /** Stage campaign (2026-11-23): 30 fixed boards, 4×4 → 5×5 → 6×6. */
 export const WALK_STAGES = 30;
-export function walkStage(index: number): { level: WalkLevel; seed: number } {
+export function walkStage(index: number, variant = 0): { level: WalkLevel; seed: number } {
   const i = Math.max(0, Math.min(WALK_STAGES - 1, Math.floor(index)));
-  return { level: i < 10 ? "easy" : i < 20 ? "medium" : "hard", seed: 31000 + i * 17 };
+  return { level: i < 10 ? "easy" : i < 20 ? "medium" : "hard", seed: mixSeed(31000 + i * 17, variant) };
 }

@@ -21,6 +21,7 @@ import {
   type Dir, type RunState,
 } from "../../lib/games/patch-dungeon";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 const MUTE_KEY = "oiyo:patch-dungeon:muted";
@@ -167,7 +168,7 @@ export default function PatchDungeon({ locale: pageLocale }: { locale?: string }
   }, []);
 
   const load = useCallback((i: number) => {
-    const r = newRun(i);
+    const r = rollStage(newRun, i);
     setRun(r);
     fx.current = { glitch: 0, hurt: 0, fromX: r.x, fromY: r.y, t: 1, bump: 0 };
     sparks.current = [];

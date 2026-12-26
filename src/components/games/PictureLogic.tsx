@@ -11,8 +11,9 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import {
-  LOGIC_SLUG, PICTURES, PICTURE_COUNT, colClues, emptyBoard, hint, isSolved, lineDone, rowClues, setCell, starsFor, type Lang, type Mark,
+  LOGIC_SLUG, PICTURES, pictureVariant, PICTURE_COUNT, colClues, emptyBoard, hint, isSolved, lineDone, rowClues, setCell, starsFor, type Lang, type Mark,
 } from "../../lib/games/picture-logic";
+import { freshVariant } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 const COPY: Record<Lang, {
@@ -64,7 +65,9 @@ export default function PictureLogic({ locale: pageLocale }: { locale?: string }
   const { isImmersive, containerRef, togglePortal } = useArcadePortal({ locale: locale as Locale });
 
   const [index, setIndex] = useState(0);
-  const pic = PICTURES[index];
+  // Each time a picture opens it may face either way (stage-variety); 0 = as drawn. 2026-12-26
+  const [roll, setRoll] = useState(0);
+  const pic = useMemo(() => pictureVariant(PICTURES[index], roll), [index, roll]);
   const rc = useMemo(() => rowClues(pic), [pic]);
   const cc = useMemo(() => colClues(pic), [pic]);
   const [board, setBoard] = useState<Mark[][]>(() => emptyBoard(PICTURES[0]));
@@ -93,6 +96,7 @@ export default function PictureLogic({ locale: pageLocale }: { locale?: string }
 
   const load = useCallback((i: number) => {
     setIndex(i);
+    setRoll(freshVariant());
     setBoard(emptyBoard(PICTURES[i]));
     setHints(0);
     setSeconds(0);

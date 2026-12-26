@@ -7,6 +7,7 @@ import { PATH_STONE, PATH_STONE_LIT } from "../../lib/games/pixel-sprites";
 import { celebrate } from "../../lib/games/celebration";
 import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
 import { createTrail, dailySeed, dragTo, pathSum, tapCell, trailStage, trailStatus, TRAIL_STAGES, type TrailLevel, type TrailPuzzle } from "../../lib/games/number-trail";
+import { freshVariant } from "../../lib/games/stage-variety";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import StageBar from "./StageBar";
 import PathOverlay from "./PathOverlay";
@@ -30,7 +31,10 @@ export default function NumberTrail({ locale = "en" }: { locale?: string }) {
   const [seed, setSeed] = useState<number>(() => dailySeed(new Date()));
   const [stage, setStage] = useState(0);
   const [cleared, setCleared] = useState<number[]>([]);
-  const spec = mode === "stage" ? trailStage(stage) : { level, seed };
+  // Each time a stage opens it gets a freshly rolled board (stage-variety); 0 = the original board. 2026-12-26
+  const [roll, setRoll] = useState(0);
+  useEffect(() => setRoll(freshVariant()), [stage]);
+  const spec = mode === "stage" ? trailStage(stage, roll) : { level, seed };
   const puzzle = useMemo(() => createTrail(spec.level, spec.seed), [spec.level, spec.seed]);
   // The path is stored with its puzzle so a board switch never judges the old path.
   const [walk, setWalk] = useState<{ p: TrailPuzzle; path: number[] }>(() => ({ p: puzzle, path: [0] }));

@@ -12,21 +12,22 @@
 - 접힌 단계 목록 옆에는 `StageCount`(「3 / 30 · ✓5」)를 붙여 단계 수가 늘 보이게 한다.
 - Unity 3D 본편이 있는 게임은 웹(빠른 플레이)만 바뀐다. Unity 쪽은 맥에서 따로.
 
-## 끝난 게임 (105)
+## 끝난 게임 (129)
 
 peak-ski(진짜 산 스키: 코스 3 × 10단계, 탈 때마다 기문 새로 배치), snowy-slide(10 → 30단계: 1~10은 손으로 만든 판을 매번 돌리거나 뒤집고, 11~30은 매번 새로 생성, 최단 3 → 8수), avalanche-rescue, bee-lines, biathlon, bobsleigh, boing-up, candy-mobile, carton-flip, charye-table, cog-clock, coin-slide, cork-spin, dart-drift, dispatch-desk, fair-slice, fizz-fill, garden-pipes, gonggi-toss, gotgam-mobile, hoop-flick, ice-climb, icicle-knock, juice-swipe, kimjang-salt, kite-tangle, lawn-glide, mandu-pleat, ogokbap-sort, ondol-flue, palm-village, pip-merge, rink-resurface, scarf-knit, sebaetdon-split, sell-the-heat, sheep-herd, ski-jump, sleepy-windows, snack-swing, sofa-carry, stretch-bridge, sun-moon, ttakji-flip, tug-of-war, twin-rooms, upside-dash, window-plant, wish-lanterns, yeontan-relay, bureom-crack, crane-count, ice-sledge, neol-jump, top-whip, tteok-slice, tuho-toss, parry-duel, pond-stones, vine-leap
 
 두 번째 묶음 (2026-12-26): minesweeper(30단계 매번 새 지뢰판, 같은 크기·논리로만 풀림), tents-and-trees(50단계 매번 돌리기·뒤집기 8가지, 답 하나 유지, 저장에 `stageVariant`), kurodoko(단계마다 미리 찾은 판 12개: 같은 크기, 단서 수 ±1, 답 하나), five-letter-guess(다시 하면 새 단어, 기회 수 곡선 그대로), tile-rummy(리그 단계마다 검증된 판 6개: 가장 강한 봇은 이기고 6단계부터 약한 봇은 짐), paint-flood, summit-cards, formula-lock, lily-loop, bokjori-run, jwibul-spin, snow-roll, sebae-line, bubble-garden, snow-sled, alley-appraiser, trap-stairs, beaver-chop, blanket-battle, bounce-down, cable-knot, cake-thief, daljip-fire, duck-parade, gondola-queue, gulp-hole, holiday-ticket, hwangtae-dry, ice-road, mungpungji-seal, night-checkout, number-boom, odd-commute, parking-out, prism-hop, roller-claim, rooftop-cats, screw-jam, trio-tray, vacuum-dash, veggie-lanes, bridge-walk, chestnut-roast, summon-guard, toy-box-brawl
 
-## 남은 단계식 게임 (78)
+세 번째 묶음 (2026-12-26): 판을 미리 구워 둔 9개는 판을 좌우로 뒤집거나(bead-parade, boba-pins, chalk-roll, pin-roll, pocket-shot), 줄 순서를 뒤집거나(gumball-volley), 상하좌우로 뒤집거나(sunny-pots, jelly-gates), 선반 순서·과자 종류를 섞는다(bakery-shelf). 변형마다 봇이 원래 판만큼 이기고 원래 판에서 진 무작위 봇은 그대로 지는지 미리 확인해서, 통과한 변형만 단계별 표(`<X>_VARIANTS`)에 넣었다. crown-regions·draft-manor(오늘의 판 말고는 매번 새로 생성), arrow-walk·number-trail, picture-logic(그림 위아래 뒤집기), spider-cards(풀이기가 뒤집은 배치도 푸는 17판만 열 순서 뒤집기), snow-plow·snow-tracks(상하좌우 뒤집기, 최단 수 그대로), sunlit-glass, patch-dungeon, one-button-civ, omission-detective, tidy-nook, monster-interview, time-counsel
+
+## 남은 단계식 게임 (54)
 
 단계 목록은 있지만 아직 고정 판이거나, 이미 무작위인지 확인이 필요한 게임. 생성기 모양이 제각각이라 한 게임씩 본다.
 
-advent-puzzles, aim-trainer, animal-pop, arrow-walk, bakery-shelf, bead-parade, blind-pilot, boba-pins, cat-expedition, chalk-roll, cloud-sculptor, constellation-shepherd, crown-regions, deep-photographer, doodle-line, dot-farm, dot-fishing, draft-manor, dream-elevator, finger-hockey, first-sunrise, glass-planet, grappling-boss, gumball-volley, hotteok-flip, ice-etch, ice-penguin, infernal-velocity, ink-ecology, ipchun-brush, isometric-city, jachigi, jegi-kick, jelly-gates, kite-duel, link-duel, long-short-arena, mallow-isle, mirror-lanterns, monster-interview, museum-night, neon-formation, neon-survivor, number-trail, omission-detective, one-button-civ, patch-dungeon, picture-logic, pin-roll, pocket-shot, rampart-keeper, reverse-dungeon, saealsim-roll, season-workshop, sentence-dungeon, shadow-stealth, snow-halfpipe, snow-plow, snow-tracks, snowball-fight, snowflake-cut, snowman-stack, speed-skate, spider-cards, spin-sumo, sunlit-glass, sunny-pots, sushi-conveyor, swarm-sweeper, tidy-nook, time-counsel, tteok-pound, typing-defense, untranslatable-creature, urban-strike, yeot-stretch, yongal-scoop, yut-nori
+advent-puzzles, aim-trainer, animal-pop, blind-pilot, cat-expedition, cloud-sculptor, constellation-shepherd, deep-photographer, doodle-line, dot-farm, dot-fishing, dream-elevator, finger-hockey, first-sunrise, glass-planet, grappling-boss, hotteok-flip, ice-etch, ice-penguin, infernal-velocity, ink-ecology, ipchun-brush, isometric-city, jachigi, jegi-kick, kite-duel, link-duel, long-short-arena, mallow-isle, mirror-lanterns, museum-night, neon-formation, neon-survivor, rampart-keeper, reverse-dungeon, saealsim-roll, season-workshop, sentence-dungeon, shadow-stealth, snow-halfpipe, snowball-fight, snowflake-cut, snowman-stack, speed-skate, spin-sumo, sushi-conveyor, swarm-sweeper, tteok-pound, typing-defense, untranslatable-creature, urban-strike, yeot-stretch, yongal-scoop, yut-nori
 
 아직 안 한 이유가 정해진 것:
-- 판 생성에 몇 초~수십 초가 걸려 판을 미리 구워 둔 게임(bead-parade, boba-pins, chalk-roll, gumball-volley, pin-roll, pocket-shot, sunny-pots, bakery-shelf, jelly-gates): 판을 더 구워 넣거나 좌우 뒤집기처럼 가벼운 변형으로.
-- 손으로 짠 판뿐이라 씨앗이 없는 게임(hotteok-flip, jachigi, snow-halfpipe, tidy-nook, snowman-stack, rampart-keeper 등): 판 생성기부터 필요.
+- 손으로 짠 판뿐이라 씨앗이 없는 게임(hotteok-flip, jachigi, snow-halfpipe, snowman-stack, rampart-keeper 등): 판 생성기부터 필요.
 - aim-trainer, urban-strike, grappling-boss, mallow-isle: 원래 실시간 무작위(과녁·적 위치)라 판 고정 문제가 아님. 남은 일은 단계별 변주.
 
 ## 단계 체계가 없는 게임 (154)

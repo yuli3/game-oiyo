@@ -5,6 +5,8 @@
  * The generator lays a hidden path first and takes its sum as the target, so
  * every puzzle has at least one answer; any path that hits the target wins.
  */
+import { mixSeed } from "./stage-variety";
+
 export type TrailLevel = "easy" | "medium" | "hard";
 export const TRAIL_SIZE: Record<TrailLevel, number> = { easy: 5, medium: 6, hard: 7 };
 
@@ -134,9 +136,9 @@ export function isValidSolution(p: TrailPuzzle, path: number[]): boolean {
 
 /** Stage campaign (2026-11-23): 30 fixed boards, 5×5 → 6×6 → 7×7. */
 export const TRAIL_STAGES = 30;
-export function trailStage(index: number): { level: TrailLevel; seed: number } {
+export function trailStage(index: number, variant = 0): { level: TrailLevel; seed: number } {
   const i = Math.max(0, Math.min(TRAIL_STAGES - 1, Math.floor(index)));
-  return { level: i < 10 ? "easy" : i < 20 ? "medium" : "hard", seed: 52000 + i * 13 };
+  return { level: i < 10 ? "easy" : i < 20 ? "medium" : "hard", seed: mixSeed(52000 + i * 13, variant) };
 }
 
 /**
