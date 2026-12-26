@@ -12,7 +12,7 @@
 - 접힌 단계 목록 옆에는 `StageCount`(「3 / 30 · ✓5」)를 붙여 단계 수가 늘 보이게 한다.
 - Unity 3D 본편이 있는 게임은 웹(빠른 플레이)만 바뀐다. Unity 쪽은 맥에서 따로.
 
-## 끝난 게임 (137)
+## 끝난 게임 (146)
 
 peak-ski(진짜 산 스키: 코스 3 × 10단계, 탈 때마다 기문 새로 배치), snowy-slide(10 → 30단계: 1~10은 손으로 만든 판을 매번 돌리거나 뒤집고, 11~30은 매번 새로 생성, 최단 3 → 8수), avalanche-rescue, bee-lines, biathlon, bobsleigh, boing-up, candy-mobile, carton-flip, charye-table, cog-clock, coin-slide, cork-spin, dart-drift, dispatch-desk, fair-slice, fizz-fill, garden-pipes, gonggi-toss, gotgam-mobile, hoop-flick, ice-climb, icicle-knock, juice-swipe, kimjang-salt, kite-tangle, lawn-glide, mandu-pleat, ogokbap-sort, ondol-flue, palm-village, pip-merge, rink-resurface, scarf-knit, sebaetdon-split, sell-the-heat, sheep-herd, ski-jump, sleepy-windows, snack-swing, sofa-carry, stretch-bridge, sun-moon, ttakji-flip, tug-of-war, twin-rooms, upside-dash, window-plant, wish-lanterns, yeontan-relay, bureom-crack, crane-count, ice-sledge, neol-jump, top-whip, tteok-slice, tuho-toss, parry-duel, pond-stones, vine-leap
 
@@ -22,16 +22,18 @@ peak-ski(진짜 산 스키: 코스 3 × 10단계, 탈 때마다 기문 새로 �
 
 네 번째 묶음 (2026-12-26): mirror-lanterns·ice-penguin·ice-etch(상하좌우 뒤집기, 빛·미끄럼 규칙이 대칭이라 최소 수 그대로, 공용 `flipGrid`), first-sunrise(해가 위로 떠야 해서 좌우만), snowflake-cut(매번 새 종이), untranslatable-creature(매번 새 가락), snowball-fight(언덕·요새 모양도 매번 새로), typing-defense(매번 다른 단어 낙하)
 
+다섯 번째 묶음 (2026-12-26): 손으로 짠 퍼즐 cloud-sculptor·constellation-shepherd(3×3 판 8방향 돌리기·뒤집기), doodle-line(적이 위에서 내려와 좌우만), blind-pilot(날개 좌우), rampart-keeper(매번 새 공격 순서), snowman-stack(흔들림·바람 시작점), ipchun-brush(획 순서 시작점, 기준 다시 잼), jachigi(바람 방향·가지·도랑 위치), hotteok-flip(뜨거운 칸 위치). rampart-keeper·snowman-stack은 봇이 원래만큼 깨고 약한 봇은 지는 변형만 표(`RAMPART_VARIANTS`, `SNOWMAN_VARIANTS`)에 넣음. 뒤집기 퍼즐은 `variety-search.ts`로 최단 풀이 길이·개수가 원래와 같은지 확인.
+
 원래 판마다 무작위라 손댈 것 없음 (확인 2026-12-26): cat-expedition, jegi-kick, tteok-pound, spin-sumo, link-duel, yut-nori, kite-duel, finger-hockey, swarm-sweeper, dot-farm, dot-fishing, shadow-stealth
 
-## 남은 단계식 게임 (34)
+## 남은 단계식 게임 (25)
 
 단계 목록은 있지만 아직 고정 판이거나, 이미 무작위인지 확인이 필요한 게임. 생성기 모양이 제각각이라 한 게임씩 본다.
 
-advent-puzzles, aim-trainer, animal-pop, blind-pilot, cloud-sculptor, constellation-shepherd, deep-photographer, doodle-line, dream-elevator, glass-planet, grappling-boss, hotteok-flip, infernal-velocity, ink-ecology, ipchun-brush, isometric-city, jachigi, long-short-arena, mallow-isle, museum-night, neon-formation, neon-survivor, rampart-keeper, reverse-dungeon, saealsim-roll, season-workshop, sentence-dungeon, snow-halfpipe, snowman-stack, speed-skate, sushi-conveyor, urban-strike, yeot-stretch, yongal-scoop
+advent-puzzles, aim-trainer, animal-pop, deep-photographer, dream-elevator, glass-planet, grappling-boss, infernal-velocity, ink-ecology, isometric-city, long-short-arena, mallow-isle, museum-night, neon-formation, neon-survivor, reverse-dungeon, saealsim-roll, season-workshop, sentence-dungeon, snow-halfpipe, speed-skate, sushi-conveyor, urban-strike, yeot-stretch, yongal-scoop
 
 아직 안 한 이유가 정해진 것:
-- 손으로 짠 판뿐이라 씨앗이 없는 게임(hotteok-flip, jachigi, snow-halfpipe, snowman-stack, rampart-keeper 등): 판 생성기부터 필요.
+- 손으로 짠 판뿐이라 씨앗이 없는 게임(snow-halfpipe 등): 판 생성기부터 필요.
 - aim-trainer, urban-strike, grappling-boss, mallow-isle: 원래 실시간 무작위(과녁·적 위치)라 판 고정 문제가 아님. 남은 일은 단계별 변주.
 
 ## 단계 체계가 없는 게임 (154)

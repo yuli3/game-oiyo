@@ -31,9 +31,11 @@ import {
   waveStars,
   type BlockKind,
   type Siege,
+  RAMPART_VARIANTS,
 } from "../../lib/games/rampart-keeper";
 import { drawScene } from "../../lib/games/rampart-keeper-draw";
 import type { Locale } from "../../lib/i18n";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -124,7 +126,7 @@ export default function RampartKeeper({ locale: pageLocale }: { locale?: string 
   }, []);
 
   const load = useCallback((w: number) => {
-    siege.current = createSiege(w);
+    siege.current = rollStage((s, r) => createSiege(s, pickVariant(RAMPART_VARIANTS[s], r)), w);
     knockedSeen.current = 0;
     setWave(w);
     setTick((t) => t + 1);

@@ -5,8 +5,8 @@ import { WORLD_W, canDrop, createGame, drop, step, trolleyX, type Game } from ".
  * Waits until the snowman has stopped rocking, then drops when the trolley is `dx` px past
  * the top piece (dx = 0 is a careful player; the sign alternates when `alternate` is set).
  */
-export function autoplay(index: number, dx = 0, alternate = false, maxSteps = 60 * 70): Game {
-  const g = createGame(index);
+export function autoplay(index: number, dx = 0, alternate = false, maxSteps = 60 * 70, variant = 0): Game {
+  const g = createGame(index, variant);
   let calm = 0;
   while (g.phase === "play" && g.steps < maxSteps) {
     const top = g.pieces[g.pieces.length - 1];
@@ -22,8 +22,8 @@ export function autoplay(index: number, dx = 0, alternate = false, maxSteps = 60
 }
 
 /** Drops every piece the moment it is allowed, wherever the trolley is. */
-export function careless(index: number, maxSteps = 60 * 70): Game {
-  const g = createGame(index);
+export function careless(index: number, maxSteps = 60 * 70, variant = 0): Game {
+  const g = createGame(index, variant);
   while (g.phase === "play" && g.steps < maxSteps) {
     if (canDrop(g)) drop(g);
     step(g);

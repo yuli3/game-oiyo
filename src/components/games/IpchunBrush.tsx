@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BOX, BOX_X, BOX_Y, IPCHUN_SLUG, IPCHUN_STAGES, STAGE_COUNT, average, inked, newSheet, pointAt, starsFor, strokePath, widthAt, write, type Sheet, type StrokeKind, type TracePoint } from "../../lib/games/ipchun-brush";
+import { BOX, BOX_X, BOX_Y, IPCHUN_SLUG, IPCHUN_STAGES, buildStage, STAGE_COUNT, average, inked, newSheet, pointAt, starsFor, strokePath, widthAt, write, type Sheet, type StrokeKind, type TracePoint } from "../../lib/games/ipchun-brush";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -103,7 +104,7 @@ export default function IpchunBrush({ locale: pageLocale }: { locale?: string })
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const st = IPCHUN_STAGES[stage];
+  const [st, setSt] = useState(IPCHUN_STAGES[0]);
 
   useRunRecord(IPCHUN_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -115,7 +116,9 @@ export default function IpchunBrush({ locale: pageLocale }: { locale?: string })
 
   const start = useCallback((s: number) => {
     setStage(s);
-    sRef.current = newSheet(IPCHUN_STAGES[s]);
+    const rolled = rollStage(buildStage, s);
+    setSt(rolled);
+    sRef.current = newSheet(rolled);
     input.current = [];
     trace.current = null;
     done.current = [];
