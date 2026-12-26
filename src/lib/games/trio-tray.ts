@@ -8,6 +8,8 @@
  * three at a time (the tray never needs more than three), so a careful eye is rewarded; grabbing at random fills it.
  */
 
+import { mixSeed, rollFair } from "./stage-variety";
+
 export const TRAY_SLUG = "trio-tray";
 export const STAGE_COUNT = 30;
 export const TRAY_SIZE = 7;
@@ -148,9 +150,9 @@ function shape(stage: number) {
 }
 
 /** Lays tiles in layers (upper ones shifted by half a tile), then deals snacks three at a time off the top. */
-export function layout(stage: number, attempt: number): TrayStage | null {
+export function layout(stage: number, attempt: number, variant = 0): TrayStage | null {
   const sh = shape(stage);
-  const rng = mulberry(421000 + stage * 271 + attempt * 7919);
+  const rng = mulberry(mixSeed(421000 + stage * 271 + attempt * 7919, variant));
   const n = sh.triples * 3;
   const tiles: Tile[] = [];
   // spots on each layer; higher layers sit within a smaller box
@@ -202,9 +204,9 @@ export function layout(stage: number, attempt: number): TrayStage | null {
 /** Human-like players: they play to the tray but grab without thinking about one pick in eight. */
 export const HUMAN_PICKERS: PickerOpts[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((seed) => ({ slip: 0.12, seed }));
 
-export function buildStage(stage: number): TrayStage {
+function rollBlanket(stage: number, variant = 0): TrayStage {
   for (let attempt = 0; attempt < 400; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     if (!st) continue;
     const runs = HUMAN_PICKERS.map((o) => pilot(st, o));
     if (runs.some((r) => !r.won)) continue;
@@ -215,6 +217,11 @@ export function buildStage(stage: number): TrayStage {
     return st;
   }
   throw new Error(`trio-tray stage ${stage + 1}: no fair blanket`);
+}
+
+/** A fresh blanket per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): TrayStage {
+  return rollFair(variant, (v) => rollBlanket(stage, v), (st) => st.stage < 2 || [1, 2, 3, 21, 22, 23, 24].every((seed) => !pilot(st, { mode: "random", seed }).won));
 }
 
 /** The 30 blankets, each worked out the first time it is asked for. */

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { COLS, LANES_SLUG, LANE_STAGES, PLANTS, ROWS, STAGE_COUNT, canPlant, newGarden, plant, starsFor, step, type Garden, type PlantKind } from "../../lib/games/veggie-lanes";
+import { COLS, LANES_SLUG, LANE_STAGES, buildStage, PLANTS, ROWS, STAGE_COUNT, canPlant, newGarden, plant, starsFor, step, type Garden, type PlantKind } from "../../lib/games/veggie-lanes";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -156,8 +158,9 @@ export default function VeggieLanes({ locale: pageLocale }: { locale?: string })
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
     setStage(s);
-    const g = newGarden(LANE_STAGES[s]);
+    const g = newGarden(fresh);
     gardenRef.current = g;
     pick.current = g.stage.locked.includes(0) ? 1 : 0;
     taps.current = [];
@@ -413,7 +416,7 @@ export default function VeggieLanes({ locale: pageLocale }: { locale?: string })
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

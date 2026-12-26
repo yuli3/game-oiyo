@@ -9,6 +9,7 @@
  *
  * Pure and deterministic: growth and walkers are seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const ICICLE_SLUG = "icicle-knock";
 export const STAGE_COUNT = 30;
@@ -194,9 +195,9 @@ function shape(stage: number) {
   };
 }
 
-export function buildStage(stage: number): IcicleStage {
+export function buildStage(stage: number, variant = 0): IcicleStage {
   const sh = shape(stage);
-  const rng = mulberry(12100 + stage * 53);
+  const rng = mulberry(mixSeed(12100 + stage * 53, variant));
   const grow = Array.from({ length: LANES }, () => sh.grow * (0.75 + rng() * 0.5));
   const walkers: Walker[] = [];
   let t = 0.5;

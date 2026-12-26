@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { Heightfield, Slope, bakeLightMap, decodeHeights, decodePng, heightsFromPng, distanceToLine, hash2, plantForest, treeIndex } from './terrain';
 import { SKI, speedOf, startSkier, stepSkier, type SkiInput } from './physics';
-import { COURSES, MAPS, courseById, finalTime, kickersFor, mapById, medalFor, progressOf, startRun, stepRun, type Course } from './course';
+import { COURSES, MAPS, STAGES_PER_COURSE, courseById, finalTime, kickersFor, mapById, medalFor, progressOf, stageCourse, startRun, stepRun, type Course } from './course';
 
 function slope(deg: number, n = 65, size = 4000) {
   const h = new Float32Array(n * n), cell = size / (n - 1), tan = Math.tan((deg * Math.PI) / 180);
@@ -195,4 +195,27 @@ describe('courses', () => {
     console.info(report.join('\n'));
     (globalThis as { __peakSkiReport?: string[] }).__peakSkiReport = report;
   }, 60000);
+
+  it('rolls ten stages per course that get busier, narrower and tighter, and stay skiable', async () => {
+    for (const c of COURSES) {
+      const hf = await loadMap(c.map);
+      const slope = new Slope(hf, kickersFor(c, hf));
+      let prevGates = 0, prevWidth = Infinity;
+      for (let lv = 0; lv < STAGES_PER_COURSE; lv++) {
+        const a = stageCourse(c, lv, 101), b = stageCourse(c, lv, 202);
+        expect(a.gates, `${c.id} ${lv + 1}`).not.toEqual(b.gates); // every run is a new layout
+        expect(a.gateWidth).toBeLessThanOrEqual(prevWidth);
+        prevWidth = a.gateWidth;
+        if (lv % 3 === 0) { expect(a.gates.length).toBeGreaterThanOrEqual(prevGates); prevGates = a.gates.length; }
+        for (const g of a.gates) expect(distanceToLine(c.line, g[0], g[1]) + a.gateWidth / 2).toBeLessThan((c.gateWidth / 2 + 27) * 0.75);
+        for (const k of [a, b]) {
+          const { run } = ride(slope, k, hf);
+          expect(run.finished, `${c.id} stage ${lv + 1}`).toBe(true);
+          expect(run.passed, `${c.id} stage ${lv + 1}`).toBeGreaterThan(k.gates.length * 0.85);
+        }
+      }
+      expect(stageCourse(c, 9, 1).par).toBeLessThan(stageCourse(c, 0, 1).par + 1);
+      expect(stageCourse(c, 9, 1).gates.length).toBeGreaterThan(stageCourse(c, 0, 1).gates.length * 1.6);
+    }
+  }, 120000);
 });

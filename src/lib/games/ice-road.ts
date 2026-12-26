@@ -10,6 +10,8 @@
  * Pure and deterministic: the road is seeded per stage.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const ICE_ROAD_SLUG = "ice-road";
 export const STAGE_COUNT = 30;
 export const VMAX = 26; // m/s
@@ -170,9 +172,9 @@ function shape(stage: number) {
   };
 }
 
-export function layout(stage: number, attempt: number): IceRoadStage {
+export function layout(stage: number, attempt: number, variant = 0): IceRoadStage {
   const sh = shape(stage);
-  const rng = mulberry(31700 + stage * 71 + attempt * 7919);
+  const rng = mulberry(mixSeed(31700 + stage * 71 + attempt * 7919, variant));
   const stretches: Stretch[] = [];
   let x = 0;
   let wave = 10 + rng() * 17;
@@ -204,10 +206,10 @@ export const CARELESS: PilotOpts[] = [{ mode: "flat", lag: 0.2 }, ...[12, 14, 16
  * Lays the road out and checks it: the careful driver and the human-like ones must get across, while
  * flooring it or holding any one steady speed must not. Re-rolls the layout until all of that holds.
  */
-export function buildStage(stage: number): IceRoadStage {
+export function buildStage(stage: number, variant = 0): IceRoadStage {
   let st = layout(stage, 0);
   for (let attempt = 0; attempt < 60; attempt++) {
-    st = layout(stage, attempt);
+    st = layout(stage, attempt, variant);
     const par = pilot(st);
     if (!par.won) continue;
     st.par = par.t;

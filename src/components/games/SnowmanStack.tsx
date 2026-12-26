@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, Volume2, VolumeX, RotateCcw } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -257,7 +258,7 @@ export default function SnowmanStack({ locale: pageLocale }: { locale?: string }
       <p className="text-sm text-muted-foreground">{stage === 0 && g.next === 0 ? c.intro : c.hint}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={SNOWMAN_STAGES} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={SNOWMAN_STAGES} current={stage} cleared={cleared} locale={locale} onSelect={load} />
         </div>

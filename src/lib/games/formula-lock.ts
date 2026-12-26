@@ -9,6 +9,8 @@
  * usual order of operations, whole-number results, no leading zeros and nothing negative.
  */
 
+import { mixSeed, rollFair } from "./stage-variety";
+
 export const LOCK_SLUG = "formula-lock";
 export const STAGE_COUNT = 30;
 export const TRIES = 6;
@@ -223,10 +225,10 @@ function shape(stage: number) {
 export const HUMAN_CRACKERS: CrackerOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ slip: 0.15, seed }));
 
 /** Picks safes that human-like crackers open within the tries (most of the time) and random typing does not. */
-export function buildStage(stage: number): LockStage {
+function rollSafe(stage: number, variant = 0): LockStage {
   const { length } = shape(stage);
   const all = equations(length);
-  const rng = mulberry(391000 + stage * 251);
+  const rng = mulberry(mixSeed(391000 + stage * 251, variant));
   const order = shuffle(all.map((_, i) => i), rng);
   for (const i of order.slice(0, 400)) {
     const answer = all[i];
@@ -241,6 +243,11 @@ export function buildStage(stage: number): LockStage {
     return st;
   }
   throw new Error(`formula-lock stage ${stage + 1}: no fair safe`);
+}
+
+/** A fresh safe per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): LockStage {
+  return rollFair(variant, (v) => rollSafe(stage, v), (st) => [21, 22, 23, 24].every((seed) => !pilot(st, { mode: "random", seed }).won));
 }
 
 /** The 30 safes, each worked out the first time it is asked for. */

@@ -7,6 +7,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const HERD_SLUG = "sheep-herd";
 export const FIELD_W = 360;
@@ -55,8 +56,8 @@ function inRect(r: Rect, x: number, y: number): boolean {
   return x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
 }
 
-export function buildLayout(stage: number): Layout {
-  const rand = mulberry(7727 + stage * 131);
+export function buildLayout(stage: number, variant = 0): Layout {
+  const rand = mulberry(mixSeed(7727 + stage * 131, variant));
   const band = Math.floor(stage / 5);
   const sheep = Math.min(14, 4 + Math.floor(stage * 0.4));
   const goats = stage >= 20 ? 1 + (stage >= 26 ? 1 : 0) : 0;
@@ -116,8 +117,7 @@ export function buildLayout(stage: number): Layout {
 
 export const LAYOUTS: readonly Layout[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildLayout(i));
 
-export function newHerd(stage: number, seed: number): Herd {
-  const layout = LAYOUTS[stage];
+export function newHerd(stage: number, seed: number, layout: Layout = LAYOUTS[stage]): Herd {
   const rand = mulberry(seed);
   const sheep: Sheep[] = [];
   const cx = 80 + rand() * (FIELD_W - 160);

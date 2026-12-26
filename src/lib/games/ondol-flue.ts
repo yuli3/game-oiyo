@@ -7,6 +7,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const ONDOL_SLUG = "ondol-flue";
 export const STAGE_COUNT = 30;
@@ -59,10 +60,10 @@ function sizeFor(stage: number): [number, number, number] {
   return [7, 7, 3];
 }
 
-export function buildPuzzle(stage: number): OndolPuzzle {
+export function buildPuzzle(stage: number, variant = 0): OndolPuzzle {
   const [w, h, stones] = sizeFor(stage);
   for (let attempt = 0; ; attempt++) {
-    const rng = mulberry(7300 + stage * 131 + attempt * 7919);
+    const rng = mulberry(mixSeed(7300 + stage * 131 + attempt * 7919, variant));
     const n = w * h;
     const fire = (h - 1) * w + Math.floor(rng() * w);
     const stone = new Array<boolean>(n).fill(false);

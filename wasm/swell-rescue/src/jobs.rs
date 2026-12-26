@@ -51,7 +51,7 @@ impl Fire {
 
     pub fn reach(&self, yaw: f32, wind: V3) -> f32 { REACH + ((wind[0] * yaw.sin() + wind[2] * yaw.cos()) * 0.55).clamp(-13.0, 5.0) }
 
-    pub fn step(&mut self, dt: f32, boat: &Boat, hulk: &Boat, wind: V3) -> Blaze {
+    pub fn step(&mut self, dt: f32, boat: &Boat, hulk: &Boat, wind: V3, water: f32) -> Blaze {
         self.hit = -1;
         self.on = false;
         self.heat = 0.0;
@@ -68,7 +68,7 @@ impl Fire {
                 self.jet = [boat.p[0] + to.sin() * range, p[1], boat.p[2] + to.cos() * range];
                 if (self.jet[0] - p[0]).hypot(self.jet[2] - p[2]) < 3.8 {
                     self.hit = i as i32;
-                    self.flames[i] -= dt / 6.0;
+                    self.flames[i] -= dt / 6.0 * water;
                     if self.flames[i] <= 0.0 { self.flames[i] = 0.0; out = Blaze::Out(self.burning()) }
                 }
             }

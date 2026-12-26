@@ -59,7 +59,7 @@ import StageBar from './StageBar';
 import TentsBoardPixi from './TentsBoardPixi';
 import { TENT_SKINS, loadSkinId, newlyUnlocked, skinById, storeSkinId } from '../../lib/games/tents-skins';
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from '../../lib/games/stage-progress';
-import { TENTS_STAGE_COUNT, TENTS_STAGE_SLUG, tentsStagePuzzle } from '../../lib/games/tents-stages';
+import { TENTS_STAGE_COUNT, TENTS_STAGE_SLUG, TENTS_STAGE_VARIANTS, tentsStagePuzzle } from '../../lib/games/tents-stages';
 
 // ─── Tents & Trees — logic puzzle with generated boards ─────────────────────
 // Every tree pairs with one tent on an orthogonally adjacent cell; tents never
@@ -83,6 +83,7 @@ interface InitialGame {
     puzzle: TentsPuzzle;
     marks: CellMark[][];
     seed: number;
+    stageVariant: number;
     dailyDate: string;
     resumed: boolean;
     chaosAugment: ChaosAugmentId | null;
@@ -101,13 +102,14 @@ function initialGame(): InitialGame {
     const saved = loadTentsSave(today);
     if (saved) {
         const difficulty = saved.difficulty ?? 'easy';
-        const puzzle = puzzleForTentsSave(saved.mode, saved.dailyDate, saved.seed, difficulty);
+        const puzzle = puzzleForTentsSave(saved.mode, saved.dailyDate, saved.seed, difficulty, saved.stageVariant ?? 0);
         return {
             mode: saved.mode,
             difficulty,
             puzzle,
             marks: saved.marks,
             seed: saved.seed,
+            stageVariant: saved.stageVariant ?? 0,
             dailyDate: saved.dailyDate,
             resumed: true,
             chaosAugment: saved.chaosAugment ?? null,
@@ -117,7 +119,7 @@ function initialGame(): InitialGame {
         };
     }
     const { puzzle } = generateDailyTents();
-    return { mode: 'daily', difficulty: 'easy', puzzle, marks: emptyMarksFor(puzzle.size), seed: 0, dailyDate: today, resumed: false, ...blankChaos() };
+    return { mode: 'daily', difficulty: 'easy', puzzle, marks: emptyMarksFor(puzzle.size), seed: 0, stageVariant: 0, dailyDate: today, resumed: false, ...blankChaos() };
 }
 
 function tentsOf(marks: CellMark[][]): Pos[] {
@@ -341,6 +343,7 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     const [puzzle, setPuzzle] = useState<TentsPuzzle>(initial.puzzle);
     const [marks, setMarks] = useState<CellMark[][]>(initial.marks);
     const [seed, setSeed] = useState(initial.seed);
+    const [stageVariant, setStageVariant] = useState(initial.stageVariant);
     const [validation, setValidation] = useState<TentsValidation>({ ok: true, complete: false, error: null });
     const [streak, setStreak] = useState<DailyStreak | null>(null);
     const [dailyDate, setDailyDate] = useState(initial.dailyDate);
@@ -484,9 +487,12 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             setMarks(emptyMarksFor(p.size));
         } else if (nextMode === 'stage') {
             const index = stageIndex ?? nextOpenStage(loadClearedStages(TENTS_STAGE_SLUG, TENTS_STAGE_COUNT), TENTS_STAGE_COUNT);
-            const p = tentsStagePuzzle(index);
+            // Each play turns or mirrors the stage board, so a replay is a fresh picture with the same one answer. 2026-12-26
+            const turn = Math.floor(Math.random() * TENTS_STAGE_VARIANTS);
+            const p = tentsStagePuzzle(index, turn);
             setMode('stage');
             setSeed(index);
+            setStageVariant(turn);
             setPuzzle(p);
             setMarks(emptyMarksFor(p.size));
         } else if (nextMode === 'chaos') {
@@ -556,6 +562,7 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             marks: nextMarks,
             savedAtEpochMs: Date.now(),
             ...(mode === 'free' ? { difficulty } : {}),
+            ...(mode === 'stage' && stageVariant ? { stageVariant } : {}),
         });
     };
 

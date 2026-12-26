@@ -6,6 +6,7 @@
  *
  * Pure and deterministic: every block is made by tapping a dark block at random, so each can be put to sleep.
  */
+import { mixSeed } from "./stage-variety";
 
 export const WINDOWS_SLUG = "sleepy-windows";
 export const STAGE_COUNT = 30;
@@ -193,10 +194,10 @@ function shape(stage: number) {
 /** Human-like players: they know the chase-down trick but tap the window beside the right one about one time in fifteen. */
 export const HUMAN_SLEEPERS: SleeperOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ mode: "chase", slip: 0.07, seed }));
 
-export function buildStage(stage: number): WindowsStage {
+export function buildStage(stage: number, variant = 0): WindowsStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 200; attempt++) {
-    const rng = mulberry(511000 + stage * 337 + attempt * 7919);
+    const rng = mulberry(mixSeed(511000 + stage * 337 + attempt * 7919, variant));
     const lit = new Array(sh.cols * sh.rows).fill(false);
     for (const i of shuffle(lit.map((_, k) => k), rng).slice(0, sh.presses)) flip(lit, sh.cols, sh.rows, i);
     if (lit.filter(Boolean).length < 2) continue;

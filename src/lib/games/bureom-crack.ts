@@ -8,6 +8,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const BUREOM_SLUG = "bureom-crack";
 export const STAGE_COUNT = 30;
@@ -49,8 +50,8 @@ export interface BureomState {
   time: number;
 }
 
-export function buildLevel(stage: number): BureomLevel {
-  const rng = mulberry(7300 + stage * 59);
+export function buildLevel(stage: number, variant = 0): BureomLevel {
+  const rng = mulberry(mixSeed(7300 + stage * 59, variant));
   const need = Math.min(14, 5 + Math.floor(stage / 3));
   const kinds = Math.min(5, 2 + Math.floor(stage / 4));
   const pebbles = stage < 7 ? 0 : Math.min(4, 1 + Math.floor((stage - 7) / 6));
@@ -72,8 +73,8 @@ export function buildLevel(stage: number): BureomLevel {
 
 export const LEVELS: BureomLevel[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildLevel(i));
 
-export function newBureom(stage: number): BureomState {
-  return { level: LEVELS[stage], index: 0, pressure: 0, biting: false, hearts: HEARTS, cracked: 0, perfect: 0, over: false, won: false, time: 0 };
+export function newBureom(stage: number, level: BureomLevel = LEVELS[stage]): BureomState {
+  return { level, index: 0, pressure: 0, biting: false, hearts: HEARTS, cracked: 0, perfect: 0, over: false, won: false, time: 0 };
 }
 
 export function current(s: BureomState): Nut | null {

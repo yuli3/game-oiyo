@@ -9,6 +9,7 @@
  *
  * Pure and deterministic: every dumpling is seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const MANDU_SLUG = "mandu-pleat";
 export const STAGE_COUNT = 30;
@@ -227,9 +228,9 @@ function shape(stage: number) {
 /** Human-like cooks used to set the mark: a beat late on the spoon, a little uneven on the pleats. */
 export const HUMAN_COOKS: PilotOpts[] = [1, 2, 3, 4, 5].map((seed) => ({ lag: 0.16, jitter: 0.06, seed }));
 
-export function buildStage(stage: number): ManduStage {
+export function buildStage(stage: number, variant = 0): ManduStage {
   const sh = shape(stage);
-  const rng = mulberry(52900 + stage * 37);
+  const rng = mulberry(mixSeed(52900 + stage * 37, variant));
   const dumplings: Dumpling[] = Array.from({ length: sh.count }, () => {
     const mid = 0.55 + rng() * 0.3;
     const pleats = sh.pleats[0] + Math.floor(rng() * (sh.pleats[1] - sh.pleats[0] + 1)) + Math.floor(stage / 10);

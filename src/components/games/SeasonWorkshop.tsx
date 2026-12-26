@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Hammer, Maximize2, Minimize2, Flame, Users, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -397,7 +398,7 @@ export default function SeasonWorkshop({ locale: pageLocale }: { locale?: string
       </div>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.terms}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.terms}<StageCount count={TERM_COUNT} current={w.term} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={TERM_COUNT} current={w.term} cleared={cleared} locale={locale} onSelect={goTerm} />
         </div>

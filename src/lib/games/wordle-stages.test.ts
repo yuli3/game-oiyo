@@ -31,4 +31,11 @@ describe("wordle stages", () => {
     expect(isWordleStageIndex(30)).toBe(false);
     expect(isWordleStageIndex(0)).toBe(true);
   });
+
+  it("draws a different word on most replays of the same stage", () => {
+    const words = new Set<number>();
+    for (let v = 1; v <= 40; v += 1) words.add(createWordle(wordleStageSeed(4, v * 7919), 736, "random", null).targetIndex);
+    expect(words.size).toBeGreaterThan(30);
+    expect(wordleStageSeed(4, 0)).toBe(wordleStageSeed(4));
+  });
 });

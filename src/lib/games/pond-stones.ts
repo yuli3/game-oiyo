@@ -9,6 +9,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const POND_SLUG = "pond-stones";
 export const STAGE_COUNT = 30;
@@ -59,8 +60,8 @@ function inRect(r: Rect, x: number, y: number): boolean {
   return x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
 }
 
-export function buildLevel(stage: number): Level {
-  const rng = mulberry(4100 + stage * 97);
+export function buildLevel(stage: number, variant = 0): Level {
+  const rng = mulberry(mixSeed(4100 + stage * 97, variant));
   const band = Math.floor(stage / 5);
   const k = stage % 5;
   const reds: Vec[] = [];
@@ -114,8 +115,8 @@ export const LEVELS: Level[] = Array.from({ length: STAGE_COUNT }, (_, i) => bui
 
 export const DUO_LEVEL: Level = { stage: -1, stones: 4, need: 0, reds: [], rocks: [], snow: [] };
 
-export function newPond(stage: number, mode: Mode = "solo"): Pond {
-  const level = mode === "duo" ? DUO_LEVEL : LEVELS[stage];
+export function newPond(stage: number, mode: Mode = "solo", picked: Level = LEVELS[stage]): Pond {
+  const level = mode === "duo" ? DUO_LEVEL : picked;
   const stones: Stone[] = level.reds.map((r) => ({ x: r.x, y: r.y, vx: 0, vy: 0, team: 1, spin: 0, alive: true }));
   return { level, mode, stones, thrown: [0, 0], turn: 0, active: -1, sweeping: false, time: 0, over: false, won: false };
 }

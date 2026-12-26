@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,8 +11,9 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { FIELD_H, FIELD_W, HEARTS, KNIFE_X, LEVELS, LOG_R, LOG_Y, SLICE_SLUG, STAGE_COUNT, cut, newSlice, starsFor, stepSlice, swipeAngle, type SliceQuality, type SliceState } from "../../lib/games/tteok-slice";
+import { FIELD_H, FIELD_W, HEARTS, KNIFE_X, LEVELS, buildLevel, LOG_R, LOG_Y, SLICE_SLUG, STAGE_COUNT, cut, newSlice, starsFor, stepSlice, swipeAngle, type SliceQuality, type SliceState } from "../../lib/games/tteok-slice";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -109,7 +111,8 @@ export default function TteokSlice({ locale: pageLocale }: { locale?: string }) 
   const pops = useRef<Pop[]>([]);
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
-  const level = LEVELS[stage];
+  const [board, setBoard] = useState<(typeof LEVELS)[number]>(LEVELS[0]);
+  const level = board;
 
   useRunRecord(SLICE_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -120,8 +123,10 @@ export default function TteokSlice({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildLevel, s);
+    setBoard(fresh);
     setStage(s);
-    sRef.current = newSlice(s);
+    sRef.current = newSlice(s, fresh);
     live.current = false;
     swipe.current = null;
     falls.current = [];
@@ -418,7 +423,7 @@ export default function TteokSlice({ locale: pageLocale }: { locale?: string }) 
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

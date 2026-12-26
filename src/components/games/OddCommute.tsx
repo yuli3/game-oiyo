@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -9,7 +10,8 @@ import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games
 import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
-import { COMMUTE_SLUG, COMMUTE_STAGES, PALETTE, STAGE_COUNT, carWith, current, decide, newRide, starsFor, type Ride, type Thing } from "../../lib/games/odd-commute";
+import { COMMUTE_SLUG, COMMUTE_STAGES, buildStage, PALETTE, STAGE_COUNT, carWith, current, decide, newRide, starsFor, type Ride, type Thing } from "../../lib/games/odd-commute";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -178,7 +180,8 @@ export default function OddCommute({ locale: pageLocale }: { locale?: string }) 
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const st = COMMUTE_STAGES[stage];
+  const [board, setBoard] = useState<(typeof COMMUTE_STAGES)[number]>(COMMUTE_STAGES[0]);
+  const st = board;
 
   useRunRecord(COMMUTE_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -189,8 +192,10 @@ export default function OddCommute({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    rRef.current = newRide(COMMUTE_STAGES[s]);
+    rRef.current = newRide(fresh);
     calls.current = [];
     slide.current = 0;
     reveal.current = null;
@@ -414,7 +419,7 @@ export default function OddCommute({ locale: pageLocale }: { locale?: string }) 
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

@@ -8,6 +8,7 @@
  *
  * Pure and deterministic: every stage's spots and hoop motion are seeded per stage. Field px, y pointing down.
  */
+import { mixSeed } from "./stage-variety";
 
 export const HOOP_SLUG = "hoop-flick";
 export const STAGE_COUNT = 30;
@@ -228,10 +229,10 @@ function shape(stage: number) {
 /** Human-like shooters: a little over half a second to line up, throws off by about a degree and a half in angle and 1.6% in speed. */
 export const HUMAN_SHOOTERS: ShooterOpts[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((seed) => ({ react: 0.6, aimSpread: 1.4, powerSpread: 0.016, seed }));
 
-export function buildStage(stage: number): HoopStage {
+export function buildStage(stage: number, variant = 0): HoopStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 200; attempt++) {
-    const rng = mulberry(491000 + stage * 317 + attempt * 7919);
+    const rng = mulberry(mixSeed(491000 + stage * 317 + attempt * 7919, variant));
     const hx = 120 + Math.floor(rng() * 120);
     const hy = 150 + Math.floor(rng() * 60);
     const shots: Shot[] = [];

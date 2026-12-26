@@ -7,6 +7,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const JWIBUL_SLUG = "jwibul-spin";
 export const STAGE_COUNT = 30;
@@ -285,9 +286,9 @@ function shape(stage: number): { tufts: number; stacks: number; wind: number; sl
   };
 }
 
-export function buildLevel(stage: number): JwibulLevel {
+export function buildLevel(stage: number, variant = 0): JwibulLevel {
   const sh = shape(stage);
-  const rng = mulberry(5200 + stage * 53);
+  const rng = mulberry(mixSeed(5200 + stage * 53, variant));
   for (let attempt = 0; attempt < 500; attempt++) {
     const stacks: Stack[] = [];
     for (let k = 0; k < sh.stacks; k++) {

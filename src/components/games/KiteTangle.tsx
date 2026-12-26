@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Lightbulb, Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,8 +11,9 @@ import { useOutcomeRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawBackdrop, drawParticles, drawSprite, spawnBurst, stepParticles, type BackdropSpec, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { SKIES, SKY_COUNT, TANGLE_SLUG, crossings, hint, starsFor, type Pt } from "../../lib/games/kite-tangle";
+import { SKIES, buildSky, SKY_COUNT, TANGLE_SLUG, crossings, hint, starsFor, type Pt } from "../../lib/games/kite-tangle";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -119,16 +121,18 @@ export default function KiteTangle({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const load = useCallback((i: number) => {
+    const fresh = rollStage(buildSky, i);
+    setBoard(fresh);
     setLevel(i);
     levelRef.current = i;
-    posRef.current = SKIES[i].start.map((p) => ({ ...p }));
+    posRef.current = fresh.start.map((p) => ({ ...p }));
     setMoves(0);
     setHints(0);
     setWon(false);
     wonRef.current = false;
     hinted.current = null;
     parts.current = [];
-    setCross(crossings(SKIES[i].edges, posRef.current).length);
+    setCross(crossings(fresh.edges, posRef.current).length);
   }, []);
 
   useEffect(() => {
@@ -271,8 +275,9 @@ export default function KiteTangle({ locale: pageLocale }: { locale?: string }) 
     cues.current?.setMuted(next);
     writeMutedPref(MUTE_KEY, next);
   };
+  const [board, setBoard] = useState<(typeof SKIES)[number]>(SKIES[0]);
 
-  const sky = SKIES[level];
+  const sky = board;
   const stars = Math.max(1, starsFor(moves, sky.nodes) - (hints > 0 ? 1 : 0)) as 1 | 2 | 3;
 
   return (
@@ -338,7 +343,7 @@ export default function KiteTangle({ locale: pageLocale }: { locale?: string }) 
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={SKY_COUNT} current={level} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={SKY_COUNT} current={level} cleared={cleared} locale={locale} onSelect={load} />
         </div>

@@ -1,5 +1,6 @@
 // 너울 구조대 / Swell Rescue: every word on screen, in the six site languages.
-import type { Kind } from './stages';
+import type { Kind, Twist } from './stages';
+import type { Fit } from './watch';
 
 export type GameLocale = 'ko' | 'en' | 'ja' | 'zh' | 'fr' | 'es';
 
@@ -15,6 +16,9 @@ export interface SwellCopy {
   snappedNote: string; coldNote: string; slowTo: string; surge: string; hitNote: string; ranNote: string; tightNote: string; slamNote: string; farNote: string; quitNote: string;
   dodgedNote: string; breakerTip: string; slamTip: string; ranTip: string; clearedRun: string; finale: string; again: string; goOn: string; steady: string; toll: string; tollRocks: string; tollDrops: string; tollBreakers: string; idleTip: string; three: string; condTime: string; condHull: string; condRan: string;
   wind: string; fetch: string; swell: string; period: string; windDir: string; swellDir: string; hour: string; waves: string; spectrum: string; spectrumNote: string; ducks: string; clearDucks: string; ducksFull: string;
+  watch: string; watchTeaser: string; watchBest: string; watchOn: string; watchCall: string; watchWon: string; watchOver: string; watchFull: string; watchShare: string; watchRestart: string; newRecord: string;
+  chances: string; pick: string; nextUp: string; have: string; mended: string; quickMended: string; spareBoat: string; goNext: string; lateNote: string; redrawn: string; seaShut: string;
+  fits: Record<Fit, string>; fitNotes: Record<Fit, string>; twists: Record<Twist, string>;
   panel: string; presets: string; beaufort: string[]; help: string; credit: string;
 }
 
@@ -27,7 +31,7 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     goOn: '{n}번 이어서 하기', steady: '좋아요, 그대로!', toll: '선체 피해', tollRocks: '바위', tollDrops: '낙하', tollBreakers: '부서진 파도', idleTip: '배가 거의 움직이지 않았어요. 화살표 쪽으로 배를 돌리고 엔진을 올리세요.',
     dodgedNote: '좋아요! 파도를 뱃머리로 넘겼어요.', breakerTip: '옆에서 부서진 파도에 가장 많이 다쳤어요. 「옆 파도!」가 뜨면 그 화살표 쪽으로 돌리고, 초록으로 바뀌면 그대로 버티세요.', slamTip: '마루에서 떨어질 때 가장 많이 다쳤어요. 배가 떠오르면 엔진을 놓으세요.', ranTip: '빠르게 부딪치면 체온이 확 떨어져요. 고리 안에서는 속도를 줄이세요.', clearedRun: '물길을 다 지났어요', finale: '마지막 배까지 항구로 돌아왔어요. 바다가 잠잠해졌습니다. 고마워요, 구조대.', again: '{n}번 다시 출동',
     title: '너울 구조대', tagline: '진짜 파도 방정식으로 일렁이는 바다. 구조정을 몰고 나가 물에 빠진 사람을 데려오세요.', badge: '구조정 해양 시뮬레이터',
-    start: '출동하기', resume: '이어서 출동', stages: '바다와 단계', lab: '바다 실험실', labNote: '바람과 너울을 바꾸면 바다가 따라 바뀌어요.', loading: '파도를 계산하는 중…',
+    start: '출동하기', resume: '이어서 출동', stages: '전체 {n}단계', lab: '바다 실험실', labNote: '바람과 너울을 바꾸면 바다가 따라 바뀌어요.', loading: '파도를 계산하는 중…',
     error: '이 브라우저에서는 바다를 그릴 수 없어요. 최신 브라우저나 다른 기기에서 열어 보세요.', lost: '그래픽이 잠시 끊겼어요. 다시 불러오면 이어서 할 수 있어요.', reload: '다시 불러오기',
     menu: '단계 고르기', back: '뒤로', retry: '다시', next: '다음 단계', share: '기록 공유', shared: '복사했어요', shareText: '너울 구조대 「{name}」 {time}초 {stars}',
     mute: '소리 끄기', unmute: '소리 켜기', full: '전체 화면', exitFull: '전체 화면 끝내기', locked: '잠김', allStars: '별 {n} / {m}',
@@ -50,6 +54,11 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     snappedNote: '줄이 끊어졌어요. 다시 걸어 주세요.', coldNote: '체온이 위험해요. 서둘러 주세요.',
     slowTo: '{n}노트 아래로 줄이고 옆에 대세요', surge: '옆 파도! 돌려요', hitNote: '파도를 옆으로 맞았어요. 뱃머리를 파도 쪽으로 돌리세요.', ranNote: '사람과 부딪쳤어요. 다가갈 때는 천천히!', tightNote: '줄이 곧 끊어져요. 엔진을 줄이세요.', slamNote: '마루를 넘을 때 엔진을 줄이면 배가 덜 다쳐요.', farNote: '현장에서 멀어졌어요. 화살표 쪽으로 돌아가세요.', quitNote: '한 번 더 누르면 이 출동을 그만둬요.', three: '별 3개 조건', condTime: '{n}초 안에 끝내기', condHull: '선체 {n} 이상 남기기', condRan: '아무도 부딪치지 않기',
     wind: '바람', fetch: '바람 부는 거리', swell: '너울 높이', period: '너울 주기', windDir: '바람 가는 쪽', swellDir: '너울 가는 쪽', hour: '시각', waves: '파고', spectrum: '파도 스펙트럼', spectrumNote: '왼쪽이 긴 파도, 오른쪽이 짧은 파도', ducks: '오리 띄우기', clearDucks: '오리 치우기', ducksFull: '오리가 바다에 가득해요', panel: '바다 조절', presets: '바로 고르기',
+    watch: '끝없는 출동', watchTeaser: '매번 다른 임무, 갈수록 거친 바다', watchBest: '최고 {n}번 성공', watchOn: '{n}번째부터 이어서', watchCall: '{n}번째 출동', watchWon: '{n}번째 출동 성공', watchOver: '{n}번 성공하고 돌아왔어요', watchFull: '서른 번을 모두 해냈어요! 이제부터는 시간이 점점 짧아져요.', watchShare: '너울 구조대 「끝없는 출동」 임무 {n}번 성공! 몇 번까지 버틸 수 있나요?', watchRestart: '처음부터 다시 출동', newRecord: '새 기록!',
+    chances: '남은 기회 {n}번', pick: '장비를 하나 고르면 바로 다음 출동이에요', nextUp: '다음 임무', have: '{n}개 있음', mended: '선체 수리 +{n}', quickMended: '목표 시간 안에 해결! 선체 수리 +{n}', spareBoat: '선체 {n}인 배로 다시 나가요', goNext: '다음 출동', lateNote: '신고가 더 들어왔어요! 한 사람을 더 구해 주세요.', redrawn: '이번에는 위치와 파도가 새로 바뀌었어요', seaShut: '앞 바다에서 두 단계를 깨면 열려요',
+    fits: { repair: '선체 수리', engine: '센 엔진', armour: '단단한 선체', net: '긴 구조 갈고리', blanket: '보온 장비', pump: '센 물대포', rope: '질긴 밧줄', spare: '예비 구조정' },
+    fitNotes: { repair: '선체를 45 고쳐요', engine: '배가 더 빨라져요', armour: '부딪쳐도 덜 부서져요', net: '더 빠른 속도에서도 건져 올려요', blanket: '사람과 배가 더 오래 버텨요', pump: '불이 더 빨리 꺼져요', rope: '예인줄이 덜 끊어지고 울타리가 길어져요', spare: '기회가 한 번 늘어요' },
+    twists: { night: '밤', fog: '짙은 안개', reef: '암초밭', rush: '급한 신고', crowd: '많은 사람' },
     beaufort: ['고요', '실바람', '남실바람', '산들바람', '건들바람', '흔들바람', '된바람', '센바람', '큰바람', '큰센바람', '노대바람', '왕바람', '싹쓸바람'],
     help: '파도치는 바다 위의 구조정', credit: '파도는 JONSWAP 스펙트럼과 고속 푸리에 변환(C++), 배의 부력과 규칙은 Rust로 계산해 웹어셈블리로 돌려요. 배·바다·하늘·소리에 쓴 그림이나 소리 파일은 없어요.',
   },
@@ -57,7 +66,7 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     goOn: 'Continue call {n}', steady: 'Good, hold it!', toll: 'Hull damage', tollRocks: 'rocks', tollDrops: 'drops', tollBreakers: 'breakers', idleTip: 'The boat hardly moved. Turn toward the arrow and bring up the engine.',
     dodgedNote: 'Well met! You rode that breaker out.', breakerTip: 'Breakers on the side did most of the damage. When the warning shows, turn the way it points and hold once it goes green.', slamTip: 'Dropping off crests did most of the damage. Let go of the engine when the boat lifts.', ranTip: 'Hitting someone at speed chills them fast. Slow down inside the ring.', clearedRun: 'Through every gate', finale: 'The last boat is home and the sea has gone quiet. Thank you, crew.', again: 'Retry call {n}',
     title: 'Swell Rescue', tagline: 'A sea that rises from real wave equations. Take the lifeboat out and bring people home.', badge: 'Lifeboat ocean simulator',
-    start: 'Launch', resume: 'Next call', stages: 'Seas and calls', lab: 'Sea lab', labNote: 'Change the wind and swell, and the sea follows.', loading: 'Working out the waves…',
+    start: 'Launch', resume: 'Next call', stages: 'All {n} calls', lab: 'Sea lab', labNote: 'Change the wind and swell, and the sea follows.', loading: 'Working out the waves…',
     error: 'This browser cannot draw the sea. Try an up-to-date browser or another device.', lost: 'The graphics dropped out for a moment. Reload to carry on.', reload: 'Reload',
     menu: 'Choose a call', back: 'Back', retry: 'Again', next: 'Next call', share: 'Share', shared: 'Copied', shareText: 'Swell Rescue “{name}” {time}s {stars}',
     mute: 'Mute', unmute: 'Sound on', full: 'Full screen', exitFull: 'Leave full screen', locked: 'Locked', allStars: 'Stars {n} / {m}',
@@ -80,6 +89,11 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     snappedNote: 'The line parted. Hook up again.', coldNote: 'Someone is dangerously cold. Hurry.',
     slowTo: 'Get below {n} knots and come alongside', surge: 'Breaker! Turn', hitNote: 'That one hit you side-on. Turn the bow into the waves.', ranNote: 'You ran into someone. Go in slowly!', tightNote: 'The line is about to part. Ease the engine.', slamNote: 'Ease the engine over the crest and the hull takes less of a beating.', farNote: 'You are far from the call. Follow the arrow back.', quitNote: 'Press again to give up this call.', three: 'For three stars', condTime: 'Finish within {n}s', condHull: 'Keep the hull at {n} or more', condRan: 'Run into nobody',
     wind: 'Wind', fetch: 'Open water upwind', swell: 'Swell height', period: 'Swell period', windDir: 'Wind heading', swellDir: 'Swell heading', hour: 'Time of day', waves: 'Waves', spectrum: 'Wave spectrum', spectrumNote: 'Long waves on the left, short on the right', ducks: 'Drop ducks', clearDucks: 'Clear ducks', ducksFull: 'The sea is full of ducks', panel: 'Sea controls', presets: 'Quick picks',
+    watch: 'Endless watch', watchTeaser: 'A new call every time, a rougher sea each time', watchBest: 'Best: {n} calls', watchOn: 'Go on from call {n}', watchCall: 'Call {n}', watchWon: 'Call {n} done', watchOver: 'Home after {n} calls', watchFull: 'All thirty calls done! From here on the time only gets shorter.', watchShare: 'Swell Rescue, Endless watch: {n} calls done. How many can you do?', watchRestart: 'Start a new watch', newRecord: 'New record!',
+    chances: 'Chances left: {n}', pick: 'Pick one thing to fit, and off you go', nextUp: 'Next call', have: 'have {n}', mended: 'Hull mended +{n}', quickMended: 'Inside the target time! Hull mended +{n}', spareBoat: 'You go out again in a boat with hull {n}', goNext: 'Next call', lateNote: 'Another report! One more person needs you.', redrawn: 'New positions and new waves this time', seaShut: 'Opens after two calls in the sea before',
+    fits: { repair: 'Hull repair', engine: 'Stronger engine', armour: 'Tougher hull', net: 'Long boathook', blanket: 'Warm gear', pump: 'Bigger water jet', rope: 'Strong rope', spare: 'Spare lifeboat' },
+    fitNotes: { repair: 'Mends 45 of the hull', engine: 'The boat goes faster', armour: 'Knocks do less damage', net: 'Lift people at higher speed', blanket: 'People and ships hold out longer', pump: 'Fires go out sooner', rope: 'Tow line and barrier hold longer', spare: 'One more chance' },
+    twists: { night: 'Night', fog: 'Thick fog', reef: 'Reef', rush: 'Urgent', crowd: 'Many people' },
     beaufort: ['Calm', 'Light air', 'Light breeze', 'Gentle breeze', 'Moderate breeze', 'Fresh breeze', 'Strong breeze', 'Near gale', 'Gale', 'Strong gale', 'Storm', 'Violent storm', 'Hurricane force'],
     help: 'A lifeboat on a rolling sea', credit: 'Waves come from a JONSWAP spectrum and a fast Fourier transform in C++; the boat’s buoyancy and the rules are Rust, both running as WebAssembly. No image or sound files are used for the boat, sea, sky or audio.',
   },
@@ -87,7 +101,7 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     goOn: '{n}番のつづきから', steady: 'よし、そのまま！', toll: '船体の損傷', tollRocks: '岩', tollDrops: '落下', tollBreakers: '砕け波', idleTip: '船がほとんど動いていません。矢印の方へ向けてエンジンを上げましょう。',
     dodgedNote: 'お見事！波をうまくいなしました。', breakerTip: '横からの砕け波で一番傷みました。「横波！」が出たら矢印の方へ回し、緑になったらそのまま耐えましょう。', slamTip: '波の頂から落ちた時に一番傷みました。船が浮いたらエンジンを切りましょう。', ranTip: '速いままぶつかると体温が一気に下がります。輪の中では減速しましょう。', clearedRun: 'すべての水路を通過', finale: '最後の船も港に戻り、海は静かになりました。ありがとう、救助隊。', again: '{n}番に再出動',
     title: 'うねり救助隊', tagline: '本物の波の方程式で動く海。救助艇で沖へ出て、人を連れて帰ろう。', badge: '救助艇の海洋シミュレーター',
-    start: '出動する', resume: '続きから出動', stages: '海とステージ', lab: '海の実験室', labNote: '風とうねりを変えると、海も変わります。', loading: '波を計算しています…',
+    start: '出動する', resume: '続きから出動', stages: '全{n}ステージ', lab: '海の実験室', labNote: '風とうねりを変えると、海も変わります。', loading: '波を計算しています…',
     error: 'このブラウザでは海を描けません。最新のブラウザか別の端末でお試しください。', lost: '描画が一時的に止まりました。読み込み直すと続けられます。', reload: '読み込み直す',
     menu: 'ステージを選ぶ', back: '戻る', retry: 'もう一度', next: '次のステージ', share: '記録を共有', shared: 'コピーしました', shareText: 'うねり救助隊「{name}」{time}秒 {stars}',
     mute: '音を消す', unmute: '音を出す', full: '全画面', exitFull: '全画面を終了', locked: 'ロック中', allStars: '星 {n} / {m}',
@@ -110,6 +124,11 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     snappedNote: '綱が切れました。もう一度かけてください。', coldNote: '体温が危険です。急いで。',
     slowTo: '{n}ノット以下に落として横につけて', surge: '横波！回して', hitNote: '波を横から受けました。船首を波に向けましょう。', ranNote: '人にぶつかりました。近づくときはゆっくり！', tightNote: '綱が切れそうです。エンジンをゆるめて。', slamNote: '波の頂を越えるときエンジンをゆるめると、船が傷みにくくなります。', farNote: '現場から離れました。矢印の方へ戻りましょう。', quitNote: 'もう一度押すと、この出動をやめます。', three: '星3つの条件', condTime: '{n}秒以内に終える', condHull: '船体を{n}以上残す', condRan: 'だれにもぶつからない',
     wind: '風', fetch: '風が渡る距離', swell: 'うねりの高さ', period: 'うねりの周期', windDir: '風の進む向き', swellDir: 'うねりの向き', hour: '時刻', waves: '波高', spectrum: '波のスペクトル', spectrumNote: '左が長い波、右が短い波', ducks: 'アヒルを浮かべる', clearDucks: 'アヒルを片づける', ducksFull: '海はアヒルでいっぱいです', panel: '海の調整', presets: 'すぐ選ぶ',
+    watch: '終わらない出動', watchTeaser: '毎回ちがう任務、だんだん荒れる海', watchBest: '最高 {n}回成功', watchOn: '{n}回目からつづける', watchCall: '{n}回目の出動', watchWon: '{n}回目の出動に成功', watchOver: '{n}回成功して帰港しました', watchFull: '30回すべて成功！ここからは時間がだんだん短くなります。', watchShare: 'うねり救助隊「終わらない出動」で{n}回成功！あなたは何回までいける？', watchRestart: '最初から出動する', newRecord: '新記録！',
+    chances: '残りチャンス {n}回', pick: '装備を一つ選ぶと、すぐ次の出動です', nextUp: '次の任務', have: '{n}個装備中', mended: '船体を修理 +{n}', quickMended: '目標時間内に解決！船体を修理 +{n}', spareBoat: '船体{n}の船でもう一度出ます', goNext: '次の出動', lateNote: '追加の通報です！もう一人助けてください。', redrawn: '今回は位置と波が新しくなりました', seaShut: '前の海で2ステージクリアすると開きます',
+    fits: { repair: '船体の修理', engine: '強いエンジン', armour: '丈夫な船体', net: '長い救助フック', blanket: '保温装備', pump: '強力な放水銃', rope: '丈夫なロープ', spare: '予備の救助艇' },
+    fitNotes: { repair: '船体を45直します', engine: '船が速くなります', armour: 'ぶつかっても壊れにくくなります', net: '速めでも人を引き上げられます', blanket: '人も船も長くもちます', pump: '火が早く消えます', rope: '曳航ロープが切れにくく、囲いが長くなります', spare: 'チャンスが1回増えます' },
+    twists: { night: '夜', fog: '濃い霧', reef: '岩礁', rush: '緊急通報', crowd: '大人数' },
     beaufort: ['平穏', '至軽風', '軽風', '軟風', '和風', '疾風', '雄風', '強風', '疾強風', '大強風', '全強風', '暴風', '颶風'],
     help: 'うねる海に浮かぶ救助艇', credit: '波はJONSWAPスペクトルと高速フーリエ変換（C++）、船の浮力とルールはRustで計算し、WebAssemblyで動かしています。船・海・空・音に画像や音声のファイルは使っていません。',
   },
@@ -117,7 +136,7 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     goOn: '继续第 {n} 关', steady: '很好，保持住！', toll: '船体损伤', tollRocks: '礁石', tollDrops: '坠落', tollBreakers: '碎浪', idleTip: '船几乎没有动。把船转向箭头方向，再加大引擎。',
     dodgedNote: '漂亮！你顶住了这道浪。', breakerTip: '侧面打来的碎浪造成的损伤最大。出现侧浪警告时，朝它指的方向转，变绿后保持住。', slamTip: '从浪尖摔下来造成的损伤最大。船身腾起时松开引擎。', ranTip: '高速撞到人会让体温骤降。进入圆圈后请减速。', clearedRun: '所有水道都已通过', finale: '最后一艘船也回到港口，大海平静了。谢谢你，救援队。', again: '重新出动第 {n} 关',
     title: '涌浪救援队', tagline: '用真实海浪方程掀起的大海。驾救援艇出海，把人带回来。', badge: '救援艇海洋模拟器',
-    start: '出动', resume: '继续出动', stages: '海域与关卡', lab: '海洋实验室', labNote: '改变风和涌浪，大海也随之改变。', loading: '正在计算海浪…',
+    start: '出动', resume: '继续出动', stages: '全部 {n} 关', lab: '海洋实验室', labNote: '改变风和涌浪，大海也随之改变。', loading: '正在计算海浪…',
     error: '此浏览器无法绘制海面。请用新版浏览器或换一台设备。', lost: '图形暂时中断了。重新加载即可继续。', reload: '重新加载',
     menu: '选择关卡', back: '返回', retry: '再来一次', next: '下一关', share: '分享成绩', shared: '已复制', shareText: '涌浪救援队「{name}」{time}秒 {stars}',
     mute: '静音', unmute: '打开声音', full: '全屏', exitFull: '退出全屏', locked: '未解锁', allStars: '星星 {n} / {m}',
@@ -140,6 +159,11 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     snappedNote: '缆绳断了，请重新挂上。', coldNote: '有人体温危险，快！',
     slowTo: '减到{n}节以下，靠到旁边', surge: '侧浪！转向', hitNote: '侧面挨了一浪。把船头转向海浪。', ranNote: '撞到人了。靠近时要慢！', tightNote: '缆绳快断了，收一点引擎。', slamNote: '越过浪峰时收一点引擎，船体受伤更少。', farNote: '离现场太远了，跟着箭头回去。', quitNote: '再按一次就放弃这次出动。', three: '三星条件', condTime: '{n}秒内完成', condHull: '船体保持{n}以上', condRan: '不撞到任何人',
     wind: '风速', fetch: '风吹过的海面', swell: '涌浪高度', period: '涌浪周期', windDir: '风吹向', swellDir: '涌浪去向', hour: '时刻', waves: '浪高', spectrum: '海浪谱', spectrumNote: '左边是长浪，右边是短浪', ducks: '放小黄鸭', clearDucks: '收走小黄鸭', ducksFull: '海上已经满是小黄鸭', panel: '海况调节', presets: '快速选择',
+    watch: '无尽出动', watchTeaser: '每次任务都不同，海浪越来越大', watchBest: '最高成功 {n} 次', watchOn: '从第 {n} 次继续', watchCall: '第 {n} 次出动', watchWon: '第 {n} 次出动成功', watchOver: '成功 {n} 次后返航', watchFull: '三十次全部完成！接下来时间会越来越短。', watchShare: '涌浪救援队「无尽出动」成功 {n} 次！你能坚持多少次？', watchRestart: '重新开始出动', newRecord: '新纪录！',
+    chances: '剩余机会 {n} 次', pick: '选一件装备，马上开始下一次出动', nextUp: '下一个任务', have: '已有 {n} 件', mended: '船体修复 +{n}', quickMended: '在目标时间内完成！船体修复 +{n}', spareBoat: '换一艘船体 {n} 的船再次出动', goNext: '下一次出动', lateNote: '又接到报警！还有一个人等着救援。', redrawn: '这次的位置和海浪都是新的', seaShut: '在前一片海完成两关后开放',
+    fits: { repair: '修理船体', engine: '强力引擎', armour: '坚固船体', net: '长救援钩', blanket: '保暖装备', pump: '强力水炮', rope: '结实缆绳', spare: '备用救生艇' },
+    fitNotes: { repair: '船体修复 45', engine: '船速更快', armour: '碰撞时损伤更小', net: '速度稍快也能救人上船', blanket: '人和船能撑得更久', pump: '火灭得更快', rope: '拖缆更不易断，围栏更长', spare: '多一次机会' },
+    twists: { night: '夜晚', fog: '浓雾', reef: '礁石区', rush: '紧急求救', crowd: '多人遇险' },
     beaufort: ['无风', '软风', '轻风', '微风', '和风', '清劲风', '强风', '疾风', '大风', '烈风', '狂风', '暴风', '飓风'],
     help: '起伏海面上的救援艇', credit: '海浪由 JONSWAP 谱和快速傅里叶变换（C++）算出，船的浮力和规则用 Rust 计算，都以 WebAssembly 运行。船、海、天空和声音都没有使用图片或音频文件。',
   },
@@ -147,7 +171,7 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     goOn: 'Continuer la sortie {n}', steady: 'Bien, gardez le cap !', toll: 'Dégâts', tollRocks: 'roches', tollDrops: 'chutes', tollBreakers: 'déferlantes', idleTip: 'Le canot a à peine bougé. Tournez vers la flèche et montez le moteur.',
     dodgedNote: 'Bien joué ! La déferlante est passée.', breakerTip: 'Les déferlantes de côté ont fait le plus de dégâts. À l’alerte, tournez du côté indiqué, puis tenez bon quand elle passe au vert.', slamTip: 'Les chutes derrière les crêtes ont fait le plus de dégâts. Lâchez le moteur quand le canot décolle.', ranTip: 'Un choc à pleine vitesse refroidit vite la personne. Ralentissez dans le cercle.', clearedRun: 'Toutes les portes sont passées', finale: 'Le dernier bateau est rentré et la mer s’est calmée. Merci, l’équipage.', again: 'Reprendre la sortie {n}',
     title: 'Houle & Secours', tagline: 'Une mer levée par de vraies équations de vagues. Sortez le canot et ramenez tout le monde.', badge: 'Simulateur d’océan en canot de sauvetage',
-    start: 'Appareiller', resume: 'Appel suivant', stages: 'Mers et appels', lab: 'Labo de la mer', labNote: 'Changez le vent et la houle : la mer suit.', loading: 'Calcul des vagues…',
+    start: 'Appareiller', resume: 'Appel suivant', stages: 'Les {n} appels', lab: 'Labo de la mer', labNote: 'Changez le vent et la houle : la mer suit.', loading: 'Calcul des vagues…',
     error: 'Ce navigateur ne peut pas dessiner la mer. Essayez un navigateur à jour ou un autre appareil.', lost: 'L’affichage s’est interrompu. Rechargez pour continuer.', reload: 'Recharger',
     menu: 'Choisir un appel', back: 'Retour', retry: 'Rejouer', next: 'Appel suivant', share: 'Partager', shared: 'Copié', shareText: 'Houle & Secours « {name} » {time} s {stars}',
     mute: 'Couper le son', unmute: 'Activer le son', full: 'Plein écran', exitFull: 'Quitter le plein écran', locked: 'Verrouillé', allStars: 'Étoiles {n} / {m}',
@@ -170,6 +194,11 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     snappedNote: 'La remorque a cassé. Recommencez l’accroche.', coldNote: 'Quelqu’un est en danger de froid. Vite !',
     slowTo: 'Passez sous {n} nœuds et accostez', surge: 'Déferlante ! Tournez', hitNote: 'Vague prise de côté. Tournez l’étrave vers la mer.', ranNote: 'Vous avez heurté quelqu’un. Approchez doucement !', tightNote: 'La remorque va casser. Réduisez le moteur.', slamNote: 'Réduisez le moteur en passant la crête : la coque souffrira moins.', farNote: 'Vous êtes loin de l’appel. Suivez la flèche.', quitNote: 'Appuyez encore pour abandonner cet appel.', three: 'Pour trois étoiles', condTime: 'Finir en {n} s', condHull: 'Garder la coque à {n} ou plus', condRan: 'Ne heurter personne',
     wind: 'Vent', fetch: 'Eau libre au vent', swell: 'Hauteur de houle', period: 'Période de houle', windDir: 'Cap du vent', swellDir: 'Cap de la houle', hour: 'Heure', waves: 'Vagues', spectrum: 'Spectre des vagues', spectrumNote: 'Vagues longues à gauche, courtes à droite', ducks: 'Lâcher des canards', clearDucks: 'Ôter les canards', ducksFull: 'La mer est pleine de canards', panel: 'Réglages de la mer', presets: 'Choix rapides',
+    watch: 'Garde sans fin', watchTeaser: 'Une mission nouvelle à chaque fois, une mer toujours plus forte', watchBest: 'Record : {n} sorties', watchOn: 'Reprendre à la sortie {n}', watchCall: 'Sortie {n}', watchWon: 'Sortie {n} réussie', watchOver: 'Retour au port après {n} sorties réussies', watchFull: 'Les trente sorties sont réussies ! Désormais, le temps sera de plus en plus court.', watchShare: 'Houle & Secours, Garde sans fin : {n} sorties réussies. Et vous, combien ?', watchRestart: 'Commencer une nouvelle garde', newRecord: 'Nouveau record !',
+    chances: 'Chances restantes : {n}', pick: 'Choisissez un équipement et repartez aussitôt', nextUp: 'Prochaine mission', have: '{n} à bord', mended: 'Coque réparée +{n}', quickMended: 'Dans le temps visé ! Coque réparée +{n}', spareBoat: 'Vous repartez avec une coque à {n}', goNext: 'Sortie suivante', lateNote: 'Nouvel appel ! Une personne de plus à secourir.', redrawn: 'Positions et vagues nouvelles cette fois', seaShut: 'S’ouvre après deux missions dans la mer précédente',
+    fits: { repair: 'Réparer la coque', engine: 'Moteur puissant', armour: 'Coque renforcée', net: 'Longue gaffe', blanket: 'Matériel chaud', pump: 'Canon à eau puissant', rope: 'Cordage solide', spare: 'Canot de réserve' },
+    fitNotes: { repair: 'Répare 45 points de coque', engine: 'Le canot va plus vite', armour: 'Les chocs abîment moins', net: 'Repêchez les gens à plus vive allure', blanket: 'Les gens et les navires tiennent plus longtemps', pump: 'Les feux s’éteignent plus vite', rope: 'Remorque et barrage plus résistants', spare: 'Une chance de plus' },
+    twists: { night: 'Nuit', fog: 'Brouillard épais', reef: 'Récifs', rush: 'Urgence', crowd: 'Beaucoup de monde' },
     beaufort: ['Calme', 'Très légère brise', 'Légère brise', 'Petite brise', 'Jolie brise', 'Bonne brise', 'Vent frais', 'Grand frais', 'Coup de vent', 'Fort coup de vent', 'Tempête', 'Violente tempête', 'Ouragan'],
     help: 'Un canot de sauvetage sur une mer formée', credit: 'Les vagues viennent d’un spectre JONSWAP et d’une transformée de Fourier rapide en C++ ; la flottabilité et les règles sont en Rust, le tout en WebAssembly. Aucun fichier d’image ni de son pour le canot, la mer, le ciel ou l’audio.',
   },
@@ -177,7 +206,7 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     goOn: 'Continuar la salida {n}', steady: '¡Bien, mantén el rumbo!', toll: 'Daños', tollRocks: 'rocas', tollDrops: 'caídas', tollBreakers: 'rompientes', idleTip: 'La lancha apenas se movió. Gira hacia la flecha y sube el motor.',
     dodgedNote: '¡Bien hecho! Has pasado la rompiente.', breakerTip: 'Las rompientes de costado hicieron más daño. Al ver el aviso, gira hacia donde señala y aguanta cuando se ponga verde.', slamTip: 'Caer desde las crestas hizo más daño. Suelta el motor cuando la lancha se eleve.', ranTip: 'Un golpe a toda velocidad enfría mucho a la persona. Frena dentro del círculo.', clearedRun: 'Has pasado todas las puertas', finale: 'El último barco está en puerto y el mar se ha calmado. Gracias, tripulación.', again: 'Repetir la salida {n}',
     title: 'Rescate en el Oleaje', tagline: 'Un mar que se levanta con ecuaciones reales de olas. Saca la lancha y trae a todos a casa.', badge: 'Simulador oceánico de salvamento',
-    start: 'Zarpar', resume: 'Siguiente aviso', stages: 'Mares y avisos', lab: 'Laboratorio del mar', labNote: 'Cambia el viento y el mar de fondo, y el mar te sigue.', loading: 'Calculando las olas…',
+    start: 'Zarpar', resume: 'Siguiente aviso', stages: 'Los {n} avisos', lab: 'Laboratorio del mar', labNote: 'Cambia el viento y el mar de fondo, y el mar te sigue.', loading: 'Calculando las olas…',
     error: 'Este navegador no puede dibujar el mar. Prueba con uno actualizado o con otro dispositivo.', lost: 'Los gráficos se cortaron un momento. Recarga para seguir.', reload: 'Recargar',
     menu: 'Elegir aviso', back: 'Atrás', retry: 'Otra vez', next: 'Siguiente aviso', share: 'Compartir', shared: 'Copiado', shareText: 'Rescate en el Oleaje «{name}» {time} s {stars}',
     mute: 'Silenciar', unmute: 'Activar sonido', full: 'Pantalla completa', exitFull: 'Salir de pantalla completa', locked: 'Bloqueado', allStars: 'Estrellas {n} / {m}',
@@ -200,6 +229,11 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     snappedNote: 'El cabo se rompió. Vuelve a engancharlo.', coldNote: 'Alguien corre peligro por el frío. ¡Rápido!',
     slowTo: 'Baja de {n} nudos y ponte al costado', surge: '¡Rompiente! Gira', hitNote: 'Esa te dio de costado. Gira la proa hacia las olas.', ranNote: 'Chocaste con alguien. ¡Acércate despacio!', tightNote: 'El cabo está a punto de romperse. Afloja el motor.', slamNote: 'Afloja el motor al pasar la cresta y el casco sufrirá menos.', farNote: 'Estás lejos del aviso. Sigue la flecha.', quitNote: 'Pulsa otra vez para abandonar este aviso.', three: 'Para tres estrellas', condTime: 'Termina en {n} s', condHull: 'Conserva el casco en {n} o más', condRan: 'No choques con nadie',
     wind: 'Viento', fetch: 'Mar abierto a barlovento', swell: 'Altura del mar de fondo', period: 'Periodo del mar de fondo', windDir: 'Rumbo del viento', swellDir: 'Rumbo del mar de fondo', hour: 'Hora', waves: 'Olas', spectrum: 'Espectro de olas', spectrumNote: 'Olas largas a la izquierda, cortas a la derecha', ducks: 'Soltar patitos', clearDucks: 'Quitar patitos', ducksFull: 'El mar está lleno de patitos', panel: 'Controles del mar', presets: 'Elección rápida',
+    watch: 'Guardia sin fin', watchTeaser: 'Una misión nueva cada vez, con la mar cada vez más dura', watchBest: 'Récord: {n} salidas', watchOn: 'Seguir desde la salida {n}', watchCall: 'Salida {n}', watchWon: 'Salida {n} superada', watchOver: 'De vuelta tras {n} salidas superadas', watchFull: '¡Las treinta salidas superadas! A partir de ahora el tiempo será cada vez más corto.', watchShare: 'Rescate en el Oleaje, Guardia sin fin: {n} salidas superadas. ¿Cuántas aguantas tú?', watchRestart: 'Empezar otra guardia', newRecord: '¡Nuevo récord!',
+    chances: 'Oportunidades: {n}', pick: 'Elige un equipo y sal enseguida', nextUp: 'Próxima misión', have: 'tienes {n}', mended: 'Casco reparado +{n}', quickMended: '¡Dentro del tiempo objetivo! Casco reparado +{n}', spareBoat: 'Vuelves a salir con el casco a {n}', goNext: 'Siguiente salida', lateNote: '¡Otro aviso! Hay una persona más que rescatar.', redrawn: 'Esta vez, posiciones y olas nuevas', seaShut: 'Se abre tras dos misiones en el mar anterior',
+    fits: { repair: 'Reparar el casco', engine: 'Motor más potente', armour: 'Casco reforzado', net: 'Bichero largo', blanket: 'Equipo de abrigo', pump: 'Cañón de agua potente', rope: 'Cabo resistente', spare: 'Lancha de reserva' },
+    fitNotes: { repair: 'Repara 45 del casco', engine: 'La lancha va más rápido', armour: 'Los golpes dañan menos', net: 'Sube a la gente a más velocidad', blanket: 'Personas y barcos aguantan más', pump: 'Los fuegos se apagan antes', rope: 'El remolque y la barrera aguantan más', spare: 'Una oportunidad más' },
+    twists: { night: 'Noche', fog: 'Niebla espesa', reef: 'Arrecife', rush: 'Urgente', crowd: 'Mucha gente' },
     beaufort: ['Calma', 'Ventolina', 'Flojito', 'Flojo', 'Bonancible', 'Fresquito', 'Fresco', 'Frescachón', 'Temporal', 'Temporal fuerte', 'Temporal duro', 'Temporal muy duro', 'Temporal huracanado'],
     help: 'Una lancha de salvamento sobre un mar movido', credit: 'Las olas salen de un espectro JONSWAP y una transformada rápida de Fourier en C++; la flotación y las reglas son Rust, todo en WebAssembly. No hay archivos de imagen ni de sonido para la lancha, el mar, el cielo o el audio.',
   },

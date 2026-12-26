@@ -8,6 +8,8 @@
  * and that run (the plan) is kept for the stars and for the automated play check.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const VACUUM_SLUG = "vacuum-dash";
 export const STAGE_COUNT = 30;
 
@@ -164,9 +166,9 @@ function shape(stage: number) {
 export const HUMAN_CLEANERS: CleanerOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ slip: 1 / 12, seed }));
 
 /** Carves a room by moving the robot through solid furniture; every slide made is a legal one in the finished room. */
-function carve(stage: number, attempt: number): VacuumStage | null {
+function carve(stage: number, attempt: number, variant = 0): VacuumStage | null {
   const sh = shape(stage);
-  const rng = mulberry(551000 + stage * 367 + attempt * 7919);
+  const rng = mulberry(mixSeed(551000 + stage * 367 + attempt * 7919, variant));
   const { cols, rows } = sh;
   const floor = new Array(cols * rows).fill(false);
   const keep = new Array(cols * rows).fill(false); // must stay furniture: something stops a slide there
@@ -218,9 +220,9 @@ function carve(stage: number, attempt: number): VacuumStage | null {
   return st;
 }
 
-export function buildStage(stage: number): VacuumStage {
+export function buildStage(stage: number, variant = 0): VacuumStage {
   for (let attempt = 0; attempt < 400; attempt++) {
-    const st = carve(stage, attempt);
+    const st = carve(stage, attempt, variant);
     if (!st) continue;
     if (st.floor.filter(Boolean).length < st.plan.length * 2.2) continue;
     // the nearest-dust route, recorded: if it beats the carving run, it becomes the plan

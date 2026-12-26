@@ -103,7 +103,7 @@ import { TILE_RUMMY_SPRITES, TILE_RUMMY_UI_SPRITES } from "../../lib/games/sprit
 import { celebrate } from "../../lib/games/celebration";
 import StageBar from "./StageBar";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
-import { TILE_RUMMY_LEAGUE, TILE_RUMMY_LEAGUE_COUNT, TILE_RUMMY_LEAGUE_SLUG, leagueCleared as isLeagueCleared, ownTurns } from "../../lib/games/tile-rummy-league";
+import { TILE_RUMMY_DEALS_PER_STAGE, TILE_RUMMY_LEAGUE, TILE_RUMMY_LEAGUE_COUNT, TILE_RUMMY_LEAGUE_SLUG, leagueCleared as isLeagueCleared, leagueDeal, ownTurns } from "../../lib/games/tile-rummy-league";
 import { LEAGUE_CHAPTERS, LEAGUE_STAGE_NAMES, LEAGUE_UI, pick6 } from "../../lib/games/text/tile-rummy-league";
 import { pickText } from "../../lib/games/pick-text";
 
@@ -1167,7 +1167,8 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
   };
 
   const startLeague = (index: number) => {
-    const stage = TILE_RUMMY_LEAGUE[index];
+    // One of the stage's six checked deals each play, so a rematch is a new deal. 2026-12-26
+    const stage = leagueDeal(index, Math.floor(Math.random() * TILE_RUMMY_DEALS_PER_STAGE));
     if (!stage) return;
     const next: Setup = { mode: "league", opponents: stage.opponents, level: stage.level };
     setLeague(index);

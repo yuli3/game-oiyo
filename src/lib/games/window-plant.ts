@@ -8,6 +8,7 @@
  *
  * Pure and deterministic: every day's weather, sun and bugs are seeded per stage.
  */
+import { mixSeed, rollFair } from "./stage-variety";
 
 export const PLANT_SLUG = "window-plant";
 export const STAGE_COUNT = 30;
@@ -175,9 +176,9 @@ function shape(stage: number) {
 /** Human-like carers used to set the height: they glance over every ten seconds or so while working. */
 export const HUMAN_CARERS: CarerOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ glance: 10, thirsty: 0.4, seed }));
 
-export function buildStage(stage: number): PlantStage {
+function rollStage(stage: number, variant: number): PlantStage {
   const sh = shape(stage);
-  const rng = mulberry(251000 + stage * 167);
+  const rng = mulberry(mixSeed(251000 + stage * 167, variant));
   const clouds: Array<[number, number]> = [];
   for (let k = 0; k < sh.clouds; k++) {
     const from = Math.round(10 + rng() * (sh.day - 30));
@@ -189,6 +190,11 @@ export function buildStage(stage: number): PlantStage {
   st.target = Math.round(heights[1] * 0.92 * 10) / 10;
   st.par = Math.ceil(pilot(st).t);
   return st;
+}
+
+/** A fresh layout per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): PlantStage {
+  return rollFair(variant, (v) => rollStage(stage, v), (st) => [11, 12, 13, 14].every((seed) => pilot(st, { glance: 11, seed }).won));
 }
 
 export const PLANT_STAGES: PlantStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));
