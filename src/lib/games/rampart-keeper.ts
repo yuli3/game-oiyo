@@ -15,6 +15,7 @@
  * Simulation is matter-js with a fixed 60 Hz step, so a run is reproducible and
  * every wave can be proven winnable by an autopilot in tests.
  */
+import { mixSeed } from "./stage-variety";
 import Matter from "matter-js";
 
 export const RAMPART_SLUG = "rampart-keeper";
@@ -68,10 +69,10 @@ function rng(seed: number): () => number {
 }
 
 /** Wave index is 0-based. Rams from wave 4, shields from 8, giants in era 2+, bomb carts in era 3. */
-export function buildWave(index: number): WavePlan {
+export function buildWave(index: number, variant = 0): WavePlan {
   const wave = Math.max(0, Math.min(RAMPART_WAVES - 1, Math.floor(index)));
   const era = Math.min(2, Math.floor(wave / WAVES_PER_ERA)) as Era;
-  const r = rng(9001 + wave * 131);
+  const r = rng(mixSeed(9001 + wave * 131, variant));
   const pool: InvaderKind[] = ["soldier"];
   if (wave >= 3) pool.push("ram");
   if (wave >= 7) pool.push("shield");
@@ -127,8 +128,8 @@ export function siegeEndsAt(plan: WavePlan): number {
 
 const CAT_STATIC = 0x0001;
 
-export function createSiege(index: number): Siege {
-  const plan = buildWave(index);
+export function createSiege(index: number, variant = 0): Siege {
+  const plan = buildWave(index, variant);
   const engine = Matter.Engine.create({ enableSleeping: false });
   engine.gravity.y = 1;
   const ground = Matter.Bodies.rectangle(WORLD_W / 2, GROUND_Y + 40, WORLD_W * 2, 80, { isStatic: true, friction: 1, label: "ground", collisionFilter: { category: CAT_STATIC } });
@@ -388,3 +389,40 @@ export function saveWaveBest(wave: number, score: number): Record<number, number
 export function totalBest(bests: Record<number, number>): number {
   return Object.values(bests).reduce((a, b) => a + b, 0);
 }
+
+/**
+ * Replay variants per rampart-keeper wave (stage-variety), found offline: on each, the careful autopilot still wins with
+ * stars and the weaker players in rampart-keeper.test.ts still lose. Pick one with `pickVariant`.
+ */
+export const RAMPART_VARIANTS: readonly (readonly number[])[] = [
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 286],
+  [175, 212, 249, 286, 434, 582],
+  [138, 286, 323, 397, 434, 582],
+  [101, 138, 175, 249, 360, 397],
+  [138, 175, 212, 286, 397, 434],
+  [138, 175, 212, 249, 286, 323],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 286],
+  [101, 212, 286, 360, 397, 434],
+  [101, 212, 360, 471, 545, 582],
+  [138, 175, 212, 434, 582, 619],
+  [138, 212, 249, 286, 323, 397],
+  [101, 175, 212, 249, 286, 323],
+  [101, 212, 249, 397, 545, 693],
+  [175, 212, 323, 360, 619, 656],
+  [286, 360, 434, 508, 545, 767],
+  [175, 212, 249, 286, 397, 545],
+  [101, 249, 323, 582, 619, 656],
+  [101, 212, 249, 323, 397, 434],
+  [175, 249, 323, 360, 397, 434],
+  [138, 175, 212, 249, 323, 397],
+  [101, 138, 212, 360, 397, 508],
+  [101, 138, 175, 212, 249, 286],
+  [101, 175, 212, 249, 286, 323],
+  [101, 138, 175, 212, 286, 323],
+  [212, 323, 360, 434, 471, 545],
+  [101, 212, 249, 286, 323, 360],
+  [101, 175, 212, 249, 323, 360],
+];

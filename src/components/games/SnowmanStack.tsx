@@ -29,9 +29,11 @@ import {
   totalBest,
   windAt,
   type Game,
+  SNOWMAN_VARIANTS,
 } from "../../lib/games/snowman-stack";
 import { drawScene } from "../../lib/games/snowman-stack-draw";
 import type { Locale } from "../../lib/i18n";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -112,7 +114,7 @@ export default function SnowmanStack({ locale: pageLocale }: { locale?: string }
   }, []);
 
   const load = useCallback((i: number) => {
-    game.current = createGame(i);
+    game.current = rollStage((s, r) => createGame(s, pickVariant(SNOWMAN_VARIANTS[s], r)), i);
     madeSeen.current = 0;
     setStage(i);
     setTick((t) => t + 1);

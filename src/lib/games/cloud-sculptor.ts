@@ -9,6 +9,8 @@
  * 카메라 0 은 월드 +z 다. 그래서 화면 오른쪽이 월드 +x(동쪽), 화면 위가 월드 +y(북쪽)이다.
  */
 
+import { turnCell, turnStep } from "./stage-variety";
+
 export const STEP_CAP = 8;
 export const STONE = 4;
 const GAP = 0.78;
@@ -197,9 +199,23 @@ export function seedForPuzzle(index: number): number {
   for (let seed = 0; ; seed += 1) if (puzzleIndexForSeed(seed) === target) return seed;
 }
 
-export function createCloud(seed = 0): CloudState {
+/**
+ * A wind direction for a turned sky (stage-variety, `turnCell` on the 3×3 board). The stone sits in the
+ * middle and wind blows the same way on every side, so a turned sky keeps a shortest carving of the same
+ * length: the original one, turned with `dirVariant`.
+ */
+export function dirVariant(dir: Dir, variant: number): Dir {
+  const [dx, dy] = turnStep(dir === "E" ? 1 : dir === "W" ? -1 : 0, dir === "S" ? 1 : dir === "N" ? -1 : 0, variant);
+  return dx > 0 ? "E" : dx < 0 ? "W" : dy > 0 ? "S" : "N";
+}
+
+/** `variant` 0 = the sky as drawn; other values turn it (stage-variety). Seeds and links still name the sky. */
+export function createCloud(seed = 0, variant = 0): CloudState {
   const puzzle = PUZZLES[puzzleIndexForSeed(seed)] ?? PUZZLES[0];
-  return makeState(puzzle, puzzle.cells);
+  const v = variant & 7;
+  if (!v) return makeState(puzzle, puzzle.cells);
+  const turned = { ...puzzle, cells: puzzle.cells.map((c) => turnCell(c, 3, v)), target: puzzle.target.map((c) => turnCell(c, 3, v)) };
+  return makeState(turned, turned.cells);
 }
 
 export function makeCloud(input: { cells: readonly number[]; target?: readonly number[]; steps?: number }): CloudState {

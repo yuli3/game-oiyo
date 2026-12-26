@@ -16,6 +16,7 @@
  * matter-js with a fixed 60 Hz step, so runs are reproducible and an autopilot can prove
  * every stage clearable in tests.
  */
+import { mixSeed } from "./stage-variety";
 import Matter from "matter-js";
 
 export const SNOWMAN_SLUG = "snowman-stack";
@@ -78,10 +79,11 @@ const ROWS: Row[] = [
 const GRIP_FIRST = 0.8;
 const GRIP_LAST = 0.4;
 
-export function buildStage(index: number): StagePlan {
+/** `variant` 0 = the stage as shipped; other values start the sway and gusts at a fresh point (stage-variety). */
+export function buildStage(index: number, variant = 0): StagePlan {
   const stage = Math.max(0, Math.min(SNOWMAN_STAGES - 1, Math.floor(index)));
   const [ground, platformW, amp, omega, wind, pieces] = ROWS[stage];
-  return { stage, ground, platformW, amp, omega, phase: (stage * 1.3) % (Math.PI * 2), wind, pieces, grip: GRIP_FIRST - (GRIP_FIRST - GRIP_LAST) * (stage / (SNOWMAN_STAGES - 1)) };
+  return { stage, ground, platformW, amp, omega, phase: ((stage * 1.3) + (variant ? (mixSeed(stage, variant) % 6283) / 1000 : 0)) % (Math.PI * 2), wind, pieces, grip: GRIP_FIRST - (GRIP_FIRST - GRIP_LAST) * (stage / (SNOWMAN_STAGES - 1)) };
 }
 
 export type Phase = "play" | "won" | "lost";
@@ -142,8 +144,8 @@ export function pieceHalfHeight(spec: PieceSpec): number {
   return spec.kind === "hat" ? HAT.h / 2 : spec.r * Math.cos(Math.PI / 8);
 }
 
-export function createGame(index: number): Game {
-  const plan = buildStage(index);
+export function createGame(index: number, variant = 0): Game {
+  const plan = buildStage(index, variant);
   const engine = Matter.Engine.create({ enableSleeping: false });
   engine.gravity.y = 1;
   engine.positionIterations = 10;
@@ -425,3 +427,30 @@ export function saveBest(stage: number, score: number): Record<number, number> {
 export function totalBest(bests: Record<number, number>): number {
   return Object.values(bests).reduce((a, v) => a + v, 0);
 }
+
+/**
+ * Replay variants per snowman-stack stage (stage-variety), found offline: on each, the careful autopilot still wins with
+ * stars and the weaker players in snowman-stack.test.ts still lose. Pick one with `pickVariant`.
+ */
+export const SNOWMAN_VARIANTS: readonly (readonly number[])[] = [
+  [138, 249, 323, 360, 434, 545],
+  [101, 175, 249, 286, 323, 360],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 323],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 286],
+  [138, 212, 249, 286, 323, 360],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 249, 323, 397],
+  [101, 138, 212, 249, 323, 397],
+  [101, 138, 175, 212, 249, 286],
+  [101, 138, 175, 212, 249, 286],
+];

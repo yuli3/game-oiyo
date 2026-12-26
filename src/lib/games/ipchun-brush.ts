@@ -244,10 +244,12 @@ function shape(stage: number) {
 /** Human-like writers used to set the mark: a hand that wanders a few px and misjudges speed by a fifth. */
 export const HUMAN_WRITERS: HandOpts[] = [1, 2, 3, 4].map((seed) => ({ wobble: 4, speedErr: 0.2, ease: 0.15, seed }));
 
-export function buildStage(stage: number): IpchunStage {
+/** `variant` 0 = the stage as shipped; other values start the stroke round elsewhere (stage-variety). The mark is re-measured. */
+export function buildStage(stage: number, variant = 0): IpchunStage {
   const sh = shape(stage);
   // the eight strokes in their order, coming round again, each stage starting a little further on
-  const strokes = Array.from({ length: sh.count }, (_, i) => STROKES[(stage + i) % STROKES.length]);
+  const from = stage + (variant ? 1 + (variant % (STROKES.length - 1)) : 0);
+  const strokes = Array.from({ length: sh.count }, (_, i) => STROKES[(from + i) % STROKES.length]);
   const st: IpchunStage = { stage, strokes, tol: sh.tol, wTol: sh.wTol, mark: 0 };
   const human = HUMAN_WRITERS.map((o) => average(pilot(st, o))).sort((a, b) => a - b);
   st.mark = Math.max(0.5, Math.floor((human[1] - 0.06) * 100) / 100);

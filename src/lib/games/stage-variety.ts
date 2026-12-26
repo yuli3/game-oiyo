@@ -97,3 +97,24 @@ export function flipGrid(rows: readonly string[], variant: number, swapH = "", s
   if (variant & 2) out = [...out].reverse().map((r) => [...r].map((ch) => swap(ch, swapV)).join(""));
   return out;
 }
+
+/**
+ * A cell of a square `size`×`size` board (row-major index) turned for a replay: bit 4 swaps the axes, bit 1
+ * mirrors left-right, bit 2 mirrors top-bottom, so the eight values cover every turn and mirror.
+ */
+export function turnCell(cell: number, size: number, variant: number): number {
+  let x = cell % size;
+  let y = Math.floor(cell / size);
+  if (variant & 4) [x, y] = [y, x];
+  if (variant & 1) x = size - 1 - x;
+  if (variant & 2) y = size - 1 - y;
+  return y * size + x;
+}
+
+/** A step (dx, dy) turned the same way as `turnCell`. */
+export function turnStep(dx: number, dy: number, variant: number): [number, number] {
+  if (variant & 4) [dx, dy] = [dy, dx];
+  if (variant & 1) dx = -dx;
+  if (variant & 2) dy = -dy;
+  return [dx, dy];
+}
