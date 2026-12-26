@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { COPY } from './copy';
 import { BODY, BODY_IDS, headlessCore, PATCHES, useDem, usePatch, utc, type Core, type PatchId } from './core';
 import { MISSIONS, type FlightMission, type LandingMission } from './missions';
-import { isOpen, nextMission, parseSave, starsOf, totalStars, withResult } from './save';
+import { parseSave, starsOf, totalStars, withResult } from './save';
 import { STORY_SOURCES } from './sources';
 import { blankBurns, burnt, cutBurn, cutError, GAUGE_END, openFlight, openLanding, planFlight, scoreFlight, scoreLanding, startTime, tune, type Burn } from './sim';
 import solved from './solved.json';
@@ -83,7 +83,7 @@ describe('true orbit: missions', () => {
       expect(at(m.id, 0.4), m.id).toBe(false);
     }
     const lucky = flights.find((q) => q.id === 'pluto')!;
-    expect(scoreFlight(lucky, { met: true, cost: 0, hit: -1, end: 0, goals: [], dv: 1 }, false, false).stars).toEqual([true, false, true]);
+    expect(scoreFlight(lucky, { met: true, cost: 0, hit: -1, end: 0, goals: [], dv: 1, dry: false }, false, false).stars).toEqual([true, false, true]);
     // Leaving the engine to stop by itself ruins the flights that have no room for it.
     for (const id of ['round', 'home', 'meet', 'still', 'tli', 'apollo13', 'loi', 'mars', 'raise', 'voyager']) expect(at(id, GAUGE_END), id).toBe(false);
   });
@@ -149,18 +149,13 @@ describe('true orbit: missions', () => {
 });
 
 describe('true orbit: save and words', () => {
-  it('keeps the best of each star and opens the next mission', () => {
+  it('keeps the best of each star', () => {
     let s = parseSave(null);
-    expect(isOpen(s, 1)).toBe(false);
-    expect(isOpen(s, MISSIONS.findIndex((m) => m.chapter === 'moon'))).toBe(true);
-    expect(isOpen(s, MISSIONS.findIndex((m) => m.id === 'eagle'))).toBe(true);
-    expect(isOpen(s, MISSIONS.findIndex((m) => m.id === 'hadley'))).toBe(false);
     s = withResult(s, 'raise', [true, false, true], 240);
     s = withResult(s, 'raise', [true, true, false], 200);
     expect(starsOf(s, 'raise')).toEqual([true, true, true]);
     expect(totalStars(s)).toBe(3);
     expect(s.best.raise).toBe(200);
-    expect(nextMission(s)).toBe(1);
     expect(parseSave(JSON.stringify(s))).toEqual(s);
   });
   it('survives a broken save', () => {

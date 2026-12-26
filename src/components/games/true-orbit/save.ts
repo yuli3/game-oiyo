@@ -1,5 +1,6 @@
 /** Progress in True Orbit: stars and best numbers per mission, and the plan being worked on. */
 import { MISSIONS } from './missions';
+import { readRun, STAGES, type Run } from './run';
 import type { Burn } from './sim';
 
 export const SAVE_KEY = 'oiyo:true-orbit:save:v1';
@@ -15,6 +16,9 @@ export interface OrbitSave {
   /** Least m/s spent, or for a landing the gentlest touchdown, m/s. */
   best: Record<string, number>;
   draft?: Draft;
+  /** The voyage under way, and the most stages ever cleared. */
+  voyage?: Run;
+  deep?: number;
 }
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 const storage = (): Store | null => {
@@ -50,6 +54,9 @@ export function parseSave(raw: string | null): OrbitSave {
     if (q.burns.length === n && q.burns.every((b) => Array.isArray(b) && b.length === 4 && b.every(num)))
       out.draft = { mission: m.id, burns: q.burns, helped: q.helped === true };
   }
+  const run = readRun(d.voyage);
+  if (run) out.voyage = run;
+  if (num(d.deep) && Number.isInteger(d.deep) && d.deep > 0 && d.deep <= STAGES) out.deep = d.deep;
   return out;
 }
 export const loadSave = (s: Store | null = storage()): OrbitSave => {
@@ -70,21 +77,10 @@ export function withResult(save: OrbitSave, id: string, stars: readonly boolean[
   const bits = stars.reduce((s, on, i) => s | (on ? 1 << i : 0), 0);
   const old = save.best[id];
   return {
+    ...save,
     stars: { ...save.stars, [id]: (save.stars[id] ?? 0) | bits },
     best: { ...save.best, [id]: old === undefined ? value : Math.min(old, value) },
   };
 }
 export const starsOf = (save: OrbitSave, id: string) => [1, 2, 4].map((b) => ((save.stars[id] ?? 0) & b) !== 0);
 export const totalStars = (save: OrbitSave) => MISSIONS.reduce((s, m) => s + starsOf(save, m.id).filter(Boolean).length, 0);
-
-/** A mission opens after the one before it; the first of each chapter and the Eagle's landing are always open. */
-export function isOpen(save: OrbitSave, index: number): boolean {
-  const m = MISSIONS[index];
-  if (!m) return false;
-  const before = MISSIONS[index - 1];
-  return !before || m.id === 'eagle' || before.chapter !== m.chapter || !!save.stars[before.id];
-}
-export function nextMission(save: OrbitSave): number {
-  const i = MISSIONS.findIndex((m, k) => isOpen(save, k) && !save.stars[m.id]);
-  return i < 0 ? MISSIONS.length - 1 : i;
-}

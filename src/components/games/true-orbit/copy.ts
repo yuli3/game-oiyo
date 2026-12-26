@@ -3,9 +3,9 @@ import type { BodyId, PatchId } from './core';
 
 export type MissionText = { name: string; brief: string; real: string };
 export interface Copy {
-  title: string; tagline: string; start: string; resume: string; missions: string; explore: string; landNow: string; loading: string; error: string; reload: string;
+  title: string; tagline: string; resume: string; missions: string; explore: string; loading: string; error: string; reload: string;
   mute: string; unmute: string; full: string; exitFull: string; back: string; help: string; retry: string; next: string; share: string; shared: string;
-  shareText: string; toMap: string; adjust: string; ofStars: string; locked: string;
+  shareText: string; toMap: string; adjust: string; ofStars: string;
   chapters: Record<'earth' | 'moon' | 'planets', string>;
   notes: Record<'earth' | 'moon' | 'planets', string>;
   /** Planning. */
@@ -35,10 +35,10 @@ export interface Copy {
 const T = (name: string, brief: string, real: string): MissionText => ({ name, brief, real });
 
 const ko: Copy = {
-  title: '실측 우주', tagline: '진짜 크기, 진짜 날짜, 탐사선이 잰 지도 위를 직접 날아요.', start: '첫 임무 시작', resume: '이어서 하기', missions: '임무 15개', explore: '자유 탐험', landNow: '아폴로 11호 자리에 바로 내리기',
+  title: '실측 우주', tagline: '진짜 크기, 진짜 날짜, 탐사선이 잰 지도 위를 직접 날아요.', resume: '이어서 하기', missions: '실제 임무 15개', explore: '자유 탐험',
   loading: '지도를 펴는 중', error: '이 브라우저에서는 3D 화면을 열 수 없어요.', reload: '다시 열기',
   mute: '소리 끄기', unmute: '소리 켜기', full: '전체 화면', exitFull: '전체 화면 끝내기', back: '뒤로', help: '끌면 돌아보고, 벌리거나 굴리면 가까이 볼 수 있는 태양계 화면',
-  retry: '처음부터', next: '다음 임무', share: '자랑하기', shared: '복사했어요', shareText: '실측 우주 「{name}」 {stars} {detail}', toMap: '임무 고르기', adjust: '계획 고치기', ofStars: '별 {n}/{m}', locked: '앞 임무를 끝내면 열려요',
+  retry: '처음부터', next: '다음 임무', share: '자랑하기', shared: '복사했어요', shareText: '실측 우주 「{name}」 {stars} {detail}', toMap: '임무 고르기', adjust: '계획 고치기', ofStars: '별 {n}/{m}',
   chapters: { earth: '지구 둘레', moon: '달까지', planets: '행성 사이' },
   notes: { earth: '속도를 조금 바꾸면 궤도 반대편이 움직여요.', moon: '아폴로가 갔던 날짜와 자리 그대로예요.', planets: '몇 달, 몇 년을 날아 다른 세계로 가요.' },
   burn: '{n}번 점화', when: '언제', fwd: '앞뒤', up: '위아래', out: '안팎', less: '줄이기', more: '늘리기', total: '쓴 속도', par: '별 기준', tune: '도움받기', tuning: '맞추는 중', tuned: '맞췄어요. 숫자를 눈여겨보세요.', go: '출발',
@@ -83,10 +83,10 @@ const ko: Copy = {
 };
 
 const en: Copy = {
-  title: 'True Orbit', tagline: 'Real sizes, real dates, and ground measured by probes. You do the flying.', start: 'Start the first mission', resume: 'Carry on', missions: '15 missions', explore: 'Free roam', landNow: 'Land where Apollo 11 did',
+  title: 'True Orbit', tagline: 'Real sizes, real dates, and ground measured by probes. You do the flying.', resume: 'Carry on', missions: '15 real missions', explore: 'Free roam',
   loading: 'Unrolling the maps', error: 'This browser cannot open the 3D view.', reload: 'Open again',
   mute: 'Sound off', unmute: 'Sound on', full: 'Full screen', exitFull: 'Leave full screen', back: 'Back', help: 'View of the solar system: drag to look round, pinch or scroll to go closer',
-  retry: 'Start over', next: 'Next mission', share: 'Share', shared: 'Copied', shareText: 'True Orbit “{name}” {stars} {detail}', toMap: 'Missions', adjust: 'Fix the plan', ofStars: '{n}/{m} stars', locked: 'Finish the mission before this one',
+  retry: 'Start over', next: 'Next mission', share: 'Share', shared: 'Copied', shareText: 'True Orbit “{name}” {stars} {detail}', toMap: 'Missions', adjust: 'Fix the plan', ofStars: '{n}/{m} stars',
   chapters: { earth: 'Around Earth', moon: 'To the Moon', planets: 'Between worlds' },
   notes: { earth: 'Change your speed a little and the far side of the orbit moves.', moon: 'The dates and places Apollo really flew.', planets: 'Months and years of falling towards another world.' },
   burn: 'Burn {n}', when: 'When', fwd: 'Ahead / back', up: 'Up / down', out: 'Out / in', less: 'Less', more: 'More', total: 'Speed used', par: 'star at', tune: 'Help me', tuning: 'Working it out', tuned: 'Done. Have a look at the numbers.', go: 'Fly it',
@@ -131,10 +131,10 @@ const en: Copy = {
 };
 
 const ja: Copy = {
-  title: '実測宇宙', tagline: '本当の大きさ、本当の日付、探査機が測った地図の上を自分で飛びます。', start: '最初の任務へ', resume: '続きから', missions: '任務 15', explore: '自由探検', landNow: 'アポロ11号の場所にすぐ降りる',
+  title: '実測宇宙', tagline: '本当の大きさ、本当の日付、探査機が測った地図の上を自分で飛びます。', resume: '続きから', missions: '実際の任務15件', explore: '自由探検',
   loading: '地図を広げています', error: 'このブラウザでは3D画面を開けません。', reload: '開き直す',
   mute: '音を消す', unmute: '音を出す', full: '全画面', exitFull: '全画面を終える', back: '戻る', help: 'ドラッグで見回し、ピンチやホイールで近づける太陽系の画面',
-  retry: '最初から', next: '次の任務', share: '自慢する', shared: 'コピーしました', shareText: '実測宇宙「{name}」{stars} {detail}', toMap: '任務を選ぶ', adjust: '計画を直す', ofStars: '星 {n}/{m}', locked: '前の任務を終えると開きます',
+  retry: '最初から', next: '次の任務', share: '自慢する', shared: 'コピーしました', shareText: '実測宇宙「{name}」{stars} {detail}', toMap: '任務を選ぶ', adjust: '計画を直す', ofStars: '星 {n}/{m}',
   chapters: { earth: '地球のまわり', moon: '月まで', planets: '惑星の間' },
   notes: { earth: '速さを少し変えると、軌道の反対側が動きます。', moon: 'アポロが飛んだ日付と場所のままです。', planets: '何か月も何年も飛んで別の世界へ。' },
   burn: '噴射 {n}', when: 'いつ', fwd: '前後', up: '上下', out: '内外', less: '減らす', more: '増やす', total: '使った速度', par: '星の基準', tune: '手伝って', tuning: '合わせています', tuned: '合いました。数字を見てみましょう。', go: '出発',
@@ -179,10 +179,10 @@ const ja: Copy = {
 };
 
 const zh: Copy = {
-  title: '实测宇宙', tagline: '真实的大小、真实的日期、探测器测出的地图，由你亲自驾驶。', start: '开始第一个任务', resume: '继续', missions: '15个任务', explore: '自由探索', landNow: '直接降落在阿波罗11号的地点',
+  title: '实测宇宙', tagline: '真实的大小、真实的日期、探测器测出的地图，由你亲自驾驶。', resume: '继续', missions: '15个真实任务', explore: '自由探索',
   loading: '正在展开地图', error: '这个浏览器打不开3D画面。', reload: '重新打开',
   mute: '关闭声音', unmute: '打开声音', full: '全屏', exitFull: '退出全屏', back: '返回', help: '太阳系画面：拖动环视，双指或滚轮靠近',
-  retry: '重新开始', next: '下一个任务', share: '分享', shared: '已复制', shareText: '实测宇宙「{name}」{stars} {detail}', toMap: '选择任务', adjust: '修改计划', ofStars: '星星 {n}/{m}', locked: '完成前一个任务后开放',
+  retry: '重新开始', next: '下一个任务', share: '分享', shared: '已复制', shareText: '实测宇宙「{name}」{stars} {detail}', toMap: '选择任务', adjust: '修改计划', ofStars: '星星 {n}/{m}',
   chapters: { earth: '环绕地球', moon: '前往月球', planets: '行星之间' },
   notes: { earth: '稍微改变速度，轨道的另一侧就会移动。', moon: '与阿波罗当年的日期和地点一致。', planets: '飞行数月、数年，去另一个世界。' },
   burn: '第{n}次点火', when: '时间', fwd: '前后', up: '上下', out: '内外', less: '减少', more: '增加', total: '用掉的速度', par: '得星标准', tune: '帮帮我', tuning: '正在调整', tuned: '调好了，看看这些数字吧。', go: '出发',
@@ -227,10 +227,10 @@ const zh: Copy = {
 };
 
 const fr: Copy = {
-  title: 'Orbite réelle', tagline: 'Vraies tailles, vraies dates, sols mesurés par des sondes. À vous de piloter.', start: 'Première mission', resume: 'Reprendre', missions: '15 missions', explore: 'Exploration libre', landNow: 'Se poser là où Apollo 11 s’est posé',
+  title: 'Orbite réelle', tagline: 'Vraies tailles, vraies dates, sols mesurés par des sondes. À vous de piloter.', resume: 'Reprendre', missions: '15 missions réelles', explore: 'Exploration libre',
   loading: 'Ouverture des cartes', error: 'Ce navigateur ne peut pas ouvrir la vue 3D.', reload: 'Rouvrir',
   mute: 'Couper le son', unmute: 'Activer le son', full: 'Plein écran', exitFull: 'Quitter le plein écran', back: 'Retour', help: 'Vue du système solaire : glissez pour regarder, pincez ou défilez pour approcher',
-  retry: 'Recommencer', next: 'Mission suivante', share: 'Partager', shared: 'Copié', shareText: 'Orbite réelle « {name} » {stars} {detail}', toMap: 'Missions', adjust: 'Revoir le plan', ofStars: '{n}/{m} étoiles', locked: 'Terminez d’abord la mission précédente',
+  retry: 'Recommencer', next: 'Mission suivante', share: 'Partager', shared: 'Copié', shareText: 'Orbite réelle « {name} » {stars} {detail}', toMap: 'Missions', adjust: 'Revoir le plan', ofStars: '{n}/{m} étoiles',
   chapters: { earth: 'Autour de la Terre', moon: 'Vers la Lune', planets: 'Entre les mondes' },
   notes: { earth: 'Changez un peu de vitesse : c’est l’autre côté de l’orbite qui bouge.', moon: 'Les dates et les lieux réels d’Apollo.', planets: 'Des mois, des années de chute vers un autre monde.' },
   burn: 'Poussée {n}', when: 'Quand', fwd: 'Avant / arrière', up: 'Haut / bas', out: 'Dehors / dedans', less: 'Moins', more: 'Plus', total: 'Vitesse dépensée', par: 'étoile à', tune: 'Aidez-moi', tuning: 'Réglage en cours', tuned: 'C’est réglé. Regardez les chiffres.', go: 'Partir',
@@ -275,10 +275,10 @@ const fr: Copy = {
 };
 
 const es: Copy = {
-  title: 'Órbita real', tagline: 'Tamaños reales, fechas reales y suelos medidos por sondas. Tú pilotas.', start: 'Primera misión', resume: 'Continuar', missions: '15 misiones', explore: 'Exploración libre', landNow: 'Aterriza donde el Apolo 11',
+  title: 'Órbita real', tagline: 'Tamaños reales, fechas reales y suelos medidos por sondas. Tú pilotas.', resume: 'Continuar', missions: '15 misiones reales', explore: 'Exploración libre',
   loading: 'Desplegando los mapas', error: 'Este navegador no puede abrir la vista 3D.', reload: 'Abrir de nuevo',
   mute: 'Quitar sonido', unmute: 'Poner sonido', full: 'Pantalla completa', exitFull: 'Salir de pantalla completa', back: 'Volver', help: 'Vista del sistema solar: arrastra para mirar, pellizca o usa la rueda para acercarte',
-  retry: 'Empezar de nuevo', next: 'Siguiente misión', share: 'Compartir', shared: 'Copiado', shareText: 'Órbita real «{name}» {stars} {detail}', toMap: 'Misiones', adjust: 'Corregir el plan', ofStars: '{n}/{m} estrellas', locked: 'Termina antes la misión anterior',
+  retry: 'Empezar de nuevo', next: 'Siguiente misión', share: 'Compartir', shared: 'Copiado', shareText: 'Órbita real «{name}» {stars} {detail}', toMap: 'Misiones', adjust: 'Corregir el plan', ofStars: '{n}/{m} estrellas',
   chapters: { earth: 'Alrededor de la Tierra', moon: 'Hacia la Luna', planets: 'Entre mundos' },
   notes: { earth: 'Cambia un poco la velocidad y se mueve el otro lado de la órbita.', moon: 'Las fechas y lugares reales del Apolo.', planets: 'Meses y años de caída hacia otro mundo.' },
   burn: 'Impulso {n}', when: 'Cuándo', fwd: 'Adelante / atrás', up: 'Arriba / abajo', out: 'Fuera / dentro', less: 'Menos', more: 'Más', total: 'Velocidad gastada', par: 'estrella con', tune: 'Ayúdame', tuning: 'Ajustando', tuned: 'Listo. Fíjate en los números.', go: 'Despegar',

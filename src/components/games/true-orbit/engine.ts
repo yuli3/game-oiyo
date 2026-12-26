@@ -3,13 +3,15 @@
  * the Rust core, what it looks like by the C++ core; words and buttons live in ../TrueOrbit.tsx.
  */
 import { FrameBudgetGovernor } from '../../../lib/games/gravity-atlas/frame-governor';
-import { BODY, BODY_IDS, CRAFT, fromDate, Stage, toDate, type BodyId, type Core, type PatchId } from './core';
+import { BASE, BODY, BODY_IDS, CRAFT, fromDate, headlessCore, Stage, toDate, type BodyId, type Core, type PatchId } from './core';
 import type { FlightMission, LandingMission, Mission } from './missions';
 import {
-  blankBurns, burnPace, burnt, cutBurn, cutError, cutZone, GAUGE_END, openFlight, openLanding, planFlight, scoreFlight, scoreLanding, startTime, tune, type Burn, type PlanResult,
-  type Score,
+  blankBurns, burnPace, burnt, cutBurn, cutError, cutZone, GAUGE_END, gaugeAt, mend, openFlight, openLanding, planFlight, scoreFlight, scoreLanding, startTime, tune, type Burn,
+  type PlanResult, type Score,
 } from './sim';
 import solved from './solved.json';
+import type { Perks, Run } from './run';
+import { daylight, offers, settle } from './voyage';
 
 export type Mode = 'title' | 'plan' | 'fly' | 'land' | 'explore';
 export type Label = { id: string; x: number; y: number; r: number; kind: 'body' | 'ghost' | 'burn' | 'craft' | 'site' | 'mate' };
@@ -40,16 +42,23 @@ export interface LandHud {
   waiting: boolean;
   /** Down, one way or the other. */
   over: boolean;
+  /** Instruments and helpers that are out. */
+  blind: boolean;
+  alone: boolean;
 }
 export type EngineEvent =
   | { type: 'plan'; burns: Burn[]; result: PlanResult; tuning: boolean }
   | { type: 'tuned'; met: boolean }
   | { type: 'shown' }
   /** A burn is about to start: its number, its speed and how wide the exact cut is on the gauge. */
-  | { type: 'ready'; burn: number; dv: number; zone: number; back: boolean }
+  | { type: 'ready'; burn: number; dv: number; zone: number; back: boolean; dark: boolean }
   | { type: 'ignite'; dv: number }
   | { type: 'gauge'; x: number }
   | { type: 'cut'; error: number }
+  /** A burn did not go as planned and there is another to put it right with: back to the sliders. `leak`: the engine's doing. */
+  | { type: 'replan'; burn: number; dv: number; leak: boolean }
+  /** The target has been moved. */
+  | { type: 'moved' }
   | { type: 'coast' }
   | { type: 'pass'; goal: number; met: boolean }
   | { type: 'time'; t: number }
@@ -147,7 +156,7 @@ export class Engine {
   private burns: Burn[] = [];
   private plan: PlanResult | null = null;
   private planDirty = false;
-  private tuner: { it: ReturnType<typeof tune>; since: number; from?: Burn[]; to?: Burn[]; k: number } | null = null;
+  private tuner: { it: Generator<{ burns: Burn[]; result: PlanResult }>; since: number; from?: Burn[]; to?: Burn[]; k: number } | null = null;
   private helped = false;
   private pathFrame: number = BODY.earth;
   private shots: Shot[] = [];
@@ -159,10 +168,14 @@ export class Engine {
   private made: Burn[] = [];
   private planned = false;
   private slips: Slip[] = [];
-  private gauge: { x: number; lit: boolean; cutAt: number } = { x: 0, lit: false, cutAt: -1 };
+  /** The last burn already made, while the rest of the plan is put right on the way. */
+  private done = -1;
+  private fix: { burn: number; dv: number; leak: boolean } | null = null;
+  private gauge: { x: number; lit: boolean; cutAt: number; beat: number } = { x: 0, lit: false, cutAt: -1, beat: 0 };
 
   // Landing.
   private lander: LandingMission | null = null;
+  private movedSite = false;
   private free = false;
   private t = 0;
   private spare = 0;
@@ -235,14 +248,17 @@ export class Engine {
     });
   }
 
-  /** Load what a mission needs, then set it up. */
-  async mission(m: Mission, burns?: Burn[], helped = false): Promise<void> {
-    if (m.kind === 'landing') return this.landing(m, false);
+  /** Load what a mission needs, then set it up. Gives the mission back as it is flown: a made-up landing gets its exact place here. */
+  async mission(m: Mission, burns?: Burn[], helped = false, perks?: Perks): Promise<Mission> {
+    if (m.kind === 'landing') return this.landing(m, false, perks);
     void this.stage.sky().then(this.wake);
     await Promise.all(m.worlds.map((w) => this.stage.world(w)));
-    if (this.dead) return;
+    if (this.dead) return m;
     this.leave('plan');
     this.flight = m;
+    this.done = -1;
+    this.fix = null;
+    this.slips = [];
     this.helped = helped;
     this.burns = burns ?? blankBurns(m);
     this.t = startTime(m);
@@ -250,11 +266,12 @@ export class Engine {
     this.x.set_time(this.t);
     this.planDirty = true;
     this.look('whole', true);
+    return m;
   }
   setBurns(burns: Burn[]) {
     if (this.mode !== 'plan') return;
     this.tuner = null;
-    this.burns = burns;
+    this.burns = burns.map((b, i) => (i <= this.done ? this.burns[i] : b));
     this.planDirty = true;
   }
   /** Which part of the plan to look at: all of it, the pass of goal n, or the craft. */
@@ -310,7 +327,10 @@ export class Engine {
   help() {
     if (this.mode !== 'plan' || !this.flight || this.tuner) return;
     this.helped = true;
-    this.tuner = { it: tune(this.core, this.flight, this.burns), since: this.clock, k: 0 };
+    const m = this.flight;
+    this.tuner = { it: this.done < 0 ? tune(this.core, m, this.burns) : mend(this.core, m, this.burns, this.done + 1), since: this.clock, k: 0 };
+    // A made-up mission comes with a plan that works.
+    if (this.done < 0 && m.answer) Object.assign(this.tuner, { from: this.burns, to: m.answer });
   }
   get wasHelped() {
     return this.helped;
@@ -323,10 +343,9 @@ export class Engine {
     this.made = this.burns.map((b) => [...b] as Burn);
     this.plan = planFlight(this.core, m, this.made);
     this.planned = this.plan.met;
-    this.slips = [];
     this.mode = 'fly';
-    this.passed = m.goals.map(() => false);
-    this.shots = this.schedule(startTime(m), -1);
+    if (this.done < 0) this.passed = m.goals.map(() => false);
+    this.shots = this.schedule(this.done < 0 ? startTime(m) : this.t, this.done);
     this.shot = -1;
     this.nextShot();
   }
@@ -338,9 +357,9 @@ export class Engine {
     type Stop = { t: number; kind: 'burn' | 'pass' | 'meet'; i: number };
     const stops: Stop[] = [];
     this.made.forEach((b, i) => i > done && Math.hypot(b[1], b[2], b[3]) > 0.04 && stops.push({ t: t0 + b[0], kind: 'burn', i }));
-    m.goals.forEach((g, i) => g.kind !== 'orbit' && !this.passed[i] && stops.push({ t: r.goals[i].t, kind: g.kind === 'meet' ? 'meet' : 'pass', i }));
+    m.goals.forEach((g, i) => (g.kind === 'flyby' || g.kind === 'meet') && !this.passed[i] && stops.push({ t: r.goals[i].t, kind: g.kind === 'meet' ? 'meet' : 'pass', i }));
     stops.sort((a, b) => a.t - b.t);
-    const orbit = m.goals.some((g) => g.kind === 'orbit');
+    const orbit = m.goals.some((g) => g.kind === 'orbit' || g.kind === 'tilt');
     const shots: Shot[] = [];
     for (const s of stops) {
       if (s.t < now - 1) continue;
@@ -364,6 +383,7 @@ export class Engine {
   /** On to the next burn, or to the end if there is none. A burn cannot be skipped: it is the player's. */
   skip() {
     if (this.mode !== 'fly' || this.burning) return;
+    if (this.fix) return this.replan();
     const next = this.shots.findIndex((s, i) => i > this.shot && s.kind === 'burn');
     if (next < 0) return this.finishFlight();
     this.shot = next - 1;
@@ -377,26 +397,52 @@ export class Engine {
     const g = this.gauge;
     if (!this.burning || !g.lit) return;
     const s = this.shots[this.shot];
+    const m = this.flight!;
     const i = s.burn!;
     const b = this.burns[i];
-    const error = cutError(g.x, this.helped);
+    const dv = Math.hypot(b[1], b[2], b[3]);
+    const slip = cutError(g.x, this.helped, m.rules);
+    const leak = i === 0 ? (m.rules?.leak ?? 0) : 0;
+    let error = slip + leak;
+    // The engine cannot burn what is not there.
+    if (m.tank !== undefined) error = Math.min(error, Math.max(0, m.tank - this.made.slice(0, i).reduce((q, k) => q + Math.hypot(k[1], k[2], k[3]), 0)) / dv - 1);
     g.cutAt = this.shotAt;
-    if (error) {
-      this.slips.push({ burn: i, dv: Math.hypot(b[1], b[2], b[3]) * error });
+    if (slip) this.slips.push({ burn: i, dv: dv * slip });
+    if (Math.abs(error) > 1e-9) {
       this.made[i] = cutBurn(b, error);
-      this.plan = planFlight(this.core, this.flight!, this.made);
-      s.t1 = Math.max(startTime(this.flight!) + b[0] + 0.5, Math.min(s.t1, this.plan.end));
+      this.plan = planFlight(this.core, m, this.made);
+      s.t1 = Math.max(startTime(m) + b[0] + 0.5, Math.min(s.t1, this.plan.end));
       this.shots = [...this.shots.slice(0, this.shot + 1), ...this.schedule(s.t1, i)];
+      if (!this.plan.met && i + 1 < m.burns.length && this.plan.end > s.t1 + 60) this.fix = { burn: i, dv: dv * error, leak: !slip };
     }
-    this.o.onEvent({ type: 'cut', error });
+    this.o.onEvent({ type: 'cut', error: slip });
+  }
+  /** Back to the sliders on the way, with what has been burnt left as it is. */
+  private replan() {
+    const f = this.fix!;
+    const m = this.flight!;
+    this.fix = null;
+    this.done = f.burn;
+    this.mode = 'plan';
+    this.burns = this.made.map((b, i) => (i > f.burn && startTime(m) + b[0] < this.t + 60 ? ([this.t + 60 - startTime(m), b[1], b[2], b[3]] as Burn) : ([...b] as Burn)));
+    this.core.setCraft(16, 0);
+    this.planDirty = true;
+    this.o.onEvent({ type: 'replan', ...f });
+    this.look('whole');
+  }
+  get locked() {
+    return this.done;
   }
 
-  private async landing(m: LandingMission, free: boolean): Promise<void> {
+  private async landing(plain: LandingMission, free: boolean, perks?: Perks): Promise<LandingMission> {
+    let m = plain;
     void this.stage.sky().then(this.wake);
     await this.stage.ground(m.body);
-    await Promise.all([this.stage.patch(m.patch), ...m.worlds.map((w) => this.stage.world(w))]);
-    if (this.dead) return;
+    await Promise.all([...(m.patch ? [this.stage.patch(m.patch)] : []), ...m.worlds.map((w) => this.stage.world(w))]);
+    if (this.dead) return m;
     this.leave('land');
+    if (m.voyage && m.fuel === undefined) m = settle(this.core, m, perks);
+    this.movedSite = false;
     this.lander = m;
     this.free = free;
     this.t = startTime(m);
@@ -418,9 +464,10 @@ export class Engine {
       this.draw();
       if (this.x.terrain_warm(3) === 0) break;
       if (i % 3 === 2) await new Promise((r) => setTimeout(r));
-      if (this.dead) return;
+      if (this.dead) return m;
     }
     this.last = 0;
+    return m;
   }
   /** The descent holds still until the player does something. */
   begin() {
@@ -440,6 +487,7 @@ export class Engine {
     this.wanted = clamp(v, 0, Math.max(12, (this.lander?.sink ?? 0) * 1.35));
   }
   autopilot(on: boolean) {
+    if (on && this.lander?.faults?.alone) return;
     this.waiting = false;
     this.auto = on;
     if (on) this.helped = true;
@@ -490,21 +538,9 @@ export class Engine {
     return { sun: Math.hypot(...a), earth: Math.hypot(a[0] - e[0], a[1] - e[1], a[2] - e[2]), radius: r, gravity: (this.x.body_gm(BODY[id]) / r / r) * 1000 };
   }
   /** Land at a real place outside the missions, at the next good daylight there. */
-  landAt(i: number): Promise<void> {
+  landAt(i: number): Promise<unknown> {
     const s = SPOTS[i];
-    const b = BODY[s.body];
-    const la = (s.lat * Math.PI) / 180;
-    const lo = (s.lon * Math.PI) / 180;
-    const d: V3 = [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
-    let t = fromDate(Date.now());
-    for (let k = 0; k < 240; k++, t += s.body === 'moon' ? 6 * 3600 : 900) {
-      this.x.set_time(t);
-      const q = (o: number): V3 => [this.core.world(b, o), this.core.world(b, o + 1), this.core.world(b, o + 2)];
-      const [p, ax, ay, az] = [q(0), q(3), q(6), q(9)];
-      const n = ax.map((_, j) => ax[j] * d[0] + ay[j] * d[1] + az[j] * d[2]) as V3;
-      const up = -dot(unit(p), n);
-      if (up > 0.24 && up < 0.62) break;
-    }
+    const t = daylight(this.core, s.body, s.lat, s.lon, fromDate(Date.now()), 0.24, 0.62);
     return this.landing({
       id: 'free', kind: 'landing', chapter: 'planets', date: new Date(toDate(t)).toISOString(), body: s.body, worlds: s.body === 'moon' ? ['earth'] : [],
       patch: s.patch, lat: s.lat, lon: s.lon, back: 900, alt: s.body === 'moon' ? 700 : 1100, heading: 280, speed: s.body === 'moon' ? 26 : 18,
@@ -671,8 +707,8 @@ export class Engine {
         out.push({ id, kind, x: l.x, y: l.y, r: l.r / this.size.css });
     };
     if (this.mode === 'plan' && this.flight) {
-      this.burns.forEach((b, i) => Math.hypot(b[1], b[2], b[3]) > 0.04 && get(24 + i, `burn${i}`, 'burn'));
-      this.flight.goals.forEach((g, i) => g.kind !== 'orbit' && get(28 + i, g.kind === 'meet' ? 'mate' : `ghost${i}`, g.kind === 'meet' ? 'mate' : 'ghost'));
+      this.burns.forEach((b, i) => i > this.done && Math.hypot(b[1], b[2], b[3]) > 0.04 && get(24 + i, `burn${i}`, 'burn'));
+      this.flight.goals.forEach((g, i) => (g.kind === 'flyby' || g.kind === 'meet') && get(28 + i, g.kind === 'meet' ? 'mate' : `ghost${i}`, g.kind === 'meet' ? 'mate' : 'ghost'));
     }
     if (this.mode === 'plan' || this.mode === 'fly') {
       if (this.cam.focus !== CRAFT) get(20, 'craft', 'craft');
@@ -723,11 +759,12 @@ export class Engine {
           }
           if (n.done) {
             if (this.plan && planFlight(this.core, m, this.burns).met) this.tuned();
+            else if (this.done >= 0 || !solved[m.id as 'raise']) this.untuned();
             else [q.from, q.to] = [this.burns, (solved as unknown as Record<string, Burn[]>)[m.id]];
             break;
           }
         } while (performance.now() < until);
-        if (this.tuner === q && !q.to && this.clock - q.since > 3.5) [q.from, q.to] = [this.burns, (solved as unknown as Record<string, Burn[]>)[m.id]];
+        if (this.tuner === q && !q.to && this.clock - q.since > 3.5 && this.done < 0 && solved[m.id as 'raise']) [q.from, q.to] = [this.burns, (solved as unknown as Record<string, Burn[]>)[m.id]];
       }
     }
     if (!this.planDirty) return;
@@ -756,6 +793,11 @@ export class Engine {
     else if (g.kind === 'orbit' && r + g.ap[1] < m.eye) this.x.show_goal(r + (g.ap[0] + g.ap[1]) / 2, 0.1);
     else this.x.show_goal(0, 0);
   }
+  private untuned() {
+    this.tuner = null;
+    this.planDirty = true;
+    this.o.onEvent({ type: 'tuned', met: false });
+  }
   private tuned() {
     this.tuner = null;
     this.planDirty = true;
@@ -776,8 +818,8 @@ export class Engine {
     if (s.kind === 'burn') {
       this.go(CRAFT, { yaw: this.sunSide(), pitch: 0.15, dist: 0.019 }, false);
       const b = this.burns[s.burn!];
-      this.gauge = { x: 0, lit: false, cutAt: -1 };
-      this.o.onEvent({ type: 'ready', burn: s.burn!, dv: Math.hypot(b[1], b[2], b[3]), zone: cutZone(this.helped), back: burnPace(b, false).back });
+      this.gauge = { x: 0, lit: false, cutAt: -1, beat: Math.random() * 6.3 };
+      this.o.onEvent({ type: 'ready', burn: s.burn!, dv: Math.hypot(b[1], b[2], b[3]), zone: cutZone(this.helped, m.rules), back: burnPace(b, false).back, dark: !!m.rules?.dark });
     } else if (s.kind === 'pass') {
       const g = m.goals[s.goal!] as { body: BodyId };
       const b = BODY[g.body];
@@ -812,8 +854,8 @@ export class Engine {
         if (this.shotAt >= READY) {
           if (!g.lit) this.o.onEvent({ type: 'ignite', dv: Math.hypot(b[1], b[2], b[3]) });
           g.lit = true;
-          const pace = burnPace(b, m.id === 'raise');
-          g.x = Math.min(GAUGE_END, ((this.shotAt - READY) / pace.len) ** pace.ease);
+          const pace = burnPace(b, m.id === 'raise', m.rules);
+          g.x = gaugeAt(this.shotAt - READY, pace, !!m.rules?.rough, g.beat);
           fire = Math.min(1, g.x * 9) * (pace.ease > 1 ? 0.6 + 0.4 * Math.min(1, g.x) : g.x < 0.6 ? 1 : 0.72);
           this.o.onEvent({ type: 'gauge', x: g.x });
           if (g.x >= GAUGE_END) this.cut();
@@ -833,7 +875,7 @@ export class Engine {
     this.core.setCraft(16, fire);
     if (m.target) this.x.mark_target(6, this.t);
     this.plan!.goals.forEach((g, i) => {
-      if (!this.passed[i] && m.goals[i].kind !== 'orbit' && this.t >= g.t) {
+      if (!this.passed[i] && (m.goals[i].kind === 'flyby' || m.goals[i].kind === 'meet') && this.t >= g.t) {
         this.passed[i] = true;
         this.o.onEvent({ type: 'pass', goal: i, met: g.met });
       }
@@ -845,7 +887,9 @@ export class Engine {
         hud: { t: this.t, speed: this.speedNow(s), height: this.core.craft(18), around: BODY_IDS[this.core.craft(6)], shot: s.kind, goals: [...this.passed] },
       });
     }
-    if (k >= 1) this.nextShot();
+    if (k < 1) return;
+    if (this.fix && s.kind === 'burn') this.replan();
+    else this.nextShot();
   }
   /** Speed for the read-out. The path takes a burn in one instant, so while the engine runs its push so far is added. */
   private speedNow(s: Shot): number {
@@ -901,6 +945,12 @@ export class Engine {
         this.wanted, this.auto ? 1 : 2,
       );
       const alt = c.craft(18);
+      const move = m.faults?.move;
+      if (move && !this.movedSite && alt < move.at) {
+        this.movedSite = true;
+        this.x.move_site(move.east, move.north);
+        this.o.onEvent({ type: 'moved' });
+      }
       this.shake = Math.max(this.shake, c.craft(16) * 0.10);
       if (!this.wasNear && alt < 30) {
         this.wasNear = true;
@@ -945,6 +995,7 @@ export class Engine {
       alt: c.craft(18), sink: -c.craft(19), side: c.craft(20), fuel: c.craft(17), throttle: c.craft(16),
       site: turn(dot(site, east), dot(site, north)), drift: turn(c.craft(38), c.craft(39)), room: c.craft(36), slope: c.craft(21),
       seconds: this.seconds, wanted: this.wanted, auto: this.auto, waiting: this.waiting, over: c.craft(22) !== 0,
+      blind: !!this.lander?.faults?.blind, alone: !!this.lander?.faults?.alone,
     };
   }
 
@@ -1051,4 +1102,17 @@ export class Engine {
     this.undo.forEach((f) => f());
     this.stage.bridge.dispose();
   }
+}
+
+/** A second core with no picture, for making up missions while the first one shows the title. */
+let lab: Promise<Core> | null = null;
+export async function draw(run: Run): Promise<Mission[]> {
+  lab ??= fetch(`${BASE}core.wasm`).then((r) => r.arrayBuffer()).then((b) => headlessCore(b));
+  const core = await lab.catch((e) => {
+    lab = null;
+    throw e;
+  });
+  // Let the page show that it is busy first.
+  await new Promise((r) => setTimeout(r, 30));
+  return offers(core, run);
 }

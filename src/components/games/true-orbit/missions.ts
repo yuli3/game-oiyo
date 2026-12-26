@@ -9,11 +9,15 @@ export interface BurnDef {
   fwd: [number, number];
   up?: [number, number];
   out?: [number, number];
+  /** The smallest moves of the sliders, seconds and m/s, where the usual ones are too coarse. */
+  step?: [number, number];
 }
 export type GoalDef =
   | { kind: 'orbit'; body: BodyId; pe: [number, number]; ap: [number, number] }
   | { kind: 'flyby'; body: BodyId; height: [number, number] }
-  | { kind: 'meet'; within: number };
+  | { kind: 'meet'; within: number }
+  /** Degrees between the orbit and the world's equator. */
+  | { kind: 'tilt'; body: BodyId; inc: [number, number] };
 
 export type Start =
   | { kind: 'orbit'; pe: number; ap: number; inc: number; node: number; angle: number }
@@ -29,6 +33,34 @@ interface Base {
   body: BodyId;
   /** Worlds whose pictures are needed. */
   worlds: BodyId[];
+  /** Made up for the voyage (see voyage.ts), not one of the fifteen real ones. */
+  voyage?: VoyageTag;
+}
+export interface VoyageTag {
+  stage: number;
+  family: Family;
+  twists: Twist[];
+  /** Landings: the probe that came down nearby. */
+  near?: string;
+  /** Kilometres from there. */
+  km?: number;
+}
+export type Family =
+  | 'raise' | 'brake' | 'apsis' | 'round' | 'shape' | 'tilt' | 'meet' | 'moonshot' | 'capture' | 'moonorbit' | 'aim' | 'transfer' | 'moon' | 'mars';
+/** What makes a voyage mission harder than its plain form. */
+export type Twist = 'tank' | 'fast' | 'rough' | 'dark' | 'leak' | 'alone' | 'push' | 'slow' | 'blind' | 'move' | 'pad';
+/** How the engine behaves while a burn is cut by hand. */
+export interface BurnRules {
+  /** Either side of the aim that counts as exact. */
+  zone: number;
+  /** 1 is the usual pace of the gauge. */
+  pace: number;
+  /** The push comes and goes. */
+  rough?: boolean;
+  /** The gauge goes dark on the way. */
+  dark?: boolean;
+  /** Share of the first burn that leaks out after the cut. */
+  leak?: number;
 }
 export interface FlightMission extends Base {
   kind: 'flight';
@@ -44,11 +76,17 @@ export interface FlightMission extends Base {
   eye: number;
   /** Pitch of the first view, radians. */
   tilt?: number;
+  /** m/s: there is no more than this on board. */
+  tank?: number;
+  rules?: BurnRules;
+  /** A plan that works, found when the mission was made. */
+  answer?: [number, number, number, number][];
 }
 export interface LandingMission extends Base {
   kind: 'landing';
   body: 'moon' | 'mars';
-  patch: PatchId;
+  /** Finer ground, where there is any. */
+  patch?: PatchId;
   lat: number;
   lon: number;
   back: number;
@@ -60,6 +98,21 @@ export interface LandingMission extends Base {
   fuel?: number;
   /** Metres: touching down inside earns the aim star. */
   ring: number;
+  faults?: Faults;
+}
+export interface Faults {
+  /** A thruster stuck open: m/s2 east and north, and how much it swells. */
+  push?: [number, number, number];
+  /** How quickly the craft still turns, 1 is healthy. */
+  agile?: number;
+  /** No height on the instruments. */
+  blind?: boolean;
+  /** No autopilot. */
+  alone?: boolean;
+  /** Only a landing inside the ring counts. */
+  pad?: boolean;
+  /** At this height (m) the target moves by this much (m east, north). */
+  move?: { at: number; east: number; north: number };
 }
 export type Mission = FlightMission | LandingMission;
 
