@@ -52,6 +52,7 @@ export interface Label { id: string; x: number; y: number; visible: boolean }
 
 export interface EngineOptions {
   canvas: HTMLCanvasElement;
+  dustCanvas?: HTMLCanvasElement | null;
   quality: Quality;
   reducedMotion: boolean;
   onHud(hud: Hud): void;
@@ -139,7 +140,11 @@ export class Engine {
 
   static async create(options: EngineOptions): Promise<Engine> {
     const sim = await loadSim();
-    return new Engine(sim, options);
+    const engine = new Engine(sim, options);
+    if (options.dustCanvas) {
+      await engine.scene.attachParticleOverlay(options.dustCanvas, sim.maxParticles);
+    }
+    return engine;
   }
 
   // ---- setting a scene ------------------------------------------------------------------------------------------
