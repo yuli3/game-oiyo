@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BOTTOM, LAND_TOL, PIPES, PIPE_SLUG, STAGE_COUNT, letGo, newRider, press, starsFor, stepRider, wallY, type Rider, type RiderEvents } from "../../lib/games/snow-halfpipe";
+import { BOTTOM, LAND_TOL, PIPES, buildPipe, PIPE_VARIANTS, PIPE_SLUG, STAGE_COUNT, letGo, newRider, press, starsFor, stepRider, wallY, type Rider, type RiderEvents } from "../../lib/games/snow-halfpipe";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -95,7 +96,7 @@ export default function SnowHalfpipe({ locale: pageLocale }: { locale?: string }
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const pipe = PIPES[stage];
+  const [pipe, setPipe] = useState(PIPES[0]);
 
   useRunRecord(PIPE_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -107,7 +108,9 @@ export default function SnowHalfpipe({ locale: pageLocale }: { locale?: string }
 
   const start = useCallback((st: number) => {
     setStage(st);
-    rRef.current = newRider(PIPES[st]);
+    const rolled = rollStage((i, r) => buildPipe(i, pickVariant(PIPE_VARIANTS[i], r)), st);
+    setPipe(rolled);
+    rRef.current = newRider(rolled);
     started.current = false;
     input.current = [];
     parts.current = [];

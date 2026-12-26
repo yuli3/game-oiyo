@@ -11,6 +11,7 @@
  * second). Pure and deterministic, so the vitest proofs drive the same rules as the quick play and
  * the Unity port.
  */
+import { wobble } from "./stage-variety";
 
 export const SAEALSIM_SLUG = "saealsim-roll";
 export const STAGE_COUNT = 30;
@@ -174,14 +175,15 @@ export function pilot(stage: SaealsimStage, opts: PilotOpts = {}): Dough {
   return d;
 }
 
-function shape(stage: number) {
-  const centre = 1.6 + stage * 0.02;
+function shape(stage: number, variant = 0) {
+  const centre = (1.6 + stage * 0.02) * wobble(stage, variant, 1, 0.06);
   const half = Math.max(0.28, 0.6 - stage * 0.011);
   return { lo: centre - half, hi: centre + half, need: 4 + Math.floor(stage / 3) };
 }
 
-export function buildStage(stage: number): SaealsimStage {
-  const sh = shape(stage);
+/** `variant` 0 = the stage as shipped; other values wobble its tuning a little, and the marks are re-measured (stage-variety). */
+export function buildStage(stage: number, variant = 0): SaealsimStage {
+  const sh = shape(stage, variant);
   const st: SaealsimStage = { stage, lo: sh.lo, hi: sh.hi, need: sh.need, limit: 999, par: 0 };
   st.par = pilot(st).t;
   // the limit leaves room for a human whose pace drifts ±25 % and who takes 0.5 s between balls
@@ -192,3 +194,40 @@ export function buildStage(stage: number): SaealsimStage {
 }
 
 export const SAEALSIM_STAGES: SaealsimStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));
+
+/**
+ * Replay variants per stage for `buildStage` (stage-variety), found offline: on each, the careful pilot still
+ * takes 3 stars, the human-like pilots in saealsim-roll.test.ts still win, and the sloppy and lazy ones still lose.
+ */
+export const SAEALSIM_VARIANTS: readonly (readonly number[])[] = [
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [370, 423, 529, 582, 741, 847],
+  [317, 370, 423, 476, 529, 582],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 370, 476, 529, 582],
+];

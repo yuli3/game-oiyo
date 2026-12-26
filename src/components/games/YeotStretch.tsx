@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { L0, LFOLD, SET_TEMP, STAGE_COUNT, WARN, YEOT_SLUG, YEOT_STAGES, grab, heat, letGo, limit, newYeot, starsFor, stepYeot, type Yeot } from "../../lib/games/yeot-stretch";
+import { L0, LFOLD, SET_TEMP, STAGE_COUNT, WARN, YEOT_SLUG, YEOT_STAGES, buildStage, YEOT_VARIANTS, grab, heat, letGo, limit, newYeot, starsFor, stepYeot, type Yeot } from "../../lib/games/yeot-stretch";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -110,7 +111,7 @@ export default function YeotStretch({ locale: pageLocale }: { locale?: string })
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const st = YEOT_STAGES[stage];
+  const [st, setSt] = useState(YEOT_STAGES[0]);
 
   useRunRecord(YEOT_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -122,7 +123,9 @@ export default function YeotStretch({ locale: pageLocale }: { locale?: string })
 
   const start = useCallback((s: number) => {
     setStage(s);
-    yRef.current = newYeot(YEOT_STAGES[s]);
+    const rolled = rollStage((i, r) => buildStage(i, pickVariant(YEOT_VARIANTS[i], r)), s);
+    setSt(rolled);
+    yRef.current = newYeot(rolled);
     started.current = false;
     input.current = [];
     moved.current = 0;

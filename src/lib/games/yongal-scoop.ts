@@ -10,6 +10,7 @@
  *
  * Pure and deterministic: every well is seeded per stage.
  */
+import { wobble } from "./stage-variety";
 
 export const YONGAL_SLUG = "yongal-scoop";
 export const STAGE_COUNT = 30;
@@ -177,14 +178,15 @@ export function pilot(stage: YongalStage, opts: PilotOpts = {}): Well {
   return w;
 }
 
-function shape(stage: number) {
+function shape(stage: number, variant = 0) {
+  const w = (k: number, pct: number) => wobble(stage, variant, k, pct);
   return {
     swingAmp: 95 + stage * 0.6,
-    swingPeriod: 2.5 - stage * 0.024,
+    swingPeriod: (2.5 - stage * 0.024) * w(1, 0.06),
     fall: 0.3 + stage * 0.005,
     moonR: 36 - stage * 0.25,
-    moonAmp: 20 + stage * 1,
-    moonPeriod: Math.max(3, 7 - stage * 0.13),
+    moonAmp: (20 + stage * 1) * w(2, 0.1),
+    moonPeriod: Math.max(3, 7 - stage * 0.13) * w(3, 0.08),
     ripple: 1.1 + stage * 0.02,
     time: 45,
   };
@@ -193,8 +195,9 @@ function shape(stage: number) {
 /** Human-like scoopers used to set the count: their tap lands up to this far off the moment they meant. */
 export const HUMAN_SCOOPERS: PilotOpts[] = [1, 2, 3, 4, 5].map((seed) => ({ slop: 0.07, aim: 0.3, seed }));
 
-export function buildStage(stage: number): YongalStage {
-  const sh = shape(stage);
+/** `variant` 0 = the stage as shipped; other values wobble its tuning a little, and the marks are re-measured (stage-variety). */
+export function buildStage(stage: number, variant = 0): YongalStage {
+  const sh = shape(stage, variant);
   const st: YongalStage = { stage, ...sh, need: 999, par: 0 };
   const human = HUMAN_SCOOPERS.map((o) => pilot(st, o).scooped).sort((a, b) => a - b);
   st.need = Math.max(3, Math.floor(human[1] * 0.85));
@@ -206,3 +209,40 @@ export function buildStage(stage: number): YongalStage {
 }
 
 export const YONGAL_STAGES: YongalStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));
+
+/**
+ * Replay variants per stage for `buildStage` (stage-variety), found offline: on each, the careful pilot still
+ * takes 3 stars, the human-like pilots in yongal-scoop.test.ts still win, and the sloppy and lazy ones still lose.
+ */
+export const YONGAL_VARIANTS: readonly (readonly number[])[] = [
+  [423, 688, 741, 900, 1165, 1377],
+  [211, 317, 476, 529, 582, 635],
+  [317, 370, 529, 953, 1059, 1165],
+  [264, 317, 635, 741, 794, 953],
+  [317, 476, 529, 635, 741, 900],
+  [211, 370, 423, 582, 635, 688],
+  [211, 264, 317, 370, 423, 476],
+  [317, 370, 423, 582, 635, 741],
+  [264, 317, 370, 423, 476, 529],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 423, 476, 529],
+];
