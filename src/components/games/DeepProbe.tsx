@@ -306,6 +306,8 @@ export default function DeepProbe({ locale }: { locale: string }) {
     setView("play");
     lowSaid.current = false;
     deepest.current = 0;
+    // The briefing opens next: keep the goal arrow hidden for the first frame too.
+    quietArrow.current = true;
     e.start(d.index, d.seed);
     if (new URLSearchParams(window.location.search).get("auto") === "1") e.autopilot(true);
     e.frame(0);
