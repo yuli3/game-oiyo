@@ -136,6 +136,7 @@ export function Deck({ run, cards, note, c, v, f, onPick, onRedraw, onFit, onAga
                 </button>
               ))}
             </div>
+            <p className="text-sm font-medium text-orbit-dim">{v.rule}</p>
           </div>
         ) : <p className="flex items-center gap-2 py-10 text-base font-bold" role="status"><Compass className="size-5 animate-spin text-orbit-amber motion-reduce:animate-none" aria-hidden="true" />{v.drawing}</p>}
       </div>

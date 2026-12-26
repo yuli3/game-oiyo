@@ -550,14 +550,17 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
   }
   .true-orbit-side {
     inset: 0 0 0 auto;
-    width: 19rem;
+    width: 21.5rem;
     max-height: none;
+    gap: 0.375rem;
+    padding: 0.375rem 0.625rem;
     translate: none;
     border-width: 0 0 0 1px;
     border-radius: 0;
     padding: 0.5rem;
   }
-  .true-orbit-beside { padding-right: 19.75rem; }
+  .true-orbit-beside { padding-right: 22.25rem; }
+  .true-orbit-side > div:first-child { gap: 0.25rem; }
   .true-orbit-cockpit { padding: 0.5rem; }
   .true-orbit-gauges { justify-content: flex-start; padding-left: 3.25rem; }
   .true-orbit-gauges svg { width: 4.25rem; height: 4.25rem; }

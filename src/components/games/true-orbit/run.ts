@@ -28,8 +28,8 @@ export function dice(...seed: number[]): Dice {
 
 /** From which stage to which a kind of journey can come up. */
 export const SPAN: Record<Family, [number, number]> = {
-  raise: [1, 9], brake: [2, 14], apsis: [3, 20], round: [3, 30], meet: [4, 30], moonshot: [5, 30], capture: [6, 30], tilt: [8, 30], shape: [10, 30],
-  aim: [12, 30], transfer: [14, 30], moonorbit: [17, 30], moon: [1, 30], mars: [3, 30],
+  raise: [1, 9], brake: [1, 14], apsis: [1, 20], round: [2, 30], meet: [3, 30], moonshot: [5, 30], capture: [6, 30], tilt: [6, 30], shape: [8, 30],
+  aim: [12, 30], transfer: [14, 30], moonorbit: [17, 30], moon: [1, 30], mars: [2, 30],
 };
 export const FAMILIES = Object.keys(SPAN) as Family[];
 const LANDINGS: readonly Family[] = ['moon', 'mars'];

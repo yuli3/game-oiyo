@@ -6,8 +6,8 @@ import { headlessCore, PATCHES, useDem, usePatch, type Core, type PatchId } from
 import type { FlightMission, LandingMission, Mission } from './missions';
 import { again, dice, FAMILIES, fitted, lastCamp, lost, newRun, NO_PERKS, parts, PERKS, readRun, redrawn, STAGES, starsIn, won, type Run } from './run';
 import { parseSave } from './save';
-import { blankBurns, cutBurn, mend, openFlight, planFlight, scoreFlight, scoreLanding, type Burn } from './sim';
-import { offers, PLACES, rehearse, rulesAt, settle } from './voyage';
+import { blankBurns, cutBurn, cutError, mend, openFlight, planFlight, scoreFlight, scoreLanding, type Burn } from './sim';
+import { offers, PLACES, rehearse, rescue, rulesAt, settle } from './voyage';
 import { VOYAGE } from './voyage-copy';
 
 const files = path.resolve(process.cwd(), 'public/games/true-orbit');
@@ -61,6 +61,35 @@ describe('true orbit: the voyage', () => {
     }
     expect(seen.size).toBeGreaterThanOrEqual(8);
     expect(starsIn(run)).toBe(60);
+  }, 60_000);
+
+  it('opens differently, and a leak always matters', () => {
+    const first = new Set<string>();
+    for (let seed = 1; seed < 13; seed++) {
+      first.add(offers(core, at(seed * 53, 1)).map((m) => m.voyage!.family).join());
+      for (const m of offers(core, at(seed * 53, 16))) {
+        if (m.kind !== 'flight' || !m.rules!.leak) continue;
+        openFlight(core, m);
+        const [one, ...rest] = m.answer as Burn[];
+        expect(planFlight(core, m, [cutBurn(one, m.rules!.leak), ...rest]).met).toBe(false);
+      }
+    }
+    expect(first.size).toBeGreaterThanOrEqual(4);
+  }, 60_000);
+
+  it('a late cut on the way to another planet can be put right', () => {
+    let [n, saved] = [0, 0];
+    for (let seed = 1; n < 6; seed++)
+      for (const m of offers(core, at(seed * 17, 22))) {
+        if (m.kind !== 'flight' || m.voyage!.family !== 'transfer') continue;
+        openFlight(core, m);
+        const [one, ...rest] = m.answer as Burn[];
+        const off = [cutBurn(one, cutError(1.12, false, m.rules)), ...rest];
+        if (planFlight(core, m, off).met) continue;
+        n++;
+        for (const s of rescue(core, m, off, 1)) if (s.result.met) { saved++; break; }
+      }
+    expect(saved / n).toBeGreaterThan(0.6);
   }, 60_000);
 
   it('gives the same missions for the same number and other ones for another', () => {

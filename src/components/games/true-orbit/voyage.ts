@@ -4,9 +4,9 @@
  * what was reached. So every mission here can be flown, and the plan that does it is known.
  */
 import { dice, FAMILIES, isLanding, NO_PERKS, SPAN, STAGES, type Dice, type Perks, type Run } from './run';
-import { BODY, toDate, type BodyId, type Core, type PatchId } from './core';
+import { BODY, fromDate, toDate, type BodyId, type Core, type PatchId } from './core';
 import type { BurnDef, Family, Faults, FlightMission, GoalDef, LandingMission, Mission, Twist } from './missions';
-import { cutBurn, nudge, openFlight, openLanding, planFlight, startTime, stepOf, totalDv, type Burn } from './sim';
+import { cutBurn, mend, nudge, openFlight, openLanding, planFlight, startTime, stepOf, totalDv, type Burn, type PlanResult } from './sim';
 
 // ---- How hard ----------------------------------------------------------------------------------------------------
 
@@ -29,7 +29,7 @@ export function rulesAt(stage: number): Rules {
   const mix = (a: number, b: number) => a + (b - a) * k;
   return {
     level: k, twists: s < 4 ? 0 : s < 10 ? 1 : s < 20 ? 2 : s < STAGES ? 3 : 4,
-    slack: mix(0.17, 0.045), zone: mix(0.1, 0.05), spare: mix(0.4, 0.07), spareLanding: mix(1.7, 0.75), ring: Math.round(mix(60, 22)),
+    slack: mix(0.11, 0.045), zone: mix(0.1, 0.05), spare: mix(0.4, 0.07), spareLanding: mix(1.7, 0.75), ring: Math.round(mix(60, 22)),
   };
 }
 
@@ -403,7 +403,7 @@ class Maker {
       goals: [{ kind: 'flyby', body: to, height: [tidy(R * 0.06), tidy(R * (20 - 13 * this.q.level))] }],
       burns: [
         { t: [0, ceil(P * 1.1), Math.round((P * 0.25) / 10) * 10], fwd: [0, ceil(dv * 1.15)] },
-        { t: [Math.round(best.len * 0.07 / DAY) * DAY, Math.round(best.len * 0.7 / DAY) * DAY, Math.round(best.len * 0.2 / DAY) * DAY], fwd: [-150, 150], up: [-150, 150], out: [-150, 150] },
+        { t: [Math.round(best.len * 0.07 / DAY) * DAY, Math.round(best.len * 0.7 / DAY) * DAY, Math.round(best.len * 0.2 / DAY) * DAY], fwd: [-400, 400], up: [-400, 400], out: [-400, 400] },
       ],
       span: best.len * 1.15,
     };
@@ -448,7 +448,15 @@ class Maker {
    * Turn burn `i` so that the craft goes by `to` at the wanted height. A few Newton steps on where its way in points: the
    * miss is measured far out, before the world bends the path, and aimed where the bend brings it to that height.
    */
-  private home(m: FlightMission, from: Burn[], i: number, to: BodyId, at: number): Burn[] | null {
+  home(m: FlightMission, from: Burn[], i: number, to: BodyId, at: number): Burn[] | null {
+    const it = this.homing(m, from, i, to, at);
+    for (;;) {
+      const n = it.next();
+      if (n.done) return n.value;
+    }
+  }
+  /** The same a step at a time. */
+  *homing(m: FlightMission, from: Burn[], i: number, to: BodyId, at: number): Generator<void, Burn[] | null> {
     const c = this.core;
     const b = BODY[to];
     const [lo, hi] = (m.goals[0] as { height: [number, number] }).height;
@@ -500,6 +508,7 @@ class Maker {
       const d = m.burns[i];
       if ([d.fwd, d.up!, d.out!].some((r, n) => burns[i][n + 1] < r[0] || burns[i][n + 1] > r[1])) return null;
       now = pass(burns);
+      yield;
       // Bent more or less than reckoned: aim a little wider or closer.
       if (k > 0 && !result.met) wide *= Math.min(1.6, Math.max(0.6, (mid / Math.max(mid * 0.1, this.r(to) + result.goals[0].a)) ** 0.6));
     }
@@ -577,31 +586,71 @@ function makeFlight(core: Core, d: Dice, family: Exclude<Family, 'moon' | 'mars'
   const need = totalDv(answer);
   m.answer = answer;
   m.par = Math.ceil(need * 1.05 * 10) / 10;
-  m.rules = {
-    zone: Math.min(0.15, q.zone * 1.25 ** perks.guide), pace: twists.includes('fast') ? 1.3 : 1,
-    rough: twists.includes('rough') || undefined, dark: twists.includes('dark') || undefined,
-  };
   let spare = need * q.spare;
+  let leak = 0;
   if (twists.includes('leak')) {
     // Too much comes out of the first burn: the second has to be able to make up for it.
-    const leak = Math.round(d.in(0.015, 0.035) * (made.mend ? 0.2 : 1) * 1000) / 1000;
+    leak = d.in(0.015, 0.035) * (made.mend ? 0.2 : 1);
     openFlight(core, m);
-    const spilt = [cutBurn(answer[0], leak), ...answer.slice(1)];
+    const spill = () => [cutBurn(answer[0], leak), ...answer.slice(1)];
+    // It has to matter: a leak that still ends on the goal is no trouble at all.
+    for (let k = 0; k < 6 && planFlight(core, m, spill()).met; k++) leak *= 1.45;
+    leak = Math.round(leak * 1e4) / 1e4;
+    const spilt = spill();
+    const matters = !planFlight(core, m, spilt).met;
     let fixed = made.mend?.(spilt) ?? spilt;
     for (let k = made.mend ? 3 : 0; k < 3 && !planFlight(core, m, fixed).met; k++) {
       const r = m.burns[1].fwd;
       const free = nudge(core, m, fixed, 1, (m.burns[1].t[1] - m.burns[1].t[0]) * 0.02 / 3 ** k, ((r[1] - r[0]) * 0.02) / 3 ** k, 8);
       fixed = [spilt[0], ...free.slice(1)];
     }
-    if (!planFlight(core, m, fixed).met) twists.splice(twists.indexOf('leak'), 1);
+    if (matters && planFlight(core, m, fixed).met) spare += Math.max(0, totalDv(fixed) - need);
     else {
-      m.rules.leak = leak;
-      spare += Math.max(0, totalDv(fixed) - need);
+      // Something else goes wrong instead.
+      leak = 0;
+      const other = (['tank', 'fast', 'rough', 'dark', 'alone'] as Twist[]).filter((t) => !twists.includes(t) && !(t === 'dark' && twists.includes('rough')) && !(t === 'rough' && twists.includes('dark')));
+      twists.splice(twists.indexOf('leak'), 1, ...(other.length ? [d.pick(other)] : []));
     }
   }
+  m.rules = {
+    zone: Math.min(0.15, q.zone * 1.25 ** perks.guide), pace: twists.includes('fast') ? 1.3 : 1,
+    rough: twists.includes('rough') || undefined, dark: twists.includes('dark') || undefined, ...(leak ? { leak } : {}),
+    // Months away a slip of one part in a hundred is the width of a world.
+    ...(family === 'transfer' ? { fine: 0.2 } : family === 'moonorbit' ? { fine: 0.35 } : {}),
+  };
   if (twists.includes('tank')) m.tank = Math.ceil(need + spare * 1.25 ** perks.tank);
   m.voyage = { stage, family, twists };
   return m;
+}
+
+/** Between planets, from what the first burn really gave: a second one that still brings the craft past its goal. */
+function* reaim(core: Core, m: FlightMission, burns: Burn[], share: number): Generator<void, Burn[] | null> {
+  const g = m.goals[0];
+  if (m.start.kind !== 'departure' || g.kind !== 'flyby') return null;
+  const { stage } = m.voyage!;
+  const [lo, hi] = m.burns[1].t;
+  const from: Burn[] = [burns[0], [Math.max(burns[1][0], lo + (hi - lo) * share), 0, 0, 0]];
+  return yield* new Maker(core, dice(stage, share * 100), rulesAt(stage), stage).homing(m, from, 1, g.body, fromDate(Date.parse(m.start.arrive)));
+}
+/** Whether the burns from `free` on can still save a flight. Always the same search, however fast the machine: a step at a time. */
+export function* rescue(core: Core, m: FlightMission, burns: Burn[], free: number): Generator<{ burns: Burn[]; result: PlanResult }> {
+  if (m.voyage?.family === 'transfer' && free === 1) {
+    for (const share of [0, 0.15, 0.35]) {
+      const it = reaim(core, m, burns, share);
+      let n = it.next();
+      for (; !n.done; n = it.next()) yield { burns, result: planFlight(core, m, burns) };
+      const q = n.value;
+      const best = { burns: q ?? burns, result: planFlight(core, m, q ?? burns) };
+      yield best;
+      if (best.result.met) return;
+    }
+    return;
+  }
+  let n = 0;
+  for (const s of mend(core, m, burns, free)) {
+    yield s;
+    if (++n >= 90) return;
+  }
 }
 
 // ---- Landings ----------------------------------------------------------------------------------------------------
@@ -740,8 +789,6 @@ function settleNear(core: Core, m: LandingMission, perks: Perks, d: Dice, off: n
     if (!full.ok) continue;
     tryout.fuel = Math.min(1, Math.ceil(full.used * (1 + spare) * 100) / 100);
     if (!rehearse(core, tryout).ok) continue;
-    // Full tanks are no trouble to warn of.
-    if (tryout.fuel > 0.94) tryout.voyage = { ...base.voyage, twists: v.twists.filter((w) => w !== 'tank') };
     return tryout;
   }
   return null;
@@ -756,11 +803,12 @@ export function offers(core: Core, run: Run): Mission[] {
   const flights = open.filter((f) => !isLanding(f)) as Exclude<Family, 'moon' | 'mars'>[];
   const grounds = isLanding(run.last ?? 'raise') ? [] : (open.filter(isLanding) as ('moon' | 'mars')[]);
   const out: Mission[] = [];
-  // After a landing two flights, otherwise one of each.
+  // After a landing two flights, otherwise mostly one of each.
+  const ground = grounds.length > 0 && dice(seed, stage, roll, 99)() < (stage < 3 ? 0.6 : 0.85);
   for (let slot = 0; slot < 2; slot++) {
     for (let k = 0; k < 40 && out.length === slot; k++) {
       const d = dice(seed, stage, roll, slot, k);
-      if (slot && grounds.length) out.push(makeLanding(core, d, d.pick(grounds), stage));
+      if (slot && ground) out.push(makeLanding(core, d, d.pick(grounds), stage));
       else {
         // Lately opened kinds a little more often.
         const others = flights.filter((f) => f !== out[0]?.voyage?.family);

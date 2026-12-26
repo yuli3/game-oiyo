@@ -1,6 +1,6 @@
 /** Putting a mission into the core, and judging it. Shared by the page, the solver and the tests. */
 import { BODY, utc, type Core } from './core';
-import type { BurnDef, BurnRules, FlightMission, LandingMission } from './missions';
+import type { BurnDef, BurnRules, FlightMission, GoalDef, LandingMission } from './missions';
 
 /** One burn: seconds after the start, and m/s forward, up (north of the orbit) and out (away from the world). */
 export type Burn = [t: number, fwd: number, up: number, out: number];
@@ -187,36 +187,44 @@ export function* tune(core: Core, m: FlightMission, from: Burn[]): Generator<{ b
 /** The helper on the way: only the burns from `free` on can still be changed. The last plan given is its answer, met or not. */
 export function* mend(core: Core, m: FlightMission, from: Burn[], free: number): Generator<{ burns: Burn[]; result: PlanResult }> {
   let best = { burns: from, result: planFlight(core, m, from) };
-  if (free === 1 && m.burns.length === 3 && m.goals[0].kind === 'flyby') yield* intercept();
+  if (free === 1 && m.burns.length === 3 && m.goals[0].kind === 'flyby') return yield* intercept();
   /** On the way to a moon: the push that brings the craft past it, then the brake there. */
   function* intercept(): Generator<{ burns: Burn[]; result: PlanResult }> {
-    const pass: FlightMission = { ...m, goals: [m.goals[0]] };
+    // At the height the orbit is to begin from, or the brake could never make it.
+    const [fly, stay] = m.goals as [GoalDef & { kind: 'flyby' }, GoalDef & { kind: 'orbit' }];
+    const mid = (stay.pe[0] + stay.pe[1]) / 2;
+    const pass: FlightMission = { ...m, goals: [{ ...fly, height: [mid + (stay.pe[0] - mid) * 0.3, mid + (stay.pe[1] - mid) * 0.3] }] };
     const [push, brake] = [m.burns[1], m.burns[2]];
-    let way = { b: from[1], result: planFlight(core, pass, [from[0], from[1]]) };
-    const consider = (b: Burn) => {
-      if (b[0] < from[0][0] + 60) return;
-      const result = planFlight(core, pass, [from[0], b]);
-      if (result.cost < way.result.cost || (result.met && !way.result.met)) way = { b, result };
-    };
     const start = Math.max(push.t[0], from[0][0] + 600);
-    for (const share of [0, 0.03, 0.1, 0.25]) {
+    for (const share of [0, 0.06, 0.2, 0.45]) {
       const t = start + (push.t[1] - start) * share;
-      for (let i = 0; i <= 24; i++) consider([t, push.fwd[0] + ((push.fwd[1] - push.fwd[0]) * i) / 24, 0, 0]);
+      const wide = push.fwd[1] - push.fwd[0];
+      const go = (v: number) => ({ v, result: planFlight(core, pass, [from[0], [t, Math.min(push.fwd[1], Math.max(push.fwd[0], v)), 0, 0]]) });
+      let way = go(0);
+      const consider = (v: number) => {
+        const q = go(v);
+        if (q.result.cost < way.result.cost || (q.result.met && !way.result.met)) way = q;
+      };
+      for (let i = 0; i <= 24; i++) {
+        consider(push.fwd[0] + (wide * i) / 24);
+        if (i % 6 === 5) yield best;
+      }
+      for (let h = wide / 48; h > 0.02 && !way.result.met; h /= 2) {
+        for (let k = 0; k < 2; k++) for (const side of [-1, 1]) consider(way.v + side * h);
+        yield best;
+      }
+      if (!way.result.met) continue;
+      // Slow down where it comes nearest: as hard as the goal asks for.
+      const there = way.result.goals[0].t - startTime(m);
+      for (let i = 0; i <= 40 && !best.result.met; i++) {
+        const burns: Burn[] = [from[0], [t, way.v, 0, 0], [there, brake.fwd[0] + ((brake.fwd[1] - brake.fwd[0]) * i) / 40, 0, 0]];
+        const result = planFlight(core, m, burns);
+        if (result.cost < best.result.cost || result.met) best = { burns, result };
+        if (i % 8 === 7) yield best;
+      }
       yield best;
+      if (best.result.met) return;
     }
-    for (let h = (push.fwd[1] - push.fwd[0]) / 48; h > 0.04 && !way.result.met; h /= 2) {
-      const b = way.b;
-      for (const k of [-1, 1]) consider([b[0], b[1] + k * h, 0, 0]);
-    }
-    if (!way.result.met) return;
-    // Slow down where it comes nearest: as hard as the goal asks for.
-    const there = way.result.goals[0].t - startTime(m);
-    for (let i = 0; i <= 40 && !best.result.met; i++) {
-      const burns: Burn[] = [from[0], way.b, [there, brake.fwd[0] + ((brake.fwd[1] - brake.fwd[0]) * i) / 40, 0, 0]];
-      const result = planFlight(core, m, burns);
-      if (result.cost < best.result.cost || result.met) best = { burns, result };
-    }
-    yield best;
   }
   const d = m.burns[free];
   const [long, wide] = [d.t[1] - d.t[0], d.fwd[1] - d.fwd[0]];
@@ -308,7 +316,7 @@ export const GAUGE_END = 1.5;
 /** Either side of 1 that counts as exact. The helper's plans are more patient. */
 export const cutZone = (helped: boolean, rules?: BurnRules) => rules?.zone ?? (helped ? 0.15 : 0.08);
 /** Share of the planned speed given when the gauge stands at x. */
-export const burnt = (x: number) => (x < 0.6 ? x * 1.5 : 1 + (x - 1) * 0.25 + Math.max(0, x - 1.15));
+export const burnt = (x: number, fine = 1) => (x < 0.6 ? (x / 0.6) * (1 - 0.1 * fine) : 1 + fine * ((x - 1) * 0.25 + Math.max(0, x - 1.15)));
 /** How far off the plan a cut at x leaves the burn: 0 is exact, 0.03 is 3% too much. */
-export const cutError = (x: number, helped: boolean, rules?: BurnRules) => (Math.abs(x - 1) <= cutZone(helped, rules) ? 0 : burnt(Math.min(x, GAUGE_END)) - 1);
+export const cutError = (x: number, helped: boolean, rules?: BurnRules) => (Math.abs(x - 1) <= cutZone(helped, rules) ? 0 : burnt(Math.min(x, GAUGE_END), rules?.fine) - 1);
 export const cutBurn = (b: Burn, error: number): Burn => [b[0], b[1] * (1 + error), b[2] * (1 + error), b[3] * (1 + error)];

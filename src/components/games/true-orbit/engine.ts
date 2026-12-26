@@ -6,12 +6,12 @@ import { FrameBudgetGovernor } from '../../../lib/games/gravity-atlas/frame-gove
 import { BASE, BODY, BODY_IDS, CRAFT, fromDate, headlessCore, Stage, toDate, type BodyId, type Core, type PatchId } from './core';
 import type { FlightMission, LandingMission, Mission } from './missions';
 import {
-  blankBurns, burnPace, burnt, cutBurn, cutError, cutZone, GAUGE_END, gaugeAt, mend, openFlight, openLanding, planFlight, scoreFlight, scoreLanding, startTime, tune, type Burn,
+  blankBurns, burnPace, burnt, cutBurn, cutError, cutZone, GAUGE_END, gaugeAt, openFlight, openLanding, planFlight, scoreFlight, scoreLanding, startTime, tune, type Burn,
   type PlanResult, type Score,
 } from './sim';
 import solved from './solved.json';
 import type { Perks, Run } from './run';
-import { daylight, offers, settle } from './voyage';
+import { daylight, offers, rescue, settle } from './voyage';
 
 export type Mode = 'title' | 'plan' | 'fly' | 'land' | 'explore';
 export type Label = { id: string; x: number; y: number; r: number; kind: 'body' | 'ghost' | 'burn' | 'craft' | 'site' | 'mate' };
@@ -53,7 +53,8 @@ export type EngineEvent =
   /** A burn is about to start: its number, its speed and how wide the exact cut is on the gauge. */
   | { type: 'ready'; burn: number; dv: number; zone: number; back: boolean; dark: boolean }
   | { type: 'ignite'; dv: number }
-  | { type: 'gauge'; x: number }
+  /** `given`: share of the planned speed so far. */
+  | { type: 'gauge'; x: number; given: number }
   | { type: 'cut'; error: number }
   /** A burn did not go as planned and there is another to put it right with: back to the sliders. `leak`: the engine's doing. */
   | { type: 'replan'; burn: number; dv: number; leak: boolean }
@@ -172,6 +173,9 @@ export class Engine {
   private slips: Slip[] = [];
   /** The last burn already made, while the rest of the plan is put right on the way. */
   private done = -1;
+  /** Looking for a way to save a flight, a little in every frame. */
+  private search: ReturnType<typeof rescue> | null = null;
+  private held = false;
   private fix: { burn: number; dv: number; leak: boolean } | null = null;
   private gauge: { x: number; lit: boolean; cutAt: number; beat: number } = { x: 0, lit: false, cutAt: -1, beat: 0 };
 
@@ -330,7 +334,7 @@ export class Engine {
     if (this.mode !== 'plan' || !this.flight || this.tuner) return;
     this.helped = true;
     const m = this.flight;
-    this.tuner = { it: this.done < 0 ? tune(this.core, m, this.burns) : mend(this.core, m, this.burns, this.done + 1), since: this.clock, k: 0 };
+    this.tuner = { it: this.done < 0 ? tune(this.core, m, this.burns) : rescue(this.core, m, this.burns, this.done + 1), since: this.clock, k: 0 };
     // A made-up mission comes with a plan that works.
     const known = this.done < 0 ? m.answer : this.cure;
     if (known) Object.assign(this.tuner, { from: this.burns, to: known });
@@ -385,7 +389,7 @@ export class Engine {
   }
   /** On to the next burn, or to the end if there is none. A burn cannot be skipped: it is the player's. */
   skip() {
-    if (this.mode !== 'fly' || this.burning) return;
+    if (this.mode !== 'fly' || this.burning || this.search) return;
     if (this.fix) return this.replan();
     const next = this.shots.findIndex((s, i) => i > this.shot && s.kind === 'burn');
     if (next < 0) return this.finishFlight();
@@ -424,17 +428,27 @@ export class Engine {
   private replan() {
     const f = this.fix!;
     const m = this.flight!;
-    this.fix = null;
-    this.done = f.burn;
-    this.mode = 'plan';
     this.burns = this.made.map((b, i) => (i > f.burn && startTime(m) + b[0] < this.t + 60 ? ([this.t + 60 - startTime(m), b[1], b[2], b[3]] as Burn) : ([...b] as Burn)));
     this.cure = null;
-    const until = performance.now() + 900;
-    for (const s of mend(this.core, m, this.burns, f.burn + 1)) {
-      if (s.result.met) this.cure = s.burns;
-      if (s.result.met || performance.now() > until) break;
-    }
+    this.search = rescue(this.core, m, this.burns, f.burn + 1);
+  }
+  private searching() {
+    const until = performance.now() + 12;
+    do {
+      const n = this.search!.next();
+      if (n.value?.result.met) this.cure = n.value.burns;
+      if (n.done || this.cure) return this.answered();
+    } while (performance.now() < until);
+  }
+  private answered() {
+    const f = this.fix!;
+    this.search = null;
+    this.fix = null;
+    // The search has been trying other burns: put back the path that was flown.
+    planFlight(this.core, this.flight!, this.made);
     if (!this.cure && !f.leak) return this.finishFlight();
+    this.done = f.burn;
+    this.mode = 'plan';
     this.core.setCraft(16, 0);
     this.planDirty = true;
     this.o.onEvent({ type: 'replan', ...f });
@@ -563,7 +577,16 @@ export class Engine {
 
   // ---- The frame -------------------------------------------------------------------------------------------------
 
+  /** Everything stands still while the player is asked something. */
+  pause(on: boolean) {
+    this.held = on;
+    this.last = 0;
+    this.wake();
+  }
   private leave(to: Mode) {
+    this.held = false;
+    this.search = null;
+    this.fix = null;
     this.mode = to;
     this.hold = false;
     this.tuner = null;
@@ -662,7 +685,7 @@ export class Engine {
       this.freeze -= dt;
       return;
     }
-    if (this.hold) return;
+    if (this.hold || this.held) return;
     if (this.mode === 'plan') this.planning();
     else if (this.mode === 'fly') this.flying(dt);
     else if (this.mode === 'land') this.descending(dt);
@@ -847,6 +870,7 @@ export class Engine {
     x.show(1, m.frame === 'sun' ? 1 : 0, this.pathFrame, cut[0] ?? NEVER, cut[1] ?? NEVER, cut[2] ?? NEVER, 0);
   }
   private flying(dt: number) {
+    if (this.search) return this.searching();
     const m = this.flight!;
     const s = this.shots[this.shot];
     if (!s) return;
@@ -867,7 +891,7 @@ export class Engine {
           const pace = burnPace(b, m.id === 'raise', m.rules);
           g.x = gaugeAt(this.shotAt - READY, pace, !!m.rules?.rough, g.beat);
           fire = Math.min(1, g.x * 9) * (pace.ease > 1 ? 0.6 + 0.4 * Math.min(1, g.x) : g.x < 0.6 ? 1 : 0.72);
-          this.o.onEvent({ type: 'gauge', x: g.x });
+          this.o.onEvent({ type: 'gauge', x: g.x, given: burnt(g.x, m.rules?.fine) });
           if (g.x >= GAUGE_END) this.cut();
         }
       } else {
@@ -907,7 +931,7 @@ export class Engine {
     const g = this.gauge;
     if (s.kind !== 'burn' || g.cutAt >= 0) return v;
     const [, pro, normal, radial] = this.burns[s.burn!];
-    const part = burnt(g.x) / 1000;
+    const part = burnt(g.x, this.flight!.rules?.fine) / 1000;
     return Math.hypot(v + pro * part, normal * part, radial * part);
   }
   /** Turn the craft so that its engine pushes the way the burn does. */

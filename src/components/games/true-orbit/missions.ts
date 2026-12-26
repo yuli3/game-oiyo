@@ -59,6 +59,8 @@ export interface BurnRules {
   rough?: boolean;
   /** The gauge goes dark on the way. */
   dark?: boolean;
+  /** A gauge that creeps near the end, for flights where a little goes a long way: how much of the usual miss a late cut makes. */
+  fine?: number;
   /** Share of the first burn that leaks out after the cut. */
   leak?: number;
 }

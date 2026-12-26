@@ -920,8 +920,8 @@ void draw_probe() {
   double near = b == SUN ? 0 : clampd((R * R) / (h * h) * 1.1, 0, 1);
   double day = clampd(dot(out, sd) + 0.15, 0, 1);
   V tint = b == EARTH ? V{0.26, 0.36, 0.52} : b == MARS ? V{0.42, 0.24, 0.15} : b == JUPITER || b == SATURN ? V{0.42, 0.36, 0.28} : V{0.25, 0.25, 0.25};
-  u("uBounce", tint * (near * day * 1.4) + V{0.012, 0.013, 0.016});
-  u("uSkyLight", V{0.012, 0.014, 0.02});
+  u("uBounce", tint * (near * day * 1.4) + V{0.055, 0.06, 0.072}); // and the glow of its own lamps
+  u("uSkyLight", V{0.05, 0.056, 0.07});
   tex("uNoise", 2, NOISE);
   tex("uShadowMap", 3, SHADOW);
   u("uGlow", CRAFT[16]);

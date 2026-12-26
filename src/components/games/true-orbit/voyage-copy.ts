@@ -10,6 +10,8 @@ export interface VoyageCopy {
   next: string; other: string; lostOne: string; left: string; real: string;
   near: string; tank: string; dry: string; outside: string; tilt: string; tiltMiss: string; blind: string; moved: string; dark: string;
   slipped: string; leaked: string; stuck: string; noHelp: string; relanding: string;
+  /** Before setting out, when turning back on the way, and the two answers. */
+  rule: string; ask: string; stay: string; quit: string; nearest: string;
   twists: string; plain: string;
   family: Record<Family, Pair>;
   twist: Record<Twist, Pair>;
@@ -22,8 +24,8 @@ const ko: VoyageCopy = {
   craft: '남은 우주선', helps: '남은 도움',
   camp: '정거장에 닿았어요', campSays: '우주선과 도움을 가득 채웠어요. 가져갈 장비를 하나 고르세요.', over: '우주선을 모두 잃었어요', overSays: '{n}단계까지 왔어요. 장비는 그대로 두고 {m}단계 정거장에서 다시 떠날 수 있어요. 임무는 새로 바뀌어요.', again: '{n}단계 정거장에서 다시', fresh: '1단계부터 새 항해', all: '30단계를 모두 마쳤어요', allSays: '별 90개 가운데 {n}개를 모았어요. 다음 항해는 처음부터 끝까지 다른 임무예요.',
   next: '다음: {n}단계', other: '다른 임무 고르기', lostOne: '우주선 한 척을 잃었어요. {n}척 남았어요.', left: '도중에 떠나서 우주선 한 척을 잃었어요.', real: '알아 두기',
-  near: '{who} 내린 자리에서 {d}', tank: '실은 연료', dry: '연료가 모자라요. {v}만큼 줄이세요.', outside: '무사히 내렸지만 과녁에서 {d} 벗어났어요. {r} 안에 내려야 해요.', tilt: '궤도 기울기', tiltMiss: '궤도 기울기가 {a}가 됐어요. 목표는 {g}예요.', blind: '고장', moved: '과녁 자리에 바위가 있어요. 새 과녁으로 가세요.', dark: '눈금이 꺼졌어요. 감으로 끄세요.',
-  slipped: '점화가 어긋났어요({v}). 남은 점화를 고쳐 만회하세요.', leaked: '밸브가 새서 {v} 더 밀렸어요. 남은 점화를 고쳐 만회하세요.', stuck: '여기서는 맞는 답을 찾지 못했어요. 직접 조금씩 바꿔 보세요.', relanding: '이 착륙 다시 하기', noHelp: '도움받기 고장',
+  near: '{who} 내린 자리에서 {d}', tank: '실린 연료', dry: '연료가 모자라요. {v}만큼 줄이세요.', outside: '무사히 내렸지만 과녁에서 {d} 벗어났어요. {r} 안에 내려야 해요.', tilt: '궤도 기울기', tiltMiss: '궤도 기울기가 {a}가 됐어요. 목표는 {g}예요.', blind: '고장', moved: '과녁 자리에 바위가 있어요. 새 과녁으로 가세요.', dark: '눈금이 꺼졌어요. 감으로 끄세요.',
+  slipped: '점화가 어긋났어요({v}). 남은 점화를 고쳐 만회하세요.', leaked: '밸브가 새서 {v} 더 밀렸어요. 남은 점화를 고쳐 만회하세요.', stuck: '여기서는 맞는 답을 찾지 못했어요. 직접 조금씩 바꿔 보세요.', relanding: '이 착륙 다시 하기', rule: '출발한 뒤에 나가거나 창을 닫으면 우주선 한 척을 잃어요.', ask: '지금 그만두면 우주선 한 척을 잃어요. 그만둘까요?', stay: '계속하기', quit: '그만두기', nearest: '{body}에 가장 가까운 때', noHelp: '도움받기 고장',
   twists: '방해', plain: '방해 없음',
   family: {
     raise: ['반대편 높이기', '앞으로 한 번 밀어 궤도의 가장 높은 곳을 목표까지 올리세요.'],
@@ -50,7 +52,7 @@ const ko: VoyageCopy = {
     alone: ['도움 없음', '도움받기와 자동 조종을 쓸 수 없어요.'],
     push: ['열린 채 멈춘 분사기', '우주선이 한쪽으로 계속 밀려요.'],
     slow: ['굼뜬 자세', '우주선이 천천히 기울어요.'],
-    blind: ['높이계 고장', '높이가 보이지 않아요.'],
+    blind: ['고도계 고장', '높이가 보이지 않아요.'],
     move: ['바뀌는 과녁', '내려가는 도중에 과녁이 옮겨져요.'],
     pad: ['과녁 안에만', '과녁 밖에 내리면 실패예요.'],
   },
@@ -73,7 +75,7 @@ const en: VoyageCopy = {
   camp: 'You reached a station', campSays: 'Craft and helps are topped up. Choose one part to take along.', over: 'All your craft are gone', overSays: 'You reached stage {n}. You can set out again from the station at stage {m} with your parts. The missions will be new.', again: 'Again from stage {n}', fresh: 'New voyage from stage 1', all: 'All 30 stages done', allSays: 'You collected {n} of 90 stars. The next voyage has different missions from start to finish.',
   next: 'Next: stage {n}', other: 'Choose another mission', lostOne: 'You lost a craft. Left: {n}.', left: 'You left on the way and lost a craft.', real: 'Good to know',
   near: '{d} from where {who} landed', tank: 'Fuel on board', dry: 'Not enough fuel. Save {v}.', outside: 'Safely down, but {d} from the target. It has to be within {r}.', tilt: 'Tilt of the orbit', tiltMiss: 'Your orbit ended tilted {a}. The goal is {g}.', blind: 'out', moved: 'Boulders on the target! Head for the new one.', dark: 'The gauge is out. Cut by feel.',
-  slipped: 'That burn was off ({v}). Adjust the next one to make up for it.', leaked: 'A valve leaked: {v} extra push. Adjust the next burn to make up for it.', stuck: 'No answer found from here. Try small changes yourself.', relanding: 'Try this landing again', noHelp: 'Help is out',
+  slipped: 'That burn was off ({v}). Adjust the next one to make up for it.', leaked: 'A valve leaked: {v} extra push. Adjust the next burn to make up for it.', stuck: 'No answer found from here. Try small changes yourself.', relanding: 'Try this landing again', rule: 'Once you set out, leaving or closing the page costs a craft.', ask: 'Leaving now costs you a craft. Leave anyway?', stay: 'Keep going', quit: 'Leave', nearest: 'Closest to {body} after', noHelp: 'Help is out',
   twists: 'Trouble', plain: 'No trouble',
   family: {
     raise: ['Lift the far side', 'Push ahead once to raise the highest point of the orbit to the goal.'],
@@ -122,7 +124,7 @@ const ja: VoyageCopy = {
   camp: '補給基地に着きました', campSays: '宇宙船と手助けを補充しました。持っていく装備を1つ選んでください。', over: '宇宙船をすべて失いました', overSays: 'ステージ{n}まで来ました。装備はそのままで、ステージ{m}の基地から出直せます。任務は新しくなります。', again: 'ステージ{n}の基地から再出発', fresh: 'ステージ1から新しい航海', all: '30ステージをすべて終えました', allSays: '星90個のうち{n}個を集めました。次の航海は最初から最後まで別の任務です。',
   next: '次へ：ステージ{n}', other: '別の任務を選ぶ', lostOne: '宇宙船を1隻失いました。残り{n}隻です。', left: '途中で離れたため、宇宙船を1隻失いました。', real: '豆知識',
   near: '{who}の着陸地点から{d}', tank: '積んだ燃料', dry: '燃料が足りません。{v}減らしましょう。', outside: '無事に降りましたが、的から{d}離れています。{r}以内に降りましょう。', tilt: '軌道の傾き', tiltMiss: '軌道の傾きは{a}になりました。目標は{g}です。', blind: '故障', moved: '的に岩があります。新しい的へ向かいましょう。', dark: '目盛りが消えました。感覚で切りましょう。',
-  slipped: '噴射がずれました（{v}）。残りの噴射を直して取り返しましょう。', leaked: '弁が漏れて{v}余分に押されました。残りの噴射を直して取り返しましょう。', stuck: 'ここからは答えが見つかりませんでした。自分で少しずつ変えてみましょう。', relanding: 'この着陸をもう一度', noHelp: '手助けは故障中',
+  slipped: '噴射がずれました（{v}）。残りの噴射を直して取り返しましょう。', leaked: '弁が漏れて{v}余分に押されました。残りの噴射を直して取り返しましょう。', stuck: 'ここからは答えが見つかりませんでした。自分で少しずつ変えてみましょう。', relanding: 'この着陸をもう一度', rule: '出発したあとに離れたりページを閉じたりすると、宇宙船を1隻失います。', ask: '今やめると宇宙船を1隻失います。やめますか？', stay: '続ける', quit: 'やめる', nearest: '{body}に最も近づく時', noHelp: '手助けは故障中',
   twists: 'トラブル', plain: 'トラブルなし',
   family: {
     raise: ['反対側を持ち上げる', '前へ1回押して、軌道のいちばん高い所を目標まで上げましょう。'],
@@ -159,7 +161,7 @@ const zh: VoyageCopy = {
   camp: '抵达空间站', campSays: '飞船和帮助都已补满。选一件装备带上。', over: '飞船全部损失', overSays: '你到了第{n}关。装备会保留，可以从第{m}关的空间站重新出发，任务会换成新的。', again: '从第{n}关重新出发', fresh: '从第1关开始新的远航', all: '30关全部完成', allSays: '90颗星里你拿到了{n}颗。下一次远航从头到尾都是不同的任务。',
   next: '下一关：第{n}关', other: '换一个任务', lostOne: '损失了一艘飞船，还剩{n}艘。', left: '中途离开，损失了一艘飞船。', real: '小知识',
   near: '距{who}着陆点{d}', tank: '携带燃料', dry: '燃料不够，请减少{v}。', outside: '安全着陆，但离目标{d}。要落在{r}以内。', tilt: '轨道倾角', tiltMiss: '轨道倾角变成了{a}，目标是{g}。', blind: '故障', moved: '目标处有大石块！请飞往新的目标。', dark: '仪表熄灭了，凭感觉关机。',
-  slipped: '这次点火有偏差（{v}）。调整后面的点火来弥补。', leaked: '阀门泄漏，多推了{v}。调整后面的点火来弥补。', stuck: '从这里没有找到答案。试着自己一点点调整。', relanding: '重试这次着陆', noHelp: '帮助不可用',
+  slipped: '这次点火有偏差（{v}）。调整后面的点火来弥补。', leaked: '阀门泄漏，多推了{v}。调整后面的点火来弥补。', stuck: '从这里没有找到答案。试着自己一点点调整。', relanding: '重试这次着陆', rule: '出发后离开或关闭页面，会损失一艘飞船。', ask: '现在离开会损失一艘飞船。要离开吗？', stay: '继续', quit: '离开', nearest: '离{body}最近的时刻', noHelp: '帮助不可用',
   twists: '意外', plain: '没有意外',
   family: {
     raise: ['抬高另一侧', '向前推一次，把轨道最高处抬到目标高度。'], brake: ['降到大气层', '向后推一次，把轨道最低处降到大气层。'], apsis: ['修整长轨道', '这是一条狭长的轨道。要改变一端，就得在另一端推。'], round: ['更换圆轨道', '推两次，换到另一高度的圆轨道。'],
@@ -180,12 +182,12 @@ const zh: VoyageCopy = {
   },
 };
 const fr: VoyageCopy = {
-  title: 'Voyage en 30 étapes', start: 'Commencer le voyage en 30 étapes', resume: 'Reprendre à l’étape {n}', lead: 'Les missions sont recréées à chaque partie. Plus vous avancez, plus les cibles rétrécissent et plus les pannes s’accumulent.', stage: 'Étape {n}', pick: 'Choisissez l’une des deux', drawing: 'Création de nouvelles missions', redraw: 'Retirer au sort', best: 'Record : étape {n}', stars: '{n} étoiles',
+  title: 'Voyage en 30 étapes', start: 'Commencer le voyage en 30 étapes', resume: 'Reprendre à l’étape {n}', lead: 'Les missions sont recréées à chaque partie. Plus vous avancez, plus les cibles rétrécissent et plus les pannes s’accumulent.', stage: 'Étape {n}', pick: 'Choisissez l’une des deux', drawing: 'Création de nouvelles missions', redraw: 'Nouveau tirage', best: 'Record : étape {n}', stars: '{n} étoiles',
   craft: 'Vaisseaux restants', helps: 'Aides restantes',
   camp: 'Vous arrivez à une station', campSays: 'Vaisseaux et aides sont au complet. Choisissez un équipement à emporter.', over: 'Tous vos vaisseaux sont perdus', overSays: 'Vous avez atteint l’étape {n}. Vous pouvez repartir de la station de l’étape {m} avec votre équipement. Les missions seront nouvelles.', again: 'Repartir de l’étape {n}', fresh: 'Nouveau voyage depuis l’étape 1', all: 'Les 30 étapes sont terminées', allSays: 'Vous avez récolté {n} étoiles sur 90. Le prochain voyage aura d’autres missions du début à la fin.',
   next: 'Suite : étape {n}', other: 'Choisir une autre mission', lostOne: 'Un vaisseau perdu. Restants : {n}.', left: 'Vol abandonné : un vaisseau perdu.', real: 'Bon à savoir',
   near: 'À {d} du lieu d’atterrissage ({who})', tank: 'Carburant à bord', dry: 'Pas assez de carburant. Économisez {v}.', outside: 'Posé sans casse, mais à {d} de la cible. Il faut être à moins de {r}.', tilt: 'Inclinaison de l’orbite', tiltMiss: 'Votre orbite est inclinée de {a}. L’objectif est {g}.', blind: 'en panne', moved: 'Des rochers sur la cible ! Allez vers la nouvelle.', dark: 'La jauge est éteinte. Coupez au jugé.',
-  slipped: 'Poussée imprécise ({v}). Ajustez la suivante pour compenser.', leaked: 'Une vanne a fui : {v} de trop. Ajustez la poussée suivante pour compenser.', stuck: 'Aucune solution trouvée d’ici. Essayez de petits changements.', relanding: 'Retenter cet atterrissage', noHelp: 'Aide en panne',
+  slipped: 'Poussée imprécise ({v}). Ajustez la suivante pour compenser.', leaked: 'Une vanne a fui : {v} de trop. Ajustez la poussée suivante pour compenser.', stuck: 'Aucune solution trouvée d’ici. Essayez de petits changements.', relanding: 'Retenter cet atterrissage', rule: 'Une fois parti, quitter ou fermer la page coûte un vaisseau.', ask: 'Quitter maintenant vous coûte un vaisseau. Quitter quand même ?', stay: 'Continuer', quit: 'Quitter', nearest: 'Au plus près de {body} après', noHelp: 'Aide en panne',
   twists: 'Pannes', plain: 'Aucune panne',
   family: {
     raise: ['Soulever l’autre côté', 'Poussez une fois vers l’avant pour monter le point le plus haut de l’orbite jusqu’à l’objectif.'], brake: ['Descendre vers l’atmosphère', 'Poussez une fois vers l’arrière pour amener le point le plus bas dans l’atmosphère.'],
@@ -215,7 +217,7 @@ const es: VoyageCopy = {
   camp: 'Has llegado a una estación', campSays: 'Naves y ayudas repuestas. Elige una pieza para llevar.', over: 'Has perdido todas las naves', overSays: 'Llegaste a la etapa {n}. Puedes volver a salir de la estación de la etapa {m} con tus piezas. Las misiones serán nuevas.', again: 'Salir otra vez de la etapa {n}', fresh: 'Viaje nuevo desde la etapa 1', all: 'Has completado las 30 etapas', allSays: 'Has reunido {n} de 90 estrellas. El próximo viaje tendrá otras misiones de principio a fin.',
   next: 'Siguiente: etapa {n}', other: 'Elegir otra misión', lostOne: 'Has perdido una nave. Quedan: {n}.', left: 'Te fuiste a medio camino y perdiste una nave.', real: 'Para saber más',
   near: 'A {d} de donde aterrizó {who}', tank: 'Combustible a bordo', dry: 'Falta combustible. Ahorra {v}.', outside: 'Has bajado bien, pero a {d} del blanco. Tiene que ser a menos de {r}.', tilt: 'Inclinación de la órbita', tiltMiss: 'Tu órbita quedó inclinada {a}. El objetivo es {g}.', blind: 'averiado', moved: '¡Hay rocas en el blanco! Ve hacia el nuevo.', dark: 'El indicador se ha apagado. Corta a ojo.',
-  slipped: 'Ese impulso se desvió ({v}). Ajusta el siguiente para compensarlo.', leaked: 'Una válvula perdió: {v} de más. Ajusta el siguiente impulso para compensarlo.', stuck: 'No hay solución desde aquí. Prueba tú con cambios pequeños.', relanding: 'Repetir este aterrizaje', noHelp: 'Ayuda averiada',
+  slipped: 'Ese impulso se desvió ({v}). Ajusta el siguiente para compensarlo.', leaked: 'Una válvula perdió: {v} de más. Ajusta el siguiente impulso para compensarlo.', stuck: 'No hay solución desde aquí. Prueba tú con cambios pequeños.', relanding: 'Repetir este aterrizaje', rule: 'Después de salir, irse o cerrar la página cuesta una nave.', ask: 'Si te vas ahora, pierdes una nave. ¿Salir de todos modos?', stay: 'Seguir', quit: 'Salir', nearest: 'Más cerca de {body} tras', noHelp: 'Ayuda averiada',
   twists: 'Averías', plain: 'Sin averías',
   family: {
     raise: ['Subir el lado opuesto', 'Empuja una vez hacia delante para subir el punto más alto de la órbita hasta el objetivo.'], brake: ['Bajar a la atmósfera', 'Empuja una vez hacia atrás para bajar el punto más bajo de la órbita hasta la atmósfera.'],
