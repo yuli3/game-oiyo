@@ -6,6 +6,7 @@
  * Early stages fold the paper 4 ways (a square star), later ones fold it 6 ways like a real snowflake.
  */
 
+import { mixSeed } from "./stage-variety";
 import { mulberry } from "./pixel-kit";
 
 export const FLAKE_SLUG = "snowflake-cut";
@@ -145,11 +146,11 @@ function bandOf(stage: number) {
   return { folds: 6 as const, rings: 12, notches: 6 + Math.floor((stage - 25) / 2) };
 }
 
-function buildPuzzle(stage: number, taken: Set<string>): FlakePuzzle {
+function buildPuzzle(stage: number, taken: Set<string>, variant = 0): FlakePuzzle {
   const band = bandOf(stage);
   const g = makeGrid(band.folds, band.rings);
   for (let attempt = 0; ; attempt++) {
-    const rng = mulberry(9000 + stage * 131 + attempt * 7919);
+    const rng = mulberry(mixSeed(9000 + stage * 131 + attempt * 7919, variant));
     const cut = new Array<boolean>(g.cells).fill(false);
     const cuts: number[] = [];
     let groups = 0;
@@ -193,6 +194,11 @@ export const PUZZLES: FlakePuzzle[] = (() => {
   return Array.from({ length: STAGE_COUNT }, (_, i) => buildPuzzle(i, taken));
 })();
 
+/** A fresh paper for stage `stage` on a replay (stage-variety); 0 = the shipped one. */
+export function puzzleVariant(stage: number, variant = 0): FlakePuzzle {
+  return variant ? buildPuzzle(stage, new Set(), variant) : PUZZLES[stage];
+}
+
 export interface FlakeState {
   puzzle: FlakePuzzle;
   cut: boolean[];
@@ -200,8 +206,7 @@ export interface FlakeState {
   solved: boolean;
 }
 
-export function newFlake(stage: number): FlakeState {
-  const p = PUZZLES[stage];
+export function newFlake(stage: number, p: FlakePuzzle = PUZZLES[stage]): FlakeState {
   return { puzzle: p, cut: new Array<boolean>(p.grid.cells).fill(false), snips: 0, solved: false };
 }
 
