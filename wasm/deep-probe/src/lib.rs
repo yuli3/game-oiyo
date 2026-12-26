@@ -11,7 +11,7 @@ use std::cell::UnsafeCell;
 
 const STATE: usize = 48;
 const PLAN: usize = 32;
-const JOB: usize = 8;
+const JOB: usize = 11;
 
 struct Shared {
     dive: Option<dive::Dive>,
@@ -74,7 +74,7 @@ fn publish() {
     st[39] = d.stars() as f32;
     for (i, j) in d.jobs.iter().enumerate() {
         let o = &mut s.jobs[i * JOB..i * JOB + JOB];
-        o.copy_from_slice(&[j.kind as u32 as f32, j.at[0], j.at[1], j.at[2], j.extra, j.done as u32 as f32, j.hold, j.count]);
+        o.copy_from_slice(&[j.kind as u32 as f32, j.at[0], j.at[1], j.at[2], j.extra, j.done as u32 as f32, j.hold, j.count, j.vel[0], j.vel[1], j.vel[2]]);
     }
 }
 

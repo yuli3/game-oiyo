@@ -3,7 +3,7 @@
 // 잠수 설계는 Rust(wasm/deep-probe/src), 그림은 3D 엔진 없이 WebGL2로 직접 그린다(deep-probe/scene.ts). 30번의 잠수가
 // 점점 깊고 어려워지며, 잠수할 때마다 바닥·일감·바다 상황이 새로 정해진다. 여기는 패널과 소리·저장만 맡는다.
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { ArrowDown, ArrowUp, CalendarDays, Camera, Check, ChevronLeft, CircleDot, Gem, Lock, Maximize2, Minimize2, Navigation, Play, Radar, RotateCcw, Route, Share2, Shuffle, Star, Thermometer, Volume2, VolumeX, X, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, Camera, Check, ChevronLeft, CircleDot, Gem, LifeBuoy, Lock, Maximize2, Minimize2, Navigation, Package, Play, Radar, RotateCcw, Route, ScanLine, Share2, Shuffle, Star, Thermometer, Volume2, VolumeX, X, type LucideIcon } from "lucide-react";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
 import { dayIndex, todayKey } from "../../lib/games/daily";
 import { getDailyStreak, recordDailyPuzzleClear } from "../../lib/games/daily-calendar";
@@ -30,7 +30,7 @@ const chip = "rounded-xl border border-abyss-rim bg-abyss-glass/80 text-abyss-in
 const iconButton = "inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-abyss-rim bg-abyss-glass/80 text-abyss-ink backdrop-blur transition-transform active:scale-95 disabled:opacity-40";
 const primaryButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-abyss-lamp px-5 text-base font-black text-abyss-night shadow-lg transition-transform active:scale-95 disabled:opacity-50";
 const quietButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-abyss-rim bg-abyss-glass/80 px-3 text-sm font-bold text-abyss-ink backdrop-blur transition-transform active:scale-95 disabled:opacity-50";
-const JOB_ICON: Record<JobKind | "home", LucideIcon> = { sample: Gem, photo: Camera, rings: CircleDot, beacon: Radar, sensor: Thermometer, home: ArrowUp };
+const JOB_ICON: Record<JobKind | "home", LucideIcon> = { sample: Gem, photo: Camera, rings: CircleDot, beacon: Radar, sensor: Thermometer, survey: ScanLine, float: LifeBuoy, tow: Package, home: ArrowUp };
 const secs = (v: number) => Math.round(v).toString();
 /** Same depth bands and job counts as wasm/deep-probe/src/plan.rs (ZONES, job count). */
 const ZONE_DEPTHS: readonly (readonly [number, number])[] = [[60, 190], [320, 950], [1200, 3600], [4100, 5900], [6400, 10900]];
@@ -117,6 +117,16 @@ export default function DeepProbe({ locale }: { locale: string }) {
       }
       case "missedRing": s?.missed(); flash(now.missedNote, true); break;
       case "sensor": s?.sensor(); buzz?.fire("success"); flash(now.sensorNote); break;
+      case "hook": s?.found(); buzz?.fire("tap"); flash(now.hookNote); break;
+      case "drop": s?.missed(); buzz?.fire("fail"); flash(now.dropNote, true); break;
+      case "deliver": s?.sensor(); buzz?.fire("success"); flash(now.deliverNote); break;
+      case "caught": s?.sample(); buzz?.fire("success"); flash(now.caughtNote); break;
+      case "knock": s?.bump(0.4); buzz?.fire("place"); flash(now.knockNote, true); break;
+      case "cell": {
+        const j = jobs.find((x) => x.kind === "survey" && !x.done);
+        s?.ring(e.value); if (j) flash(fill(now.cellNote, { n: e.value, m: j.extra })); break;
+      }
+      case "surveyed": s?.photo(); buzz?.fire("success"); flash(now.surveyedNote); break;
       case "bump": s?.bump(Math.min(1, Math.max(0.2, (e.value - 0.6) / 2.4))); buzz?.fire("place"); if (e.value > 0.9) setHit((n) => n + 1); if (e.value > 1.5) flash(now.bumpNote, true); break;
       case "sting": s?.sting(); buzz?.fire("fail"); setHit((n) => n + 1); flash(now.stingNote, true); break;
       case "hot": s?.hot(); buzz?.fire("fail"); setHit((n) => n + 1); flash(now.hotNote, true); break;
@@ -400,12 +410,13 @@ export default function DeepProbe({ locale }: { locale: string }) {
       return fill(c.jobs.photo, { animal: c.animals[kind] ?? "" });
     }
     if (j.kind === "rings") return fill(c.jobs.rings, { n: j.count, m: j.extra });
+    if (j.kind === "survey") return fill(c.jobs.survey, { m: j.extra });
     // Two of the same kind get numbers, so the list does not read as one line twice.
     const same = jobs.filter((o) => o.kind === j.kind);
     return same.length > 1 ? `${c.jobs[j.kind]} ${same.indexOf(j) + 1}` : c.jobs[j.kind];
   };
   const playing = view === "play" && hud && !result && !briefing && hud.mode !== "title";
-  const goalKind: JobKind | "home" | null = hud?.allDone ? "home" : (hud?.jobs.find((j) => !j.done && (j.kind !== "beacon" || j.count > 0))?.kind ?? hud?.jobs.find((j) => !j.done)?.kind ?? null);
+  const goalKind: JobKind | "home" | null = hud?.allDone ? "home" : (hud?.jobs.find((j) => j.kind === "tow" && !j.done && j.count > 0)?.kind ?? hud?.jobs.find((j) => !j.done && (j.kind !== "beacon" || j.count > 0))?.kind ?? hud?.jobs.find((j) => !j.done)?.kind ?? null);
   const hintText = !hud ? "" : hud.depth > hud.rating ? c.deepWarn : hud.hint ? c[hud.hint] : goalKind ? c.hints[goalKind] : "";
   const urgent = !!hud && (hud.depth > hud.rating || hud.heat > 0.2);
   const depthShare = hud ? hud.depth / Math.max(1, hud.rating) : 0;

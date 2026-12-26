@@ -4,7 +4,7 @@
 
 export const EVENT = {
   sample: 1, photo: 2, ring: 3, found: 4, echo: 5, got: 6, sensor: 7, bump: 8, sting: 9, hot: 10, creak: 11, allDone: 12, won: 13, crushed: 14, flat: 15,
-  ping: 16, low: 17, missedRing: 18, scared: 19, nothing: 20,
+  ping: 16, low: 17, missedRing: 18, scared: 19, nothing: 20, hook: 21, drop: 22, deliver: 23, caught: 24, knock: 25, surveyed: 26, cell: 27,
 } as const;
 export type EventName = keyof typeof EVENT;
 const EVENT_NAMES = Object.fromEntries(Object.entries(EVENT).map(([k, v]) => [v, k])) as Record<number, EventName>;
@@ -23,13 +23,19 @@ export const P = {
 } as const;
 const STATE = 48;
 const PLAN = 32;
-export const JOB = 8;
+export const JOB = 11;
 export const MAX_JOBS = 6;
 export const DT = 1 / 60;
 export type Phase = 0 | 1 | 2 | 3;
-export const JOB_KIND = { 1: 'sample', 2: 'photo', 3: 'rings', 4: 'beacon', 5: 'sensor' } as const;
+export const JOB_KIND = { 1: 'sample', 2: 'photo', 3: 'rings', 4: 'beacon', 5: 'sensor', 6: 'survey', 7: 'float', 8: 'tow' } as const;
+/** Survey squares (plan.rs SURVEY_CELLS, SURVEY_CELL): cells per side, metres per cell. Tow cable (dive.rs ROPE). */
+export const SURVEY_CELLS = 4;
+export const SURVEY_CELL = 4;
+export const ROPE = 3.5;
+/** A drifter is caught only by a probe moving slower than this relative to it (dive.rs CATCH_SPEED). */
+export const CATCH_SPEED = 1.7;
 export type JobKind = (typeof JOB_KIND)[keyof typeof JOB_KIND];
-export interface Job { kind: JobKind; x: number; y: number; z: number; extra: number; done: boolean; hold: number; count: number }
+export interface Job { kind: JobKind; x: number; y: number; z: number; extra: number; done: boolean; hold: number; count: number; vel: [number, number, number] }
 
 type Ptr = () => number;
 interface Core {
@@ -57,7 +63,7 @@ export class DeepSim {
     const n = this.plan[P.tasks], v = this.f32(this.core.jobs_ptr(), MAX_JOBS * JOB);
     return Array.from({ length: n }, (_, i) => {
       const o = i * JOB;
-      return { kind: JOB_KIND[v[o] as keyof typeof JOB_KIND], x: v[o + 1], y: v[o + 2], z: v[o + 3], extra: v[o + 4], done: v[o + 5] > 0, hold: v[o + 6], count: v[o + 7] };
+      return { kind: JOB_KIND[v[o] as keyof typeof JOB_KIND], x: v[o + 1], y: v[o + 2], z: v[o + 3], extra: v[o + 4], done: v[o + 5] > 0, hold: v[o + 6], count: v[o + 7], vel: [v[o + 8], v[o + 9], v[o + 10]] };
     });
   }
   /** x y z yaw per survey ring, in order. */

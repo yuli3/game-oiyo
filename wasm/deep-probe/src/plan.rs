@@ -25,7 +25,21 @@ pub enum Kind {
     Beacon = 4,
     /// Set a temperature sensor beside a hot vent, without cooking in its plume.
     Sensor = 5,
+    /// Sweep a square of floor low and slow, so the sonar maps most of its cells.
+    Survey = 6,
+    /// Catch a broken drifter that the current carries away; come alongside at its own speed, or it bounces off.
+    Float = 7,
+    /// Hook a heavy crate and haul it on a cable to the lift; it swings, drags the probe down, and a hard knock drops it.
+    Tow = 8,
 }
+
+/// Survey squares: cells per side and the size of one cell, metres.
+pub const SURVEY_CELLS: usize = 4;
+pub const SURVEY_CELL: f32 = 4.0;
+/// The dive in which each kind of job first turns up. Later kinds open later layers.
+const UNLOCK: [(Kind, usize); 8] = [
+    (Kind::Sample, 0), (Kind::Photo, 0), (Kind::Rings, 0), (Kind::Survey, 3), (Kind::Beacon, 6), (Kind::Float, 9), (Kind::Sensor, 12), (Kind::Tow, 18),
+];
 
 /// Things that make one dive unlike another, beyond the floor itself.
 pub mod quirk {
@@ -45,7 +59,7 @@ pub mod quirk {
 pub struct Task {
     pub kind: Kind,
     pub at: V3,
-    /// Rings: how many; Photo: which animal; Sensor: which vent; others 0.
+    /// Rings: how many; Photo: which animal; Sensor: which vent; Survey: cells needed; Float: first heading; others 0.
     pub extra: f32,
 }
 
@@ -188,18 +202,17 @@ pub fn make(index: usize, seed: u32) -> Plan {
 
     // The jobs. Each layer adds a kind; the first of each kind is drawn before any repeats.
     let count = (2 + (index >= 2) as usize + (index >= 8) as usize + (index >= 16) as usize + (index >= 25) as usize).min(MAX_TASKS);
-    let mut pool = vec![Kind::Sample, Kind::Photo, Kind::Rings];
-    if zone >= 1 { pool.push(Kind::Beacon) }
-    if zone >= 2 && abyss::vents().len() >= 5 { pool.push(Kind::Sensor) }
+    let mut pool: Vec<Kind> = UNLOCK.iter().filter(|u| index >= u.1).map(|u| u.0).collect();
+    if abyss::vents().len() < 5 { pool.retain(|&k| k != Kind::Sensor) }
     for i in (1..pool.len()).rev() { let j = d.below(i as u32 + 1) as usize; pool.swap(i, j) }
-    // The newest kind of a layer shows up in its first dive, so each layer opens with what is new in it.
-    if step == 0.0 { if let Some(k) = [None, Some(Kind::Beacon), Some(Kind::Sensor)].get(zone).copied().flatten() { if let Some(p) = pool.iter().position(|&x| x == k) { pool.swap(0, p) } } }
+    // A kind that opens in this very dive goes first, so the dive leads with what is new in it.
+    if let Some(u) = UNLOCK.iter().find(|u| u.1 == index && u.1 > 0) { if let Some(p) = pool.iter().position(|&x| x == u.0) { pool.swap(0, p) } }
     let mut kinds: Vec<Kind> = pool.iter().copied().take(count).collect();
     while kinds.len() < count {
-        let extra = [Kind::Sample, Kind::Beacon, Kind::Photo][d.below(if zone >= 1 { 3 } else { 1 }) as usize];
+        let extra = [Kind::Sample, Kind::Photo, Kind::Beacon, Kind::Float][d.below(4) as usize];
         let photos = kinds.iter().filter(|&&k| k == Kind::Photo).count();
         if extra == Kind::Photo && photos >= 2 { continue }
-        if extra == Kind::Beacon && zone == 0 { continue }
+        if !pool.contains(&extra) { continue }
         kinds.push(extra);
     }
 
@@ -297,6 +310,38 @@ pub fn make(index: usize, seed: u32) -> Plan {
                 taken.push(at);
                 tasks.push(Task { kind, at, extra: k as f32 });
             }
+            Kind::Survey => {
+                // A square whose corners all lie inside the site and above the hull's limit.
+                let half = SURVEY_CELL * SURVEY_CELLS as f32 * 0.5;
+                let mut pick = None;
+                for _ in 0..60 {
+                    let (x, z) = spot(&mut d, near + 4.0, far + 4.0, rating, &taken);
+                    let ok = [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)].iter().all(|&(a, b): &(f32, f32)| {
+                        let (cx, cz) = (x + a * half, z + b * half);
+                        let s = abyss::site() * 0.72;
+                        cx.abs() < s && cz.abs() < s && -abyss::ground(cx, cz) < rating - 9.0
+                    });
+                    if ok && (x - lift[0]).hypot(z - lift[2]) > half + 8.0 { pick = Some((x, z)); break }
+                }
+                let Some((x, z)) = pick else { continue };
+                let at = [x, abyss::ground(x, z) + 3.0, z];
+                taken.push(at);
+                let need = (11.0 + 3.0 * t).round().min((SURVEY_CELLS * SURVEY_CELLS) as f32);
+                tasks.push(Task { kind, at, extra: need });
+            }
+            Kind::Float => {
+                let (x, z) = spot(&mut d, near, far, rating, &taken);
+                let y = (abyss::ground(x, z) + d.range(6.0, 11.0)).max(-(rating - 8.0));
+                let at = [x, y, z];
+                taken.push(at);
+                tasks.push(Task { kind, at, extra: d.range(0.0, std::f32::consts::TAU) });
+            }
+            Kind::Tow => {
+                let (x, z) = spot(&mut d, near, far * 0.85, rating, &taken);
+                let at = [x, abyss::floor(x, z) + 0.5, z];
+                taken.push(at);
+                tasks.push(Task { kind, at, extra: 0.0 });
+            }
         }
     }
 
@@ -310,6 +355,9 @@ pub fn make(index: usize, seed: u32) -> Plan {
             Kind::Rings => 6.0,
             Kind::Beacon => 34.0 * if has(quirk::WEAK_SONAR) { 1.4 } else { 1.0 },
             Kind::Sensor => 9.0,
+            Kind::Survey => 30.0 + 10.0 * t,
+            Kind::Float => 25.0,
+            Kind::Tow => 12.0 + flat([k.at[0] - lift[0], 0.0, k.at[2] - lift[2]]) / 1.2,
         };
         (k.at, extra)
     }).collect();

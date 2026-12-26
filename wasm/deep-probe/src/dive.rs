@@ -1,6 +1,6 @@
 //! One dive: the probe in the water and the rules of the job. Fixed steps of 1/60 s.
 use crate::abyss;
-use crate::plan::{Kind, Plan};
+use crate::plan::{Kind, Plan, SURVEY_CELL, SURVEY_CELLS};
 use crate::vec::{add, ahead, dot, flat, len, mul, sub, wrap, Dice, V3};
 
 pub const DT: f32 = 1.0 / 60.0;
@@ -42,7 +42,25 @@ pub mod ev {
     pub const MISSED_RING: u32 = 18;
     pub const SCARED: u32 = 19;
     pub const NOTHING: u32 = 20;
+    pub const HOOK: u32 = 21;
+    pub const DROP: u32 = 22;
+    pub const DELIVER: u32 = 23;
+    pub const CAUGHT: u32 = 24;
+    pub const KNOCK: u32 = 25;
+    pub const SURVEYED: u32 = 26;
+    pub const CELL: u32 = 27;
 }
+
+/// Cable length for a towed crate, metres; how much it weighs in water (m/s² it sinks at); its share of the pull.
+pub const ROPE: f32 = 3.5;
+const CRATE_SINK: f32 = 0.9;
+const CRATE_MASS: f32 = 0.7;
+const ROPE_PULL: f32 = 0.45;
+/// A drifter only lets itself be caught by a probe moving with it, slower than this relative to it.
+pub const CATCH_SPEED: f32 = 1.7;
+/// Surveying: no higher than this over the floor, no faster than this.
+pub const SURVEY_HEIGHT: f32 = 6.5;
+pub const SURVEY_SPEED: f32 = 2.8;
 
 #[derive(Clone, Copy)]
 pub struct Job {
@@ -51,8 +69,13 @@ pub struct Job {
     pub extra: f32,
     pub done: bool,
     pub hold: f32,
-    /// Rings passed; for a beacon, whether sonar has shown it.
+    /// Rings passed; for a beacon, whether sonar has shown it; for a crate, whether it is hooked; for a survey, the
+    /// cells mapped as bits; for a drifter, when it last bounced off.
     pub count: f32,
+    /// A crate's or a drifter's velocity.
+    pub vel: V3,
+    /// Where it started (a drifter keeps within reach of it).
+    pub home: V3,
 }
 
 pub struct Dive {
@@ -86,6 +109,9 @@ pub struct Dive {
     pub stung: u32,
     pub pings: u32,
     pub home_hold: f32,
+    /// The towed crate's tug on the probe last step, m/s².
+    pub pull: V3,
+    pub drops: u32,
     low_said: u8,
     creak_said: f32,
     hot_said: f32,
@@ -100,7 +126,7 @@ impl Dive {
             abyss::life_reset(plan.fish, plan.jellies, plan.seed ^ plan.index as u32);
             for b in &plan.bigs { abyss::life_big(b[0], b[1], b[2], b[3], b[4], b[5], b[6]) }
         }
-        let jobs = plan.tasks.iter().map(|t| Job { kind: t.kind, at: t.at, extra: t.extra, done: false, hold: 0.0, count: 0.0 }).collect();
+        let jobs = plan.tasks.iter().map(|t| Job { kind: t.kind, at: t.at, extra: t.extra, done: false, hold: 0.0, count: 0.0, vel: [0.0; 3], home: t.at }).collect();
         let lift = plan.lift;
         // Point the probe at the first job, so the start already faces the work.
         let first = plan.tasks.first().map(|t| t.at).unwrap_or([0.0, 0.0, 10.0]);
@@ -110,7 +136,7 @@ impl Dive {
         let mut d = Dive {
             plan, steps: 0, pos: [lift[0], lift[1] - 1.5, lift[2]], vel: [0.0; 3], yaw, spin: 0.0, pitch: 0.0, roll: 0.0, battery, hull: 100.0,
             phase: Phase::Diving, jobs, water: [0.0; 3], heat: 0.0, creak: 0.0, silt: 0.0, ping_age: 99.0, ping_wait: 0.0, echo: f32::NAN, echo_age: 99.0,
-            sting_wait: 0.0, holding: -1, thrust: 0.0, aim: 0.0, lost_rock: 0.0, lost_heat: 0.0, lost_deep: 0.0, stung: 0, pings: 0, home_hold: 0.0,
+            sting_wait: 0.0, holding: -1, thrust: 0.0, aim: 0.0, lost_rock: 0.0, lost_heat: 0.0, lost_deep: 0.0, stung: 0, pings: 0, home_hold: 0.0, pull: [0.0; 3], drops: 0,
             low_said: 0, creak_said: 0.0, hot_said: 0.0, scare_said: 0.0, events: Vec::new(), dice: Dice::new(seed ^ 0x5eed),
         };
         unsafe { abyss::life_step(0.0, 0.0, d.pos[0], d.pos[1], d.pos[2], 0.0, 0.0, 0.0) };
@@ -156,6 +182,69 @@ impl Dive {
         }
     }
 
+    /// Whether a crate hangs on the cable now.
+    pub fn towing(&self) -> bool { self.jobs.iter().any(|j| j.kind == Kind::Tow && !j.done && j.count > 0.0) }
+
+    /// Crates: a hooked one swings on its cable and tugs the probe; a loose one sinks to the floor. Returns the tug.
+    fn cable(&mut self, t: f32) -> V3 {
+        let mut tug = [0.0; 3];
+        for i in 0..self.jobs.len() {
+            let mut j = self.jobs[i];
+            if j.kind != Kind::Tow || j.done { continue }
+            let water = abyss::current(j.at, t);
+            let rel = sub(j.vel, water);
+            let mut acc = mul(rel, -0.6 * len(rel));
+            acc[1] -= CRATE_SINK;
+            if j.count > 0.0 {
+                let r = sub(j.at, self.pos);
+                let l = len(r).max(1e-3);
+                if l > ROPE {
+                    let dir = mul(r, 1.0 / l);
+                    let closing = dot(sub(j.vel, self.vel), dir);
+                    let tension = (9.0 * (l - ROPE) + 2.5 * closing).max(0.0);
+                    acc = sub(acc, mul(dir, tension / CRATE_MASS));
+                    tug = add(tug, mul(dir, tension * ROPE_PULL));
+                }
+            }
+            j.vel = add(j.vel, mul(acc, DT));
+            j.at = add(j.at, mul(j.vel, DT));
+            let g = abyss::ground(j.at[0], j.at[2]) + 0.45;
+            if j.at[1] < g {
+                j.at[1] = g;
+                j.vel[1] = j.vel[1].max(0.0);
+                j.vel[0] *= 0.9;
+                j.vel[2] *= 0.9;
+            }
+            self.jobs[i] = j;
+        }
+        self.pull = tug;
+        tug
+    }
+
+    /// Drifters: carried by the current, wandering, never far from where they started.
+    fn drift(&mut self, t: f32) {
+        let pace = 0.5 + 0.6 * self.plan.index as f32 / 29.0;
+        let floor_limit = -(self.plan.rating - 6.0);
+        for i in 0..self.jobs.len() {
+            let mut j = self.jobs[i];
+            if j.kind != Kind::Float || j.done { continue }
+            let head = j.extra + 0.9 * (t * 0.11 + i as f32 * 1.7).sin();
+            let water = abyss::current(j.at, t);
+            let mut want = add(mul(water, 0.7), [head.sin() * pace, 0.0, head.cos() * pace]);
+            let off = sub(j.home, j.at);
+            let far = flat(off);
+            if far > 20.0 { let k = (far - 20.0) * 0.12; want[0] += off[0] / far * k; want[2] += off[2] / far * k }
+            let bob = j.home[1] + 2.0 * (t * 0.35 + i as f32).sin();
+            let low = abyss::ground(j.at[0], j.at[2]) + 3.0;
+            want[1] = (bob.max(low).max(floor_limit) - j.at[1]) * 0.4;
+            j.vel = add(j.vel, mul(sub(want, j.vel), DT / 1.5));
+            j.at = add(j.at, mul(j.vel, DT));
+            let s = abyss::site() * 0.78;
+            for k in [0, 2] { if j.at[k].abs() > s { j.at[k] = s.copysign(j.at[k]); j.vel[k] *= -0.5 } }
+            self.jobs[i] = j;
+        }
+    }
+
     /// One step. ahead: -1..1 (astern..ahead), turn: -1..1 (+ to the right), rise: -1..1 (+ up).
     pub fn step(&mut self, ahead_in: f32, turn_in: f32, rise_in: f32) {
         if self.phase != Phase::Diving {
@@ -191,6 +280,7 @@ impl Dive {
         let side = [fwd[2], 0.0, -fwd[0]];
         let slip = dot(rel, side);
         acc = sub(acc, mul(side, slip * 0.6));
+        acc = add(acc, self.cable(t));
         self.vel = add(self.vel, mul(acc, DT));
         let before = self.pos;
         self.pos = add(self.pos, mul(self.vel, DT));
@@ -213,6 +303,15 @@ impl Dive {
                     self.hull -= hurt;
                     self.lost_rock += hurt;
                     self.say(ev::BUMP, into);
+                    // A hard knock shakes a towed crate off its hook.
+                    if into > 1.5 {
+                        if let Some(i) = self.jobs.iter().position(|j| j.kind == Kind::Tow && !j.done && j.count > 0.0) {
+                            self.jobs[i].count = 0.0;
+                            self.jobs[i].hold = 0.0;
+                            self.drops += 1;
+                            self.say(ev::DROP, i as f32);
+                        }
+                    }
                 }
             }
             if n[1] > 0.6 { self.silt = 1.0 }
@@ -273,6 +372,7 @@ impl Dive {
         self.roll += ((self.spin * 0.35).clamp(-0.3, 0.3) - self.roll) * (DT / 0.4);
 
         unsafe { abyss::life_step(DT, t, self.pos[0], self.pos[1], self.pos[2], self.vel[0], self.vel[1], self.vel[2]) };
+        self.drift(t);
         self.work(before);
 
         if self.hull <= 0.0 { self.hull = 0.0; self.phase = Phase::Crushed; self.say(ev::CRUSHED, 0.0) }
@@ -322,6 +422,62 @@ impl Dive {
                         let t = self.time();
                         if d < 9.0 && self.speed() > 1.6 && t - self.scare_said > 5.0 { self.scare_said = t; self.say(ev::SCARED, i as f32) }
                         if j.hold >= 1.0 { j.done = true; j.hold = 1.0; self.say(ev::PHOTO, i as f32) }
+                    }
+                }
+                Kind::Survey => {
+                    let half = SURVEY_CELL * SURVEY_CELLS as f32 * 0.5;
+                    let cx = ((self.pos[0] - (j.at[0] - half)) / SURVEY_CELL).floor();
+                    let cz = ((self.pos[2] - (j.at[2] - half)) / SURVEY_CELL).floor();
+                    let n = SURVEY_CELLS as f32;
+                    let low = self.pos[1] - abyss::ground(self.pos[0], self.pos[2]) < SURVEY_HEIGHT;
+                    if cx >= 0.0 && cz >= 0.0 && cx < n && cz < n && low && self.speed() < SURVEY_SPEED {
+                        let bit = 1u32 << (cz as u32 * SURVEY_CELLS as u32 + cx as u32);
+                        let mut mask = j.count as u32;
+                        if mask & bit == 0 {
+                            mask |= bit;
+                            j.count = mask as f32;
+                            self.say(ev::CELL, mask.count_ones() as f32);
+                        }
+                        self.holding = i as i32;
+                    }
+                    let got = (j.count as u32).count_ones() as f32;
+                    j.hold = (got / j.extra).min(1.0);
+                    if got >= j.extra { j.done = true; j.hold = 1.0; self.say(ev::SURVEYED, i as f32) }
+                }
+                Kind::Float => {
+                    let to = sub(j.at, self.pos);
+                    let d = len(to);
+                    if d < 2.0 + RADIUS {
+                        let rel = len(sub(self.vel, j.vel));
+                        let t = self.time();
+                        if rel < CATCH_SPEED { j.done = true; j.hold = 1.0; self.say(ev::CAUGHT, i as f32) }
+                        else if t - j.count > 1.0 {
+                            // Too fast: it bounces away along the line of the hit.
+                            j.count = t;
+                            let dir = mul(to, 1.0 / d.max(0.1));
+                            j.vel = add(j.vel, mul(dir, 1.2 + rel * 0.5));
+                            self.say(ev::KNOCK, rel);
+                        }
+                    }
+                }
+                Kind::Tow => {
+                    if j.count == 0.0 {
+                        if len(sub(j.at, self.pos)) < 3.4 + RADIUS && still {
+                            j.hold += DT / 1.0;
+                            self.holding = i as i32;
+                        } else { j.hold = (j.hold - DT).max(0.0) }
+                        if j.hold >= 1.0 { j.count = 1.0; j.hold = 0.0; self.say(ev::HOOK, i as f32) }
+                    } else {
+                        let lift = self.plan.lift;
+                        let near_lift = flat([j.at[0] - lift[0], 0.0, j.at[2] - lift[2]]) < 4.5 && flat([self.pos[0] - lift[0], 0.0, self.pos[2] - lift[2]]) < 5.0;
+                        if near_lift && still { j.hold += DT / 1.0; self.holding = i as i32 } else { j.hold = (j.hold - DT).max(0.0) }
+                        if j.hold >= 1.0 {
+                            j.done = true;
+                            j.hold = 1.0;
+                            j.vel = [0.0; 3];
+                            j.at = [lift[0], lift[1] - 0.6, lift[2]];
+                            self.say(ev::DELIVER, i as f32);
+                        }
                     }
                 }
                 Kind::Rings => {

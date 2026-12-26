@@ -1,5 +1,5 @@
 // Deep Probe: the loop, the controls and the pointer to the next job. React (DeepProbe.tsx) draws the panels and calls in.
-import { DT, loadSim, P, S, type DeepSim, type Job, type SimEvent } from '../../../lib/games/deep-probe/sim';
+import { CATCH_SPEED, DT, loadSim, P, S, SURVEY_CELL, SURVEY_CELLS, type DeepSim, type Job, type SimEvent } from '../../../lib/games/deep-probe/sim';
 import { Scene, type Quality } from './scene';
 
 export type Mode = 'title' | 'play' | 'ended';
@@ -9,7 +9,7 @@ export interface Hud {
   /** Bearing of the last faint echo relative to the probe's nose (-1 left .. 1 right), or null. */
   echo: number | null; stung: number; jelly: number; aim: number;
   /** What to fix to finish the job in reach: lining up a photo, or slowing to a hover. */
-  hint: 'tooFast' | 'tooFar' | 'turnTo' | 'level' | 'holdStill' | null;
+  hint: 'tooFast' | 'tooFar' | 'turnTo' | 'level' | 'holdStill' | 'matchSpeed' | 'goLow' | null;
 }
 export interface Arrow { visible: boolean; onScreen: boolean; x: number; y: number; angle: number; distance: number; kind: Job['kind'] | 'home' | 'echo' }
 export interface Sound { thrust: number; speed: number; heat: number; creak: number; depth: number; silt: number }
@@ -236,11 +236,25 @@ export class Engine {
     if (st[S.allDone] > 0) return { x: plan[P.lift], y: plan[P.lift + 1] - 1, z: plan[P.lift + 2], kind: 'home' };
     let best: { x: number; y: number; z: number; kind: Arrow['kind'] } | null = null, d = Infinity;
     const bigs = this.sim.bigs();
-    for (const j of this.sim.jobs()) {
+    const jobs = this.sim.jobs();
+    // A crate on the cable: the way is home.
+    if (jobs.some((j) => j.kind === 'tow' && !j.done && j.count > 0)) return { x: plan[P.lift], y: plan[P.lift + 1] - 1, z: plan[P.lift + 2], kind: 'tow' };
+    for (const j of jobs) {
       if (j.done) continue;
       if (j.kind === 'beacon' && j.count === 0) continue;
       let at = { x: j.x, y: j.y, z: j.z };
       if (j.kind === 'photo') { const o = j.extra * 6; if (o + 2 < bigs.length) at = { x: bigs[o], y: bigs[o + 1], z: bigs[o + 2] }; }
+      if (j.kind === 'survey') {
+        // Point at the nearest cell not mapped yet.
+        let near = Infinity;
+        const half = (SURVEY_CELL * SURVEY_CELLS) / 2;
+        for (let c = 0; c < SURVEY_CELLS * SURVEY_CELLS; c += 1) {
+          if ((j.count >>> 0) & (1 << c)) continue;
+          const x = j.x - half + SURVEY_CELL * ((c % SURVEY_CELLS) + 0.5), z = j.z - half + SURVEY_CELL * (Math.floor(c / SURVEY_CELLS) + 0.5);
+          const k = Math.hypot(x - px, z - pz);
+          if (k < near) { near = k; at = { x, y: this.sim.groundAt(x, z) + 2, z }; }
+        }
+      }
       const k = Math.hypot(at.x - px, at.y - py, at.z - pz);
       if (k < d) { d = k; best = { ...at, kind: j.kind }; }
     }
@@ -307,8 +321,20 @@ export class Engine {
         if (d > reach) return 'tooFar';
         return 'holdStill';
       }
-      if (j.kind === 'sample' || j.kind === 'sensor' || (j.kind === 'beacon' && j.count > 0)) {
-        const reach = j.kind === 'sample' ? 3.2 : j.kind === 'sensor' ? 3.4 : 3.5;
+      if (j.kind === 'float') {
+        const d = Math.hypot(j.x - px, j.y - py, j.z - pz);
+        if (d < 10 && Math.hypot(st[S.vel] - j.vel[0], st[S.vel + 1] - j.vel[1], st[S.vel + 2] - j.vel[2]) > CATCH_SPEED) return 'matchSpeed';
+        continue;
+      }
+      if (j.kind === 'survey') {
+        const half = (SURVEY_CELL * SURVEY_CELLS) / 2;
+        if (Math.abs(px - j.x) > half || Math.abs(pz - j.z) > half) continue;
+        if (py - this.sim.groundAt(px, pz) >= 6.5) return 'goLow';
+        if (speed >= 2.8) return 'tooFast';
+        continue;
+      }
+      if (j.kind === 'sample' || j.kind === 'sensor' || (j.kind === 'beacon' && j.count > 0) || (j.kind === 'tow' && j.count === 0)) {
+        const reach = j.kind === 'sample' ? 3.2 : j.kind === 'sensor' || j.kind === 'tow' ? 3.4 : 3.5;
         if (Math.hypot(j.x - px, j.y - py, j.z - pz) < reach + 1.3) return st[S.holding] >= 0 ? 'holdStill' : 'tooFast';
       }
     }

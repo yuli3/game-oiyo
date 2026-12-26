@@ -6,7 +6,7 @@ import { beaconParts, liftParts, probeParts, species } from './creatures';
 import {
   BACK_FS, BACK_VS, FISH_FS, FISH_VS, GLOW_FS, JELLY_FS, JELLY_VS, PLUME_FS, PLUME_VS, PUFF_FS, PUFF_VS, SNOW_FS, SNOW_VS, SOLID_FS, SOLID_VS, TERRAIN_FS, TERRAIN_VS,
 } from './shaders';
-import { P, S, type DeepSim, type Job } from '@/lib/games/deep-probe/sim';
+import { P, S, SURVEY_CELL, SURVEY_CELLS, type DeepSim, type Job } from '@/lib/games/deep-probe/sim';
 
 export type Quality = 'high' | 'low';
 type RGB = [number, number, number];
@@ -22,6 +22,7 @@ const ZONE_LOOK: { sand: RGB; rock: RGB; deep: RGB; shallow: RGB; fish: RGB; bel
 
 const JOB_COLOR: Record<Job['kind'], RGB> = {
   sample: [1.0, 0.62, 0.25], photo: [1.0, 0.85, 0.4], rings: [0.35, 0.95, 0.85], beacon: [1.0, 0.42, 0.3], sensor: [0.5, 0.95, 0.6],
+  survey: [0.45, 0.75, 1.0], float: [1.0, 0.55, 0.2], tow: [0.95, 0.75, 0.3],
 };
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -94,7 +95,7 @@ export class Scene {
     this.meshes = {
       hull: upload(gl, probe.hull), glass: upload(gl, probe.glass), dark: upload(gl, probe.dark), lamps: upload(gl, probe.lamps),
       lift: upload(gl, liftParts()), beacon: upload(gl, beacon.body), beaconLight: upload(gl, beacon.light),
-      spire: upload(gl, column(1, 0.35, 12, 10)), chimney: upload(gl, column(1, 0.45, 12, 6)),
+      spire: upload(gl, column(1, 0.35, 12, 10)), rod: upload(gl, column(1, 1, 8, 2)), chimney: upload(gl, column(1, 0.45, 12, 6)),
       ring: upload(gl, torus(0.06, 48, 8)), ball: upload(gl, sphere(12, 8)), cube: upload(gl, box()),
       stone: upload(gl, merge([[stone(3), place(0, 0, 0, 1, 0.7, 1)], [stone(7), place(0.7, -0.15, 0.3, 0.55, 0.45, 0.6)], [stone(11), place(-0.5, -0.2, -0.4, 0.5, 0.35, 0.45)]])),
       fish: upload(gl, fish(), { buffer: this.fishBuf, layout: [[2, 3, 0], [3, 3, 3]], stride: 6 }),
@@ -258,6 +259,27 @@ export class Scene {
         put(this.meshes.cube, place(j.x, g + 0.4, j.z, 0.45, 0.4, 0.45, 0.4), [0.85, 0.85, 0.8], { shine: 0.6 });
         put(this.meshes.ball, place(j.x, g + 1.0, j.z, 0.12, 0.12, 0.12), [0.2, 1, 0.5], { glow: [0.1, 0.9 * (0.5 + 0.5 * Math.sin(time * 3)), 0.3] });
       }
+      if (j.kind === 'tow') {
+        // The crate: a steel box with a lifting eye; once hooked, a cable runs up to the probe.
+        const lying = j.count === 0 && !j.done;
+        const sway = Math.atan2(j.vel[0], j.vel[2] || 1e-3) * 0.2;
+        put(this.meshes.cube, place(j.x, j.y, j.z, 0.75, 0.5, 0.55, sway), [0.85, 0.62, 0.18], { shine: 0.5, glow: lying ? [0.16 + 0.1 * Math.sin(time * 3), 0.1, 0.01] : [0, 0, 0] });
+        put(this.meshes.cube, place(j.x, j.y, j.z, 0.78, 0.12, 0.58, sway), [0.15, 0.15, 0.16], { shine: 0.3 });
+        put(this.meshes.ring, place(j.x, j.y + 0.62, j.z, 0.22, 0.22, 0.22, sway), [0.6, 0.6, 0.62], { shine: 0.8 });
+        if (j.count > 0 && !j.done) {
+          const px = st[S.pos], py = st[S.pos + 1] - 0.4, pz = st[S.pos + 2];
+          const dx = px - j.x, dy = py - (j.y + 0.7), dz = pz - j.z, l = Math.hypot(dx, dy, dz) || 1e-3;
+          put(this.meshes.rod, place(j.x, j.y + 0.7, j.z, 0.035, l, 0.035, Math.atan2(dx, dz), Math.atan2(Math.hypot(dx, dz), dy)), [0.25, 0.25, 0.27], { shine: 0.4 });
+        }
+      }
+      if (j.kind === 'float' && !j.done) {
+        // A drifter: an orange float with a mast and a blinking light, rocking as it goes.
+        const rock = Math.sin(time * 1.3 + j.extra) * 0.15;
+        put(this.meshes.ball, place(j.x, j.y, j.z, 0.8, 0.6, 0.8, j.extra, rock), [1, 0.45, 0.12], { shine: 0.7, glow: [0.35, 0.12, 0.02] });
+        put(this.meshes.rod, place(j.x, j.y + 0.4, j.z, 0.06, 1.3, 0.06, j.extra, rock), [0.8, 0.8, 0.82], { shine: 0.5 });
+        const blink = Math.sin(time * 5) > 0.3 ? 1 : 0.15;
+        put(this.meshes.ball, place(j.x, j.y + 1.75, j.z, 0.18, 0.18, 0.18), [1, 0.9, 0.5], { glow: [1.4 * blink, 1.1 * blink, 0.4 * blink] });
+      }
     });
 
     // Large animals.
@@ -330,6 +352,16 @@ export class Scene {
         const g = sim.floorAt(j.x, j.z);
         const reach = j.kind === 'sample' ? 3.2 : 3.4;
         shine(this.meshes.ring, place(j.x, g + 0.25, j.z, reach, reach, reach, 0, Math.PI / 2), JOB_COLOR[j.kind], 0.35 + 0.65 * j.hold);
+      }
+    });
+    // Survey squares: every cell outlined faintly on the floor, mapped cells lit.
+    jobs.forEach((j) => {
+      if (j.kind !== 'survey' || j.done) return;
+      const half = (SURVEY_CELL * SURVEY_CELLS) / 2, mask = j.count >>> 0;
+      for (let c = 0; c < SURVEY_CELLS * SURVEY_CELLS; c += 1) {
+        const x = j.x - half + SURVEY_CELL * ((c % SURVEY_CELLS) + 0.5), z = j.z - half + SURVEY_CELL * (Math.floor(c / SURVEY_CELLS) + 0.5);
+        const g = sim.groundAt(x, z) + 0.3, lit = mask & (1 << c);
+        shine(this.meshes.cube, place(x, g, z, SURVEY_CELL * 0.44, 0.04, SURVEY_CELL * 0.44), lit ? [0.35, 1, 0.75] : JOB_COLOR.survey, lit ? 0.55 : 0.16 + 0.06 * Math.sin(time * 2 + c));
       }
     });
     if (st[S.allDone] > 0) shine(this.meshes.ring, place(lx, ly - 2.2, lz, 4.2, 4.2, 4.2, 0, Math.PI / 2), [1, 0.85, 0.35], 0.6 + 0.3 * Math.sin(time * 3));

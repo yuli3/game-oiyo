@@ -41,6 +41,46 @@ describe('deep probe sea', () => {
     expect(quirks.size).toBeGreaterThanOrEqual(5);
   });
 
+  it('opens new kinds of work layer by layer, each first in the dive it opens', () => {
+    const opens: [number, string][] = [[3, 'survey'], [6, 'beacon'], [9, 'float'], [12, 'sensor'], [18, 'tow']];
+    for (const [dive, kind] of opens) {
+      for (let s = 1; s <= 6; s += 1) {
+        sim.start(dive - 1, s * 4241);
+        expect(sim.jobs().some((j) => j.kind === kind)).toBe(false);
+        sim.start(dive, s * 4241);
+        if (kind !== 'sensor') expect(sim.jobs()[0].kind).toBe(kind);
+      }
+    }
+    const late = new Set<string>();
+    for (let s = 1; s <= 30; s += 1) { sim.start(27, s * 977); for (const j of sim.jobs()) late.add(j.kind); }
+    expect(late.size).toBe(8);
+  });
+
+  it('drops a towed crate on a hard knock and lets a drifter bounce off a fast probe', () => {
+    const seen = (kind: 'tow' | 'float', dive: number, seed: number) => {
+      sim.start(dive, seed);
+      const k = sim.jobs().findIndex((j) => j.kind === kind);
+      if (k < 0) return false;
+      // The autopilot does the careful part: hooking the crate, or closing on the drifter.
+      for (let n = 0; n < 60 * 400 && sim.state[S.phase] === 0; n += 1) {
+        const j = sim.jobs()[k], st = sim.state;
+        if (kind === 'tow' ? j.count > 0 : Math.hypot(j.x - st[S.pos], j.z - st[S.pos + 2]) < 14) break;
+        sim.auto(1);
+      }
+      // Then no care at all: full speed into the floor, or straight at the drifter.
+      for (let n = 0; n < 60 * 30 && sim.state[S.phase] === 0; n += 1) {
+        const j = sim.jobs()[k], st = sim.state;
+        const off = Math.atan2(Math.sin(Math.atan2(j.x - st[S.pos], j.z - st[S.pos + 2]) - st[S.yaw]), Math.cos(Math.atan2(j.x - st[S.pos], j.z - st[S.pos + 2]) - st[S.yaw]));
+        if (kind === 'tow') sim.step(1, 0, -1, 1);
+        else sim.step(1, Math.max(-1, Math.min(1, -off * 2)), Math.max(-1, Math.min(1, (j.y - st[S.pos + 1]) * 0.5)), 1);
+        if (sim.events().some((e) => e.type === (kind === 'tow' ? 'drop' : 'knock'))) return true;
+      }
+      return false;
+    };
+    expect([18, 20, 22, 26, 27, 28].some((d) => [1, 2, 3].some((s) => seen('tow', d, s * 7777 + 13)))).toBe(true);
+    expect([9, 18, 19, 20, 21, 24].some((d) => [1, 2, 3].some((s) => seen('float', d, s * 7777 + 13)))).toBe(true);
+  });
+
   it('goes deeper, darker and busier dive by dive', () => {
     const at = (i: number) => {
       let base = 0, lamps = 0, tasks = 0;
