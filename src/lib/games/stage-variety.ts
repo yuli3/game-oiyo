@@ -82,3 +82,18 @@ export function pickVariant(ok: readonly number[], roll = freshVariant()): numbe
   const pool = [0, ...ok];
   return pool[(roll >>> 0) % pool.length];
 }
+
+/**
+ * A hand-drawn grid turned for a replay: bit 1 mirrors left-right, bit 2 flips top-bottom. `swapH` / `swapV`
+ * are pairs of tile letters that trade places under each flip (arrows, diagonal mirrors), e.g. "<>mn".
+ */
+export function flipGrid(rows: readonly string[], variant: number, swapH = "", swapV = ""): string[] {
+  const swap = (ch: string, pairs: string) => {
+    const k = pairs.indexOf(ch);
+    return k < 0 ? ch : pairs[k ^ 1];
+  };
+  let out = [...rows];
+  if (variant & 1) out = out.map((r) => [...r].reverse().map((ch) => swap(ch, swapH)).join(""));
+  if (variant & 2) out = [...out].reverse().map((r) => [...r].map((ch) => swap(ch, swapV)).join(""));
+  return out;
+}
