@@ -26,6 +26,16 @@ beforeAll(async () => {
 describe('true orbit: where things are', () => {
   const away = (a: number, b: number) => Math.hypot(...[0, 1, 2].map((i) => core.world(a, i) - core.world(b, i)));
 
+  it('sends Triton round Neptune backwards on its tilted path', () => {
+    core.x.set_time(850_000_000);
+    const pole = (b: number) => [9, 10, 11].map((k) => core.world(b, k));
+    const [p, q] = [pole(BODY.triton), pole(BODY.neptune)];
+    // JPL gives 157 degrees; the pole here is that of the way it turns, so the rest of the half circle.
+    const tilt = (Math.acos(p.reduce((s, v, k) => s + v * q[k], 0)) * 180) / Math.PI;
+    expect(Math.min(tilt, 180 - tilt)).toBeGreaterThan(21);
+    expect(Math.min(tilt, 180 - tilt)).toBeLessThan(25);
+  });
+
   it('puts the Earth nearest the Sun in January and furthest in July', () => {
     core.x.set_time(utc('2026-01-03T17:00:00Z'));
     expect(away(BODY.earth, BODY.sun) / 1e6).toBeCloseTo(147.1, 0);

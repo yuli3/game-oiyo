@@ -23,7 +23,7 @@ import { CHAPTERS, MISSIONS, missionById, type FlightMission, type LandingMissio
 import { again, fitted, lastCamp, lost, newRun, redrawn, STAGES, starsIn, won, type Run } from "./true-orbit/run";
 import { loadSave, starsOf, totalStars, withResult, writeSave, type OrbitSave } from "./true-orbit/save";
 import { createOrbitSfx, type OrbitSfx } from "./true-orbit/sfx";
-import { FACT_SOURCES, PLACE_SOURCES, STORY_SOURCES } from "./true-orbit/sources";
+import { DATA_SOURCES, FACT_SOURCES, PLACE_SOURCES, STORY_SOURCES } from "./true-orbit/sources";
 import { GAUGE_END, startTime, stepOf, totalDv, type Burn, type PlanResult, type Score } from "./true-orbit/sim";
 import { VOYAGE } from "./true-orbit/voyage-copy";
 import { briefOf, nameOf, nearOf, truthOf, worldOf } from "./true-orbit/words";
@@ -953,6 +953,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
             <summary className="flex min-h-11 w-fit cursor-pointer items-center font-semibold underline underline-offset-4">{c.sources}</summary>
             <ul className="grid gap-x-6 sm:grid-cols-2">
               {MISSIONS.map((m) => STORY_SOURCES[m.id] ? <li key={m.id}>{c.mission[m.id].name}: {STORY_SOURCES[m.id].map((u) => <a key={u} href={u} target="_blank" rel="noopener" className="mr-2 inline-block py-1 underline">{new URL(u).hostname}</a>)}</li> : null)}
+              <li>{v.data}: {DATA_SOURCES.map((u) => <a key={u} href={u} target="_blank" rel="noopener" className="mr-2 inline-block py-1 underline">{new URL(u).hostname}</a>)}</li>
               {Object.entries(PLACE_SOURCES).map(([k, u]) => <li key={k}>{v.sites}: {locale === "ko" ? v.place[k].replace(/[이가]$/, "") : v.place[k]} <a href={u} target="_blank" rel="noopener" className="inline-block py-1 underline">{new URL(u).hostname}</a></li>)}
               {BODY_IDS.map((b) => <li key={b}>{c.bodies[b]}: <a href={FACT_SOURCES[b]} target="_blank" rel="noopener" className="inline-block py-1 underline">{new URL(FACT_SOURCES[b]).hostname}</a></li>)}
             </ul>

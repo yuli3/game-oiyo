@@ -38,6 +38,7 @@
 ## 별과 숫자
 
 - `stars.bin`: d3-celestial(Olaf Frohn, BSD-3-Clause, https://github.com/ofrohn/d3-celestial)의 Hipparcos 기반 별 목록에서 자리·등급·색만 뽑았다.
+- 트리톤 자리: NASA NAIF `pck00011.tpc`의 IAU 값과 주기 항. 천체 크기와 질량: JPL SSD.
 - 행성 자리: JPL, *Approximate Positions of the Planets* (E. M. Standish), 1800~2050년 표.
 
 ## 역사 이야기와 행성 사실

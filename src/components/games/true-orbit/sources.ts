@@ -33,13 +33,15 @@ export const PLACE_SOURCES: Record<string, string> = {
   perseverance: 'https://www.giss.nasa.gov/tools/mars24/help/landers.html',
   zhurong: 'https://www.nature.com/articles/s41550-021-01519-5',
 };
+/** Sizes, masses and places of the worlds. */
+export const DATA_SOURCES = ['https://ssd.jpl.nasa.gov/planets/phys_par.html', 'https://ssd.jpl.nasa.gov/sats/phys_par/', 'https://ssd.jpl.nasa.gov/planets/approx_pos.html', 'https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc'];
 export const FACT_SOURCES: Record<BodyId, string> = {
   sun: `${S}sun/facts/`,
   mercury: `${S}mercury/facts/`,
   venus: `${S}venus/venus-facts/`,
   earth: `${S}earth/facts/`,
   mars: `${S}image-article/apod-2023-april-4-olympus-mons-largest-volcano-in-the-solar-system/`,
-  jupiter: `${S}solar-system/solar-system-facts/`,
+  jupiter: `${S}jupiter/`,
   saturn: `${S}saturn/facts/`,
   uranus: `${S}uranus/facts/`,
   neptune: `${S}neptune/neptune-facts/`,
