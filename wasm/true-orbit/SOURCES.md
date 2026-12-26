@@ -38,11 +38,15 @@
 ## 별과 숫자
 
 - `stars.bin`: d3-celestial(Olaf Frohn, BSD-3-Clause, https://github.com/ofrohn/d3-celestial)의 Hipparcos 기반 별 목록에서 자리·등급·색만 뽑았다.
+- 달 자리: Meeus, *Astronomical Algorithms* 47장(ELP-2000/82)의 큰 항. 다른 행성의 위성은 원 궤도로 보아 JPL Horizons와 견주면 타이탄 5.4도, 엔셀라두스 4.5도, 나머지는 3도 안에서 어긋난다.
+- 트리톤 자리: NASA NAIF `pck00011.tpc`의 IAU 값과 주기 항. 천체 크기와 질량: JPL SSD.
 - 행성 자리: JPL, *Approximate Positions of the Planets* (E. M. Standish), 1800~2050년 표.
 
 ## 역사 이야기와 행성 사실
 
 임무마다 붙는 「실제로는」과 행성 한 줄 설명은 NASA·ESA 원문을 2026-12-26에 대조했다. 주소는 `src/components/games/true-orbit/sources.ts`에 있고 게임 아래 「숫자와 이야기의 출처」로도 보인다.
+
+착륙 자리 21곳의 좌표는 NASA NSSDC(달), PDS 화성 자료실·NASA GISS(화성), LROC(창어 5호), 논문 두 편(인사이트 PMC7583488, 주룽 s41550-021-01519-5)에서 2026-12-26에 읽었다. 곳마다의 주소는 같은 파일의 `PLACE_SOURCES`에 있다.
 
 ## 지어낸 것
 

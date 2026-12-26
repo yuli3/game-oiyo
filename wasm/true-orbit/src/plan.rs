@@ -1,10 +1,11 @@
 //! What a mission asks for, how far a plan is from it, and a helper that nudges a plan closer.
-use crate::bodies::BODIES;
+use crate::bodies::{rotation, BODIES};
 use crate::flight::*;
 use crate::vec3::V3;
 
 /// kind 1: end in an orbit around `body` with lowest height in lo..hi and highest height in lo2..hi2.
 /// kind 2: pass `body` at a height in lo..hi, after the previous goal.
+/// kind 4: end in an orbit around `body` tilted lo..hi degrees from its equator.
 /// kind 3: come within `hi` km of the other craft, after the previous goal.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Goal {
@@ -83,6 +84,13 @@ pub fn judge(path: &Path, goals: &[Goal], target: &Option<Target>, after: f64, o
                     q.t = t;
                     q.cost = 10.0 + d / BODIES[g.body].a.max(1.0);
                 }
+            }
+            4 => {
+                let e = path.end();
+                q.t = e.t;
+                let n = e.r.cross(e.v).unit();
+                q.a = n.dot(rotation(g.body, e.t).2).clamp(-1.0, 1.0).acos().to_degrees();
+                q.cost = if e.c == g.body { outside(q.a, g.lo, g.hi) / 45.0 } else { 10.0 };
             }
             2 => {
                 let (d, t) = path.closest(g.body, from);

@@ -21,6 +21,7 @@ export function formats(lang: string) {
     kms: (v: number) => `${plain[2].format(v)} km/s`,
     dv: (v: number, sign = false) => `${sign && v > 0 ? '+' : ''}${plain[Math.abs(v) >= 100 ? 0 : 1].format(Math.abs(v) < 0.05 ? 0 : v)} m/s`,
     g: (v: number) => `${plain[2].format(v)} m/s²`,
+    deg: (v: number) => `${plain[1].format(v)}°`,
     pct: (v: number) => percent.format(v),
     day: (iso: string) => day.format(new Date(iso)),
     stamp: (t: number) => `${stamp.format(toDate(t))} UTC`,

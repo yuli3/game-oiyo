@@ -22,13 +22,26 @@ export const STORY_SOURCES: Record<string, string[]> = {
   cassini: [`${S}missions/cassini/significant-event-report-for-week-ending-722004/`, `${S}saturn/facts/`],
   pluto: [`${N}missions/new-horizons-speeds-up-on-final-approach-to-pluto/`],
 };
+const LUNAR = 'https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html';
+const ROVERS = 'https://ode.rsl.wustl.edu/mars/pagehelp/Content/Missions_Instruments/Landing_Sites.htm';
+/** The coordinates of each real landing place: NASA's list of things on the Moon, NASA's Mars data archive, and papers. */
+export const PLACE_SOURCES: Record<string, string> = {
+  apollo11: LUNAR, apollo12: LUNAR, apollo14: LUNAR, apollo15: LUNAR, apollo16: LUNAR, apollo17: LUNAR, change3: LUNAR, change4: LUNAR, change6: LUNAR, slim: LUNAR, chandrayaan3: LUNAR,
+  change5: 'https://lroc.im-ldi.com/images/1172',
+  viking1: ROVERS, viking2: ROVERS, spirit: ROVERS, opportunity: ROVERS, phoenix: ROVERS, curiosity: ROVERS,
+  insight: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7583488/',
+  perseverance: 'https://www.giss.nasa.gov/tools/mars24/help/landers.html',
+  zhurong: 'https://www.nature.com/articles/s41550-021-01519-5',
+};
+/** Sizes, masses and places of the worlds. */
+export const DATA_SOURCES = ['https://ssd.jpl.nasa.gov/planets/phys_par.html', 'https://ssd.jpl.nasa.gov/sats/phys_par/', 'https://ssd.jpl.nasa.gov/planets/approx_pos.html', 'https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc'];
 export const FACT_SOURCES: Record<BodyId, string> = {
   sun: `${S}sun/facts/`,
   mercury: `${S}mercury/facts/`,
   venus: `${S}venus/venus-facts/`,
   earth: `${S}earth/facts/`,
   mars: `${S}image-article/apod-2023-april-4-olympus-mons-largest-volcano-in-the-solar-system/`,
-  jupiter: `${S}solar-system/solar-system-facts/`,
+  jupiter: `${S}jupiter/`,
   saturn: `${S}saturn/facts/`,
   uranus: `${S}uranus/facts/`,
   neptune: `${S}neptune/neptune-facts/`,
