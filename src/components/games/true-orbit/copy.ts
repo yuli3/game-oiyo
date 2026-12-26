@@ -174,7 +174,7 @@ const ja: Copy = {
     cassini: T('土星のブレーキ', '土星を通り過ぎる前に速さを落とし、遠くへ出てまた戻る軌道に入りましょう。', 'カッシーニは2004年7月1日にエンジンを96分使って秒速626 mを落とし、13年間土星を回りました。'),
     pluto: T('冥王星まで12,500 km', '9年飛んできました。冥王星から10,000〜15,000 kmを通るよう最後に直しましょう。', 'ニューホライズンズ最後の修正は秒速27 cmでした。2015年7月14日に12,500 kmのそばを通りました。'),
   },
-  credit: '地図: NASA・USGS・JPLの探査機資料、星: Hipparcos(d3-celestial)。惑星の位置はJPLの式で計算し、ほかの惑星の衛星は最大6度ほどずれることがあります。噴射は一瞬で終わるものとし、地図より小さな石や穴は作り足しました。',
+  credit: '地図: NASA・USGS・JPLの探査機資料、星: Hipparcos(d3-celestial)。惑星の位置はJPLの式で計算し、ほかの惑星の衛星は最大で6度ずれることがあります。噴射は一瞬で終わるものとし、地図より小さな石や穴は作り足しました。',
   sources: '数字と話の出典',
 };
 
@@ -270,7 +270,7 @@ const fr: Copy = {
     cassini: T('Freiner à Saturne', 'Ralentissez avant que Saturne ne vous lâche, pour une orbite qui part loin et revient.', 'Le 1er juillet 2004, Cassini a freiné 96 minutes, perdu 626 m/s, et tourné 13 ans autour de Saturne.'),
     pluto: T('À 12 500 km de Pluton', 'Neuf ans de route. Une dernière correction pour passer entre 10 000 et 15 000 km de Pluton.', 'La dernière correction de New Horizons fut de 27 cm/s. Elle est passée à 12 500 km le 14 juillet 2015.'),
   },
-  credit: 'Cartes : sondes NASA, USGS et JPL. Étoiles : Hipparcos (d3-celestial). Les planètes suivent les formules du JPL ; les lunes des autres planètes peuvent s’écarter de 6° au plus. Les poussées sont instantanées, et les pierres et trous plus petits que les cartes sont inventés.',
+  credit: 'Cartes : sondes NASA, USGS et JPL. Étoiles : Hipparcos (d3-celestial). Les planètes suivent les formules du JPL ; les lunes des autres planètes peuvent s’écarter jusqu’à 6° de leur vraie place. Les poussées sont instantanées, et les pierres et trous plus petits que les cartes sont inventés.',
   sources: 'D’où viennent les chiffres et les récits',
 };
 
