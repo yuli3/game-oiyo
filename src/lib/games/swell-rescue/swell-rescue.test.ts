@@ -263,15 +263,19 @@ describe('the call of the day', () => {
 
 describe('progress', () => {
   const ids = stages().map((s) => s.id);
-  it('opens calls one after another, and the next sea after ten stars', () => {
+  it('opens a whole sea at once, and the next one after two calls', () => {
     let save = parseSave(null);
     expect(nextStage(save)).toBe(0);
-    expect(isUnlocked(save, 1)).toBe(false);
+    expect(ids.map((_, i) => isUnlocked(save, i)).filter(Boolean)).toHaveLength(6);
     save = withClear(save, ids[0], 2, 50);
     expect(nextStage(save)).toBe(1);
-    for (const id of ids.slice(0, 4)) save = withClear(save, id, 3, 50);
-    expect(isUnlocked(save, 5)).toBe(false);
+    expect(isUnlocked(save, 6)).toBe(false);
+    save = withClear(save, ids[4], 1, 50);
     expect(isUnlocked(save, 6)).toBe(true);
+    expect(isUnlocked(save, 11)).toBe(true);
+    expect(isUnlocked(save, 12)).toBe(false);
+    // Whoever got somewhere under the old rules keeps it.
+    expect(isUnlocked(withClear(parseSave(null), ids[19], 1, 50), 18)).toBe(true);
   });
   it('keeps the best of stars and time, and survives rubbish', () => {
     let kept = '';

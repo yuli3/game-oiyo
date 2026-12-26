@@ -76,7 +76,7 @@ pub extern "C" fn world_gate(x: f32, z: f32, yaw: f32, half: f32) { world().gate
 pub extern "C" fn world_soul(x: f32, z: f32, raft: u32, limit: f32) {
     let w = world();
     if w.souls.len() < 16 {
-        let y = sea::sample(x, z, w.start).height;
+        let y = sea::sample(x, z, w.time()).height;
         w.souls.push(Soul { x, z, y, kind: if raft != 0 { Kind::Raft } else { Kind::Person }, at: At::Water, warmth: 1.0, limit, spin: x + z, seen: false });
     }
 }
@@ -95,6 +95,15 @@ pub extern "C" fn world_oil(x: f32, z: f32) { if let Some(k) = &mut world().slic
 pub extern "C" fn world_search() { world().ear = jobs::Ear::new() }
 #[no_mangle]
 pub extern "C" fn world_home(x: f32, z: f32, r: f32) { world().home = Some((x, z, r)) }
+/// The hull as it comes from the last call, 1..100, and what the boat has been fitted with (see Gear). Follows world_boat.
+#[no_mangle]
+pub extern "C" fn world_gear(health: f32, harm: f32, thrust: f32, hands: f32, hose: f32, rope: f32) {
+    let w = world();
+    w.health = health.clamp(1.0, 100.0);
+    w.boat.hull.thrust = boat::LIFEBOAT.thrust * thrust;
+    w.gear = Gear { harm, hands, hose, rope };
+    publish();
+}
 /// Time limit in seconds (0 = none) and whether goals and damage count.
 #[no_mangle]
 pub extern "C" fn world_rules(limit: f32, rules: u32) { let w = world(); w.limit = limit; w.rules = rules != 0; publish() }
@@ -161,7 +170,7 @@ fn publish() {
     o[18] = w.hold.clamp(0.0, 1.0);
     o[19] = w.left() as f32;
     o[20] = if w.hooked { 1.0 } else { 0.0 };
-    o[21] = w.tension / ROPE_LIMIT;
+    o[21] = w.tension / (ROPE_LIMIT * w.gear.rope);
     o[22] = match w.over { Over::No => 0.0, Over::Won => 1.0, Over::Lost => 2.0 };
     o[23] = len(b.v);
     o[24] = b.wet;

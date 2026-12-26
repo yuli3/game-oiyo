@@ -1,5 +1,5 @@
-// Swell Rescue progress: stars and best time per stage. A stage opens when the one before it is cleared; each sea's
-// first stage also opens once the sea before it has 10 stars, so one hard call never walls you in.
+// Swell Rescue progress: stars and best time per stage. All six calls of a sea are open at once, and the next sea opens
+// after two of them, so one hard call never walls you in.
 import { stages } from './stages';
 
 export const SAVE_KEY = 'oiyo:swell-rescue:save:v1';
@@ -46,14 +46,14 @@ export function withClear(save: SwellSave, id: string, stars: number, seconds: n
 }
 
 export const totalStars = (save: SwellSave) => Object.values(save.stars).reduce((s, v) => s + v, 0);
-export const chapterStars = (save: SwellSave, chapter: number) => stages().filter((s) => s.chapter === chapter).reduce((n, s) => n + (save.stars[s.id] ?? 0), 0);
+export const chapterDone = (save: SwellSave, chapter: number) => stages().filter((s) => s.chapter === chapter && save.stars[s.id]).length;
+/** Calls to do in a sea before the next one opens. */
+export const TO_OPEN = 2;
 
 export function isUnlocked(save: SwellSave, index: number): boolean {
-  const all = stages();
-  const stage = all[index];
+  const stage = stages()[index];
   if (!stage) return false;
-  if (index === 0 || save.stars[all[index - 1].id]) return true;
-  return stage.chapter !== all[index - 1].chapter && chapterStars(save, stage.chapter - 1) >= 10;
+  return stage.chapter === 0 || chapterDone(save, stage.chapter - 1) >= TO_OPEN || chapterDone(save, stage.chapter) > 0;
 }
 
 export function readLast(save: SwellSave, store: StorageLike | null = storage()): number | null {
@@ -68,13 +68,13 @@ export function writeLast(id: string, store: StorageLike | null = storage()) {
 
 /** A run in progress, kept every few seconds. */
 export const RUN_KEY = 'oiyo:swell-rescue:run:v1';
-export interface KeptRun { id: string; run: number[] }
+export interface KeptRun { id: string; run: number[]; /** The number its layout was drawn from and the autopilot's time, when it is not the first layout. */ from?: readonly [number, number] }
 export function readRun(save: SwellSave, store: StorageLike | null = storage()): KeptRun | null {
   try {
     const d = JSON.parse(store?.getItem(RUN_KEY) ?? 'null') as Partial<KeptRun> | null;
     if (!d || !Array.isArray(d.run) || !d.run.every(finite)) return null;
     const at = stages().findIndex((s) => s.id === d.id);
-    return at >= 0 && isUnlocked(save, at) ? { id: stages()[at].id, run: d.run } : null;
+    return at >= 0 && isUnlocked(save, at) ? { id: stages()[at].id, run: d.run, ...(Array.isArray(d.from) && d.from.length === 2 && d.from.every(finite) ? { from: d.from } : {}) } : null;
   } catch { return null; }
 }
 export function writeRun(kept: KeptRun | null, store: StorageLike | null = storage()) {

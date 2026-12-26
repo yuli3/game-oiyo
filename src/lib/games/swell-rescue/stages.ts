@@ -1,5 +1,5 @@
 // 너울 구조대 / Swell Rescue: four seas, six calls each. Metres; the lifeboat starts at the origin heading +z.
-import type { SwellSim, Weather } from './sim';
+import { S, type SwellSim, type Weather } from './sim';
 import par from './par.json';
 import days from './daily.json';
 
@@ -16,9 +16,14 @@ export const SEAS: readonly Sea[] = [
   { id: 'typhoon', mercy: 2.3, weather: { wind: 25, windDir: 160 * deg, fetch: 260, swell: 5, period: 13, swellDir: 205 * deg, seed: 53 } },
 ];
 
-type P = readonly [number, number];
-type R = readonly [number, number, number];
-interface Def {
+export type P = readonly [number, number];
+export type R = readonly [number, number, number];
+/** The light of a call, when it is not the usual one of its sea. */
+export type Sky = SeaId | 'fog' | 'night' | 'whiteout' | 'dark' | { hour: number; storm: number };
+/** What makes a call of the endless watch harder than its number says. */
+export type Twist = 'night' | 'fog' | 'reef' | 'rush' | 'crowd';
+
+export interface Def {
   id: string;
   sea: SeaId;
   kind: Kind;
@@ -35,9 +40,12 @@ interface Def {
   sound?: number;
   /** Which waves of that weather, when the usual ones do not suit the call. */
   seed?: number;
+  sky?: Sky;
+  /** Somebody reported only after everyone else is aboard. */
+  late?: P;
 }
 
-const DEFS: readonly Def[] = [
+export const DEFS: readonly Def[] = [
   { id: 'first-light', sea: 'bay', kind: 'run', gates: [[0, 90], [-35, 190], [15, 300]] },
   { id: 'fallen-hat', sea: 'bay', kind: 'rescue', people: [[45, 170]], home: [-60, 40] },
   { id: 'galley-fire', sea: 'bay', kind: 'fire', tow: [20, 190, 1.7] },
@@ -81,6 +89,11 @@ export interface Stage extends Def {
   burn: number;
   /** The date this is the call of the day for; its waves and layout are its own, so it is kept apart from the stage it grew from. */
   daily?: string;
+  /** Set when the layout and the waves were drawn afresh from a number (calls.ts). */
+  drawn?: number;
+  /** The call of the endless watch this is, from 1, and what is hard about it. */
+  level?: number;
+  twists?: readonly Twist[];
 }
 
 export const GATE_HALF = 14;
@@ -93,7 +106,7 @@ export function stages(): readonly Stage[] {
   return cache;
 }
 
-function build(d: Def, index: number, bot: number): Stage {
+export function build(d: Def, index: number, bot: number): Stage {
   const chapter = SEAS.findIndex((s) => s.id === d.sea);
   const sea = SEAS[chapter];
   const people = (d.people?.length ?? 0) + (d.rafts?.length ?? 0) > 0;
@@ -149,6 +162,13 @@ export function patches([x, z]: P, wide: number): [number, number][] {
     const r = wide * Math.sqrt((i + 0.4) / PATCHES), a = i * 2.39996 + x;
     return [x + Math.sin(a) * r * 1.12, z + Math.cos(a) * r * 0.88];
   });
+}
+
+/** More people turn up once everyone in sight is aboard. Call after every few steps, in play and for the autopilot alike; true once it has happened. */
+export function lateCall(sim: SwellSim, stage: Stage, endless = false): boolean {
+  if (!stage.late || sim.state[S.left] > 0 || sim.state[S.over]) return false;
+  sim.soul(stage.late[0], stage.late[1], false, endless ? 1e6 : stage.warmth);
+  return true;
 }
 
 /** Put a stage into the core. `endless` drops the cold and the clock (used to find the autopilot's time). */

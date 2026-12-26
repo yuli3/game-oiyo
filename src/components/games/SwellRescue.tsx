@@ -2,7 +2,7 @@
 // 세운이 "러스트와 C++로 해양시뮬레이터"를 주문해서 만든 오리지널. 바다는 C++(wasm/swell-rescue/cpp), 배와 규칙은 Rust
 // (wasm/swell-rescue/src), 그림은 3D 엔진 없이 WebGL2로 직접 그린다(swell-rescue/scene.ts). 여기는 패널과 소리·저장만 맡는다.
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowBigLeft, ArrowBigRight, CalendarDays, Camera, Check, ChevronLeft, Ear, Flame, LifeBuoy, Link2, Lock, Maximize2, Minimize2, Navigation, Play, RotateCcw, Route, Share2, SlidersHorizontal, Spline, Star, Volume2, VolumeX, Waves, X, type LucideIcon } from "lucide-react";
+import { ArrowBigLeft, ArrowBigRight, Cable, CalendarDays, Camera, Check, ChevronLeft, CloudFog, Droplets, Ear, Flame, Gauge, Hammer, Hand, Infinity as Endless, LifeBuoy, Link2, Lock, Maximize2, Minimize2, Moon, Mountain, Navigation, Play, RotateCcw, Route, Share2, Shield, Ship, SlidersHorizontal, Spline, Star, ThermometerSun, Timer, Users, Volume2, VolumeX, Waves, X, type LucideIcon } from "lucide-react";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
 import { dayIndex, todayKey } from "../../lib/games/daily";
 import { getDailyStreak, recordDailyPuzzleClear } from "../../lib/games/daily-calendar";
@@ -12,12 +12,15 @@ import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games
 import { recordAchievementEvent, recordBest, recordResult } from "../../lib/games/records";
 import { useClipboardShare } from "../../lib/games/use-clipboard-share";
 import { fill, SWELL_COPY, type GameLocale } from "../../lib/games/swell-rescue/copy";
-import { isUnlocked, loadSave, MUTE_KEY, nextStage, readDaily, readLast, readRun, totalStars, withClear, writeDaily, writeLast, writeRun, writeSave, type DailyBest, type KeptRun, type SwellSave } from "../../lib/games/swell-rescue/save";
+import { chapterDone, isUnlocked, loadSave, MUTE_KEY, nextStage, readDaily, readLast, readRun, totalStars, withClear, writeDaily, writeLast, writeRun, writeSave, type DailyBest, type KeptRun, type SwellSave } from "../../lib/games/swell-rescue/save";
+import { FULL_WATCH, type Wish } from "../../lib/games/swell-rescue/calls";
+import { Scout, stageFrom } from "../../lib/games/swell-rescue/scout";
 import { createSwellSfx, type SwellSfx } from "../../lib/games/swell-rescue/sfx";
 import { MAX_FLOATERS, type SimEvent } from "../../lib/games/swell-rescue/sim";
-import { SEAS, stageOfDay, starHull, stages, starChecks, starsFor, type Kind, type Stage } from "../../lib/games/swell-rescue/stages";
+import { SEAS, stageOfDay, starHull, stages, starChecks, starsFor, type Kind, type Stage, type Twist } from "../../lib/games/swell-rescue/stages";
+import { afterLoss, afterWin, CHANCES, fit, fitted, gearOf, MEND, newWatch, QUICK_MEND, readWatch, readWatchBest, withFits, writeWatch, writeWatchBest, type Fit, type Watch } from "../../lib/games/swell-rescue/watch";
 import type { Arrow, Engine, Hud, LabState } from "./swell-rescue/engine";
-import { LAB_PRESETS, LabPanel } from "./swell-rescue/LabPanel";
+import { beaufort, LAB_PRESETS, LabPanel } from "./swell-rescue/LabPanel";
 import { letter, send } from "./swell-rescue/picture";
 import type { Locale } from "../../lib/i18n";
 
@@ -33,6 +36,8 @@ const iconButton = "inline-flex size-11 shrink-0 items-center justify-center rou
 const primaryButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-swell-signal px-5 text-base font-black text-swell-night shadow-lg transition-transform active:scale-95 disabled:opacity-50";
 const quietButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-swell-rim bg-swell-glass/80 px-3 text-sm font-bold text-swell-ink backdrop-blur transition-transform active:scale-95 disabled:opacity-50";
 const KIND_ICON: Record<Kind, LucideIcon> = { run: Navigation, rescue: LifeBuoy, fire: Flame, spill: Spline, search: Ear, tow: Link2 };
+const FIT_ICON: Record<Fit, LucideIcon> = { repair: Hammer, engine: Gauge, armour: Shield, net: Hand, blanket: ThermometerSun, pump: Droplets, rope: Cable, spare: Ship };
+const TWIST_ICON: Record<Twist, LucideIcon> = { night: Moon, fog: CloudFog, reef: Mountain, rush: Timer, crowd: Users };
 const OVER: ReadonlySet<string> = new Set(["wrecked", "capsized", "cold", "late", "lost", "burnt"]);
 const secs = (v: number) => v.toFixed(1);
 
@@ -43,6 +48,11 @@ function Meter({ label, value, tone }: { label: string; value: number; tone: str
       <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-swell-rim"><div className={`h-full w-(--swell-fill) rounded-full ${tone}`} style={{ "--swell-fill": `${Math.max(0, Math.min(100, value))}%` } as CSSProperties} /></div>
     </div>
   );
+}
+
+/** What makes this call harder than its number says. */
+function Twists({ list, names }: { list: readonly Twist[]; names: Record<Twist, string> }) {
+  return list.map((t) => { const Icon = TWIST_ICON[t]; return <span key={t} className="inline-flex items-center gap-1 font-bold"><Icon className="size-4 shrink-0" aria-hidden="true" />{names[t]}</span>; });
 }
 
 export default function SwellRescue({ locale }: { locale: string }) {
@@ -73,6 +83,10 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const [today, setToday] = useState<Stage | null>(null);
   const [done, setDone] = useState<DailyBest | null>(null);
   const [streak, setStreak] = useState(0);
+  const [watch, setWatch] = useState<Watch | null>(null);
+  const [watchBest, setWatchBest] = useState(0);
+  /** The next call of the watch, shown before it is sailed. */
+  const [ahead, setAhead] = useState<Stage | null>(null);
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
   const [photoSaved, setPhotoSaved] = useState(false);
 
@@ -81,6 +95,10 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const wheelRef = useRef<HTMLDivElement | null>(null);
   const reachRef = useRef<HTMLDivElement | null>(null);
   const leaving = useRef(0);
+  const watchRef = useRef<Watch | null>(null);
+  const scout = useRef<Scout | null>(null);
+  /** Stages started on this visit: the first go is always the layout made by hand. */
+  const tried = useRef(new Set<string>());
   /** What went wrong with the barrier last time, for the loss card. */
   const spillTip = useRef("");
   /** The picture worth keeping from a fire: the jet at work on the last flame. */
@@ -100,6 +118,16 @@ export default function SwellRescue({ locale }: { locale: string }) {
     setNote(text);
     window.clearTimeout(noteTimer.current);
     noteTimer.current = window.setTimeout(() => setNote(null), 2800);
+  }, []);
+
+  const keepWatch = useCallback((w: Watch | null) => { watchRef.current = w; setWatch(w); writeWatch(w); }, []);
+  /** Settle what the next call of the watch is, so that it can be shown and will be the same after a reload. */
+  const lookAhead = useCallback((w: Watch): Watch => {
+    const wish: Wish = { level: w.done + 1, not: w.past };
+    const call = w.call ?? scout.current?.take(wish) ?? null;
+    if (!call) return w;
+    setAhead(stageFrom(wish, call));
+    return { ...w, call };
   }, []);
 
   const onEvent = useCallback((e: SimEvent) => {
@@ -137,6 +165,14 @@ export default function SwellRescue({ locale }: { locale: string }) {
       setPhotoSaved(false);
       recordResult(SLUG, "w");
       recordAchievementEvent(SLUG, "cleared");
+      if (st.level && watchRef.current) {
+        const w = lookAhead(afterWin(watchRef.current, st.kind, e.value, seconds <= st.par));
+        const old = readWatchBest();
+        setWatchBest(writeWatchBest(w.done));
+        keepWatch(w);
+        setResult({ kind: "cleared", stars, seconds, hull: Math.round(e.value), ran, best: w.done > old });
+        return;
+      }
       if (st.daily) {
         const old = readDaily(st.daily);
         setDone(writeDaily({ date: st.daily, seconds, stars }));
@@ -159,11 +195,15 @@ export default function SwellRescue({ locale }: { locale: string }) {
       buzz?.fire("fail");
       recordResult(SLUG, "l");
       const d = engine.current?.describe(), st = stageRef.current;
+      if (st?.level && watchRef.current) {
+        const w = afterLoss(watchRef.current, st.kind);
+        if (w.chances > 0) keepWatch(lookAhead(w)); else { watchRef.current = w; setWatch(w); writeWatch(null); }
+      }
       const tolls = d ? ([["rocks", d.rocks], ["drops", d.drops], ["breakers", d.breakers], ["heat", d.scorch]] as const) : [];
       const worst = tolls.reduce<readonly [Cause, number]>((a, b) => (b[1] > a[1] ? b : a), [null, 0]);
       setResult({ kind: "failed", reason: e.type as Loss, cause: e.type === "cold" ? (d?.ran ? "ran" : null) : e.type === "wrecked" ? worst[0] : null, tip: d && d.went < 35 && (e.type === "late" || e.type === "cold" || e.type === "burnt") ? now.idleTip : e.type === "late" && st?.kind === "spill" ? spillTip.current || (st.spill?.goods ? now.briefGoods : now.briefSpill) : e.type === "late" && st?.kind === "tow" && !d?.hooked ? now.briefTow : e.type === "cold" && st?.kind === "search" && d && d.unseen > 0 ? now.briefSearch : "", seconds: d?.seconds ?? 0, tolls: tolls.map((t) => Math.round(t[1])) });
     }
-  }, [flash]);
+  }, [flash, keepWatch, lookAhead]);
 
   const onArrow = useCallback((a: Arrow) => {
     const el = arrowRef.current;
@@ -224,9 +264,13 @@ export default function SwellRescue({ locale }: { locale: string }) {
     setToday(stageOfDay(dayIndex(), key));
     setDone(readDaily(key));
     setStreak(getDailyStreak(SLUG, key));
+    const old = readWatch();
+    watchRef.current = old;
+    setWatch(old);
+    setWatchBest(readWatchBest());
     const coarse = window.matchMedia?.("(pointer: coarse)").matches === true;
     setTouch(coarse);
-    return () => { window.clearTimeout(noteTimer.current); sfx.current?.close(); };
+    return () => { window.clearTimeout(noteTimer.current); sfx.current?.close(); scout.current?.dispose(); };
   }, []);
 
   // Boot: the sea loads at the first sign of a visitor.
@@ -248,10 +292,14 @@ export default function SwellRescue({ locale }: { locale: string }) {
           canvas, quality, lockScale: params.has("swell-hq"), reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true,
           onHud: (h) => { if (!dead) setHud(h); },
           onEvent: (e) => { if (!dead) onEvent(e); },
+          onLate: () => { if (dead) return; sfx.current?.whistle(1, 0); haptics.current?.fire("place"); flash(cRef.current.lateNote); },
           onArrow, onSound: (s) => sfx.current?.setSea(s), onThunder: () => sfx.current?.thunder(), onSurge: () => sfx.current?.surge(), onLost: () => { if (!dead) setError("lost"); },
         }, first.sea);
         if (dead) { made.dispose(); return; }
         engine.current = made;
+        scout.current = new Scout(() => new Worker(new URL("../../workers/swell-scout.worker.ts", import.meta.url), { type: "module" }));
+        const kept = watchRef.current;
+        if (!kept?.call) scout.current.want({ level: (kept?.done ?? 0) + 1, not: kept?.past ?? [] });
         const w = window as Window & { __swell?: Engine; render_game_to_text?: () => string };
         w.__swell = made;
         w.render_game_to_text = () => JSON.stringify(made.describe());
@@ -266,7 +314,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
       engine.current?.dispose();
       engine.current = null;
     };
-  }, [awake, onEvent, onArrow]);
+  }, [awake, flash, onEvent, onArrow]);
 
   /** Runs now, or as soon as the sea is ready. */
   const whenReady = useCallback((go: () => void) => {
@@ -305,7 +353,8 @@ export default function SwellRescue({ locale }: { locale: string }) {
     if (!e) return;
     setStage(s);
     stageRef.current = s;
-    if (!s.daily) { writeLast(s.id); setLast(s.index); }
+    const w = s.level ? watchRef.current : null;
+    if (!s.daily && !w) { writeLast(s.id); setLast(s.index); tried.current.add(s.id); }
     setPhoto(null);
     shotRef.current = null;
     spillTip.current = "";
@@ -314,14 +363,41 @@ export default function SwellRescue({ locale }: { locale: string }) {
     setView("play");
     writeRun(null);
     setKept(null);
-    if (from) e.resume(s, from.run); else e.start(s);
+    if (from) e.resume(s, from.run); else if (w) e.start(withFits(s, w), { hull: w.hull, gear: gearOf(w) }); else e.start(s);
+    // While this one is on, find the one after it.
+    if (w) scout.current?.want({ level: w.done + 2, not: [s.kind, ...w.past].slice(0, 2) }); else if (!s.daily) scout.current?.want({ stage: s.index });
+    if (s.drawn && !s.level && !from) flash(cRef.current.redrawn);
     pull(0);
     if (new URLSearchParams(window.location.search).get("auto") === "1") e.autopilot(true);
     sfx.current?.select();
     sfx.current?.setAmbience(true);
     recordAchievementEvent(SLUG, "played");
     requestAnimationFrame(() => containerRef.current?.scrollIntoView({ block: "start" }));
-  }, [containerRef, pull]);
+  }, [containerRef, flash, pull]);
+
+  /** A stage by its place in the list. The first go is the chart made by hand; after that every go is drawn afresh. */
+  const sail = useCallback((index: number) => {
+    const s = stages()[index], wish: Wish = { stage: index };
+    const found = saveRef.current.stars[s.id] || tried.current.has(s.id) ? scout.current?.take(wish) : undefined;
+    begin(found ? stageFrom(wish, found) : s);
+  }, [begin]);
+  const resume = useCallback((k: KeptRun) => {
+    const s = stages().find((x) => x.id === k.id);
+    if (s) begin(k.from ? stageFrom({ stage: s.index }, k.from) : s, k);
+  }, [begin]);
+  /** Out on the next call of the watch, a new one if none is under way. */
+  const sailWatch = useCallback((choice?: Fit) => {
+    const was = watchRef.current;
+    let w = was && was.chances > 0 ? was : newWatch();
+    if (choice) w = fit(w, choice);
+    // Coming back to a watch with something still to choose: show the choice again.
+    if (!choice && w.offer) { keepWatch(lookAhead(w)); setView("play"); setStage(null); setResult(null); return; }
+    w = lookAhead(w);
+    if (!w.call) return;
+    keepWatch(w);
+    begin(stageFrom({ level: w.done + 1, not: w.past }, w.call));
+  }, [begin, keepWatch, lookAhead]);
+  const again = useCallback((s: Stage) => { if (s.daily) begin(s); else if (!s.level) sail(s.index); }, [begin, sail]);
 
   // A run is kept every few seconds, and when the page goes away.
   useEffect(() => {
@@ -410,15 +486,15 @@ export default function SwellRescue({ locale }: { locale: string }) {
         return;
       }
       if (view !== "play" && view !== "lab") return;
-      if (k === "r" && stageRef.current) { const again = stageRef.current; leave(() => begin(again)); }
+      if (k === "r" && stageRef.current) { const now = stageRef.current; if (!now.level) leave(() => again(now)); }
       else if (k === "m") toggleMute();
-      else if (k === "escape") { if (view === "lab") toTitle(); else leave(() => toMap()); }
+      else if (k === "escape") { if (view === "lab") toTitle(); else leave(() => (stageRef.current?.level ? toTitle() : toMap())); }
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
-  }, [begin, containerRef, leave, toMap, toTitle, toggleMute, view]);
+  }, [again, containerRef, leave, toMap, toTitle, toggleMute, view]);
 
   const all = stages();
   const next = all.find((s) => s.id === kept?.id) ?? all[last ?? nextStage(save)];
@@ -438,14 +514,68 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const tight = hud?.hooked === true && hud.tension > 0.6;
   const holdText = !stage || !hud ? "" : tight ? c.tightNote : wrong ? wrong : hud.hold > 0 ? (docking ? c.dock : c.slow) : hud.slow ? (hud.slow.ok ? "" : fill(c.slowTo, { n: hud.slow.most })) : hud.far ? c.farNote : "";
   const hurry = tight || wrong !== "" || hud?.slow?.ok === false || hud?.far === true;
-  const sailing = (view === "play" || view === "lab") && hud && !result;
+  const sailing = ((view === "play" && stage) || view === "lab") && hud && !result;
   const lossTip = (r: Extract<Result, { kind: "failed" }>) => r.tip || (r.reason === "burnt" ? c.burntTip : r.cause === "heat" ? c.heatTip : r.cause === "breakers" ? c.breakerTip : r.cause === "drops" ? c.slamTip : r.cause === "ran" ? c.ranTip : lossText[r.reason][1]);
-  const label = (s: Stage) => (s.daily ? `${c.daily} · ${c.stage[s.id]}` : `${s.index + 1}. ${c.stage[s.id]}`);
+  const label = (s: Stage) => (s.level ? `${fill(c.watchCall, { n: s.level })} · ${c.kinds[s.kind]}` : s.daily ? `${c.daily} · ${c.stage[s.id]}` : `${s.index + 1}. ${c.stage[s.id]}`);
   const conditions = (st: Stage, r: Extract<Result, { kind: "cleared" }>): [string, boolean][] => {
     const ok = starChecks(st, r.seconds, r.hull, r.ran);
     const list: [string, boolean][] = [[fill(c.condTime, { n: st.par }), ok.time], [fill(c.condHull, { n: starHull(st) }), ok.hull]];
     return crowd(st) ? [...list, [c.condRan, ok.clean]] : list;
   };
+  const shareWatch = () => { if (watch) void shareText(`${fill(c.watchShare, { n: watch.done })}\n${window.location.origin}${window.location.pathname}`); };
+  const NextIcon = ahead ? KIND_ICON[ahead.kind] : null;
+  const over = watch?.chances === 0;
+  const lostNow = result?.kind === "failed" ? result : null;
+  const watchCard = !watch ? null : (
+    <div className={`swell-card mx-auto mt-auto flex w-full max-w-sm flex-col gap-2 rounded-2xl border p-3 shadow-lg backdrop-blur sm:my-auto sm:p-4 ${lostNow ? "border-swell-signal bg-swell-night/90" : "border-swell-lamp bg-swell-glass/90"}`}>
+      <p className={`text-balance text-center text-2xl font-black ${lostNow && !over ? "text-swell-signal" : "text-swell-lamp"}`}>{over ? fill(c.watchOver, { n: watch.done }) : lostNow ? lossText[lostNow.reason][0] : fill(c.watchWon, { n: watch.done })}</p>
+      {over && watch.done > 0 && watch.done >= watchBest ? <p className="text-center text-base font-black text-swell-leaf">{c.newRecord}</p> : null}
+      {lostNow ? <p className="text-balance break-keep text-center text-sm">{over ? `${lossText[lostNow.reason][0]}. ` : ""}{lossTip(lostNow)}</p>
+        : watch.done === FULL_WATCH ? <p className="text-balance break-keep text-center text-sm font-semibold">{c.watchFull}</p>
+        : result?.kind === "cleared" && stage ? <p className="text-center text-sm text-swell-leaf">{result.seconds <= stage.par ? fill(c.quickMended, { n: QUICK_MEND }) : fill(c.mended, { n: MEND })}</p> : null}
+      <div className="flex gap-0.5" role="img" aria-label={`${watch.done}/${FULL_WATCH}`}>
+        {Array.from({ length: FULL_WATCH }, (_, i) => <span key={i} className={`h-2 flex-1 rounded-sm ${i < watch.done ? "bg-swell-lamp" : i === watch.done && !over ? "bg-swell-ink" : "bg-swell-rim"}`} />)}
+      </div>
+      {over ? null : (
+        <div className="flex items-end gap-3">
+          <div className="flex-1"><Meter label={c.hull} value={watch.hull} tone={watch.hull < 35 ? "bg-swell-signal" : "bg-swell-leaf"} /></div>
+          <span className="flex gap-0.5 text-swell-signal" role="img" aria-label={fill(c.chances, { n: watch.chances })}>{Array.from({ length: CHANCES }, (_, i) => <LifeBuoy key={i} className={`size-5 ${i < watch.chances ? "" : "opacity-25"}`} aria-hidden="true" />)}</span>
+        </div>
+      )}
+      {ahead && NextIcon && !over ? (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
+          <span className="text-swell-dim">{c.nextUp}</span>
+          <span className="inline-flex items-center gap-1 font-bold"><NextIcon className="size-4 shrink-0 text-swell-sea" aria-hidden="true" />{c.kinds[ahead.kind]}</span>
+          <span className="inline-flex items-center gap-1 font-bold"><Waves className="size-4 shrink-0 text-swell-sea" aria-hidden="true" />{c.beaufort[beaufort(ahead.weather.wind)]}</span>
+          <span className="contents text-swell-lamp"><Twists list={ahead.twists ?? []} names={c.twists} /></span>
+        </p>
+      ) : null}
+      <div className="grid gap-2">
+        {over ? (
+          <>
+            <button type="button" data-primary className={primaryButton} onClick={() => sailWatch()}><RotateCcw className="size-5" aria-hidden="true" /><span>{c.watchRestart}</span></button>
+            <button type="button" className={quietButton} onClick={shareWatch}><Share2 className="size-4 shrink-0" aria-hidden="true" /><span>{copied ? c.shared : c.share}</span></button>
+            <button type="button" className={quietButton} onClick={toTitle}>{c.back}</button>
+          </>
+        ) : watch.offer ? (
+          <>
+            <p className="text-center text-xs font-semibold text-swell-dim">{c.pick}</p>
+            {watch.offer.map((f) => { const Icon = FIT_ICON[f], n = fitted(watch, f); return (
+              <button key={f} type="button" className="flex min-h-12 items-center gap-3 rounded-xl border border-swell-rim bg-swell-glass/80 px-3 py-1.5 text-left transition-transform active:scale-95" onClick={() => sailWatch(f)}>
+                <Icon className="size-6 shrink-0 text-swell-lamp" aria-hidden="true" />
+                <span className="min-w-0"><span className="text-sm font-bold">{c.fits[f]}{n ? <span className="ml-1.5 text-xs font-semibold text-swell-leaf">{fill(c.have, { n })}</span> : null}</span><span className="block text-xs text-swell-dim">{c.fitNotes[f]}</span></span>
+              </button>
+            ); })}
+          </>
+        ) : (
+          <>
+            {lostNow ? <p className="text-center text-sm font-semibold">{fill(c.chances, { n: watch.chances })} · {fill(c.spareBoat, { n: watch.hull })}</p> : null}
+            <button type="button" data-primary className={primaryButton} onClick={() => sailWatch()}><Play className="size-5" aria-hidden="true" /><span>{c.goNext}</span></button>
+          </>
+        )}
+      </div>
+    </div>
+  );
   const leverAt = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const v = 1 - ((e.clientY - r.top - 22) / (r.height - 44)) * 1.5;
@@ -478,7 +608,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
 
         <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-start gap-2 p-2 sm:flex-nowrap sm:p-3">
           {view !== "title" ? (
-            <button type="button" className={`pointer-events-auto ${iconButton}`} aria-label={c.back} onClick={() => (view === "play" ? leave(() => toMap()) : toTitle())}><ChevronLeft className="size-5" aria-hidden="true" /></button>
+            <button type="button" className={`pointer-events-auto ${iconButton}`} aria-label={c.back} onClick={() => (view === "play" ? leave(() => (stage?.level || !stage ? toTitle() : toMap())) : toTitle())}><ChevronLeft className="size-5" aria-hidden="true" /></button>
           ) : null}
           {view === "play" && stage && hud ? (
             <div className={`order-last min-w-0 basis-full px-3 py-1.5 sm:order-none sm:max-w-md sm:flex-1 sm:basis-0 ${chip}`}>
@@ -488,7 +618,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
             </div>
           ) : null}
           <div className="pointer-events-auto ml-auto flex shrink-0 gap-1.5">
-            {view === "play" && stage ? <button type="button" className={iconButton} aria-label={c.retry} title={c.retry} onClick={() => leave(() => begin(stage))}><RotateCcw className="size-5" aria-hidden="true" /></button> : null}
+            {view === "play" && stage && !stage.level ? <button type="button" className={iconButton} aria-label={c.retry} title={c.retry} onClick={() => leave(() => again(stage))}><RotateCcw className="size-5" aria-hidden="true" /></button> : null}
             {view === "lab" ? <button type="button" className={iconButton} aria-label={c.panel} aria-expanded={panel} onClick={() => setPanel((p) => !p)}><SlidersHorizontal className="size-5" aria-hidden="true" /></button> : null}
             <button type="button" className={iconButton} aria-pressed={muted} aria-label={muted ? c.unmute : c.mute} onClick={toggleMute}>{muted ? <VolumeX className="size-5" aria-hidden="true" /> : <Volume2 className="size-5" aria-hidden="true" />}</button>
             <button type="button" className={iconButton} aria-label={isImmersive ? c.exitFull : c.full} onClick={togglePortal}>{isImmersive ? <Minimize2 className="size-5" aria-hidden="true" /> : <Maximize2 className="size-5" aria-hidden="true" />}</button>
@@ -502,7 +632,11 @@ export default function SwellRescue({ locale }: { locale: string }) {
             <h2 className="swell-name max-w-lg text-balance text-4xl font-black tracking-tight drop-shadow-lg sm:text-6xl">{c.title}</h2>
             <p className="swell-tall-only max-w-sm text-pretty text-sm font-medium drop-shadow sm:text-base">{c.tagline}</p>
             <div className="pointer-events-auto mt-1 flex w-full max-w-sm flex-col gap-2">
-              <button type="button" data-primary disabled={waiting} className={primaryButton} onClick={() => whenReady(() => begin(next, kept))}><Play className="size-5" aria-hidden="true" /><span>{waiting ? c.loading : kept ? fill(c.goOn, { n: next.index + 1 }) : last !== null ? fill(c.again, { n: next.index + 1 }) : next.index > 0 ? c.resume : c.start}</span></button>
+              <button type="button" data-primary disabled={waiting} className={primaryButton} onClick={() => whenReady(() => (kept ? resume(kept) : sail(next.index)))}><Play className="size-5" aria-hidden="true" /><span>{waiting ? c.loading : kept ? fill(c.goOn, { n: next.index + 1 }) : last !== null ? fill(c.again, { n: next.index + 1 }) : next.index > 0 ? c.resume : c.start}</span></button>
+              <button type="button" disabled={waiting} className={`${quietButton} border-swell-lamp`} onClick={() => whenReady(() => sailWatch())}>
+                <Endless className="size-5 shrink-0 text-swell-lamp" aria-hidden="true" />
+                <span className="text-pretty">{c.watch}<span className="block text-xs font-semibold text-swell-dim">{watch && watch.done > 0 && watch.chances > 0 ? fill(c.watchOn, { n: watch.done + 1 }) : watchBest > 0 ? fill(c.watchBest, { n: watchBest }) : c.watchTeaser}</span></span>
+              </button>
               {today ? (
                 <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(() => begin(today))}>
                   <CalendarDays className="size-4 shrink-0 text-swell-lamp" aria-hidden="true" />
@@ -510,7 +644,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
                 </button>
               ) : null}
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(() => toMap(next.chapter))}><Route className="size-4 shrink-0" aria-hidden="true" /><span>{c.stages}</span></button>
+                <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(() => toMap(next.chapter))}><Route className="size-4 shrink-0" aria-hidden="true" /><span>{fill(c.stages, { n: all.length })}</span></button>
                 <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(openLab)}><Waves className="size-4 shrink-0" aria-hidden="true" /><span>{c.lab}</span></button>
               </div>
             </div>
@@ -523,10 +657,10 @@ export default function SwellRescue({ locale }: { locale: string }) {
           <div className="absolute inset-x-0 bottom-0 top-14 flex flex-col gap-2 overflow-y-auto p-2 sm:top-16 sm:p-3">
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
               {c.seas.map((name, i) => (
-                <button key={name} type="button" aria-pressed={chapter === i} onClick={() => pickSea(i)} className={`min-h-11 rounded-xl border px-1 text-sm font-bold backdrop-blur transition-transform active:scale-95 ${chapter === i ? "border-swell-lamp bg-swell-lamp text-swell-night" : "border-swell-rim bg-swell-glass/80 text-swell-ink"}`}>{name}</button>
+                <button key={name} type="button" aria-pressed={chapter === i} onClick={() => pickSea(i)} className={`min-h-11 rounded-xl border px-1 text-sm font-bold backdrop-blur transition-transform active:scale-95 ${chapter === i ? "border-swell-lamp bg-swell-lamp text-swell-night" : "border-swell-rim bg-swell-glass/80 text-swell-ink"}`}>{name} <span className="text-xs tabular-nums opacity-80">{chapterDone(save, i)}/6</span></button>
               ))}
             </div>
-            <p className={`mx-auto px-3 py-1 text-center text-xs font-medium ${chip}`}>{c.seaNotes[chapter]}</p>
+            <p className={`mx-auto px-3 py-1 text-center text-xs font-medium ${chip}`}>{isUnlocked(save, chapter * 6) ? c.seaNotes[chapter] : c.seaShut}</p>
             <div className="mt-auto grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
               {all.filter((s) => s.chapter === chapter).map((s) => {
                 const open = isUnlocked(save, s.index);
@@ -534,7 +668,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
                 const best = save.best[s.id];
                 const KindIcon = KIND_ICON[s.kind];
                 return (
-                  <button key={s.id} type="button" disabled={!open} onClick={() => begin(s)} aria-label={open ? `${s.index + 1}. ${c.stage[s.id]}` : `${s.index + 1}. ${c.locked}`} className="flex min-h-24 flex-col items-start gap-1 rounded-xl border border-swell-rim bg-swell-glass/85 p-2.5 text-left backdrop-blur transition-transform active:scale-95 disabled:opacity-60">
+                  <button key={s.id} type="button" disabled={!open} onClick={() => sail(s.index)} aria-label={open ? `${s.index + 1}. ${c.stage[s.id]}` : `${s.index + 1}. ${c.locked}`} className="flex min-h-24 flex-col items-start gap-1 rounded-xl border border-swell-rim bg-swell-glass/85 p-2.5 text-left backdrop-blur transition-transform active:scale-95 disabled:opacity-60">
                     <span className="flex w-full items-center justify-between gap-1 text-xs font-semibold text-swell-dim">
                       <span className="flex min-w-0 items-center gap-1"><span>{s.index + 1}</span><KindIcon className="size-3.5 shrink-0 text-swell-sea" aria-hidden="true" /><span className="truncate">{c.kinds[s.kind]}</span></span>
                       {open ? <span className="flex text-swell-lamp" aria-hidden="true">{[1, 2, 3].map((n) => <Star key={n} className={`size-3.5 ${n <= got ? "fill-current" : "opacity-40"}`} />)}</span> : <Lock className="size-3.5" aria-hidden="true" />}
@@ -561,7 +695,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
               </p>
             ) : null}
             {note && !hud.surge ? <p className={`pointer-events-none absolute inset-x-2 top-32 sm:top-20 mx-auto w-fit px-3 py-1.5 text-center text-sm font-bold ${chip}`} role="status">{note}</p>
-              : view === "play" && stage && hud.seconds < 5 ? <p className={`pointer-events-none absolute inset-x-2 top-32 sm:top-20 mx-auto w-fit max-w-md px-3 py-1.5 text-center text-sm font-semibold ${chip}`}>{brief}<br /><span className="text-xs text-swell-dim">{touch ? c.touch : c.keys}</span></p> : null}
+              : view === "play" && stage && hud.seconds < 5 ? <p className={`pointer-events-none absolute inset-x-2 top-32 sm:top-20 mx-auto w-fit max-w-md px-3 py-1.5 text-center text-sm font-semibold ${chip}`}>{brief}{stage.twists?.length ? <span className="my-1 flex flex-wrap justify-center gap-x-3 text-swell-lamp"><Twists list={stage.twists} names={c.twists} /></span> : <br />}<span className="text-xs text-swell-dim">{touch ? c.touch : c.keys}</span></p> : null}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2 sm:p-3">
               <div className={`grid w-36 gap-1 px-2.5 py-1.5 sm:w-48 ${chip}`}>
                 <p className="flex items-baseline justify-between gap-2"><span className={`text-xl font-black tabular-nums ${!hud.slow ? "" : hud.slow.ok ? "text-swell-leaf" : "text-swell-signal"}`}>{Math.round(hud.knots)}<span className="ml-1 text-xs font-semibold text-swell-dim">kn</span></span><span className="truncate text-xs tabular-nums text-swell-dim">{c.waves} {hud.waves.toFixed(1)} m</span></p>
@@ -597,7 +731,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
         {/* Result */}
         {view === "play" && stage && result ? (
           <div className="absolute inset-0 z-10 flex overflow-y-auto p-3" role="dialog" aria-label={result.kind === "cleared" ? wonTitle : lossText[result.reason][0]}>
-            <div className={`swell-card mx-auto mt-auto flex w-full max-w-sm flex-col gap-2 rounded-2xl border p-3 sm:my-auto sm:p-4 shadow-lg backdrop-blur ${result.kind === "cleared" ? "border-swell-lamp bg-swell-glass/90" : "border-swell-signal bg-swell-night/90"}`}>
+            {stage.level && watch ? watchCard : <div className={`swell-card mx-auto mt-auto flex w-full max-w-sm flex-col gap-2 rounded-2xl border p-3 sm:my-auto sm:p-4 shadow-lg backdrop-blur ${result.kind === "cleared" ? "border-swell-lamp bg-swell-glass/90" : "border-swell-signal bg-swell-night/90"}`}>
               <p className="text-center text-xs font-semibold text-swell-dim">{label(stage)}</p>
               {result.kind === "cleared" ? (
                 <>
@@ -614,8 +748,8 @@ export default function SwellRescue({ locale }: { locale: string }) {
                     </ul>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    {!stage.daily && all[stage.index + 1] ? <button type="button" data-primary className={`col-span-2 ${primaryButton}`} onClick={() => begin(all[stage.index + 1])}><Play className="size-5" aria-hidden="true" /><span>{c.next}</span></button> : null}
-                    <button type="button" className={quietButton} onClick={() => begin(stage)}><RotateCcw className="size-4" aria-hidden="true" /><span>{c.retry}</span></button>
+                    {!stage.daily && all[stage.index + 1] ? <button type="button" data-primary className={`col-span-2 ${primaryButton}`} onClick={() => sail(stage.index + 1)}><Play className="size-5" aria-hidden="true" /><span>{c.next}</span></button> : null}
+                    <button type="button" className={quietButton} onClick={() => again(stage)}><RotateCcw className="size-4" aria-hidden="true" /><span>{c.retry}</span></button>
                     <button type="button" className={quietButton} disabled={!photo} onClick={() => void sharePhoto()}><Camera className="size-4 shrink-0" aria-hidden="true" /><span>{photoSaved ? c.photoSaved : c.photo}</span></button>
                     <button type="button" className={quietButton} onClick={share}><Share2 className="size-4 shrink-0" aria-hidden="true" /><span>{copied ? c.shared : c.share}</span></button>
                     <button type="button" className={quietButton} onClick={() => toMap()}>{c.menu}</button>
@@ -627,14 +761,15 @@ export default function SwellRescue({ locale }: { locale: string }) {
                   <p className="text-balance break-keep text-center text-sm">{lossTip(result)}</p>
                   <p className="text-center text-xs tabular-nums text-swell-dim">{c.time} {fill(c.sec, { n: secs(result.seconds) })}{result.tolls.some((t) => t > 0) ? <span> · {c.toll}: {[c.tollRocks, c.tollDrops, c.tollBreakers, c.tollHeat].map((name, i) => [name, result.tolls[i]] as const).filter(([, t]) => t > 0).map(([name, t]) => `${name} ${t}`).join(", ")}</span> : null}</p>
                   <div className="grid gap-2">
-                    <button type="button" data-primary className={primaryButton} onClick={() => begin(stage)}><RotateCcw className="size-5" aria-hidden="true" /><span>{c.retry}</span></button>
+                    <button type="button" data-primary className={primaryButton} onClick={() => again(stage)}><RotateCcw className="size-5" aria-hidden="true" /><span>{c.retry}</span></button>
                     <button type="button" className={quietButton} onClick={() => toMap()}>{c.menu}</button>
                   </div>
                 </>
               )}
-            </div>
+            </div>}
           </div>
         ) : null}
+        {view === "play" && !stage && watch?.offer ? <div className="absolute inset-0 z-10 flex overflow-y-auto p-3 pt-16">{watchCard}</div> : null}
       </div>
       <p className="px-1 text-xs text-muted-foreground">{c.credit}</p>
     </div>
