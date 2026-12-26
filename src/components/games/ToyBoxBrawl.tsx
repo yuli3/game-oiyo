@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { MAX_LINE, SPECS, STAGE_COUNT, TOY_SLUG, TOY_STAGES, battle, starsFor, toy, type BattleResult, type Kind, type Toy } from "../../lib/games/toy-box-brawl";
+import { MAX_LINE, SPECS, STAGE_COUNT, TOY_SLUG, TOY_STAGES, battle, buildStage, starsFor, toy, type BattleResult, type Kind, type Toy } from "../../lib/games/toy-box-brawl";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -125,7 +126,9 @@ export default function ToyBoxBrawl({ locale: pageLocale }: { locale?: string })
   namesRef.current = NAMES[locale] ?? NAMES.en;
   const stageRef = useRef(0);
   stageRef.current = stage;
-  const st = TOY_STAGES[stage];
+  const [board, setBoard] = useState<(typeof TOY_STAGES)[number]>(TOY_STAGES[0]);
+  const boardRef = useRef<(typeof TOY_STAGES)[number]>(TOY_STAGES[0]);
+  const st = board;
   const spent = line.reduce((s, i) => s + SPECS[st.shop[i]].cost, 0);
 
   useRunRecord(TOY_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
@@ -137,6 +140,10 @@ export default function ToyBoxBrawl({ locale: pageLocale }: { locale?: string })
   }, []);
 
   const start = useCallback((s: number, keep = false) => {
+    // a retry keeps the same shelf and rivals; a new start rolls a fresh one (stage-variety)
+    const fresh = keep && boardRef.current.stage === s ? boardRef.current : rollStage(buildStage, s);
+    boardRef.current = fresh;
+    setBoard(fresh);
     setStage(s);
     if (!keep) setLine([]);
     selected.current = -1;
@@ -158,7 +165,7 @@ export default function ToyBoxBrawl({ locale: pageLocale }: { locale?: string })
   }, [start]);
 
   const buy = useCallback((i: number) => {
-    const s = TOY_STAGES[stageRef.current];
+    const s = boardRef.current;
     const cur = lineRef.current;
     const used = cur.reduce((a, k) => a + SPECS[s.shop[k]].cost, 0);
     if (phaseRef.current !== "shop" || i >= s.shop.length || cur.includes(i) || cur.length >= MAX_LINE || used + SPECS[s.shop[i]].cost > s.coins) {
@@ -190,7 +197,7 @@ export default function ToyBoxBrawl({ locale: pageLocale }: { locale?: string })
   }, [sfx]);
 
   const fight = useCallback(() => {
-    const s = TOY_STAGES[stageRef.current];
+    const s = boardRef.current;
     const cur = lineRef.current;
     if (phaseRef.current !== "shop" || !cur.length) return;
     const r = battle(cur.map((i) => toy(s.shop[i])), s.enemy, true);
@@ -221,7 +228,7 @@ export default function ToyBoxBrawl({ locale: pageLocale }: { locale?: string })
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const s = TOY_STAGES[stageRef.current];
+      const s = boardRef.current;
       const cp = copyRef.current;
       const names = namesRef.current;
       const f = fightRef.current;
@@ -333,7 +340,7 @@ export default function ToyBoxBrawl({ locale: pageLocale }: { locale?: string })
     const r = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - r.left) * W) / r.width;
     const y = ((e.clientY - r.top) * H) / r.height;
-    const s = TOY_STAGES[stageRef.current];
+    const s = boardRef.current;
     const offer = s.shop.findIndex((_, i) => {
       const b = shelfBox(i);
       return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;

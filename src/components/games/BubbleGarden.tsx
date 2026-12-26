@@ -14,6 +14,7 @@ import {
   BOMB, BUBBLE_SLUG, DANGER_ROW, EMPTY, FIELD_H, FIELD_W, LEVEL_COUNT, R, RAINBOW, ROW_H, SHOOTER, STONE,
   aimAngle, cellCenter, clampAngle, newGame, resolveShot, rowLength, stars, swap, traceShot, type GameState,
 } from "../../lib/games/bubble-garden";
+import { freshVariant } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -215,7 +216,7 @@ export default function BubbleGarden({ locale: pageLocale }: { locale?: string }
   }, []);
 
   const load = useCallback((i: number) => {
-    setState(newGame(i));
+    setState(newGame(i, undefined, freshVariant()));
     particles.current = [];
     fallers.current = [];
     flight.current = null;

@@ -12,6 +12,7 @@
  * 40 stages (stage range 10-50). Pure logic, no DOM.
  */
 import { mulberry32 } from "./daily";
+import { mixSeed } from "./stage-variety";
 
 export const TRAP_STAGES = 40;
 export const TRAP_SLUG = "trap-stairs";
@@ -99,9 +100,9 @@ export function middleCount(stage: number): number {
   return 1 + Math.floor((stage - 1) / 10);
 }
 
-export function buildLevel(stage: number): Level {
+export function buildLevel(stage: number, variant = 0): Level {
   const s = Math.min(Math.max(1, Math.floor(stage)), TRAP_STAGES);
-  const rnd = mulberry32(hash(20261121, s));
+  const rnd = mulberry32(mixSeed(hash(20261121, s), variant));
   const tier = stageTier(s);
   const mids = CHUNKS.filter((c) => c.kind === "mid" && c.tier <= tier);
   const newest = mids.filter((c) => c.tier === tier);

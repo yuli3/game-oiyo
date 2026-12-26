@@ -8,6 +8,8 @@
  * Pure and deterministic: every canvas is seeded per stage.
  */
 
+import { mixSeed, rollFair } from "./stage-variety";
+
 export const FLOOD_SLUG = "paint-flood";
 export const STAGE_COUNT = 30;
 
@@ -161,10 +163,10 @@ function shape(stage: number) {
 /** Human-like painters: one move ahead, a careless pick about one move in eight. */
 export const HUMAN_PAINTERS: PainterOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ depth: 1, slip: 0.12, seed }));
 
-export function buildStage(stage: number): FloodStage {
+function rollCanvas(stage: number, variant = 0): FloodStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 200; attempt++) {
-    const rng = mulberry(451000 + stage * 283 + attempt * 7919);
+    const rng = mulberry(mixSeed(451000 + stage * 283 + attempt * 7919, variant));
     const cells: number[] = [];
     // small patches: each square copies a neighbour now and then
     for (let i = 0; i < sh.size * sh.size; i++) {
@@ -185,6 +187,11 @@ export function buildStage(stage: number): FloodStage {
     return st;
   }
   throw new Error(`paint-flood stage ${stage + 1}: no fair canvas`);
+}
+
+/** A fresh canvas per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): FloodStage {
+  return rollFair(variant, (v) => rollCanvas(stage, v), (st) => { const c = pilot(st, { depth: 2 }); return c.won && starsFor(c) === 3; });
 }
 
 /** The 30 canvases, each worked out the first time it is asked for. */

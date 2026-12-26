@@ -10,6 +10,8 @@
  * Pure and deterministic: every shift's customers, baskets and payments are seeded per stage.
  */
 
+import { mixSeed, rollFair } from "./stage-variety";
+
 export const CHECKOUT_SLUG = "night-checkout";
 export const STAGE_COUNT = 30;
 export const MAX_COMPLAINTS = 3;
@@ -253,9 +255,9 @@ const PRICES = [800, 1200, 1500, 1800, 2300, 2700, 3200, 3900, 4500, 1000, 1100,
 /** Human-like clerks used to check a shift: a third of a second a tap, a few seconds to work change out by hand. */
 export const HUMAN_CLERKS: ClerkOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ tap: 0.35, think: 2.5, slip: 0.03, seed }));
 
-function layout(stage: number, attempt: number): CheckoutStage {
+function layout(stage: number, attempt: number, variant = 0): CheckoutStage {
   const sh = shape(stage);
-  const rng = mulberry(281000 + stage * 181 + attempt * 7919);
+  const rng = mulberry(mixSeed(281000 + stage * 181 + attempt * 7919, variant));
   const customers: Customer[] = [];
   let at = 1;
   for (let k = 0; k < sh.customers; k++) {
@@ -281,15 +283,20 @@ function layout(stage: number, attempt: number): CheckoutStage {
 }
 
 /** Lays a shift out until human-like clerks get through it and guessing the change does not. */
-export function buildStage(stage: number): CheckoutStage {
+function rollShift(stage: number, variant = 0): CheckoutStage {
   for (let attempt = 0; attempt < 300; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     if (HUMAN_CLERKS.filter((o) => pilot(st, o).won).length < 5) continue;
     if (pilot(st, { mode: "guess", tap: 0.35 }).won) continue;
     st.par = Math.ceil(pilot(st, { tap: 0.35, think: 2.5 }).t * 1.05);
     return st;
   }
   throw new Error(`night-checkout stage ${stage + 1}: no fair shift`);
+}
+
+/** A fresh shift per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): CheckoutStage {
+  return rollFair(variant, (v) => rollShift(stage, v), (st) => !pilot(st, { mode: "guess", tap: 0.35 }).won && (st.stage < 12 || !pilot(st, { tap: 0.9, think: 6 }).won));
 }
 
 export const CHECKOUT_STAGES: CheckoutStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));

@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BRIDGE_SLUG, BRIDGE_STAGES, DRAG_FULL, FALL, STAGE_COUNT, newWalker, onIce, setDrag, starsFor, stepWalker, windAt, type Walker } from "../../lib/games/bridge-walk";
+import { BRIDGE_SLUG, BRIDGE_STAGES, buildStage, DRAG_FULL, FALL, STAGE_COUNT, newWalker, onIce, setDrag, starsFor, stepWalker, windAt, type Walker } from "../../lib/games/bridge-walk";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -98,7 +99,8 @@ export default function BridgeWalk({ locale: pageLocale }: { locale?: string }) 
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const st = BRIDGE_STAGES[stage];
+  const [board, setBoard] = useState<(typeof BRIDGE_STAGES)[number]>(BRIDGE_STAGES[0]);
+  const st = board;
 
   useRunRecord(BRIDGE_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -109,8 +111,10 @@ export default function BridgeWalk({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    wRef.current = newWalker(BRIDGE_STAGES[s]);
+    wRef.current = newWalker(fresh);
     started.current = false;
     dragX0.current = null;
     dragDx.current = 0;

@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { EMBER_SPEED, FIELD_H, FIELD_W, JWIBUL_SLUG, LIGHT_SPEED, STAGE_COUNT, TUFT_R, lead, levelFor, newJwibul, starsFor, stepJwibul, type JwibulState } from "../../lib/games/jwibul-spin";
+import { EMBER_SPEED, FIELD_H, FIELD_W, JWIBUL_SLUG, LIGHT_SPEED, STAGE_COUNT, TUFT_R, lead, buildLevel, newJwibul, starsFor, stepJwibul, type JwibulState } from "../../lib/games/jwibul-spin";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -119,7 +120,7 @@ export default function JwibulSpin({ locale: pageLocale }: { locale?: string }) 
 
   const start = useCallback((st: number) => {
     setStage(st);
-    const l = levelFor(st);
+    const l = rollStage(buildLevel, st);
     sRef.current = newJwibul(l);
     live.current = false;
     trail.current = [];

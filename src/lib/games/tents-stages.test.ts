@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { countTentsSolutions } from "./tents";
-import { TENTS_STAGE_COUNT, isTentsStageIndex, tentsStagePuzzle } from "./tents-stages";
+import { TENTS_STAGE_COUNT, TENTS_STAGE_VARIANTS, isTentsStageIndex, isTentsStageVariant, tentsStagePuzzle } from "./tents-stages";
 
 describe("tents stages", () => {
   it("ships 50 stages that grow from 5x5 to 10x10 and never get easier", () => {
@@ -42,4 +42,21 @@ describe("tents stages", () => {
     expect(isTentsStageIndex(50)).toBe(false);
     expect(isTentsStageIndex(1.5)).toBe(false);
   });
+
+  it("turns or mirrors each stage into 8 boards that all keep exactly one answer", () => {
+    expect(isTentsStageVariant(7)).toBe(true);
+    expect(isTentsStageVariant(8)).toBe(false);
+    for (let i = 0; i < TENTS_STAGE_COUNT; i += 5) {
+      const pictures = new Set<string>();
+      for (let v = 0; v < TENTS_STAGE_VARIANTS; v += 1) {
+        const puzzle = tentsStagePuzzle(i, v);
+        expect(puzzle.size).toBe(tentsStagePuzzle(i).size);
+        expect(puzzle.trees.length).toBe(tentsStagePuzzle(i).trees.length);
+        expect(countTentsSolutions(puzzle, 2)).toBe(1);
+        pictures.add(JSON.stringify(puzzle.trees));
+      }
+      expect(pictures.size).toBeGreaterThan(1);
+    }
+    expect(tentsStagePuzzle(3, 0)).toBe(tentsStagePuzzle(3));
+  }, 60_000);
 });

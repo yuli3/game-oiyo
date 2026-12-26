@@ -10,6 +10,8 @@
  * Pure and deterministic: every carriage and the rush of other buyers are seeded per stage.
  */
 
+import { mixSeed, rollFair } from "./stage-variety";
+
 export const TICKET_SLUG = "holiday-ticket";
 export const STAGE_COUNT = 30;
 export const SIDE = 2; // seats each side of the aisle (A B | C D)
@@ -242,9 +244,9 @@ function shape(stage: number) {
 /** Human-like buyers used to check a carriage: a second or so to choose, a third of a second a tap. */
 export const HUMAN_BUYERS: BuyerOpts[] = [1, 2, 3, 4, 5].map((seed) => ({ scan: 1.25, tap: 0.36, wary: false, seed }));
 
-function layout(stage: number, attempt: number): TicketStage {
+function layout(stage: number, attempt: number, variant = 0): TicketStage {
   const sh = shape(stage);
-  const rng = mulberry(151900 + stage * 103 + attempt * 7919);
+  const rng = mulberry(mixSeed(151900 + stage * 103 + attempt * 7919, variant));
   const n = sh.rows * PER_ROW;
   const order = shuffle(Array.from({ length: n }, (_, i) => i), rng);
   const before = Math.floor(n * sh.soldBefore);
@@ -260,9 +262,9 @@ function layout(stage: number, attempt: number): TicketStage {
 }
 
 /** Lays a carriage and its rush out until human-like buyers can book every party in time. */
-export function buildStage(stage: number): TicketStage {
+function rollTickets(stage: number, variant = 0): TicketStage {
   for (let attempt = 0; attempt < 400; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     const humans = HUMAN_BUYERS.map((o) => pilot(st, o));
     if (humans.filter((b) => b.won).length < 4 || !pilot(st).won) continue;
     if ([1, 2].some((seed) => pilot(st, { mode: "random", scan: 0.5, tap: 0.25, seed }).won)) continue;
@@ -271,6 +273,11 @@ export function buildStage(stage: number): TicketStage {
     return st;
   }
   throw new Error(`holiday-ticket stage ${stage + 1}: no fair carriage`);
+}
+
+/** A fresh booking per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): TicketStage {
+  return rollFair(variant, (v) => rollTickets(stage, v), (st) => [1, 2, 3].every((seed) => !pilot(st, { mode: "random", scan: 0.5, tap: 0.25, seed }).won) && (st.stage < 8 || !pilot(st, { scan: 2.6, tap: 0.6, wary: false }).won));
 }
 
 export const TICKET_STAGES: TicketStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));

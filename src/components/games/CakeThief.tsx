@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { CAKE_SLUG, CAKE_STAGES, MAX_WRONG, STAGE_COUNT, accuse, clueText, creamText, label, mark, newCase, starsFor, tick, type Case } from "../../lib/games/cake-thief";
+import { CAKE_SLUG, CAKE_STAGES, buildStage, MAX_WRONG, STAGE_COUNT, accuse, clueText, creamText, label, mark, newCase, starsFor, tick, type Case } from "../../lib/games/cake-thief";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -100,7 +101,8 @@ export default function CakeThief({ locale: pageLocale }: { locale?: string }) {
   const haptics = useRef<Haptics | null>(null);
   const localeRef = useRef(locale);
   localeRef.current = locale;
-  const st = CAKE_STAGES[stage];
+  const [board, setBoard] = useState<(typeof CAKE_STAGES)[number]>(CAKE_STAGES[0]);
+  const st = board;
 
   useRunRecord(CAKE_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -111,8 +113,10 @@ export default function CakeThief({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    caseRef.current = newCase(CAKE_STAGES[s]);
+    caseRef.current = newCase(fresh);
     input.current = [];
     cursor.current = null;
     started.current = false;

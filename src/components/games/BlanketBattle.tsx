@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BLANKET_SLUG, BLANKET_STAGES, CARDS, LANES, STAGE_COUNT, TURNS, capacity, cardPower, endTurn, energy, lanePower, lanesWon, newMatch, spent, stage as stageCard, starsFor, unstage, type LaneKind, type Match } from "../../lib/games/blanket-battle";
+import { BLANKET_SLUG, BLANKET_STAGES, buildStage, CARDS, LANES, STAGE_COUNT, TURNS, capacity, cardPower, endTurn, energy, lanePower, lanesWon, newMatch, spent, stage as stageCard, starsFor, unstage, type LaneKind, type Match } from "../../lib/games/blanket-battle";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -124,8 +125,9 @@ export default function BlanketBattle({ locale: pageLocale }: { locale?: string 
   }, []);
 
   const start = useCallback((s: number) => {
+    const rolled = rollStage(buildStage, s);
     setStage(s);
-    mRef.current = newMatch(BLANKET_STAGES[s]);
+    mRef.current = newMatch(rolled);
     input.current = [];
     picked.current = -1;
     laneCursor.current = 0;

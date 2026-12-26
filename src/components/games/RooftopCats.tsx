@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { CATS_SLUG, CATS_STAGES, CAT_H, CAT_W, MISS_PENALTY, SCENE_H, SCENE_TOP, STAGE_COUNT, newHunt, starsFor, tap, tick, timeLeft, type Cat, type Hunt } from "../../lib/games/rooftop-cats";
+import { CATS_SLUG, CATS_STAGES, buildStage, CAT_H, CAT_W, MISS_PENALTY, SCENE_H, SCENE_TOP, STAGE_COUNT, newHunt, starsFor, tap, tick, timeLeft, type Cat, type Hunt } from "../../lib/games/rooftop-cats";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -109,7 +110,8 @@ export default function RooftopCats({ locale: pageLocale }: { locale?: string })
   copyRef.current = c;
   const overShown = useRef(false);
   const aim = useRef<{ x: number; y: number } | null>(null);
-  const st = CATS_STAGES[stage];
+  const [board, setBoard] = useState<(typeof CATS_STAGES)[number]>(CATS_STAGES[0]);
+  const st = board;
 
   useRunRecord(CATS_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -120,8 +122,10 @@ export default function RooftopCats({ locale: pageLocale }: { locale?: string })
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    hRef.current = newHunt(CATS_STAGES[s]);
+    hRef.current = newHunt(fresh);
     input.current = [];
     started.current = false;
     rings.current = [];

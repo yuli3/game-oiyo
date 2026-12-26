@@ -4,6 +4,7 @@ import {
   type MinesweeperBoard,
   type MinesweeperDifficulty,
 } from "./minesweeper";
+import { mixSeed } from "./stage-variety";
 
 /**
  * Stage mode for Minesweeper (2026-11-22, stage range 10-50): 30 fixed boards
@@ -70,11 +71,17 @@ export function minesweeperStageSeed(index: number): number {
   return STAGE_DATA[clampStage(index)][2];
 }
 
-/** A fresh copy of stage `index`, already opened at the centre. */
-export function createMinesweeperStageBoard(index: number): { board: MinesweeperBoard; verified: boolean } {
-  const difficulty = minesweeperStageDifficulty(index);
+/**
+ * A fresh copy of stage `index`, already opened at the centre. Variant 0 is the fixed board above;
+ * any other variant rolls a new no-guess board of the same size and mine count (세운 2026-12-26:
+ * every play should differ), trying up to 60 layouts before settling for a first-click-safe one.
+ */
+export function createMinesweeperStageBoard(index: number, variant = 0): { board: MinesweeperBoard; verified: boolean } {
+  const base = minesweeperStageDifficulty(index);
+  const difficulty = variant ? { ...base, maxGenerationAttempts: 60 } : base;
   const cx = Math.floor(difficulty.width / 2);
   const cy = Math.floor(difficulty.height / 2);
-  const generated = createNoGuessMinesweeperBoard(difficulty, cx, cy, minesweeperStageSeed(index));
+  const seed = variant ? mixSeed(minesweeperStageSeed(index) >>> 0, variant) | 0 : minesweeperStageSeed(index);
+  const generated = createNoGuessMinesweeperBoard(difficulty, cx, cy, seed);
   return { board: revealMinesweeperCell(generated.board, cx, cy).board, verified: generated.strategy === "verified" };
 }

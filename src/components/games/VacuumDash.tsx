@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { STAGE_COUNT, VACUUM_SLUG, VACUUM_STAGES, newRoom, slide, starsFor, type Dir, type Room, type VacuumStage } from "../../lib/games/vacuum-dash";
+import { STAGE_COUNT, VACUUM_SLUG, VACUUM_STAGES, buildStage, newRoom, slide, starsFor, type Dir, type Room, type VacuumStage } from "../../lib/games/vacuum-dash";
+import { rollStage } from "../../lib/games/stage-variety";
 import { DUST_ART, FURNITURE_ART, ROBOT_ART } from "../../lib/games/vacuum-dash-art";
 import type { Locale } from "../../lib/i18n";
 
@@ -162,7 +163,8 @@ export default function VacuumDash({ locale: pageLocale }: { locale?: string }) 
   const pos = useRef({ x: 0, y: 0 });
   const bump = useRef(0);
   const down = useRef<{ x: number; y: number } | null>(null);
-  const st = VACUUM_STAGES[stage];
+  const [board, setBoard] = useState<(typeof VACUUM_STAGES)[number]>(VACUUM_STAGES[0]);
+  const st = board;
 
   useRunRecord(VACUUM_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -173,8 +175,10 @@ export default function VacuumDash({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    const r = newRoom(VACUUM_STAGES[s]);
+    const r = newRoom(fresh);
     roomRef.current = r;
     queue.current = [];
     pos.current = { x: r.at % r.stage.cols, y: Math.floor(r.at / r.stage.cols) };

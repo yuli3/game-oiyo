@@ -10,6 +10,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const BOKJORI_SLUG = "bokjori-run";
 export const STAGE_COUNT = 30;
@@ -295,9 +296,9 @@ function shape(stage: number) {
   };
 }
 
-export function buildLevel(stage: number): BokjoriLevel {
+export function buildLevel(stage: number, variant = 0): BokjoriLevel {
   const sh = shape(stage);
-  const rng = mulberry(6600 + stage * 83);
+  const rng = mulberry(mixSeed(6600 + stage * 83, variant));
   for (let attempt = 0; attempt < 300; attempt++) {
     const houses: House[] = [];
     let x = 260;

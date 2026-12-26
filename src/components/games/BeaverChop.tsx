@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { CHOP_SLUG, CHOP_STAGES, CLOCK_MAX, HEARTS, STAGE_COUNT, branchAt, chop, newTree, starsFor, step, type Side, type Tree } from "../../lib/games/beaver-chop";
+import { CHOP_SLUG, CHOP_STAGES, buildStage, CLOCK_MAX, HEARTS, STAGE_COUNT, branchAt, chop, newTree, starsFor, step, type Side, type Tree } from "../../lib/games/beaver-chop";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -96,7 +97,8 @@ export default function BeaverChop({ locale: pageLocale }: { locale?: string }) 
   const parts = useRef<PixelParticle[]>([]);
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
-  const st = CHOP_STAGES[stage];
+  const [board, setBoard] = useState<(typeof CHOP_STAGES)[number]>(CHOP_STAGES[0]);
+  const st = board;
 
   useRunRecord(CHOP_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -107,8 +109,10 @@ export default function BeaverChop({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    treeRef.current = newTree(CHOP_STAGES[s]);
+    treeRef.current = newTree(fresh);
     sides.current = [];
     started.current = false;
     chips.current = [];

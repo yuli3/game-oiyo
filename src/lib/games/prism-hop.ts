@@ -10,6 +10,8 @@
  * Pure and deterministic: every tower's gates, spins and colours are seeded per stage. Heights are in px upward.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const PRISM_SLUG = "prism-hop";
 export const STAGE_COUNT = 30;
 export const HEARTS = 3;
@@ -270,9 +272,9 @@ function shape(stage: number) {
 /** Human-like hoppers: a third of a second to read a gate, taps up to a twentieth late, a little margin. */
 export const HUMAN_HOPPERS: HopperOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ react: 0.32, jitter: 0.05, margin: 0.06, seed }));
 
-export function layout(stage: number, attempt: number): PrismStage {
+export function layout(stage: number, attempt: number, variant = 0): PrismStage {
   const sh = shape(stage);
-  const rng = mulberry(471000 + stage * 307 + attempt * 7919);
+  const rng = mulberry(mixSeed(471000 + stage * 307 + attempt * 7919, variant));
   const gates: Gate[] = [];
   const ledges: number[] = [0];
   let y = 0;
@@ -299,10 +301,10 @@ export function layout(stage: number, attempt: number): PrismStage {
   return { stage, gates, ledges, limit: 1000 };
 }
 
-export function buildStage(stage: number): PrismStage {
+export function buildStage(stage: number, variant = 0): PrismStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 100; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     const runs = HUMAN_HOPPERS.map((o) => pilot(st, o));
     if (runs.some((r) => !r.won)) continue;
     st.limit = Math.ceil(Math.max(...runs.map((r) => r.t)) * sh.slack) + 10;

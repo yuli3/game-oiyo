@@ -10,6 +10,8 @@
  * Pure and deterministic: your deck, the rival's deck and plan, and the blankets are seeded per stage.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const BLANKET_SLUG = "blanket-battle";
 export const STAGE_COUNT = 30;
 export const TURNS = 6;
@@ -311,9 +313,9 @@ function deckFor(rng: () => number, tilt: number): number[] {
   return shuffle(deck, rng);
 }
 
-export function layout(stage: number, attempt: number): BlanketStage {
+export function layout(stage: number, attempt: number, variant = 0): BlanketStage {
   const sh = shape(stage);
-  const rng = mulberry(341000 + stage * 227 + attempt * 7919);
+  const rng = mulberry(mixSeed(341000 + stage * 227 + attempt * 7919, variant));
   const lanes: LaneKind[] = ["plain", "plain", "plain"];
   const quirks = shuffle(["sunny", "ants", "small"] as LaneKind[], rng).slice(0, sh.odd);
   const spots = shuffle([0, 1, 2], rng);
@@ -322,9 +324,9 @@ export function layout(stage: number, attempt: number): BlanketStage {
 }
 
 /** Deals decks until sensible human-like play wins every time and random play does not. */
-export function buildStage(stage: number): BlanketStage {
+export function buildStage(stage: number, variant = 0): BlanketStage {
   for (let attempt = 0; attempt < 500; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     if (HUMAN_PLAYERS.filter((o) => pilot(st, o).won).length < 6) continue;
     if (starsFor(pilot(st, { seed: 1 })) < 3) continue;
     if ([1, 2, 3, 4, 5, 6].some((seed) => pilot(st, { mode: "random", seed }).won)) continue;

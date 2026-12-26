@@ -12,6 +12,8 @@
  * pipes: each cell catches when its quickest burning neighbour reaches it (Dijkstra).
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const DALJIP_SLUG = "daljip-fire";
 export const STAGE_COUNT = 30;
 export const COLS = 9;
@@ -244,9 +246,9 @@ function shape(stage: number) {
 /** Human-like packers used to set the moonrise: they look along the fire's route, not at every cell. */
 export const HUMAN_PACKERS: PlanOpts[] = [1, 2, 3, 4].map((seed) => ({ mode: "route" as const, seed }));
 
-function layout(stage: number, attempt: number): DaljipStage {
+function layout(stage: number, attempt: number, variant = 0): DaljipStage {
   const sh = shape(stage);
-  const rng = mulberry(111300 + stage * 83 + attempt * 7919);
+  const rng = mulberry(mixSeed(111300 + stage * 83 + attempt * 7919, variant));
   const cells: Cell[] = [];
   const pine: number[] = [];
   for (let r = 0; r < ROWS; r++)
@@ -268,9 +270,9 @@ function layout(stage: number, attempt: number): DaljipStage {
  * Builds the daljip and sets the moonrise just after the slowest human-like packer's fire reaches the top;
  * re-rolls one that stacking straw straight up the middle, or packing at random, would also beat.
  */
-export function buildStage(stage: number): DaljipStage {
+export function buildStage(stage: number, variant = 0): DaljipStage {
   for (let attempt = 0; attempt < 80; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     if (!Number.isFinite(reachTop(st, new Set()))) continue;
     st.par = reachTop(st, plan(st));
     const human = Math.max(...HUMAN_PACKERS.map((o) => reachTop(st, plan(st, o))));

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { countKurodokoSolutions, generateKurodokoPuzzle, KURODOKO_DIFFICULTIES } from "./kurodoko";
 import { mulberry32 } from "./daily";
-import { KURODOKO_STAGE_COUNT, isKurodokoStageIndex, kurodokoStage } from "./kurodoko-stages";
+import { KURODOKO_BOARDS_PER_STAGE, KURODOKO_STAGE_COUNT, isKurodokoStageIndex, kurodokoStage, kurodokoStageForSeed } from "./kurodoko-stages";
 
 describe("kurodoko stages", () => {
   it("builds 30 unique-solution boards that grow from 5×5 to 7×7", () => {
@@ -37,4 +37,27 @@ describe("kurodoko stage restore", () => {
     expect(kurodokoStageForSeed("hard", stage.seed)).toBeNull();
     expect(kurodokoStageForSeed("easy", 12345)).toBeNull();
   });
+});
+
+describe("kurodoko stage alternates", () => {
+  it("gives every stage 12 different one-answer boards at the same size and about the same clue count", () => {
+    expect(KURODOKO_BOARDS_PER_STAGE).toBe(12);
+    for (let i = 0; i < KURODOKO_STAGE_COUNT; i += 1) {
+      const base = kurodokoStage(i);
+      const baseClues = generateKurodokoPuzzle(base.difficulty, mulberry32(base.seed)).puzzle.flat().filter((cell) => cell !== null).length;
+      const seeds = new Set<number>();
+      for (let v = 0; v < KURODOKO_BOARDS_PER_STAGE; v += 1) {
+        const alt = kurodokoStage(i, v);
+        expect(alt.difficulty).toBe(base.difficulty);
+        seeds.add(alt.seed);
+        const { puzzle } = generateKurodokoPuzzle(alt.difficulty, mulberry32(alt.seed));
+        expect(puzzle.length).toBe(KURODOKO_DIFFICULTIES[alt.difficulty].size);
+        expect(countKurodokoSolutions(puzzle)).toBe(1);
+        const clues = puzzle.flat().filter((cell) => cell !== null).length;
+        expect(Math.abs(clues - baseClues)).toBeLessThanOrEqual(1);
+        expect(kurodokoStageForSeed(alt.difficulty, alt.seed)).toBe(i);
+      }
+      expect(seeds.size).toBe(KURODOKO_BOARDS_PER_STAGE);
+    }
+  }, 120_000);
 });
