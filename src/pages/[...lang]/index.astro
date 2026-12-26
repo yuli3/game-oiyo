@@ -18,22 +18,22 @@ export async function getStaticPaths() {
 const { locale } = Astro.props as { locale: Locale };
 
 const meta: Record<Locale, { title: string; description: string }> = {
-  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 323종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 323종." },
-  en: { title: "OIYO Arcade — 323 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 323 free games you can play instantly in your browser." },
-  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム323種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム323種。" },
-  zh: { title: "OIYO 街机 — 无需安装的323款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，323款游戏无需安装即可畅玩。" },
-  fr: { title: "OIYO Arcade — 323 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 323 jeux gratuits dans le navigateur." },
-  es: { title: "OIYO Arcade — 323 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 323 juegos gratuitos en el navegador." },
+  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 319종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 319종." },
+  en: { title: "OIYO Arcade — 319 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 319 free games you can play instantly in your browser." },
+  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム319種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム319種。" },
+  zh: { title: "OIYO 街机 — 无需安装的319款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，319款游戏无需安装即可畅玩。" },
+  fr: { title: "OIYO Arcade — 319 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 319 jeux gratuits dans le navigateur." },
+  es: { title: "OIYO Arcade — 319 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 319 juegos gratuitos en el navegador." },
 };
 const m = meta[locale] ?? meta.en;
 
 const hero: Record<Locale, { eyebrow: string; title: string; sub: string }> = {
-  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 323종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
-  en: { eyebrow: "🎮 OIYO Arcade", title: "323 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
-  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム323種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
-  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的323款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
-  fr: { eyebrow: "🎮 OIYO Arcade", title: "323 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
-  es: { eyebrow: "🎮 OIYO Arcade", title: "323 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
+  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 319종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
+  en: { eyebrow: "🎮 OIYO Arcade", title: "319 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
+  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム319種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
+  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的319款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
+  fr: { eyebrow: "🎮 OIYO Arcade", title: "319 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
+  es: { eyebrow: "🎮 OIYO Arcade", title: "319 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
 };
 const h = hero[locale] ?? hero.en;
 
@@ -119,9 +119,7 @@ const GAMES: Game[] = [
   { slug: "spatial-memory", emoji: "🧭", cat: "puzzle", name: { ko: "공간 기억", en: "Spatial Memory", ja: "空間記憶", zh: "空间记忆", fr: "Mémoire spatiale", es: "Memoria espacial" } },
   { slug: "spirit-vale", emoji: "🌿", cat: "puzzle", name: { ko: "정령 골짜기", en: "Spirit Vale", ja: "精霊の谷", zh: "精灵山谷", fr: "Val des Esprits", es: "Valle de los Espíritus" } },
   { slug: "word-warmth", emoji: "🌊", cat: "puzzle", name: { ko: "단어 온도", en: "Word Warmth", ja: "単語温度", zh: "词语温度", fr: "Word Warmth", es: "Word Warmth" } },
-  { slug: "cosmic-merge", emoji: "🪐", cat: "puzzle", name: { ko: "코스믹 머지", en: "Cosmic Merge", ja: "コズミック・マージ", zh: "宇宙合成", fr: "Cosmic Merge", es: "Cosmic Merge" } },
   { slug: "hexa-sort", emoji: "🧩", cat: "puzzle", name: { ko: "헥사 소트 3D", en: "Hexa Sort 3D", ja: "ヘキサソート 3D", zh: "六角排序 3D", fr: "Hexa Sort 3D", es: "Hexa Sort 3D" } },
-  { slug: "grid-clear", emoji: "💥", cat: "puzzle", name: { ko: "그리드 클리어", en: "Grid Clear", ja: "グリッドクリア", zh: "格子消除", fr: "Grid Clear", es: "Grid Clear" } },
   { slug: "word-waffle", emoji: "🧇", cat: "puzzle", name: { ko: "단어 와플", en: "Word Waffle", ja: "ワードワッフル", zh: "文字华夫饼", fr: "Word Waffle", es: "Word Waffle" } },
   { slug: "shadow-dodge", emoji: "🌑", cat: "arcade", name: { ko: "섀도우 닷지", en: "Shadow Dodge", ja: "シャドウドッジ", zh: "暗影闪避", fr: "Shadow Dodge", es: "Shadow Dodge" } },
   { slug: "neon-katana", emoji: "🗡️", cat: "arcade", name: { ko: "네온 카타나", en: "Neon Katana", ja: "ネオン・カタナ", zh: "霓虹武士刀", fr: "Neon Katana", es: "Neon Katana" } },
@@ -263,7 +261,6 @@ const GAMES: Game[] = [
   { slug: "neol-jump", emoji: "🎎", cat: "arcade", name: { ko: "널뛰기", en: "Neol Seesaw Jump", ja: "ノルティギ", zh: "跳板", fr: "Neolttwigi, la bascule sautée", es: "Neolttwigi, el balancín saltarín" } },
   { slug: "snow-plow", emoji: "🚜", cat: "puzzle", name: { ko: "눈 치우기", en: "Snow Plow", ja: "雪かき除雪車", zh: "扫雪车", fr: "Chasse-neige", es: "Quitanieves" } },
   { slug: "top-whip", emoji: "🌀", cat: "arcade", name: { ko: "팽이치기", en: "Top Whip", ja: "ムチごま", zh: "抽陀螺", fr: "Toupie au fouet", es: "Trompo al látigo" } },
-  { slug: "ondol-flue", emoji: "🔥", cat: "puzzle", name: { ko: "온돌 구들 잇기", en: "Ondol Flue", ja: "オンドルの煙道", zh: "暖炕烟道", fr: "Conduits d'ondol", es: "Conductos del ondol" } },
   { slug: "tteok-slice", emoji: "🍲", cat: "arcade", name: { ko: "떡국 떡 썰기", en: "Tteok Slice", ja: "トックの餅切り", zh: "切年糕片", fr: "Tranches de tteok", es: "Rodajas de tteok" } },
   { slug: "ttakji-flip", emoji: "🟥", cat: "arcade", name: { ko: "딱지치기", en: "Ttakji Flip", ja: "タクチめんこ", zh: "拍纸板", fr: "Ttakji retourné", es: "Ttakji al revés" } },
   { slug: "gotgam-mobile", emoji: "🟠", cat: "puzzle", name: { ko: "곶감 모빌", en: "Gotgam Mobile", ja: "干し柿モビール", zh: "柿饼风铃", fr: "Mobile de kakis", es: "Móvil de caquis" } },
@@ -364,7 +361,6 @@ const GAMES: Game[] = [
   { slug: "swell-rescue", emoji: "🛟", cat: "arcade", name: { ko: "너울 구조대", en: "Swell Rescue", ja: "うねり救助隊", zh: "涌浪救援队", fr: "Houle & Secours", es: "Rescate en el Oleaje" } },
   { slug: "fund-tycoon", emoji: "🏦", cat: "arcade", name: { ko: "투자회사 키우기", en: "Fund Tycoon", ja: "運用会社そだて", zh: "投资公司养成", fr: "Fund Tycoon", es: "Fund Tycoon" } },
   { slug: "market-lounge", emoji: "🥂", cat: "arcade", name: { ko: "투자 클럽 라운지", en: "Market Lounge", ja: "投資クラブラウンジ", zh: "投资俱乐部休息室", fr: "Market Lounge", es: "Market Lounge" } },
-  { slug: "lawn-glide", emoji: "🌿", cat: "puzzle", name: { ko: "잔디 미끄럼", en: "Lawn Glide", ja: "芝刈りすべり", zh: "草坪滑行", fr: "Tonte glissée", es: "Césped deslizante" } },
   { slug: "fizz-fill", emoji: "🥤", cat: "arcade", name: { ko: "탄산 가득", en: "Fizz Fill", ja: "シュワっと満タン", zh: "汽水满杯", fr: "Plein de bulles", es: "Lleno de burbujas" } },
   { slug: "cog-clock", emoji: "⚙️", cat: "puzzle", name: { ko: "톱니 시계", en: "Cog Clock", ja: "歯車どけい", zh: "齿轮时钟", fr: "L'horloge à engrenages", es: "El reloj de engranajes" } },
   { slug: "bee-lines", emoji: "🐝", cat: "puzzle", name: { ko: "꿀벌 길잇기", en: "Bee Lines", ja: "ミツバチの道つなぎ", zh: "蜜蜂连线", fr: "Chemins d'abeille", es: "Caminos de abeja" } },
@@ -395,7 +391,6 @@ const GAMES: Game[] = [
   { slug: "animal-pop", emoji: "🐵", cat: "arcade", name: { ko: "애니멀 팝", en: "Animal Pop", ja: "アニマルポップ", zh: "动物消消乐", fr: "Animal Pop", es: "Animal Pop" } },
   { slug: "block-burst", emoji: "💎", cat: "arcade", name: { ko: "블록 버스트", en: "Block Burst", ja: "ブロックバースト", zh: "方块爆裂", fr: "Block Burst", es: "Block Burst" } },
   { slug: "dot-pet", kind: "casual", emoji: "🐣", cat: "arcade", name: { ko: "픽셀 펫", en: "Dot Pet", ja: "ドットペット", zh: "像素宠物", fr: "Dot Pet", es: "Dot Pet" } },
-  { slug: "pocket-pet", kind: "casual", emoji: "🥚", cat: "arcade", name: { ko: "포켓 펫", en: "Pocket Pet", ja: "ポケットペット", zh: "口袋宠物", fr: "Pocket Pet", es: "Pocket Pet" } },
   { slug: "five-dice", emoji: "🎲", cat: "luck", name: { ko: "파이브 다이스", en: "Five Dice", ja: "ファイブダイス", zh: "五骰计分", fr: "Five Dice", es: "Five Dice" } },
   { slug: "dice-roller", kind: "tool", emoji: "🎲", cat: "luck", name: { ko: "주사위", en: "Dice Roller", ja: "サイコロ", zh: "掷骰子", fr: "Dés", es: "Dados" } },
   { slug: "wheel-spinner", kind: "tool", emoji: "🎡", cat: "luck", name: { ko: "룰렛 돌리기", en: "Wheel Spinner", ja: "ルーレット", zh: "转盘", fr: "Roue", es: "Ruleta" } },
@@ -621,18 +616,6 @@ const NEW_RELEASES_CONFIG: Array<{ slug: string; tag: Record<Locale, string>; de
       zh: "按住变长，松手搭到下一座塔",
       fr: "Maintenez, laissez pousser, lâchez : posez le bâton sur la tour",
       es: "Mantén, crece, suelta: deja el palito en la siguiente torre",
-    },
-  },
-  {
-    slug: "lawn-glide",
-    tag: { ko: "밀어서 깎는 퍼즐", en: "A slide-and-mow puzzle", ja: "すべって刈るパズル", zh: "滑行割草谜题", fr: "Un puzzle de tonte glissée", es: "Un puzle de deslizar y cortar" },
-    desc: {
-      ko: "한 번 밀면 끝까지! 잔디를 줄무늬로 다 깎아요",
-      en: "One push and it's off: mow the whole lawn in stripes",
-      ja: "ひと押しで端までスーッ、芝生をしましまに",
-      zh: "一推滑到底，把草坪割成条纹",
-      fr: "Une poussée et c'est parti : tondez toute la pelouse en rayures",
-      es: "Un empujón y hasta el final: corta todo el césped a rayas",
     },
   },
   {
@@ -1824,18 +1807,6 @@ const NEW_RELEASES_CONFIG: Array<{ slug: string; tag: Record<Locale, string>; de
     },
   },
   {
-    slug: "ondol-flue",
-    tag: { ko: "설날 한옥 퍼즐", en: "Seollal hanok puzzle", ja: "お正月の韓屋パズル", zh: "春节韩屋谜题", fr: "Puzzle hanok du Nouvel An", es: "Puzle hanok de Año Nuevo" },
-    desc: {
-      ko: "불길을 이어 방바닥을 뜨끈하게",
-      en: "Join the flues, warm the floor",
-      ja: "煙道をつないで床ぽかぽか",
-      zh: "接通烟道，暖热地板",
-      fr: "Reliez les conduits, chauffez le sol",
-      es: "Une conductos, calienta el suelo",
-    },
-  },
-  {
     slug: "tteok-slice",
     tag: { ko: "설날 부엌 게임", en: "Seollal kitchen game", ja: "お正月の台所ゲーム", zh: "春节厨房游戏", fr: "Jeu de cuisine du Nouvel An", es: "Juego de cocina de Año Nuevo" },
     desc: {
@@ -2421,18 +2392,6 @@ const NEW_RELEASES_CONFIG: Array<{ slug: string; tag: Record<Locale, string>; de
       zh: "在立体六边形棋盘上堆叠整理瓷砖，吸附相邻同色达成爽快10连消除。",
       fr: "Empilez et fusionnez des tuiles hexagonales 3D pour déclencher des éliminations de piles de 10.",
       es: "Apila y fusiona fichas hexagonales en 3D para conseguir combos de 10 fichas con audio ASMR.",
-    },
-  },
-  {
-    slug: "grid-clear",
-    tag: { ko: "8x8 콤보 체인", en: "8x8 Combo Chain", ja: "8x8 連鎖コンボ", zh: "8x8 连击消除", fr: "Combos de blocs 8x8", es: "Combos de bloques 8x8" },
-    desc: {
-      ko: "8x8 그리드 위에서 가로/세로 동시 클리어와 기하급수 콤보 배율을 즐기세요.",
-      en: "Clear horizontal and vertical lines on an 8x8 grid with exponential combo chains.",
-      ja: "8x8グリッドで縦横同時のライン消去を決め、連続コンボでハイスコアを狙おう。",
-      zh: "在8x8棋盘上同时消除横竖整行，连环Combo引爆极致分数体验。",
-      fr: "Éliminez lignes et colonnes sur la grille 8x8 et enchaînez des combos spectaculaires.",
-      es: "Despeja filas y columnas en la cuadrícula 8x8 y desata combos exponenciales.",
     },
   },
   {
