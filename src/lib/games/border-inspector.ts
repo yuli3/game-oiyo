@@ -2,33 +2,33 @@
  * Border Inspector Desk (#138) — Document Verification & Discrepancy Inspection Engine
  *
  * Implements:
- * - Checkpoint Date (`1982-11-23`) and Ministry Rulebook (Valid Issuing Cities, Official Seal, Non-Expired Dates)
+ * - Checkpoint Date (`1987-11-03`) and Bureau rulebook (Valid Issuing Cities, Official Seal, Non-Expired Dates)
  * - Multi-document Applicant Dossiers (Passport + Entry Permit) with clean and forged/discrepant cases
  * - 2-Field Discrepancy Inspector laser linker (highlights matching vs. conflicting fields)
- * - APPROVED / DENIED ink stamp judgment, Ministry Citations, and Daily Quota progression
+ * - APPROVED / DENIED ink stamp judgment, Bureau citations, and Daily Quota progression
  */
 
-export type NationId = 'arstotzka' | 'kolechia' | 'obristan';
+export type NationId = 'velmora' | 'korvesk' | 'taldin';
 
 export interface NationRule {
   id: NationId;
   validCities: string[];
 }
 
-export const CHECKPOINT_DATE = '1982-11-23';
+export const CHECKPOINT_DATE = '1987-11-03';
 
 export const NATION_RULES: Record<NationId, NationRule> = {
-  arstotzka: {
-    id: 'arstotzka',
-    validCities: ['Orvech Vonor', 'East Grestin'],
+  velmora: {
+    id: 'velmora',
+    validCities: ['Port Ilsen', 'Varnhold'],
   },
-  kolechia: {
-    id: 'kolechia',
-    validCities: ['Yurko City', 'Vedor'],
+  korvesk: {
+    id: 'korvesk',
+    validCities: ['Brennik', 'Sarovka'],
   },
-  obristan: {
-    id: 'obristan',
-    validCities: ['Skal', 'Lorndaz'],
+  taldin: {
+    id: 'taldin',
+    validCities: ['Mireth', 'Halvaro'],
   },
 };
 
@@ -101,12 +101,12 @@ export const SHIFT_CASES: ApplicantCase[] = [
     index: 0,
     fullName: 'Viktor Krazny',
     permitName: 'Viktor Krazny',
-    nation: 'arstotzka',
-    issuingCity: 'East Grestin',
-    passportId: 'AR-8841-K',
-    permitPassportId: 'AR-8841-K',
-    passportExpiry: '1984-05-12',
-    permitExpiry: '1983-02-01',
+    nation: 'velmora',
+    issuingCity: 'Varnhold',
+    passportId: 'VL-8841-K',
+    permitPassportId: 'VL-8841-K',
+    passportExpiry: '1989-05-12',
+    permitExpiry: '1988-02-01',
     purpose: 'work',
     sealAuthentic: true,
     isValid: true,
@@ -117,12 +117,12 @@ export const SHIFT_CASES: ApplicantCase[] = [
     index: 1,
     fullName: 'Elena Voronina',
     permitName: 'Elena Voronina',
-    nation: 'kolechia',
-    issuingCity: 'Yurko City',
-    passportId: 'KL-2094-V',
-    permitPassportId: 'KL-2094-V',
-    passportExpiry: '1982-09-14', // Expired before 1982-11-23!
-    permitExpiry: '1983-01-10',
+    nation: 'korvesk',
+    issuingCity: 'Brennik',
+    passportId: 'KV-2094-V',
+    permitPassportId: 'KV-2094-V',
+    passportExpiry: '1987-09-14', // Expired before the checkpoint date!
+    permitExpiry: '1988-01-10',
     purpose: 'visit',
     sealAuthentic: true,
     isValid: false,
@@ -131,14 +131,14 @@ export const SHIFT_CASES: ApplicantCase[] = [
   },
   {
     index: 2,
-    fullName: 'Jorji Costava',
-    permitName: 'Jorji Costava',
-    nation: 'obristan',
-    issuingCity: 'Cobrastan', // Invalid issuing city!
-    passportId: 'OB-7712-J',
-    permitPassportId: 'OB-7712-J',
-    passportExpiry: '1984-11-30',
-    permitExpiry: '1983-06-15',
+    fullName: 'Tomas Hadrin',
+    permitName: 'Tomas Hadrin',
+    nation: 'taldin',
+    issuingCity: 'Mirethburg', // Invalid issuing city!
+    passportId: 'TD-7712-J',
+    permitPassportId: 'TD-7712-J',
+    passportExpiry: '1989-11-30',
+    permitExpiry: '1988-06-15',
     purpose: 'transit',
     sealAuthentic: true,
     isValid: false,
@@ -149,12 +149,12 @@ export const SHIFT_CASES: ApplicantCase[] = [
     index: 3,
     fullName: 'Mikhail Petrov',
     permitName: 'Mikhail Petrov',
-    nation: 'arstotzka',
-    issuingCity: 'Orvech Vonor',
-    passportId: 'AR-5510-M',
-    permitPassportId: 'AR-5599-M', // Mismatched passport number on permit!
-    passportExpiry: '1985-03-20',
-    permitExpiry: '1983-08-19',
+    nation: 'velmora',
+    issuingCity: 'Port Ilsen',
+    passportId: 'VL-5510-M',
+    permitPassportId: 'VL-5599-M', // Mismatched passport number on permit!
+    passportExpiry: '1990-03-20',
+    permitExpiry: '1988-08-19',
     purpose: 'work',
     sealAuthentic: true,
     isValid: false,
@@ -165,12 +165,12 @@ export const SHIFT_CASES: ApplicantCase[] = [
     index: 4,
     fullName: 'Anya Sokolova',
     permitName: 'Anya Sokolova',
-    nation: 'obristan',
-    issuingCity: 'Skal',
-    passportId: 'OB-3391-A',
-    permitPassportId: 'OB-3391-A',
-    passportExpiry: '1984-07-01',
-    permitExpiry: '1983-04-22',
+    nation: 'taldin',
+    issuingCity: 'Mireth',
+    passportId: 'TD-3391-A',
+    permitPassportId: 'TD-3391-A',
+    passportExpiry: '1989-07-01',
+    permitExpiry: '1988-04-22',
     purpose: 'visit',
     sealAuthentic: true,
     isValid: true,
@@ -181,12 +181,12 @@ export const SHIFT_CASES: ApplicantCase[] = [
     index: 5,
     fullName: 'Darius Vane',
     permitName: 'Darius Vane',
-    nation: 'kolechia',
-    issuingCity: 'Vedor',
-    passportId: 'KL-9102-D',
-    permitPassportId: 'KL-9102-D',
-    passportExpiry: '1983-12-01',
-    permitExpiry: '1983-03-11',
+    nation: 'korvesk',
+    issuingCity: 'Sarovka',
+    passportId: 'KV-9102-D',
+    permitPassportId: 'KV-9102-D',
+    passportExpiry: '1988-12-01',
+    permitExpiry: '1988-03-11',
     purpose: 'transit',
     sealAuthentic: false, // Forged seal!
     isValid: false,
@@ -197,12 +197,12 @@ export const SHIFT_CASES: ApplicantCase[] = [
     index: 6,
     fullName: 'Sergei Volkov',
     permitName: 'Stepan Volkov', // Name mismatch!
-    nation: 'arstotzka',
-    issuingCity: 'East Grestin',
-    passportId: 'AR-6400-S',
-    permitPassportId: 'AR-6400-S',
-    passportExpiry: '1984-09-10',
-    permitExpiry: '1983-05-05',
+    nation: 'velmora',
+    issuingCity: 'Varnhold',
+    passportId: 'VL-6400-S',
+    permitPassportId: 'VL-6400-S',
+    passportExpiry: '1989-09-10',
+    permitExpiry: '1988-05-05',
     purpose: 'work',
     sealAuthentic: true,
     isValid: false,
@@ -213,12 +213,12 @@ export const SHIFT_CASES: ApplicantCase[] = [
     index: 7,
     fullName: 'Klara Lindqvist',
     permitName: 'Klara Lindqvist',
-    nation: 'kolechia',
-    issuingCity: 'Yurko City',
-    passportId: 'KL-4418-K',
-    permitPassportId: 'KL-4418-K',
-    passportExpiry: '1985-01-18',
-    permitExpiry: '1983-09-30',
+    nation: 'korvesk',
+    issuingCity: 'Brennik',
+    passportId: 'KV-4418-K',
+    permitPassportId: 'KV-4418-K',
+    passportExpiry: '1990-01-18',
+    permitExpiry: '1988-09-30',
     purpose: 'work',
     sealAuthentic: true,
     isValid: true,
@@ -376,11 +376,11 @@ export function stampApplicantDecision(
 
 /* ---------------- fresh shifts ---------------- */
 
-const FIRST = ['Viktor', 'Elena', 'Jorji', 'Mikhail', 'Anya', 'Darius', 'Sergei', 'Klara', 'Ivana', 'Pavel', 'Lena', 'Boris', 'Nadia', 'Oleg', 'Mira', 'Tomas', 'Vera', 'Anton', 'Zora', 'Emil', 'Sasha', 'Irina', 'Lev', 'Dana'];
-const LAST = ['Krazny', 'Voronina', 'Costava', 'Petrov', 'Sokolova', 'Vane', 'Volkov', 'Lindqvist', 'Hadek', 'Orlov', 'Novak', 'Ruzic', 'Brana', 'Kostic', 'Marek', 'Sorin', 'Dvorak', 'Lazar', 'Yeltsov', 'Kerin'];
-const FAKE_CITIES = ['Cobrastan', 'Grestin West', 'Vedorsk', 'Skalberg', 'Lorn', 'Yurko'];
-const NATIONS: NationId[] = ['arstotzka', 'kolechia', 'obristan'];
-const PREFIX: Record<NationId, string> = { arstotzka: 'AR', kolechia: 'KL', obristan: 'OB' };
+const FIRST = ['Viktor', 'Elena', 'Tomas', 'Mikhail', 'Anya', 'Darius', 'Sergei', 'Klara', 'Ivana', 'Pavel', 'Lena', 'Boris', 'Nadia', 'Oleg', 'Mira', 'Tomas', 'Vera', 'Anton', 'Zora', 'Emil', 'Sasha', 'Irina', 'Lev', 'Dana'];
+const LAST = ['Krazny', 'Voronina', 'Hadrin', 'Petrov', 'Sokolova', 'Vane', 'Volkov', 'Lindqvist', 'Hadek', 'Orlov', 'Novak', 'Ruzic', 'Brana', 'Kostic', 'Marek', 'Sorin', 'Dvorak', 'Lazar', 'Yeltsov', 'Kerin'];
+const FAKE_CITIES = ['Mirethburg', 'Ilsenport', 'Varnsk', 'Brennholm', 'Sarovo', 'Old Halvaro'];
+const NATIONS: NationId[] = ['velmora', 'korvesk', 'taldin'];
+const PREFIX: Record<NationId, string> = { velmora: 'VL', korvesk: 'KV', taldin: 'TD' };
 const PURPOSES: ApplicantCase['purpose'][] = ['transit', 'work', 'visit'];
 const FAULTS: Exclude<DiscrepancyType, 'none'>[] = ['expired_passport', 'invalid_city', 'id_mismatch', 'name_mismatch', 'forged_seal', 'expired_permit'];
 

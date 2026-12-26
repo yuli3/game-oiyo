@@ -115,31 +115,31 @@ const COPY: Record<
     verifiedAlert: '✅ 두 항목 간 위조·불일치가 발견되지 않았습니다.',
     passportTitle: '여권 (PASSPORT)',
     permitTitle: '입국 허가증 (ENTRY PERMIT)',
-    rulebookTitle: '입국부 공식 규칙서 (RULEBOOK)',
+    rulebookTitle: '입국 관리국 규칙서 (RULEBOOK)',
     nameField: '성명',
     nationField: '국적',
     cityField: '발급 도시',
     idField: '여권 번호',
     expiryField: '유효 만료일',
     purposeField: '방문 목적',
-    sealField: '입국부 직인',
-    sealOfficial: '★ 정식 아스토츠카 직인',
+    sealField: '관리국 직인',
+    sealOfficial: '★ 정식 관리국 직인',
     sealForged: '✖ 위조 직인 (테두리 찌그러짐)',
     ruleCitiesLabel: '국가별 적법 발급 도시 (클릭 대조)',
     ruleSealLabel: '정식 직인 규격 (클릭 대조)',
-    ruleExpiryLabel: '모든 서류 만료일은 1982-11-23 이후여야 함',
+    ruleExpiryLabel: '모든 서류 만료일은 1987-11-03 이후여야 함',
     approveBtn: '승인 스탬프 [APPROVED]',
     denyBtn: '거부 스탬프 [DENIED]',
     newShiftBtn: '새 근무 교대 시작',
-    citationNotice: '입국부 프로토콜 위반 경고장 발부:',
+    citationNotice: '관리국 경고장 발부:',
     shiftCompleteTitle: '일일 국경 검문 근무 완수!',
-    shiftCompleteDesc: '8명의 입국 심사 업무를 무사히 마치고 가족 부양 급여를 수령했습니다.',
+    shiftCompleteDesc: '오늘 근무의 입국 심사를 모두 마치고 급여를 받았어요. 내일은 더 바빠져요.',
     firedTitle: '경고 누적으로 해고됨',
-    firedDesc: '입국부 보안 규정 위반이 4회 누적되어 검문소에서 해임되었습니다.',
+    firedDesc: '경고장이 한도까지 쌓여 검문소에서 해임되었어요. 같은 날을 새 근무로 다시 할 수 있어요.',
     nations: {
-      arstotzka: '아스토츠카 (Arstotzka)',
-      kolechia: '콜레치아 (Kolechia)',
-      obristan: '오브리스탄 (Obristan)',
+      velmora: '벨모라 (Velmora)',
+      korvesk: '코르베스크 (Korvesk)',
+      taldin: '탈딘 (Taldin)',
     },
     reasons: {
       none: '이상 없음',
@@ -165,31 +165,31 @@ const COPY: Record<
     verifiedAlert: '✅ No conflict between the selected fields.',
     passportTitle: 'PASSPORT',
     permitTitle: 'ENTRY PERMIT',
-    rulebookTitle: 'MINISTRY RULEBOOK',
+    rulebookTitle: 'BUREAU OF ENTRY RULEBOOK',
     nameField: 'Full Name',
     nationField: 'Nation',
     cityField: 'Issuing City',
     idField: 'Passport No.',
     expiryField: 'Expires On',
     purposeField: 'Purpose',
-    sealField: 'Ministry Seal',
-    sealOfficial: '★ Official Ministry Seal',
+    sealField: 'Bureau Seal',
+    sealOfficial: '★ Official Bureau Seal',
     sealForged: '✖ Forged Seal (Warped Crest)',
     ruleCitiesLabel: 'Valid Issuing Cities (Click to Inspect)',
     ruleSealLabel: 'Authentic Seal Standard (Click to Inspect)',
-    ruleExpiryLabel: 'All expiry dates must be on or after 1982-11-23',
+    ruleExpiryLabel: 'All expiry dates must be on or after 1987-11-03',
     approveBtn: 'STAMP [APPROVED]',
     denyBtn: 'STAMP [DENIED]',
     newShiftBtn: 'New Shift',
-    citationNotice: 'Ministry of Admission Citation:',
+    citationNotice: 'Bureau of Entry citation:',
     shiftCompleteTitle: 'Daily Shift Complete!',
-    shiftCompleteDesc: 'You processed all 8 border applicants and earned your daily salary.',
+    shiftCompleteDesc: 'You processed every applicant on today\'s shift and earned your pay. Tomorrow gets busier.',
     firedTitle: 'Arrested for Negligence',
-    firedDesc: 'You accumulated 4 Ministry Citations and were relieved of duty.',
+    firedDesc: 'You reached the citation limit and were relieved of duty. You can retry the same day with a new shift.',
     nations: {
-      arstotzka: 'Arstotzka',
-      kolechia: 'Kolechia',
-      obristan: 'Obristan',
+      velmora: 'Velmora',
+      korvesk: 'Korvesk',
+      taldin: 'Taldin',
     },
     reasons: {
       none: 'Clear',
@@ -199,7 +199,7 @@ const COPY: Record<
       invalid_city: 'Invalid issuing city on passport',
       id_mismatch: 'Mismatched passport ID on permit',
       name_mismatch: 'Mismatched name on entry permit',
-      forged_seal: 'Forged Ministry seal on permit',
+      forged_seal: 'Forged Bureau seal on permit',
     },
   },
   ja: {
@@ -215,31 +215,31 @@ const COPY: Record<
     verifiedAlert: '✅ 選択した2項目に矛盾はありません。',
     passportTitle: 'パスポート (PASSPORT)',
     permitTitle: '入国許可証 (ENTRY PERMIT)',
-    rulebookTitle: '入国省 公式規則書 (RULEBOOK)',
+    rulebookTitle: '入国管理局 規則書 (RULEBOOK)',
     nameField: '氏名',
     nationField: '国籍',
     cityField: '発行都市',
     idField: '旅券番号',
     expiryField: '有効期限',
     purposeField: '入国目的',
-    sealField: '入国省公印',
+    sealField: '管理局公印',
     sealOfficial: '★ 正規公印',
     sealForged: '✖ 偽造公印 (刻印歪み)',
     ruleCitiesLabel: '国別の正規発行都市 (クリック照合)',
     ruleSealLabel: '正規公印規定 (クリック照合)',
-    ruleExpiryLabel: '有効期限は1982-11-23以降であること',
+    ruleExpiryLabel: '有効期限は1987-11-03以降であること',
     approveBtn: '承認スタンプ [APPROVED]',
     denyBtn: '拒否スタンプ [DENIED]',
     newShiftBtn: '新しいシフト',
-    citationNotice: '入国省プロトコル違反警告:',
+    citationNotice: '管理局からの警告:',
     shiftCompleteTitle: '本日の検問シフト完了！',
-    shiftCompleteDesc: '全8名の入国審査を終え、本日の給与を受け取りました。',
+    shiftCompleteDesc: '今日の勤務の審査をすべて終え、給与を受け取りました。明日はもっと忙しくなります。',
     firedTitle: '警告累積により解雇',
-    firedDesc: '違反警告が4回に達したため検問所から解任されました。',
+    firedDesc: '警告が上限に達したため検問所から解任されました。同じ日を新しい勤務でやり直せます。',
     nations: {
-      arstotzka: 'アルストツカ (Arstotzka)',
-      kolechia: 'コレチア (Kolechia)',
-      obristan: 'オブリスタン (Obristan)',
+      velmora: 'ヴェルモラ (Velmora)',
+      korvesk: 'コルヴェスク (Korvesk)',
+      taldin: 'タルディン (Taldin)',
     },
     reasons: {
       none: '異常なし',
@@ -265,31 +265,31 @@ const COPY: Record<
     verifiedAlert: '✅ 所选两项核对无误。',
     passportTitle: '护照 (PASSPORT)',
     permitTitle: '入境许可证 (ENTRY PERMIT)',
-    rulebookTitle: '入境部规则手册 (RULEBOOK)',
+    rulebookTitle: '入境管理局规则手册 (RULEBOOK)',
     nameField: '姓名',
     nationField: '国籍',
     cityField: '签发城市',
     idField: '护照编号',
     expiryField: '有效期限',
     purposeField: '入境目的',
-    sealField: '入境部印章',
+    sealField: '管理局印章',
     sealOfficial: '★ 官方正品钢印',
     sealForged: '✖ 伪造假章 (边缘变形)',
     ruleCitiesLabel: '各国合法签发城市 (点击比对)',
     ruleSealLabel: '官方钢印规范 (点击比对)',
-    ruleExpiryLabel: '所有证件有效期必须在 1982-11-23 当天或之后',
+    ruleExpiryLabel: '所有证件有效期必须在 1987-11-03 当天或之后',
     approveBtn: '批准盖章 [APPROVED]',
     denyBtn: '拒绝盖章 [DENIED]',
     newShiftBtn: '开始新班次',
-    citationNotice: '入境部违规警告罚单：',
+    citationNotice: '管理局警告罚单：',
     shiftCompleteTitle: '今日执勤圆满完成！',
-    shiftCompleteDesc: '成功审查全部 8 名入境人员并领取了今日薪水。',
+    shiftCompleteDesc: '今天班次的入境人员已全部审查完毕，领取了薪水。明天会更忙。',
     firedTitle: '违规过多被捕解职',
-    firedDesc: '累计收到 4 张入境部罚单，你已被解除边境检查官职务。',
+    firedDesc: '罚单已达上限，你被解除了检查官职务。可以用新的班次重来同一天。',
     nations: {
-      arstotzka: '阿什托兹卡 (Arstotzka)',
-      kolechia: '科.雷奇亚 (Kolechia)',
-      obristan: '奥布里斯坦 (Obristan)',
+      velmora: '维尔莫拉 (Velmora)',
+      korvesk: '科尔维斯克 (Korvesk)',
+      taldin: '塔尔丁 (Taldin)',
     },
     reasons: {
       none: '无异常',
@@ -327,19 +327,19 @@ const COPY: Record<
     sealForged: '✖ Sello Falsificado',
     ruleCitiesLabel: 'Ciudades Emisoras Válidas (Clic)',
     ruleSealLabel: 'Norma de Sello Oficial (Clic)',
-    ruleExpiryLabel: 'Vencimiento debe ser igual o posterior a 1982-11-23',
+    ruleExpiryLabel: 'Vencimiento debe ser igual o posterior a 1987-11-03',
     approveBtn: 'SELLAR [APPROVED]',
     denyBtn: 'SELLAR [DENIED]',
     newShiftBtn: 'Nuevo Turno',
-    citationNotice: 'Amonestación del Ministerio:',
+    citationNotice: 'Amonestación de la Oficina de Entrada:',
     shiftCompleteTitle: '¡Turno Completado!',
-    shiftCompleteDesc: 'Procesaste a los 8 solicitantes y cobraste tu salario del día.',
+    shiftCompleteDesc: 'Revisaste a todos los solicitantes del turno y cobraste tu sueldo. Mañana habrá más trabajo.',
     firedTitle: 'Despedido por Negligencia',
-    firedDesc: 'Acumulaste 4 amonestaciones del Ministerio.',
+    firedDesc: 'Llegaste al límite de amonestaciones. Puedes repetir el mismo día con un turno nuevo.',
     nations: {
-      arstotzka: 'Arstotzka',
-      kolechia: 'Kolechia',
-      obristan: 'Obristan',
+      velmora: 'Velmora',
+      korvesk: 'Korvesk',
+      taldin: 'Taldin',
     },
     reasons: {
       none: 'Correcto',
@@ -365,7 +365,7 @@ const COPY: Record<
     verifiedAlert: '✅ Aucun conflit entre les deux champs sélectionnés.',
     passportTitle: 'PASSEPORT',
     permitTitle: 'PERMIS D’ENTRÉE',
-    rulebookTitle: 'RÈGLEMENT DU MINISTÈRE',
+    rulebookTitle: 'RÈGLEMENT DU BUREAU DES ENTRÉES',
     nameField: 'Nom Complet',
     nationField: 'Nation',
     cityField: 'Ville d’Émission',
@@ -377,19 +377,19 @@ const COPY: Record<
     sealForged: '✖ Sceau Contrefait',
     ruleCitiesLabel: 'Villes d’Émission Valides (Cliquer)',
     ruleSealLabel: 'Norme du Sceau Officiel (Cliquer)',
-    ruleExpiryLabel: 'Expiration le ou après le 1982-11-23',
+    ruleExpiryLabel: 'Expiration le ou après le 1987-11-03',
     approveBtn: 'TAMPONNER [APPROVED]',
     denyBtn: 'TAMPONNER [DENIED]',
     newShiftBtn: 'Nouveau Service',
-    citationNotice: 'Avertissement du Ministère :',
+    citationNotice: 'Avertissement du Bureau des entrées :',
     shiftCompleteTitle: 'Service Quotidien Terminé !',
-    shiftCompleteDesc: 'Vous avez contrôlé les 8 voyageurs et perçu votre salaire.',
+    shiftCompleteDesc: 'Vous avez contrôlé tous les voyageurs du jour et touché votre salaire. Demain sera plus chargé.',
     firedTitle: 'Renvoyé pour Négligence',
-    firedDesc: 'Vous avez cumulé 4 blâmes du Ministère.',
+    firedDesc: 'Vous avez atteint la limite de blâmes. Vous pouvez rejouer le même jour avec un nouveau service.',
     nations: {
-      arstotzka: 'Arstotzka',
-      kolechia: 'Kolechia',
-      obristan: 'Obristan',
+      velmora: 'Velmora',
+      korvesk: 'Korvesk',
+      taldin: 'Taldin',
     },
     reasons: {
       none: 'Conforme',
@@ -605,7 +605,7 @@ export default function BorderInspector({ lang = 'ko' }: BorderInspectorProps) {
     ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('MINISTRY OF ADMISSION', 627, 46);
+    ctx.fillText('BUREAU OF ENTRY', 627, 46);
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 15px monospace';
     ctx.fillText(applicant.fullName, 627, 74);
@@ -652,7 +652,7 @@ export default function BorderInspector({ lang = 'ko' }: BorderInspectorProps) {
         <div className="flex items-center gap-2.5">
           <img
             src={BORDER_INSPECTOR_SPRITES.passport}
-            alt="Arstotzka Passport"
+            alt="Passport"
             width={40}
             height={40}
             className="size-10 object-contain drop-shadow-sm"
@@ -729,7 +729,7 @@ export default function BorderInspector({ lang = 'ko' }: BorderInspectorProps) {
         </div>
       )}
 
-      {/* 3-Column Desk: Passport | Entry Permit | Ministry Rulebook */}
+      {/* 3-Column Desk: Passport | Entry Permit | Bureau rulebook */}
       {state.status === 'playing' ? (
         <>
           <div className="relative grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -890,7 +890,7 @@ export default function BorderInspector({ lang = 'ko' }: BorderInspectorProps) {
           {state.status === 'shift_complete' ? (
             <img
               src={BORDER_INSPECTOR_SPRITES.trophy}
-              alt="Ministry of Admission Trophy"
+              alt="Bureau of Entry trophy"
               width={64}
               height={64}
               className="size-16 object-contain animate-bounce drop-shadow-md"
@@ -898,7 +898,7 @@ export default function BorderInspector({ lang = 'ko' }: BorderInspectorProps) {
           ) : (
             <img
               src={BORDER_INSPECTOR_SPRITES.seal}
-              alt="Ministry Seal"
+              alt="Bureau seal"
               width={56}
               height={56}
               className="size-14 object-contain opacity-80"
