@@ -20,15 +20,16 @@ import { copyShareCardToClipboard, createShareCardCanvas, downloadShareCard } fr
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-unified';
 import { shareCardLabels } from '../../lib/games/share-labels';
+import { freshVariant } from '../../lib/games/stage-variety';
 
 const SAVE = 'oiyo:hitori:v1';
 const COPY = {
-  ko: { title: '히토리', sub: '고요한 논리 정원', desc: '중복 숫자를 가리고, 흰 칸의 연결을 지키세요.', newGame: '새 퍼즐', undo: '되돌리기', hint: '힌트', sound: '소리', pause: '일시정지', resume: '계속하기', moves: '수', shaded: '검은 칸', win: '정원이 완성되었어요', next: '다음 퍼즐', restored: '이어서 플레이할 준비가 됐어요', duplicate: '중복', adjacent: '검은 칸 인접', connected: '흰 칸 연결', progress: '정원 완성도' },
-  en: { title: 'Hitori', sub: 'A quiet logic garden', desc: 'Shade duplicates while keeping every white cell connected.', newGame: 'New puzzle', undo: 'Undo', hint: 'Hint', sound: 'Sound', pause: 'Pause', resume: 'Resume', moves: 'Moves', shaded: 'Shaded', win: 'The garden is complete', next: 'Next puzzle', restored: 'Your puzzle is ready to continue', duplicate: 'Unique lines', adjacent: 'Black spacing', connected: 'White network', progress: 'Garden Purity' },
-  ja: { title: 'ひとりにしてくれ', sub: '静かな論理の庭', desc: '重複を黒くして、白マスをつなげましょう。', newGame: '新しい問題', undo: '戻す', hint: 'ヒント', sound: 'サウンド', pause: '一時停止', resume: '続ける', moves: '手数', shaded: '黒マス', win: '庭が完成しました', next: '次の問題', restored: '続きから遊べます', duplicate: '重複なし', adjacent: '黒の間隔', connected: '白の接続', progress: '庭の完成度' },
-  zh: { title: '数壹', sub: '静谧逻辑花园', desc: '涂掉重复数字，并保持所有白格相连。', newGame: '新谜题', undo: '撤销', hint: '提示', sound: '声音', pause: '暂停', resume: '继续', moves: '步数', shaded: '黑格', win: '花园完成了', next: '下一题', restored: '可以继续上次谜题', duplicate: '行列唯一', adjacent: '黑格间距', connected: '白格连通', progress: '花园完成度' },
-  fr: { title: 'Hitori', sub: 'Un jardin de logique', desc: 'Noircissez les doublons en gardant les cases blanches reliées.', newGame: 'Nouvelle grille', undo: 'Annuler', hint: 'Indice', sound: 'Son', pause: 'Pause', resume: 'Reprendre', moves: 'Coups', shaded: 'Noires', win: 'Le jardin est terminé', next: 'Grille suivante', restored: 'Votre partie est prête', duplicate: 'Lignes uniques', adjacent: 'Espacement noir', connected: 'Réseau blanc', progress: 'Harmonie du jardin' },
-  es: { title: 'Hitori', sub: 'Un jardín lógico', desc: 'Sombrea duplicados y mantén conectadas todas las casillas blancas.', newGame: 'Nuevo puzle', undo: 'Deshacer', hint: 'Pista', sound: 'Sonido', pause: 'Pausa', resume: 'Continuar', moves: 'Movimientos', shaded: 'Negras', win: 'El jardín está completo', next: 'Siguiente puzle', restored: 'Tu partida está lista', duplicate: 'Líneas únicas', adjacent: 'Separación negra', connected: 'Red blanca', progress: 'Armonía del jardín' }
+  ko: { level: '단계', title: '히토리', sub: '고요한 논리 정원', desc: '중복 숫자를 가리고, 흰 칸의 연결을 지키세요.', newGame: '새 퍼즐', undo: '되돌리기', hint: '힌트', sound: '소리', pause: '일시정지', resume: '계속하기', moves: '수', shaded: '검은 칸', win: '정원이 완성되었어요', next: '다음 퍼즐', restored: '이어서 플레이할 준비가 됐어요', duplicate: '중복', adjacent: '검은 칸 인접', connected: '흰 칸 연결', progress: '정원 완성도' },
+  en: { level: 'Level', title: 'Hitori', sub: 'A quiet logic garden', desc: 'Shade duplicates while keeping every white cell connected.', newGame: 'New puzzle', undo: 'Undo', hint: 'Hint', sound: 'Sound', pause: 'Pause', resume: 'Resume', moves: 'Moves', shaded: 'Shaded', win: 'The garden is complete', next: 'Next puzzle', restored: 'Your puzzle is ready to continue', duplicate: 'Unique lines', adjacent: 'Black spacing', connected: 'White network', progress: 'Garden Purity' },
+  ja: { level: 'レベル', title: 'ひとりにしてくれ', sub: '静かな論理の庭', desc: '重複を黒くして、白マスをつなげましょう。', newGame: '新しい問題', undo: '戻す', hint: 'ヒント', sound: 'サウンド', pause: '一時停止', resume: '続ける', moves: '手数', shaded: '黒マス', win: '庭が完成しました', next: '次の問題', restored: '続きから遊べます', duplicate: '重複なし', adjacent: '黒の間隔', connected: '白の接続', progress: '庭の完成度' },
+  zh: { level: '关卡', title: '数壹', sub: '静谧逻辑花园', desc: '涂掉重复数字，并保持所有白格相连。', newGame: '新谜题', undo: '撤销', hint: '提示', sound: '声音', pause: '暂停', resume: '继续', moves: '步数', shaded: '黑格', win: '花园完成了', next: '下一题', restored: '可以继续上次谜题', duplicate: '行列唯一', adjacent: '黑格间距', connected: '白格连通', progress: '花园完成度' },
+  fr: { level: 'Niveau', title: 'Hitori', sub: 'Un jardin de logique', desc: 'Noircissez les doublons en gardant les cases blanches reliées.', newGame: 'Nouvelle grille', undo: 'Annuler', hint: 'Indice', sound: 'Son', pause: 'Pause', resume: 'Reprendre', moves: 'Coups', shaded: 'Noires', win: 'Le jardin est terminé', next: 'Grille suivante', restored: 'Votre partie est prête', duplicate: 'Lignes uniques', adjacent: 'Espacement noir', connected: 'Réseau blanc', progress: 'Harmonie du jardin' },
+  es: { level: 'Nivel', title: 'Hitori', sub: 'Un jardín lógico', desc: 'Sombrea duplicados y mantén conectadas todas las casillas blancas.', newGame: 'Nuevo puzle', undo: 'Deshacer', hint: 'Pista', sound: 'Sonido', pause: 'Pausa', resume: 'Continuar', moves: 'Movimientos', shaded: 'Negras', win: 'El jardín está completo', next: 'Siguiente puzle', restored: 'Tu partida está lista', duplicate: 'Líneas únicas', adjacent: 'Separación negra', connected: 'Red blanca', progress: 'Armonía del jardín' }
 };
 
 const HINT_COPY: Record<keyof typeof COPY, Record<HitoriHint['reason'], string>> = {
@@ -140,6 +141,8 @@ export default function Hitori({ locale = 'ko' }: { locale?: string }) {
       setState(saved);
       setRestored(true);
       setPaused(true);
+    } else {
+      setState(createHitori(freshVariant(), 1));
     }
   }, []);
 
@@ -179,7 +182,8 @@ export default function Hitori({ locale = 'ko' }: { locale?: string }) {
 
   const fresh = () => {
     MobileHapticsPro.medium();
-    setState(createHitori(state.seed + 1));
+    // a cleared board moves up a level; a skipped one deals another board at the same level
+    setState(createHitori(freshVariant(), state.won ? state.level + 1 : state.level));
     setPaused(false);
     setRestored(false);
     setHint(null);
@@ -196,18 +200,19 @@ export default function Hitori({ locale = 'ko' }: { locale?: string }) {
     return dirs.some(([dr, dc]) => {
       const nr = r + dr;
       const nc = c + dc;
-      return nr >= 0 && nr < 5 && nc >= 0 && nc < 5 && state.dark[nr][nc];
+      return nr >= 0 && nr < state.size && nc >= 0 && nc < state.size && state.dark[nr][nc];
     });
   };
 
   const move = (e: React.KeyboardEvent, index: number) => {
-    const r = Math.floor(index / 5);
-    const c = index % 5;
+    const size = state.size;
+    const r = Math.floor(index / size);
+    const c = index % size;
     let n = index;
-    if (e.key === 'ArrowUp') n = Math.max(0, r - 1) * 5 + c;
-    else if (e.key === 'ArrowDown') n = Math.min(4, r + 1) * 5 + c;
-    else if (e.key === 'ArrowLeft') n = r * 5 + Math.max(0, c - 1);
-    else if (e.key === 'ArrowRight') n = r * 5 + Math.min(4, c + 1);
+    if (e.key === 'ArrowUp') n = Math.max(0, r - 1) * size + c;
+    else if (e.key === 'ArrowDown') n = Math.min(size - 1, r + 1) * size + c;
+    else if (e.key === 'ArrowLeft') n = r * size + Math.max(0, c - 1);
+    else if (e.key === 'ArrowRight') n = r * size + Math.min(size - 1, c + 1);
     else return;
     e.preventDefault();
     MobileHapticsPro.light();
@@ -233,7 +238,7 @@ export default function Hitori({ locale = 'ko' }: { locale?: string }) {
           <div className="grid grid-cols-3 gap-2" aria-label="game stats">
             <Stat label={t.moves} value={state.moves} />
             <Stat label={t.shaded} value={shaded} />
-            <Stat label="Seed" value={state.seed + 1} />
+            <Stat label={t.level} value={state.level} />
           </div>
 
           {/* Progress Bar */}
@@ -258,10 +263,15 @@ export default function Hitori({ locale = 'ko' }: { locale?: string }) {
 
           {/* Puzzle Grid */}
           <div className="relative rounded-3xl border border-border bg-muted/30 p-3 shadow-inner">
-            <div className="grid grid-cols-5 gap-1.5" role="grid" aria-label={t.title}>
+            <div
+              className={`grid grid-cols-(--board-cols) ${state.size > 6 ? 'gap-1' : 'gap-1.5'}`}
+              style={{ '--board-cols': `repeat(${state.size}, minmax(0, 1fr))` } as React.CSSProperties}
+              role="grid"
+              aria-label={t.title}
+            >
               {state.values.flatMap((row, r) =>
                 row.map((value, c) => {
-                  const i = r * 5 + c;
+                  const i = r * state.size + c;
                   const isAdjError = hasAdjBlack(r, c);
                   return (
                     <button
@@ -284,7 +294,7 @@ export default function Hitori({ locale = 'ko' }: { locale?: string }) {
                         }
                         act((s) => toggleHitori(s, i));
                       }}
-                      className={`relative overflow-hidden aspect-square min-h-12 rounded-xl border text-lg font-black transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-primary ${
+                      className={`relative overflow-hidden aspect-square ${state.size > 6 ? 'min-h-9 text-base' : 'min-h-12 text-lg'} rounded-xl border font-black transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-primary ${
                         state.dark[r][c] ? 'text-primary-foreground border-foreground/30 shadow-sm' : 'bg-card hover:bg-primary/10 border-border text-foreground'
                       } ${hint?.cells.includes(i) ? 'ring-4 ring-warning' : ''} ${
                         isAdjError ? 'ring-2 ring-destructive animate-pulse' : ''
@@ -328,7 +338,7 @@ export default function Hitori({ locale = 'ko' }: { locale?: string }) {
           {hint && (
             <p className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-center text-xs font-bold text-foreground" role="status">
               {hintCopy[hint.reason]}
-              {hint.cells.length ? ` · ${hint.cells.map((i) => `${Math.floor(i / 5) + 1},${(i % 5) + 1}`).join(' / ')}` : ''}
+              {hint.cells.length ? ` · ${hint.cells.map((i) => `${Math.floor(i / state.size) + 1},${(i % state.size) + 1}`).join(' / ')}` : ''}
             </p>
           )}
 
