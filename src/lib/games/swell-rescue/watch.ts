@@ -24,9 +24,13 @@ export interface Watch {
   call: readonly [seed: number, bot: number] | null;
   /** What can be fitted now; null while a call is on. */
   offer: Fit[] | null;
+  /** The call under way as it was left, so that walking away is neither a loss nor a fresh try. */
+  run: number[] | null;
+  /** This watch has gone further than any before it. */
+  record: boolean;
 }
 
-export const newWatch = (): Watch => ({ done: 0, hull: 100, chances: CHANCES, fits: {}, past: [], call: null, offer: null });
+export const newWatch = (): Watch => ({ done: 0, hull: 100, chances: CHANCES, fits: {}, past: [], call: null, offer: null, run: null, record: false });
 export const fitted = (w: Watch, f: Fit) => w.fits[f] ?? 0;
 
 export function offers(w: Watch, random: () => number = Math.random): Fit[] {
@@ -39,12 +43,12 @@ export function offers(w: Watch, random: () => number = Math.random): Fit[] {
 }
 
 export function afterWin(w: Watch, kind: Kind, hull: number, quick: boolean, random?: () => number): Watch {
-  const next: Watch = { ...w, done: w.done + 1, hull: Math.min(100, Math.round(hull) + (quick ? QUICK_MEND : MEND)), past: [kind, ...w.past].slice(0, 2), call: null };
+  const next: Watch = { ...w, done: w.done + 1, hull: Math.min(100, Math.round(hull) + (quick ? QUICK_MEND : MEND)), past: [kind, ...w.past].slice(0, 2), call: null, run: null };
   const offer = offers(next, random);
   return { ...next, offer: offer.length ? offer : null };
 }
 export function afterLoss(w: Watch, kind: Kind): Watch {
-  return { ...w, chances: w.chances - 1, hull: Math.max(SPARE_HULL, w.hull), past: [kind, ...w.past].slice(0, 2), call: null, offer: null };
+  return { ...w, chances: w.chances - 1, hull: Math.max(SPARE_HULL, w.hull), past: [kind, ...w.past].slice(0, 2), call: null, offer: null, run: null };
 }
 export function fit(w: Watch, f: Fit): Watch {
   if (!w.offer?.includes(f)) return w;
@@ -80,7 +84,8 @@ export function readWatch(store: StorageLike | null = storage()): Watch | null {
     const past = Array.isArray(d.past) ? d.past.filter((k) => KINDS.includes(k)).slice(0, 2) : [];
     const call = Array.isArray(d.call) && whole(d.call[0], 1, 0x7fffffff) && typeof d.call[1] === 'number' && d.call[1] > 0 && d.call[1] < 400 ? ([d.call[0], d.call[1]] as const) : null;
     const offer = Array.isArray(d.offer) ? d.offer.filter((f) => FITS.includes(f)).slice(0, 3) : null;
-    return { done: d.done, hull: d.hull, chances: d.chances, fits, past, call, offer: offer?.length ? offer : null };
+    const run = call && Array.isArray(d.run) && d.run.length <= 192 && d.run.every(Number.isFinite) ? d.run : null;
+    return { done: d.done, hull: d.hull, chances: d.chances, fits, past, call, offer: offer?.length ? offer : null, run, record: d.record === true };
   } catch { return null; }
 }
 export function writeWatch(w: Watch | null, store: StorageLike | null = storage()) {

@@ -73,6 +73,19 @@ describe('the reserve', () => {
     expect([sim.state[S.souls], sim.state[S.left]]).toEqual([first + 1, 0]);
     expect(lateCall(sim, stage)).toBe(false);
   }, 120_000);
+  it('a call left half way is taken up where it was, with somebody reported late too', () => {
+    const [level, found] = reserve.calls.flatMap((row, i) => row.map((f) => [i + 1, f as unknown as Found] as const)).find(([n, f]) => makeCall(n, f[0]).late)!;
+    const stage = makeCall(level, ...found);
+    setUp(sim, stage);
+    let steps = 0;
+    while (!lateCall(sim, stage) && steps < 30_000) { sim.auto(5); steps += 5; }
+    const run = sim.save(), hull = sim.state[S.health];
+    setUp(sim, stage);
+    expect(sim.load(run, stage.weather)).toBe(false);
+    sim.soul(stage.late![0], stage.late![1], false, stage.warmth);
+    expect(sim.load(run, stage.weather)).toBe(true);
+    expect([sim.state[S.left], sim.state[S.health]]).toEqual([1, hull]);
+  }, 60_000);
   it('passes over the jobs just done and the call just played', () => {
     for (let i = 0; i < 60; i += 1) {
       const [seed] = fromReserve({ level: 40, not: ['run', 'fire'] }, reserve.calls[29][1][0]);
@@ -129,12 +142,12 @@ describe('the endless watch', () => {
   it('comes back after a reload, and rubbish does not', () => {
     let kept: string | null = null;
     const store = { getItem: () => kept, setItem: (_: string, v: string) => { kept = v; } };
-    const w: Watch = { done: 6, hull: 63, chances: 2, fits: { net: 2 }, past: ['tow', 'run'], call: [99, 80.5], offer: ['repair', 'net', 'pump'] };
+    const w: Watch = { done: 6, hull: 63, chances: 2, fits: { net: 2 }, past: ['tow', 'run'], call: [99, 80.5], offer: ['repair', 'net', 'pump'], run: [1.5, 2], record: true };
     writeWatch(w, store);
     expect(readWatch(store)).toEqual(w);
     for (const bad of ['junk', 'null', '{"done":-1}', '{"done":2,"hull":500,"chances":2}']) { kept = bad; expect(readWatch(store)).toBeNull(); }
     kept = '{"done":2,"hull":50,"chances":2,"fits":{"net":9,"x":1},"past":["no"],"call":["a",1],"offer":["zz"]}';
-    expect(readWatch(store)).toEqual({ done: 2, hull: 50, chances: 2, fits: {}, past: [], call: null, offer: null });
+    expect(readWatch(store)).toEqual({ done: 2, hull: 50, chances: 2, fits: {}, past: [], call: null, offer: null, run: null, record: false });
     kept = null;
     expect(writeWatchBest(4, store)).toBe(4);
     expect(writeWatchBest(2, store)).toBe(4);

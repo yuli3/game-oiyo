@@ -166,8 +166,8 @@ export default function SwellRescue({ locale }: { locale: string }) {
       recordResult(SLUG, "w");
       recordAchievementEvent(SLUG, "cleared");
       if (st.level && watchRef.current) {
-        const w = lookAhead(afterWin(watchRef.current, st.kind, e.value, seconds <= st.par));
-        const old = readWatchBest();
+        const old = readWatchBest(), won = afterWin(watchRef.current, st.kind, e.value, seconds <= st.par);
+        const w = lookAhead({ ...won, record: won.record || won.done > old });
         setWatchBest(writeWatchBest(w.done));
         keepWatch(w);
         setResult({ kind: "cleared", stars, seconds, hull: Math.round(e.value), ran, best: w.done > old });
@@ -181,15 +181,16 @@ export default function SwellRescue({ locale }: { locale: string }) {
         setResult({ kind: "cleared", stars, seconds, hull: Math.round(e.value), ran, best: !old || seconds < old.seconds - 1e-9 });
         return;
       }
-      const before = saveRef.current.best[st.id];
-      const next = withClear(saveRef.current, st.id, stars, seconds);
+      const before = saveRef.current.best[st.id], had = saveRef.current.stars[st.id] ?? 0;
+      const next = withClear(saveRef.current, st.id, stars, st.drawn ? undefined : seconds);
       saveRef.current = next;
       setSave(next);
       writeSave(next);
       writeLast("");
       setLast(null);
       recordBest(SLUG, totalStars(next), "score", `${Object.keys(next.stars).length}/${stages().length}`);
-      setResult({ kind: "cleared", stars, seconds, hull: Math.round(e.value), ran, best: before === undefined || seconds < before - 1e-9 });
+      // Another layout is another distance, so there only the stars compare.
+      setResult({ kind: "cleared", stars, seconds, hull: Math.round(e.value), ran, best: st.drawn ? stars > had : before === undefined || seconds < before - 1e-9 });
     } else if (OVER.has(e.type)) {
       s?.fail();
       buzz?.fire("fail");
@@ -363,7 +364,11 @@ export default function SwellRescue({ locale }: { locale: string }) {
     setView("play");
     writeRun(null);
     setKept(null);
-    if (from) e.resume(s, from.run); else if (w) e.start(withFits(s, w), { hull: w.hull, gear: gearOf(w) }); else e.start(s);
+    if (from) e.resume(s, from.run);
+    else if (w) {
+      const boat = { hull: w.hull, gear: gearOf(w) };
+      if (w.run) e.resume(withFits(s, w), w.run, boat); else e.start(withFits(s, w), boat);
+    } else e.start(s);
     // While this one is on, find the one after it.
     if (w) scout.current?.want({ level: w.done + 2, not: [s.kind, ...w.past].slice(0, 2) }); else if (!s.daily) scout.current?.want({ stage: s.index });
     if (s.drawn && !s.level && !from) flash(cRef.current.redrawn);
@@ -399,14 +404,19 @@ export default function SwellRescue({ locale }: { locale: string }) {
   }, [begin, keepWatch, lookAhead]);
   const again = useCallback((s: Stage) => { if (s.daily) begin(s); else if (!s.level) sail(s.index); }, [begin, sail]);
 
+  /** The run under way, put by: a stage on its own, a call with its watch. */
+  const keepRun = useCallback(() => {
+    const k = engine.current?.keep();
+    if (!k) return;
+    if (stageRef.current?.level) { if (watchRef.current) keepWatch({ ...watchRef.current, run: k.run }); } else writeRun(k);
+  }, [keepWatch]);
   // A run is kept every few seconds, and when the page goes away.
   useEffect(() => {
     if (view !== "play") return;
-    const keep = () => { const k = engine.current?.keep(); if (k) writeRun(k); };
-    const timer = window.setInterval(keep, 4000);
-    window.addEventListener("pagehide", keep);
-    return () => { window.clearInterval(timer); window.removeEventListener("pagehide", keep); };
-  }, [view]);
+    const timer = window.setInterval(keepRun, 4000);
+    window.addEventListener("pagehide", keepRun);
+    return () => { window.clearInterval(timer); window.removeEventListener("pagehide", keepRun); };
+  }, [keepRun, view]);
 
   const openLab = useCallback(() => {
     const e = engine.current;
@@ -440,17 +450,18 @@ export default function SwellRescue({ locale }: { locale: string }) {
     sfx.current?.setAmbience(false);
   }, []);
   const toTitle = useCallback(() => {
+    if (stageRef.current?.level) keepRun();
     setResult(null);
     setStage(null);
     stageRef.current = null;
     setView("title");
     engine.current?.showcase(stages()[nextStage(saveRef.current)].sea);
     sfx.current?.setAmbience(false);
-  }, []);
-  /** Giving up a run under way takes a second press, so a slip of the thumb does not throw it away. */
+  }, [keepRun]);
+  /** Giving up a run under way takes a second press, so a slip of the thumb does not throw it away. A call of the watch is kept. */
   const leave = useCallback((go: () => void) => {
     const at = performance.now(), run = engine.current;
-    if (run?.mode === "play" && run.describe().seconds > 8 && at - leaving.current > 2800) { leaving.current = at; flash(cRef.current.quitNote); return; }
+    if (run?.mode === "play" && !stageRef.current?.level && run.describe().seconds > 8 && at - leaving.current > 2800) { leaving.current = at; flash(cRef.current.quitNote); return; }
     leaving.current = 0;
     go();
   }, [flash]);
@@ -497,6 +508,8 @@ export default function SwellRescue({ locale }: { locale: string }) {
   }, [again, containerRef, leave, toMap, toTitle, toggleMute, view]);
 
   const all = stages();
+  /** Whoever knows the ropes is offered the watch first; a newcomer, or somebody with a stage half done, that stage. */
+  const watchFirst = !kept && (totalStars(save) > 0 || watch !== null || watchBest > 0);
   const next = all.find((s) => s.id === kept?.id) ?? all[last ?? nextStage(save)];
   const brief = !stage ? "" : { run: c.briefRun, rescue: c.briefRescue, tow: c.briefTow, fire: c.briefFire, search: c.briefSearch, spill: stage.spill?.goods ? c.briefGoods : c.briefSpill }[stage.kind];
   const crowd = (s: Stage) => (s.people?.length ?? 0) + (s.rafts?.length ?? 0) > 0;
@@ -529,8 +542,8 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const watchCard = !watch ? null : (
     <div className={`swell-card mx-auto mt-auto flex w-full max-w-sm flex-col gap-2 rounded-2xl border p-3 shadow-lg backdrop-blur sm:my-auto sm:p-4 ${lostNow ? "border-swell-signal bg-swell-night/90" : "border-swell-lamp bg-swell-glass/90"}`}>
       <p className={`text-balance text-center text-2xl font-black ${lostNow && !over ? "text-swell-signal" : "text-swell-lamp"}`}>{over ? fill(c.watchOver, { n: watch.done }) : lostNow ? lossText[lostNow.reason][0] : fill(c.watchWon, { n: watch.done })}</p>
-      {over && watch.done > 0 && watch.done >= watchBest ? <p className="text-center text-base font-black text-swell-leaf">{c.newRecord}</p> : null}
-      {lostNow ? <p className="text-balance break-keep text-center text-sm">{over ? `${lossText[lostNow.reason][0]}. ` : ""}{lossTip(lostNow)}</p>
+      {over && watch.record ? <p className="text-center text-base font-black text-swell-leaf">{c.newRecord}</p> : null}
+      {lostNow ? <p className="text-balance break-keep text-center text-sm">{over ? <b className="block">{lossText[lostNow.reason][0]}</b> : null}{lossTip(lostNow)}</p>
         : watch.done === FULL_WATCH ? <p className="text-balance break-keep text-center text-sm font-semibold">{c.watchFull}</p>
         : result?.kind === "cleared" && stage ? <p className="text-center text-sm text-swell-leaf">{result.seconds <= stage.par ? fill(c.quickMended, { n: QUICK_MEND }) : fill(c.mended, { n: MEND })}</p> : null}
       <div className="flex gap-0.5" role="img" aria-label={`${watch.done}/${FULL_WATCH}`}>
@@ -628,14 +641,14 @@ export default function SwellRescue({ locale }: { locale: string }) {
         {/* Title */}
         {error === "none" && view === "title" ? (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-end gap-2.5 bg-linear-to-t from-swell-night via-swell-night/35 to-transparent p-4 pb-5 text-center sm:items-start sm:justify-center sm:bg-linear-to-r sm:from-swell-night/85 sm:pl-10 sm:text-left">
-            <p className="swell-tall-only text-xs font-bold text-swell-lamp">{c.badge}</p>
+            <p className="swell-tall-only rounded-lg bg-swell-night/70 px-2 py-0.5 text-xs font-bold text-swell-lamp">{c.badge}</p>
             <h2 className="swell-name max-w-lg text-balance text-4xl font-black tracking-tight drop-shadow-lg sm:text-6xl">{c.title}</h2>
             <p className="swell-tall-only max-w-sm text-pretty text-sm font-medium drop-shadow sm:text-base">{c.tagline}</p>
             <div className="pointer-events-auto mt-1 flex w-full max-w-sm flex-col gap-2">
-              <button type="button" data-primary disabled={waiting} className={primaryButton} onClick={() => whenReady(() => (kept ? resume(kept) : sail(next.index)))}><Play className="size-5" aria-hidden="true" /><span>{waiting ? c.loading : kept ? fill(c.goOn, { n: next.index + 1 }) : last !== null ? fill(c.again, { n: next.index + 1 }) : next.index > 0 ? c.resume : c.start}</span></button>
-              <button type="button" disabled={waiting} className={`${quietButton} border-swell-lamp`} onClick={() => whenReady(() => sailWatch())}>
-                <Endless className="size-5 shrink-0 text-swell-lamp" aria-hidden="true" />
-                <span className="text-pretty">{c.watch}<span className="block text-xs font-semibold text-swell-dim">{watch && watch.done > 0 && watch.chances > 0 ? fill(c.watchOn, { n: watch.done + 1 }) : watchBest > 0 ? fill(c.watchBest, { n: watchBest }) : c.watchTeaser}</span></span>
+              <button type="button" data-primary={watchFirst ? undefined : true} disabled={waiting} className={watchFirst ? quietButton : primaryButton} onClick={() => whenReady(() => (kept ? resume(kept) : sail(next.index)))}><Play className="size-5" aria-hidden="true" /><span>{waiting ? c.loading : kept ? fill(c.goOn, { n: next.index + 1 }) : last !== null ? fill(c.again, { n: next.index + 1 }) : next.index > 0 ? c.resume : c.start}</span></button>
+              <button type="button" disabled={waiting} data-primary={watchFirst ? true : undefined} className={watchFirst ? `${primaryButton} order-first` : `${quietButton} border-swell-lamp`} onClick={() => whenReady(() => sailWatch())}>
+                <Endless className={`size-5 shrink-0 ${watchFirst ? "" : "text-swell-lamp"}`} aria-hidden="true" />
+                <span className="text-pretty">{c.watch}<span className={`block text-xs font-semibold ${watchFirst ? "" : "text-swell-dim"}`}>{watch && (watch.done > 0 || watch.run) && watch.chances > 0 ? fill(c.watchOn, { n: watch.done + 1 }) : watchBest > 0 ? fill(c.watchBest, { n: watchBest }) : c.watchTeaser}</span></span>
               </button>
               {today ? (
                 <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(() => begin(today))}>
@@ -665,7 +678,6 @@ export default function SwellRescue({ locale }: { locale: string }) {
               {all.filter((s) => s.chapter === chapter).map((s) => {
                 const open = isUnlocked(save, s.index);
                 const got = save.stars[s.id] ?? 0;
-                const best = save.best[s.id];
                 const KindIcon = KIND_ICON[s.kind];
                 return (
                   <button key={s.id} type="button" disabled={!open} onClick={() => sail(s.index)} aria-label={open ? `${s.index + 1}. ${c.stage[s.id]}` : `${s.index + 1}. ${c.locked}`} className="flex min-h-24 flex-col items-start gap-1 rounded-xl border border-swell-rim bg-swell-glass/85 p-2.5 text-left backdrop-blur transition-transform active:scale-95 disabled:opacity-60">
@@ -674,7 +686,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
                       {open ? <span className="flex text-swell-lamp" aria-hidden="true">{[1, 2, 3].map((n) => <Star key={n} className={`size-3.5 ${n <= got ? "fill-current" : "opacity-40"}`} />)}</span> : <Lock className="size-3.5" aria-hidden="true" />}
                     </span>
                     <span className="text-sm font-bold leading-tight">{c.stage[s.id]}</span>
-                    <span className="mt-auto text-xs tabular-nums text-swell-dim">{best !== undefined ? `${c.best} ${fill(c.sec, { n: secs(best) })}` : `${c.par} ${fill(c.sec, { n: s.par })}`}</span>
+                    <span className="mt-auto text-xs tabular-nums text-swell-dim">{c.par} {fill(c.sec, { n: s.par })}</span>
                   </button>
                 );
               })}
@@ -730,7 +742,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
 
         {/* Result */}
         {view === "play" && stage && result ? (
-          <div className="absolute inset-0 z-10 flex overflow-y-auto p-3" role="dialog" aria-label={result.kind === "cleared" ? wonTitle : lossText[result.reason][0]}>
+          <div className="pointer-events-none absolute inset-0 z-10 flex overflow-y-auto p-3 *:pointer-events-auto" role="dialog" aria-label={result.kind === "cleared" ? wonTitle : lossText[result.reason][0]}>
             {stage.level && watch ? watchCard : <div className={`swell-card mx-auto mt-auto flex w-full max-w-sm flex-col gap-2 rounded-2xl border p-3 sm:my-auto sm:p-4 shadow-lg backdrop-blur ${result.kind === "cleared" ? "border-swell-lamp bg-swell-glass/90" : "border-swell-signal bg-swell-night/90"}`}>
               <p className="text-center text-xs font-semibold text-swell-dim">{label(stage)}</p>
               {result.kind === "cleared" ? (
@@ -769,7 +781,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
             </div>}
           </div>
         ) : null}
-        {view === "play" && !stage && watch?.offer ? <div className="absolute inset-0 z-10 flex overflow-y-auto p-3 pt-16">{watchCard}</div> : null}
+        {view === "play" && !stage && watch?.offer ? <div className="pointer-events-none absolute inset-0 z-10 flex overflow-y-auto p-3 pt-16 *:pointer-events-auto">{watchCard}</div> : null}
       </div>
       <p className="px-1 text-xs text-muted-foreground">{c.credit}</p>
     </div>

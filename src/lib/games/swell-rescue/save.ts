@@ -37,11 +37,11 @@ export function writeSave(save: SwellSave, store: StorageLike | null = storage()
   try { store?.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* private mode or full storage: play on */ }
 }
 
-export function withClear(save: SwellSave, id: string, stars: number, seconds: number): SwellSave {
-  const best = save.best[id];
+export function withClear(save: SwellSave, id: string, stars: number, seconds?: number): SwellSave {
+  const best = Math.min(save.best[id] ?? Infinity, seconds ?? Infinity);
   return {
     stars: { ...save.stars, [id]: Math.max(save.stars[id] ?? 0, stars) },
-    best: { ...save.best, [id]: best === undefined ? seconds : Math.min(best, seconds) },
+    best: Number.isFinite(best) ? { ...save.best, [id]: best } : save.best,
   };
 }
 

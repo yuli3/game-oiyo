@@ -172,12 +172,19 @@ export class Engine {
   /** The run under way, to be taken up again later. Null when there is none. */
   keep(): KeptRun | null {
     const s = this.stage;
-    return this.mode === 'play' && s && !s.daily && !s.level && !this.auto ? { id: s.id, run: this.sim.save(), ...(s.drawn ? { from: [s.drawn, s.bot] as const } : {}) } : null;
+    return this.mode === 'play' && s && !s.daily && !this.auto ? { id: s.id, run: this.sim.save(), ...(s.drawn ? { from: [s.drawn, s.bot] as const } : {}) } : null;
   }
   /** Start a stage from a kept run. False if it does not fit, and then the stage starts fresh. */
-  resume(stage: Stage, run: number[]): boolean {
-    this.start(stage);
-    if (!this.sim.load(run, stage.weather)) { this.start(stage); return false; }
+  resume(stage: Stage, run: number[], boat?: { hull: number; gear: Gear }): boolean {
+    this.start(stage, boat);
+    let fits = this.sim.load(run, stage.weather);
+    if (!fits && stage.late) {
+      // Kept after the second report came in: one more person than the stage starts with.
+      this.sim.soul(stage.late[0], stage.late[1], false, stage.warmth);
+      fits = this.late = this.sim.load(run, stage.weather);
+    }
+    if (!fits) { this.start(stage, boat); return false; }
+    this.went = Math.hypot(this.sim.state[S.pos], this.sim.state[S.pos + 2]);
     this.open(stageLook(stage));
     return true;
   }
