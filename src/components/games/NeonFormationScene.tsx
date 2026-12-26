@@ -4,6 +4,7 @@ import { usePlayFrameloop } from "../../lib/games/play-frameloop";
 import { AdditiveBlending, Color, MathUtils } from "three";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Points } from "three";
+import { freshVariant } from "../../lib/games/stage-variety";
 import {
   clampShipX,
   divePoint,
@@ -132,6 +133,7 @@ function Battle({ copy, highScore, onFinish }: Props) {
   const shipX = useRef(0);
   const lastShot = useRef(0);
   const elapsed = useRef(0);
+  const run = useRef(freshVariant());
   const [wave, setWave] = useState(1);
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
@@ -151,7 +153,7 @@ function Battle({ copy, highScore, onFinish }: Props) {
   const spawnWave = useCallback((level: number) => {
     started.current = true;
     elapsed.current = 0;
-    setEnemies(formationSlots(level).map((slot, id) => ({
+    setEnemies(formationSlots(level, run.current).map((slot, id) => ({
       id: nextId.current++, kind: slot.kind, mode: "forming", x: slot.x * 0.2, y: 11 + slot.row, z: 0,
       hp: slot.kind === "warden" ? 3 : slot.kind === "stinger" ? 2 : 1, slotX: slot.x, slotY: slot.y,
       diveAt: -1, side: id % 2 ? 1 : -1, targetX: 0, tractorAt: -1,
@@ -192,7 +194,7 @@ function Battle({ copy, highScore, onFinish }: Props) {
           const x = MathUtils.damp(enemy.x, enemy.slotX, 5, delta);
           const y = MathUtils.damp(enemy.y, enemy.slotY, 5, delta);
           update = { ...enemy, x, y, mode: Math.abs(y - enemy.slotY) < 0.05 ? "formation" : "forming" }; changed = true;
-        } else if (enemy.mode === "formation" && shouldDive(wave, elapsed.current, index)) {
+        } else if (enemy.mode === "formation" && shouldDive(wave, elapsed.current, index, run.current)) {
           update = enemy.kind === "warden" && (index + wave) % 3 === 0
             ? { ...enemy, mode: "tractor", tractorAt: elapsed.current }
             : { ...enemy, mode: "diving", diveAt: elapsed.current, targetX: shipX.current };
