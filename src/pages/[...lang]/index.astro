@@ -18,22 +18,22 @@ export async function getStaticPaths() {
 const { locale } = Astro.props as { locale: Locale };
 
 const meta: Record<Locale, { title: string; description: string }> = {
-  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 322종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 322종." },
-  en: { title: "OIYO Arcade — 322 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 322 free games you can play instantly in your browser." },
-  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム322種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム322種。" },
-  zh: { title: "OIYO 街机 — 无需安装的322款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，322款游戏无需安装即可畅玩。" },
-  fr: { title: "OIYO Arcade — 322 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 322 jeux gratuits dans le navigateur." },
-  es: { title: "OIYO Arcade — 322 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 322 juegos gratuitos en el navegador." },
+  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 323종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 323종." },
+  en: { title: "OIYO Arcade — 323 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 323 free games you can play instantly in your browser." },
+  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム323種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム323種。" },
+  zh: { title: "OIYO 街机 — 无需安装的323款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，323款游戏无需安装即可畅玩。" },
+  fr: { title: "OIYO Arcade — 323 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 323 jeux gratuits dans le navigateur." },
+  es: { title: "OIYO Arcade — 323 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 323 juegos gratuitos en el navegador." },
 };
 const m = meta[locale] ?? meta.en;
 
 const hero: Record<Locale, { eyebrow: string; title: string; sub: string }> = {
-  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 322종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
-  en: { eyebrow: "🎮 OIYO Arcade", title: "322 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
-  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム322種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
-  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的322款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
-  fr: { eyebrow: "🎮 OIYO Arcade", title: "322 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
-  es: { eyebrow: "🎮 OIYO Arcade", title: "322 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
+  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 323종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
+  en: { eyebrow: "🎮 OIYO Arcade", title: "323 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
+  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム323種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
+  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的323款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
+  fr: { eyebrow: "🎮 OIYO Arcade", title: "323 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
+  es: { eyebrow: "🎮 OIYO Arcade", title: "323 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
 };
 const h = hero[locale] ?? hero.en;
 
@@ -360,6 +360,7 @@ const GAMES: Game[] = [
   { slug: "true-orbit", emoji: "🛰️", cat: "puzzle", name: { ko: "실측 우주", en: "True Orbit", ja: "実測宇宙", zh: "实测宇宙", fr: "Orbite réelle", es: "Órbita real" } },
   { slug: "gravity-atlas", emoji: "🪐", cat: "puzzle", name: { ko: "그래비티 아틀라스", en: "Gravity Atlas", ja: "グラビティ・アトラス", zh: "引力星图", fr: "Gravity Atlas", es: "Gravity Atlas" } },
   { slug: "dusk-suit", emoji: "🦸", cat: "arcade", name: { ko: "노을 슈트", en: "Dusk Suit", ja: "夕焼けスーツ", zh: "暮光飞行服", fr: "Combinaison Crépuscule", es: "Traje Ocaso" } },
+  { slug: "deep-probe", emoji: "🔦", cat: "arcade", name: { ko: "심해 탐사정", en: "Deep Probe", ja: "深海探査艇", zh: "深海探测器", fr: "Sonde des abysses", es: "Sonda abisal" } },
   { slug: "swell-rescue", emoji: "🛟", cat: "arcade", name: { ko: "너울 구조대", en: "Swell Rescue", ja: "うねり救助隊", zh: "涌浪救援队", fr: "Houle & Secours", es: "Rescate en el Oleaje" } },
   { slug: "fund-tycoon", emoji: "🏦", cat: "arcade", name: { ko: "투자회사 키우기", en: "Fund Tycoon", ja: "運用会社そだて", zh: "投资公司养成", fr: "Fund Tycoon", es: "Fund Tycoon" } },
   { slug: "market-lounge", emoji: "🥂", cat: "arcade", name: { ko: "투자 클럽 라운지", en: "Market Lounge", ja: "投資クラブラウンジ", zh: "投资俱乐部休息室", fr: "Market Lounge", es: "Market Lounge" } },
@@ -442,6 +443,18 @@ const newReleasesLabel: Record<Locale, { sectionTitle: string; badge: string; su
 const newReleaseLabels = newReleasesLabel[locale] ?? newReleasesLabel.en;
 
 const NEW_RELEASES_CONFIG: Array<{ slug: string; tag: Record<Locale, string>; desc: Record<Locale, string> }> = [
+  {
+    slug: "deep-probe",
+    tag: { ko: "심해 탐사 시뮬레이터", en: "Deep-sea exploration simulator", ja: "深海探査シミュレーター", zh: "深海探测模拟器", fr: "Simulateur d’exploration des abysses", es: "Simulador de exploración abisal" },
+    desc: {
+      ko: "빛이 없는 바다 밑 30번의 잠수, 매번 새로 생기는 해저",
+      en: "Thirty dives into the dark, on a new sea floor every time",
+      ja: "光のない海の底へ30回の潜航、毎回新しい海底",
+      zh: "潜入无光海底30次，每次都是新的海底",
+      fr: "Trente plongées dans le noir, sur un fond nouveau à chaque fois",
+      es: "Treinta inmersiones en la oscuridad, con un fondo nuevo cada vez",
+    },
+  },
   {
     slug: "swell-rescue",
     tag: { ko: "구조정 해양 시뮬레이터", en: "Lifeboat ocean simulator", ja: "救助艇の海洋シミュレーター", zh: "救援艇海洋模拟器", fr: "Simulateur de sauvetage en mer", es: "Simulador de salvamento marítimo" },

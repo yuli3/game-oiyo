@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import DeepProbe from "../../components/games/DeepProbe";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "심해 탐사정 — 빛이 없는 바다 밑을 누비는 3D 심해 탐사 시뮬레이터",
+    description: "탐사정을 몰고 햇빛 바다에서 1만 m 해구까지 30번 잠수해요. 잠수할 때마다 해저 지형, 일감, 바다 상황이 새로 정해져요. 바위 표본을 캐고, 쥐가오리와 덤보문어를 찍고, 음파로 잃어버린 장비를 찾고, 뜨거운 열수 분출구 곁에 센서를 놓은 뒤 배터리가 다하기 전에 돌아오세요. 설치 없이 브라우저에서 바로 해요.",
+  },
+  en: {
+    title: "Deep Probe — A 3D deep-sea exploration simulator in the dark",
+    description: "Pilot a probe on thirty dives, from the sunlit shallows to a trench ten kilometres down. Every dive builds a new sea floor, new jobs and new conditions. Take rock samples, photograph manta rays and dumbo octopuses, ping your sonar for lost instruments and set sensors beside scalding vents, then get back before the battery runs out. Plays in your browser.",
+  },
+  ja: {
+    title: "深海探査艇 — 光のない海の底をめぐる3D深海探査シミュレーター",
+    description: "探査艇を操り、光の届く海から水深1万mの海溝まで30回潜ります。潜るたびに海底の地形、仕事、海の状況が新しく決まります。岩石を採取し、マンタやメンダコを撮影し、ソナーで失くした機器を探し、熱水噴出孔のそばにセンサーを置いて、バッテリーが切れる前に戻りましょう。インストール不要、ブラウザですぐ遊べます。",
+  },
+  zh: {
+    title: "深海探测器 — 在无光海底穿行的3D深海探测模拟器",
+    description: "驾驶探测器下潜30次，从阳光照耀的浅海一直到万米深的海沟。每次下潜，海底地形、任务和海况都会重新生成。采集岩石样本，拍摄蝠鲼和小飞象章鱼，用声呐寻找丢失的仪器，在滚烫的热液喷口旁放置传感器，然后在电量耗尽前返回。无需安装，浏览器里直接玩。",
+  },
+  fr: {
+    title: "Sonde des abysses — Un simulateur 3D d’exploration des grands fonds",
+    description: "Pilotez une sonde sur trente plongées, des eaux éclairées jusqu’à une fosse à dix kilomètres de fond. Chaque plongée crée un nouveau fond, de nouvelles missions et de nouvelles conditions. Prélevez des roches, photographiez raies manta et poulpes Dumbo, retrouvez au sonar les instruments perdus, posez des capteurs près des sources brûlantes, puis remontez avant la panne de batterie. Dans le navigateur.",
+  },
+  es: {
+    title: "Sonda abisal — Un simulador 3D de exploración de las profundidades",
+    description: "Pilota una sonda en treinta inmersiones, desde las aguas iluminadas hasta una fosa a diez kilómetros de profundidad. Cada inmersión crea un fondo nuevo, tareas nuevas y condiciones nuevas. Toma muestras de roca, fotografía mantas y pulpos Dumbo, busca con el sonar instrumentos perdidos, coloca sensores junto a fuentes hirvientes y vuelve antes de que se agote la batería. En el navegador.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["deep-probe"]}>
+  <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4 sm:py-6">
+    <DeepProbe client:load locale={locale} />
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="deep-probe" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>
