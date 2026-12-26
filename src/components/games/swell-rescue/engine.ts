@@ -156,6 +156,7 @@ export class Engine {
     this.mode = 'play';
     this.auto = false;
     setUp(this.sim, stage);
+    this.went = 0;
     this.scene.setMarks(this.marks(stage, stage.sea === 'bay' || stage.sea === 'swell'));
     this.open(stageLook(stage));
   }
@@ -293,7 +294,7 @@ export class Engine {
       this.remember();
       if (this.mode === 'title' || this.auto) this.sim.auto(1);
       else if (this.mode === 'ended') this.sim.step(0, 0, 1);
-      else { this.readInput(); this.sim.step(this.throttle, this.rudder, 1); }
+      else { this.readInput(); this.sim.step(this.throttle, this.rudder, 1); this.went = Math.max(this.went, Math.hypot(this.sim.state[S.pos], this.sim.state[S.pos + 2])); }
       this.scene.leaveWake(this.sim.state);
       for (const e of this.sim.events()) this.react(e);
       this.acc -= DT; steps += 1;
@@ -303,6 +304,8 @@ export class Engine {
   }
 
   /** A copy of the sea as it looks this moment. */
+  /** Farthest the player has taken the boat from where it started, m. */
+  went = 0;
   photograph(): HTMLCanvasElement | null { this.draw(0); return grab(this.o.canvas); }
 
   stop() { cancelAnimationFrame(this.raf); this.raf = 0; }
@@ -358,7 +361,7 @@ export class Engine {
     const here = bearing(st[S.pos], st[S.pos + 2]);
     const way = Math.abs(swept) > 0.25 ? Math.sign(swept) : Math.sign(wrap(Math.atan2(this.boat[8], this.boat[10]) - bearing(st[S.pos], st[S.pos + 2]))) || 1;
     const next = here + way * 0.75;
-    return { x: cx + Math.sin(next) * (r + 17), z: cz + Math.cos(next) * (r + 17), kind: 'ring' };
+    return { x: cx + Math.sin(next) * (r + 11), z: cz + Math.cos(next) * (r + 11), kind: 'ring' };
   }
 
   /** Where the last whistle came from, seen from the lens: -1 left .. 1 right. */
@@ -551,7 +554,7 @@ export class Engine {
   describe() {
     const st = this.sim.state;
     return {
-      mode: this.mode, stage: this.stage?.id ?? null, seconds: st[S.seconds], ran: st[S.ran], boat: { x: st[S.pos], y: st[S.pos + 1], z: st[S.pos + 2], knots: st[S.speed] * 1.944, hull: st[S.health] },
+      mode: this.mode, went: this.went, stage: this.stage?.id ?? null, seconds: st[S.seconds], ran: st[S.ran], boat: { x: st[S.pos], y: st[S.pos + 1], z: st[S.pos + 2], knots: st[S.speed] * 1.944, hull: st[S.health] },
       gate: st[S.gate], left: st[S.left], hooked: st[S.hooked] > 0, rocks: st[S.toll], drops: st[S.toll + 1], breakers: st[S.toll + 2], over: ['no', 'won', 'lost'][st[S.over]], goal: this.goal(), fire: [st[S.flames], st[S.flames + 1], st[S.flames + 2]], hulk: st[S.hulk], spill: [st[S.laying], st[S.drum], st[S.strain], st[S.closed]], unseen: st[S.unseen], scorch: st[S.scorch], ducks: st[S.floaters], duck: st[S.floaters] ? [...this.sim.floaters.subarray(0, FLOATER_STRIDE)] : null,
     };
   }

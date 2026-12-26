@@ -25,8 +25,8 @@ const SLUG = "swell-rescue";
 type View = "title" | "map" | "play" | "lab";
 type Loss = "wrecked" | "capsized" | "cold" | "late" | "lost" | "burnt";
 /** What cost the most: rocks, dropping off crests, breakers on the side, running into people, the heat of a fire. */
-type Cause = "rocks" | "drops" | "breakers" | "heat" | "ran" | "idle" | null;
-type Result = { kind: "cleared"; stars: 1 | 2 | 3; seconds: number; hull: number; ran: number; best: boolean } | { kind: "failed"; reason: Loss; cause: Cause; seconds: number; tolls: readonly number[] };
+type Cause = "rocks" | "drops" | "breakers" | "heat" | "ran" | null;
+type Result = { kind: "cleared"; stars: 1 | 2 | 3; seconds: number; hull: number; ran: number; best: boolean } | { kind: "failed"; reason: Loss; cause: Cause; /** Overrides the usual advice. */ tip: string; seconds: number; tolls: readonly number[] };
 
 const chip = "rounded-xl border border-swell-rim bg-swell-glass/80 text-swell-ink shadow backdrop-blur";
 const iconButton = "inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-swell-rim bg-swell-glass/80 text-swell-ink backdrop-blur transition-transform active:scale-95 disabled:opacity-40";
@@ -81,6 +81,8 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const wheelRef = useRef<HTMLDivElement | null>(null);
   const reachRef = useRef<HTMLDivElement | null>(null);
   const leaving = useRef(0);
+  /** What went wrong with the barrier last time, for the loss card. */
+  const spillTip = useRef("");
   /** The picture worth keeping from a fire: the jet at work on the last flame. */
   const shotRef = useRef<HTMLCanvasElement | null>(null);
   const pending = useRef<(() => void) | null>(null);
@@ -119,9 +121,9 @@ export default function SwellRescue({ locale }: { locale: string }) {
     else if (e.type === "relit") { s?.relit(); buzz?.fire("fail"); flash(now.relitNote); }
     else if (e.type === "fast") { s?.fast(); buzz?.fire("success"); flash(now.fastNote); }
     else if (e.type === "closed") { s?.closed(); buzz?.fire("success"); }
-    else if (e.type === "missed") { s?.short(); buzz?.fire("fail"); flash(fill(now.missedNote, { n: e.value })); }
-    else if (e.type === "torn") { s?.torn(); buzz?.fire("fail"); flash(now.tornNote); }
-    else if (e.type === "short") { s?.short(); buzz?.fire("fail"); flash(now.shortNote); }
+    else if (e.type === "missed") { spillTip.current = fill(now.missedNote, { n: e.value }); s?.short(); buzz?.fire("fail"); flash(fill(now.missedNote, { n: e.value })); }
+    else if (e.type === "torn") { spillTip.current = now.tornNote; s?.torn(); buzz?.fire("fail"); flash(now.tornNote); }
+    else if (e.type === "short") { spillTip.current = now.shortNote; s?.short(); buzz?.fire("fail"); flash(now.shortNote); }
     else if (e.type === "heard") { s?.whistle(1 - Math.min(1, e.value / 260), engine.current?.earPan() ?? 0); buzz?.fire("tap"); }
     else if (e.type === "found") { s?.found(); buzz?.fire("success"); flash(now.foundNote); }
     else if (e.type === "won") {
@@ -156,10 +158,10 @@ export default function SwellRescue({ locale }: { locale: string }) {
       s?.fail();
       buzz?.fire("fail");
       recordResult(SLUG, "l");
-      const d = engine.current?.describe();
+      const d = engine.current?.describe(), st = stageRef.current;
       const tolls = d ? ([["rocks", d.rocks], ["drops", d.drops], ["breakers", d.breakers], ["heat", d.scorch]] as const) : [];
       const worst = tolls.reduce<readonly [Cause, number]>((a, b) => (b[1] > a[1] ? b : a), [null, 0]);
-      setResult({ kind: "failed", reason: e.type as Loss, cause: e.type === "cold" ? (d?.ran ? "ran" : null) : e.type === "wrecked" ? worst[0] : e.type === "late" && d && d.gate === 0 && d.left === (stageRef.current?.people?.length ?? 0) + (stageRef.current?.rafts?.length ?? 0) && !d.hooked ? "idle" : null, seconds: d?.seconds ?? 0, tolls: tolls.map((t) => Math.round(t[1])) });
+      setResult({ kind: "failed", reason: e.type as Loss, cause: e.type === "cold" ? (d?.ran ? "ran" : null) : e.type === "wrecked" ? worst[0] : null, tip: d && d.went < 35 && (e.type === "late" || e.type === "cold" || e.type === "burnt") ? now.idleTip : e.type === "late" && st?.kind === "spill" ? spillTip.current || (st.spill?.goods ? now.briefGoods : now.briefSpill) : e.type === "late" && st?.kind === "tow" && !d?.hooked ? now.briefTow : e.type === "cold" && st?.kind === "search" && d && d.unseen > 0 ? now.briefSearch : "", seconds: d?.seconds ?? 0, tolls: tolls.map((t) => Math.round(t[1])) });
     }
   }, [flash]);
 
@@ -306,6 +308,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
     if (!s.daily) { writeLast(s.id); setLast(s.index); }
     setPhoto(null);
     shotRef.current = null;
+    spillTip.current = "";
     setResult(null);
     setNote(null);
     setView("play");
@@ -421,12 +424,14 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const next = all.find((s) => s.id === kept?.id) ?? all[last ?? nextStage(save)];
   const brief = !stage ? "" : { run: c.briefRun, rescue: c.briefRescue, tow: c.briefTow, fire: c.briefFire, search: c.briefSearch, spill: stage.spill?.goods ? c.briefGoods : c.briefSpill }[stage.kind];
   const crowd = (s: Stage) => (s.people?.length ?? 0) + (s.rafts?.length ?? 0) > 0;
+  const wonTitle = !stage || crowd(stage) ? c.cleared : { run: c.clearedRun, fire: c.clearedFire, spill: stage.spill?.goods ? c.clearedGoods : c.clearedSpill, tow: c.cleared, rescue: c.cleared, search: c.cleared }[stage.kind];
   const aim = hud?.fire?.aim;
-  const goalText = !stage || !hud ? "" : stage.kind === "run" ? fill(c.gate, { n: Math.min(hud.gate + 1, stage.gates?.length ?? 1), m: stage.gates?.length ?? 1 })
+  const lossText = { wrecked: [c.wrecked, c.wreckedTip], capsized: [c.capsized, c.capsizedTip], cold: [c.cold, c.coldTip], late: [c.late, c.lateTip], lost: [c.lostTow, c.lostTowTip], burnt: [c.burnt, c.burntTip] } as const;
+  const goalText = !stage || !hud ? "" : result?.kind === "failed" ? lossText[result.reason][0] : stage.kind === "run" ? fill(c.gate, { n: Math.min(hud.gate + 1, stage.gates?.length ?? 1), m: stage.gates?.length ?? 1 })
     : hud.fire ? fill(aim === "ok" ? c.fireOk : c.fireGoal, { n: hud.fire.left })
     : hud.spill ? (hud.spill.laying ? c.spillRing : c.spillPost)
     : hud.ear && !hud.slow ? fill(hud.ear.heard ? c.heard : hud.ear.quiet ? c.listening : c.listen, { n: hud.ear.unseen })
-    : stage.kind === "tow" ? (hud.hooked ? c.tow : c.hook) : hud.left > 0 ? fill(c.pickup, { n: hud.left }) : c.home;
+    : stage.kind === "tow" ? (hud.hooked ? c.tow : c.hook) : hud.left > 0 ? fill(c.pickup, { n: hud.left }) : stage.home ? c.home : wonTitle;
   const docking = !!stage && crowd(stage) && hud?.left === 0;
   const ripping = (hud?.spill?.strain ?? 0) > 0.75;
   const wrong = ripping ? c.spillFast : aim === "near" ? c.fireNear : aim === "turn" ? c.fireTurn : aim === "far" ? c.fireFar : "";
@@ -434,9 +439,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const holdText = !stage || !hud ? "" : tight ? c.tightNote : wrong ? wrong : hud.hold > 0 ? (docking ? c.dock : c.slow) : hud.slow ? (hud.slow.ok ? "" : fill(c.slowTo, { n: hud.slow.most })) : hud.far ? c.farNote : "";
   const hurry = tight || wrong !== "" || hud?.slow?.ok === false || hud?.far === true;
   const sailing = (view === "play" || view === "lab") && hud && !result;
-  const lossText = { wrecked: [c.wrecked, c.wreckedTip], capsized: [c.capsized, c.capsizedTip], cold: [c.cold, c.coldTip], late: [c.late, c.lateTip], lost: [c.lostTow, c.lostTowTip], burnt: [c.burnt, c.burntTip] } as const;
-  const lossTip = (r: Extract<Result, { kind: "failed" }>) => (r.reason === "burnt" ? c.burntTip : r.cause === "heat" ? c.heatTip : r.cause === "breakers" ? c.breakerTip : r.cause === "drops" ? c.slamTip : r.cause === "ran" ? c.ranTip : r.cause === "idle" ? c.idleTip : lossText[r.reason][1]);
-  const wonTitle = !stage || crowd(stage) ? c.cleared : { run: c.clearedRun, fire: c.clearedFire, spill: stage.spill?.goods ? c.clearedGoods : c.clearedSpill, tow: c.cleared, rescue: c.cleared, search: c.cleared }[stage.kind];
+  const lossTip = (r: Extract<Result, { kind: "failed" }>) => r.tip || (r.reason === "burnt" ? c.burntTip : r.cause === "heat" ? c.heatTip : r.cause === "breakers" ? c.breakerTip : r.cause === "drops" ? c.slamTip : r.cause === "ran" ? c.ranTip : lossText[r.reason][1]);
   const label = (s: Stage) => (s.daily ? `${c.daily} · ${c.stage[s.id]}` : `${s.index + 1}. ${c.stage[s.id]}`);
   const conditions = (st: Stage, r: Extract<Result, { kind: "cleared" }>): [string, boolean][] => {
     const ok = starChecks(st, r.seconds, r.hull, r.ran);
@@ -621,7 +624,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
               ) : (
                 <>
                   <p className="text-center text-2xl font-black text-swell-signal">{lossText[result.reason][0]}</p>
-                  <p className="text-balance text-center text-sm">{lossTip(result)}</p>
+                  <p className="text-balance break-keep text-center text-sm">{lossTip(result)}</p>
                   <p className="text-center text-xs tabular-nums text-swell-dim">{c.time} {fill(c.sec, { n: secs(result.seconds) })}{result.tolls.some((t) => t > 0) ? <span> · {c.toll}: {[c.tollRocks, c.tollDrops, c.tollBreakers, c.tollHeat].map((name, i) => [name, result.tolls[i]] as const).filter(([, t]) => t > 0).map(([name, t]) => `${name} ${t}`).join(", ")}</span> : null}</p>
                   <div className="grid gap-2">
                     <button type="button" data-primary className={primaryButton} onClick={() => begin(stage)}><RotateCcw className="size-5" aria-hidden="true" /><span>{c.retry}</span></button>
