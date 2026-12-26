@@ -12,9 +12,9 @@
 - 접힌 단계 목록 옆에는 `StageCount`(「3 / 30 · ✓5」)를 붙여 단계 수가 늘 보이게 한다.
 - Unity 3D 본편이 있는 게임은 웹(빠른 플레이)만 바뀐다. Unity 쪽은 맥에서 따로.
 
-## 끝난 게임 (60)
+## 끝난 게임 (61)
 
-peak-ski(진짜 산 스키: 코스 3 × 10단계, 탈 때마다 기문 새로 배치), snowy-slide(10 → 30단계: 1~10은 손으로 만든 판을 매번 돌리거나 뒤집고, 11~30은 매번 새로 생성, 최단 3 → 8수), avalanche-rescue, bee-lines, biathlon, bobsleigh, boing-up, candy-mobile, carton-flip, charye-table, cog-clock, coin-slide, cork-spin, dart-drift, dispatch-desk, fair-slice, fizz-fill, garden-pipes, gonggi-toss, gotgam-mobile, hoop-flick, ice-climb, icicle-knock, juice-swipe, kimjang-salt, kite-tangle, lawn-glide, mandu-pleat, ogokbap-sort, ondol-flue, palm-village, pip-merge, rink-resurface, scarf-knit, sebaetdon-split, sell-the-heat, sheep-herd, ski-jump, sleepy-windows, snack-swing, sofa-carry, stretch-bridge, sun-moon, ttakji-flip, tug-of-war, twin-rooms, upside-dash, window-plant, wish-lanterns, yeontan-relay, bureom-crack, crane-count, ice-sledge, neol-jump, top-whip, tteok-slice, tuho-toss, parry-duel, pond-stones, vine-leap
+deep-probe(심해 탐사정, 새 게임: 30단계, 잠수마다 바닥·일감·변수·생물을 seed로 새로 뽑음, 봇 시험은 구역별 `deep-probe-*-bot.test.ts`), peak-ski(진짜 산 스키: 코스 3 × 10단계, 탈 때마다 기문 새로 배치), snowy-slide(10 → 30단계: 1~10은 손으로 만든 판을 매번 돌리거나 뒤집고, 11~30은 매번 새로 생성, 최단 3 → 8수), avalanche-rescue, bee-lines, biathlon, bobsleigh, boing-up, candy-mobile, carton-flip, charye-table, cog-clock, coin-slide, cork-spin, dart-drift, dispatch-desk, fair-slice, fizz-fill, garden-pipes, gonggi-toss, gotgam-mobile, hoop-flick, ice-climb, icicle-knock, juice-swipe, kimjang-salt, kite-tangle, lawn-glide, mandu-pleat, ogokbap-sort, ondol-flue, palm-village, pip-merge, rink-resurface, scarf-knit, sebaetdon-split, sell-the-heat, sheep-herd, ski-jump, sleepy-windows, snack-swing, sofa-carry, stretch-bridge, sun-moon, ttakji-flip, tug-of-war, twin-rooms, upside-dash, window-plant, wish-lanterns, yeontan-relay, bureom-crack, crane-count, ice-sledge, neol-jump, top-whip, tteok-slice, tuho-toss, parry-duel, pond-stones, vine-leap
 
 ## 남은 단계식 게임 (123)
 
