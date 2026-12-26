@@ -16,12 +16,14 @@ import {
   applySnowySlide,
   computeSnowyStars,
   createSnowySlideState,
+  snowyStateFrom,
   previewSlidePath,
   undoSnowySlide,
   type GridPos,
   type SnowyDir,
   type SnowySlideState,
 } from "../../lib/games/snowy-slide";
+import { freshVariant } from "../../lib/games/stage-variety";
 
 interface Particle {
   x: number;
@@ -75,7 +77,7 @@ const COPY: Record<
     swipeHint: "스와이프 · 방향키 · 아래 버튼으로 미끄러지세요",
     splashedMsg: "풍덩! 우상단 되돌리기(Z)로 바로 1수 복구하세요",
     clearedMsg: "황금 물고기 획득! 스테이지 클리어!",
-    allClearedMsg: "전체 10스테이지 정복 완료!",
+    allClearedMsg: "전체 30스테이지 정복 완료!",
   },
   en: {
     title: "Snowy Slide",
@@ -92,7 +94,7 @@ const COPY: Record<
     swipeHint: "Swipe, arrow keys, or tap D-pad to slide",
     splashedMsg: "Splash! Tap Undo (Z) to rewind one move instantly",
     clearedMsg: "Golden fish caught! Stage Clear!",
-    allClearedMsg: "All 10 Glacier Stages Cleared!",
+    allClearedMsg: "All 30 Glacier Stages Cleared!",
   },
   ja: {
     title: "スノーウィー・スライド",
@@ -109,7 +111,7 @@ const COPY: Record<
     swipeHint: "スワイプ・矢印キー・Dパッドでスライド",
     splashedMsg: "ドボン！戻す(Z)ボタンで1手前に戻れます",
     clearedMsg: "金の魚をゲット！ステージクリア！",
-    allClearedMsg: "全10ステージ制覇！",
+    allClearedMsg: "全30ステージ制覇！",
   },
   zh: {
     title: "雪球冰面滑行",
@@ -126,7 +128,7 @@ const COPY: Record<
     swipeHint: "滑动屏幕、方向键或下方按钮移动",
     splashedMsg: "扑通！点击撤回(Z)立刻回到上一步",
     clearedMsg: "抓住金色小鱼！关卡通过！",
-    allClearedMsg: "全部10关完美通关！",
+    allClearedMsg: "全部30关完美通关！",
   },
   fr: {
     title: "Glissade Polaire",
@@ -143,7 +145,7 @@ const COPY: Record<
     swipeHint: "Glissez, utilisez les flèches ou le pavé directionnel",
     splashedMsg: "Plouf ! Appuyez sur Annuler (Z) pour revenir en arrière",
     clearedMsg: "Poisson d'or attrapé ! Niveau terminé !",
-    allClearedMsg: "Les 10 niveaux de glacier sont terminés !",
+    allClearedMsg: "Les 30 niveaux de glacier sont terminés !",
   },
   es: {
     title: "Desliz Polar",
@@ -160,7 +162,7 @@ const COPY: Record<
     swipeHint: "Desliza, usa flechas o el pad para moverte",
     splashedMsg: "¡Chof! Pulsa Deshacer (Z) para retroceder un paso",
     clearedMsg: "¡Pez dorado atrapado! ¡Nivel superado!",
-    allClearedMsg: "¡Los 10 niveles de glaciar completados!",
+    allClearedMsg: "¡Los 30 niveles de glaciar completados!",
   },
 };
 
@@ -169,6 +171,8 @@ export default function SnowySlide({ locale = "ko" }: { locale?: string }) {
   const t = COPY[loc];
 
   const [state, setState] = useState<SnowySlideState>(() => createSnowySlideState(0));
+  // the server renders the fixed first board; the browser then rolls this play's own board
+  useEffect(() => setState(createSnowySlideState(0, freshVariant())), []);
   const [previewDir, setPreviewDir] = useState<SnowyDir>("right");
   const [muted, setMuted] = useState(false);
   const [clearedStars, setClearedStars] = useState<Record<number, number>>({});
@@ -308,17 +312,17 @@ export default function SnowySlide({ locale = "ko" }: { locale?: string }) {
 
   const handleReset = useCallback(() => {
     animRef.current = null;
-    setState((prev) => createSnowySlideState(prev.stageIndex));
+    setState((prev) => snowyStateFrom(prev.stageIndex, prev.layout, prev.par));
   }, []);
 
   const handleSelectStage = useCallback((idx: number) => {
     animRef.current = null;
-    setState(createSnowySlideState(idx));
+    setState(createSnowySlideState(idx, freshVariant()));
   }, []);
 
   const handleNextStage = useCallback(() => {
     animRef.current = null;
-    setState((prev) => createSnowySlideState((prev.stageIndex + 1) % SNOWY_STAGES.length));
+    setState((prev) => createSnowySlideState((prev.stageIndex + 1) % SNOWY_STAGES.length, freshVariant()));
   }, []);
 
   useEffect(() => {
