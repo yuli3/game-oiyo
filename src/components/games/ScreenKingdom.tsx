@@ -18,7 +18,9 @@ import {
   stepKingdom,
   type Act,
   type KingdomState,
+  freshSeed,
 } from "../../lib/games/screen-kingdom";
+import { freshVariant } from "../../lib/games/stage-variety";
 import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
 import ScreenKingdomScene, { type FieldGlide } from "./ScreenKingdomScene";
@@ -540,8 +542,8 @@ export default function ScreenKingdom({ locale = "en" }: { locale?: Locale }) {
   }, []);
 
   useEffect(() => {
-    const fromUrl = readSeed();
-    if (fromUrl === 0) return;
+    // no seed in the link: start a fresh run (round one, three moves) instead of the same board every visit
+    const fromUrl = readSeed() || freshSeed(freshVariant());
     const next = createKingdom(fromUrl);
     setSeed(fromUrl);
     setDraft(String(fromUrl));

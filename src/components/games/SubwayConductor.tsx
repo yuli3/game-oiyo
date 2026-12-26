@@ -18,7 +18,9 @@ import {
   stepLine,
   type Act,
   type LineState,
+  freshSeed,
 } from "../../lib/games/subway-conductor";
+import { freshVariant } from "../../lib/games/stage-variety";
 import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -485,8 +487,8 @@ export default function SubwayConductor({ locale = "en" }: { locale?: Locale }) 
   }, []);
 
   useEffect(() => {
-    const fromUrl = readSeed();
-    if (fromUrl === 0) return;
+    // no seed in the link: start a fresh run (round one, three moves) instead of the same board every visit
+    const fromUrl = readSeed() || freshSeed(freshVariant());
     const next = createLine(fromUrl);
     setSeed(fromUrl);
     setDraft(String(fromUrl));
