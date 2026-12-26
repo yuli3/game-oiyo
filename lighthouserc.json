@@ -16,7 +16,8 @@
         "http://localhost:8080/ko/gomoku/",
         "http://localhost:8080/ko/aim-trainer/",
         "http://localhost:8080/ko/tile-rummy/",
-        "http://localhost:8080/ko/true-orbit/"
+        "http://localhost:8080/ko/true-orbit/",
+        "http://localhost:8080/ko/swell-rescue/"
       ],
       "numberOfRuns": 3,
       "settings": { "preset": "desktop" }

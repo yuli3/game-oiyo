@@ -104,6 +104,16 @@
   --color-whale-moss: #6a9a58;
   --color-whale-coral: #f08a72;
   --color-whale-teal: #2f8f88;
+  /* Swell Rescue: wheelhouse at sea; deep-water glass, lifeboat orange, navigation-lamp yellow, sea-glass green (2026-12-26). */
+  --color-swell-night: #07131b;
+  --color-swell-glass: #0d2230;
+  --color-swell-rim: #34566a;
+  --color-swell-ink: #f1f8fa;
+  --color-swell-dim: #b9cfd8;
+  --color-swell-signal: #ff7440;
+  --color-swell-lamp: #ffd050;
+  --color-swell-sea: #4fd0c4;
+  --color-swell-leaf: #7fe8a2;
   /* Dusk Suit: a city at sunset seen from the air; plum night, persimmon suit, brass trim, visor teal (2026-12-22). */
   --color-suit-night: #120f1c;
   --color-suit-glass: #1d1828;
@@ -1016,4 +1026,73 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
   left: 0;
   top: 0;
   will-change: transform;
+}
+
+/* 너울 구조대(swell-rescue): 바다 무대. 좁은 화면은 세로로 길게, 넓은 화면은 16:9. 전체 화면에서는 남은 높이를 다 쓴다. */
+.swell-stage {
+  aspect-ratio: 9 / 15;
+  max-height: 88dvh;
+}
+@media (min-width: 640px) {
+  .swell-stage { aspect-ratio: 16 / 9; }
+}
+.swell-stage.swell-stage-full {
+  aspect-ratio: auto;
+  max-height: none;
+  flex: 1 1 0;
+  min-height: 0;
+}
+/* 가로로 든 휴대폰: 무대가 화면 높이 안에 들어오고, 위의 소개 글은 접는다. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .swell-stage:not(.swell-stage-full) { aspect-ratio: auto; height: calc(100dvh - 4.5rem); min-height: 15rem; }
+  .swell-stage .swell-tall-only { display: none; }
+  .swell-stage .swell-name { font-size: 2.25rem; line-height: 1.1; }
+  /* 결과 카드는 두 칸: 왼쪽에 결과, 오른쪽에 단추. */
+  .swell-stage .swell-card { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 0.375rem 1rem; max-width: 44rem; padding: 0.75rem; margin-block: auto; }
+  .swell-stage .swell-card > * { grid-column: 1; }
+  .swell-stage .swell-card > :last-child { grid-column: 2; grid-row: 1 / span 6; }
+  /* 낮은 화면에서는 도구 안내가 단추를 덮는다. */
+  body:has(.swell-stage) [data-result-tool] { display: none; }
+  #main-content > div:has(+ * .swell-stage) :is(nav, p) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #main-content > div:has(+ * .swell-stage) h1 { overflow: hidden; font-size: 1rem; line-height: 1.5rem; white-space: nowrap; text-overflow: ellipsis; }
+}
+.swell-float {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.swell-reach {
+  border: 3px solid var(--color-swell-signal);
+  border-radius: 50%;
+}
+.swell-reach[data-ok="true"] {
+  border-color: var(--color-swell-leaf);
+}
+.swell-surge {
+  animation: swell-surge 0.45s ease-in-out infinite alternate;
+}
+@keyframes swell-surge {
+  from { opacity: 1; }
+  to { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swell-surge { animation: none; }
+}
+/* 엔진 레버: 손잡이 가운데가 위에서 22px~아래에서 22px 사이를 움직인다. 가로줄은 멈춤 자리(위에서 2/3). */
+.swell-lever-knob {
+  position: absolute;
+  inset-inline: 4px;
+  top: calc((100% - 44px) * var(--swell-lever));
+  height: 44px;
+  border-radius: 12px;
+  background: var(--color-swell-signal);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
+}
+.swell-lever-rest {
+  position: absolute;
+  inset-inline: 14px;
+  top: calc(22px + (100% - 44px) * 2 / 3 - 1px);
+  height: 2px;
+  background: var(--color-swell-rim);
 }
