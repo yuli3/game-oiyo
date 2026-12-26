@@ -50,7 +50,7 @@ const COPY: Record<ToolLocale, Record<ToolKey, { lead: string; label: string }>>
   zh: {
     pay: { lead: "休息一下", label: "算算你的税后实发工资" },
     yearEnd: { lead: "休息一下", label: "算算你的税后实发工资" },
-    compound: { lead: "游戏金币之外的真钱", label: "用复利计算机看看10年后的存款" },
+    compound: { lead: "游戏金币之外的真钱", label: "用复利计算器看看10年后的存款" },
   },
   fr: {
     pay: { lead: "Une petite pause ?", label: "Calculez votre salaire net réel" },
