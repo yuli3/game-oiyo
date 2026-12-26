@@ -15,6 +15,7 @@ import {
 import type { Locale } from "../../lib/i18n";
 import StageBar from "./StageBar";
 import { loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
+import { freshVariant } from "../../lib/games/stage-variety";
 import {
   PUZZLE_COUNT,
   puzzleIndexForSeed,
@@ -585,7 +586,7 @@ export default function MuseumNight({ locale = "en" }: { locale?: Locale }) {
     setCleared(done);
     const fromUrl = readSeed() || seedForPuzzle(nextOpenStage(done, PUZZLE_COUNT));
     if (fromUrl === 0) return;
-    const next = createNight(fromUrl);
+    const next = createNight(fromUrl, freshVariant());
     setSeed(fromUrl);
     setDraft(String(fromUrl));
     setState(next);
@@ -661,7 +662,7 @@ export default function MuseumNight({ locale = "en" }: { locale?: Locale }) {
   }, [begin]);
 
   const load = useCallback((value: number) => {
-    const next = createNight(value);
+    const next = createNight(value, freshVariant());
     glideSerial.current += 1;
     setSeed(value);
     setDraft(String(value));

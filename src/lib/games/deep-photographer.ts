@@ -1,3 +1,4 @@
+import { firstShortest } from "./puzzle-forge";
 /**
  * 의도 (2026-10-15 세운): 심해 사진가는 공격이 없다.
  * 빛을 한 칸 올리면 빔 안의 생물은 어두운 쪽(+x)으로 한 칸 피하고, 포식자는 빛 쪽(−x)으로 한 칸 다가온다.
@@ -223,8 +224,48 @@ export function seedForPuzzle(index: number): number {
   for (let seed = 0; ; seed += 1) if (puzzleIndexForSeed(seed) === target) return seed;
 }
 
-export function createShot(seed = 0): ShotState {
-  return makeState(PUZZLES[puzzleIndexForSeed(seed)] ?? PUZZLES[0]);
+/** Shortest exposure of each hand-made stage, in stage order; a forged shot keeps the same length. */
+export const PUZZLE_PAR: readonly number[] = [2, 2, 3, 3, 3, 3, 3, 3, 3, 4];
+
+const forged = new Map<number, PuzzleDef[]>();
+
+/**
+ * Every lamp, fish, predator, exposure and mark (mark below the exposure, as on the hand-made scenes) that is shot
+ * in exactly `par` moves by one line only, counted the way the stage tests count (built once per length).
+ */
+function shotsAtPar(par: number): PuzzleDef[] {
+  const known = forged.get(par);
+  if (known) return known;
+  const shots: PuzzleDef[] = [];
+  for (let lamp = 0; lamp <= LAMP_MAX; lamp += 1)
+    for (let subject = 0; subject <= SUBJECT_MAX; subject += 1)
+      for (let predator = 0; predator <= PREDATOR_MAX; predator += 1)
+        for (let need = 0; need <= LAMP_MAX; need += 1)
+          for (let seat = 0; seat < need; seat += 1) {
+            const def = { id: "forge", lamp, subject, predator, need, seat };
+            const wins = firstShortest(makeState(def), ACTIONS, stepShot, (st) => [st.lamp, st.subject, st.predator].join("|"), (st) => st.status);
+            if (wins.length === 1 && wins[0] === par) shots.push(def);
+          }
+  forged.set(par, shots);
+  return shots;
+}
+
+/**
+ * A fresh shot for stage `index` (stage-variety): any lamp, fish, predator, exposure and mark that is taken in
+ * exactly the stage's shortest exposure by one line only. The space is small, so every such shot is listed once
+ * and `variant` picks one. `variant` 0 keeps the hand-made shot.
+ */
+export function shotVariant(index: number, variant: number): PuzzleDef {
+  const base = PUZZLES[index] ?? PUZZLES[0];
+  if (!variant) return base;
+  const shots = shotsAtPar(PUZZLE_PAR[index] ?? 2);
+  if (!shots.length) return base;
+  return { ...shots[mixSeed(index * 7_919 + variant) % shots.length], id: base.id };
+}
+
+export function createShot(seed = 0, variant = 0): ShotState {
+  const index = puzzleIndexForSeed(seed);
+  return makeState(variant ? shotVariant(index, variant) : PUZZLES[index] ?? PUZZLES[0]);
 }
 
 export function makeShot(input: {

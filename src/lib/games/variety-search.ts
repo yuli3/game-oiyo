@@ -1,7 +1,7 @@
 /**
  * Shortest-solution search for the turned-board proofs (stage-variety tests). Counts every shortest
  * winning action sequence (through shared states too), and returns its length, the count and one example.
- * Used only by `*.variety.test.ts`; the game pages never import it.
+ * Used by the `*.variety.test.ts` proofs and by the puzzle forge (puzzle-forge.ts) when a page forges a board.
  */
 export interface Shortest<A> {
   length: number;
