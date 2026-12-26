@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as Q from "./quiet-hunt";
 import * as K from "./screen-kingdom";
 import * as L from "./subway-conductor";
+import * as W from "./emotion-weather";
 import { FORGE_BASE, RUN, forgePar, nextForgeSeed, startRun } from "./strip-forge";
 import { shortestWins } from "./variety-search";
 
@@ -18,6 +19,7 @@ type Game = {
 const GAMES: Game[] = [
   { name: "quiet-hunt", create: Q.createHunt, step: Q.stepHunt as never, acts: Q.ACTS, key: ((s: Q.HuntState) => `${s.cells.join("")}:${s.wind}`) as never, freshSeed: Q.freshSeed, nextSeed: Q.nextSeed },
   { name: "screen-kingdom", create: K.createKingdom, step: K.stepKingdom as never, acts: K.ACTS, key: ((s: K.KingdomState) => `${s.cells.join("")}:${s.mark}`) as never, freshSeed: K.freshSeed, nextSeed: K.nextSeed },
+  { name: "emotion-weather", create: W.createTown, step: W.stepTown as never, acts: W.ACTS, key: ((s: W.TownState) => s.cells.join("")) as never, freshSeed: W.freshSeed, nextSeed: W.nextSeed },
   { name: "subway-conductor", create: L.createLine, step: L.stepLine as never, acts: L.ACTS, key: ((s: L.LineState) => s.cells.join("")) as never, freshSeed: L.freshSeed, nextSeed: L.nextSeed },
 ];
 
