@@ -7,6 +7,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const NEOL_SLUG = "neol-jump";
 export const STAGE_COUNT = 30;
@@ -64,8 +65,8 @@ export interface Neol {
   won: boolean;
 }
 
-export function buildLevel(stage: number): NeolLevel {
-  const rng = mulberry(5200 + stage * 71);
+export function buildLevel(stage: number, variant = 0): NeolLevel {
+  const rng = mulberry(mixSeed(5200 + stage * 71, variant));
   const band = Math.floor(stage / 5);
   const n = Math.min(8, 3 + Math.floor(stage / 5));
   const top = 100 + stage * 20;

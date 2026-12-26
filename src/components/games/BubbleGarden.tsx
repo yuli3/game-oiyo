@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeftRight, Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -540,7 +541,7 @@ export default function BubbleGarden({ locale: pageLocale }: { locale?: string }
       )}
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={LEVEL_COUNT} current={state.level} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={LEVEL_COUNT} current={state.level} cleared={cleared} locale={locale} onSelect={load} />
         </div>

@@ -8,6 +8,7 @@
  * is up, and never let it cross theirs.
  * Pure and deterministic: the other team's rhythm is seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const TUG_SLUG = "tug-of-war";
 export const STAGE_COUNT = 30;
@@ -136,9 +137,9 @@ function shape(stage: number) {
   };
 }
 
-export function buildStage(stage: number): TugStage {
+export function buildStage(stage: number, variant = 0): TugStage {
   const sh = shape(stage);
-  const rng = mulberry(6100 + stage * 13);
+  const rng = mulberry(mixSeed(6100 + stage * 13, variant));
   const waves: Wave[] = [];
   let t = 1.4;
   while (t < 200) {

@@ -11,6 +11,7 @@
  *
  * Pure and deterministic: tables are seeded per stage.
  */
+import { mixSeed, rollFair } from "./stage-variety";
 
 export const CHARYE_SLUG = "charye-table";
 export const STAGE_COUNT = 30;
@@ -249,9 +250,9 @@ function shape(stage: number) {
 /** Human-like setters used to set the incense: about a second a dish, and they overlook a rule now and then. */
 export const HUMAN_SETTERS: PilotOpts[] = [1, 2, 3, 4].map((seed) => ({ move: 1.1, flip: 0.6, read: 4, forget: 0.15, seed }));
 
-export function buildStage(stage: number): CharyeStage {
+function rollStage(stage: number, variant: number): CharyeStage {
   const sh = shape(stage);
-  const rng = mulberry(91300 + stage * 67);
+  const rng = mulberry(mixSeed(91300 + stage * 67, variant));
   // which rules this house keeps: the fruit row follows one of its two sayings
   const fruit: Rule = stage % 2 === 0 ? "joyul" : "hongdong";
   const pool: Rule[] = shuffle(["banseo", "eodong", "dudong", "jwapo"] as Rule[], rng);
@@ -279,6 +280,11 @@ export function buildStage(stage: number): CharyeStage {
   const human = HUMAN_SETTERS.map((o) => pilot(st, o).t).sort((a, b) => a - b);
   st.time = Math.ceil(human[human.length - 1] * 1.35 + 6);
   return st;
+}
+
+/** A fresh layout per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): CharyeStage {
+  return rollFair(variant, (v) => rollStage(stage, v), (st) => [1, 2, 3].every((seed) => !pilot(st, { mode: "random", move: 1, seed }).won));
 }
 
 export const CHARYE_STAGES: CharyeStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));

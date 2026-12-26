@@ -10,6 +10,7 @@
  *
  * Pure and deterministic: every rival and its combos are seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const PARRY_SLUG = "parry-duel";
 export const STAGE_COUNT = 30;
@@ -257,9 +258,9 @@ function shape(stage: number) {
 /** Human-like duellists used to check a rival: about 55 ms off the beat, fooled by half the feints. */
 export const HUMAN_DUELLISTS: DuellistOpts[] = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({ spread: 0.055, fooled: 0.5, seed }));
 
-export function buildStage(stage: number): Rival {
+export function buildStage(stage: number, variant = 0): Rival {
   const sh = shape(stage);
-  const rng = mulberry(191000 + stage * 127);
+  const rng = mulberry(mixSeed(191000 + stage * 127, variant));
   const combos: Swing[][] = [];
   for (let k = 0; k < 3; k++) {
     const n = Math.max(1, sh.swings - (k === 0 ? 1 : 0) + (k === 2 && stage > 10 ? 1 : 0));

@@ -7,6 +7,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const WHIP_SLUG = "top-whip";
 export const STAGE_COUNT = 30;
@@ -77,12 +78,12 @@ export function gateCentre(g: Gate): { x: number; y: number } {
   return { x: (g.ax + g.bx) / 2, y: (g.ay + g.by) / 2 };
 }
 
-export function buildLevel(stage: number): WhipLevel {
+export function buildLevel(stage: number, variant = 0): WhipLevel {
   const band = Math.floor(stage / 5);
   const nGates = Math.min(7, 2 + Math.floor(stage / 4));
   const gateHalf = Math.max(24, 40 - stage * 0.6);
   for (let attempt = 0; ; attempt++) {
-    const rng = mulberry(5200 + stage * 53 + attempt * 997);
+    const rng = mulberry(mixSeed(5200 + stage * 53 + attempt * 997, variant));
     const start = { x: 180, y: 500 };
     const path: Array<{ x: number; y: number }> = [start];
     let ok = true;

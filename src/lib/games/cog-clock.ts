@@ -9,6 +9,7 @@
  * Pure and deterministic: every board is solved by a search (gear trains added one hand at a time, never jamming) for
  * its plan, and checked against a second search that never sees the plan and against random players.
  */
+import { mixSeed } from "./stage-variety";
 
 export const COG_SLUG = "cog-clock";
 export const STAGE_COUNT = 30;
@@ -244,7 +245,7 @@ function shape(stage: number) {
   return { w: 7, h: 8, hands: 3, blocked: [8, 12], fixed: 2, par: [8, 13] };
 }
 
-export function buildStage(stage: number): CogStage {
+export function buildStage(stage: number, variant = 0): CogStage {
   const sh = shape(stage);
   const { w, h } = sh;
   const dist = (a: number, b: number) => {
@@ -258,7 +259,7 @@ export function buildStage(stage: number): CogStage {
     return Math.max(Math.abs(dq), Math.abs(dr), Math.abs(dq + dr));
   };
   for (let attempt = 0; attempt < 4000; attempt++) {
-    const rng = mulberry(330000 + stage * 2741 + attempt * 15013);
+    const rng = mulberry(mixSeed(330000 + stage * 2741 + attempt * 15013, variant));
     const pegs: Peg[] = new Array(w * h).fill(Peg.Empty);
     const pick = () => {
       for (;;) {

@@ -7,6 +7,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const GONGGI_SLUG = "gonggi-toss";
 export const STAGE_COUNT = 30;
@@ -48,7 +49,7 @@ export interface GonggiState {
   scatter: number; // how many times stones were scattered (for seeding)
 }
 
-export function buildLevel(stage: number): GonggiLevel {
+export function buildLevel(stage: number, variant = 0): GonggiLevel {
   const band = Math.floor(stage / 5);
   let steps: number[];
   if (stage < 4) steps = [stage + 1];
@@ -62,7 +63,7 @@ export function buildLevel(stage: number): GonggiLevel {
     airMin: 0.55,
     window: Math.max(0.11, 0.2 - stage * 0.003),
     spread: Math.min(100, 56 + band * 9),
-    seed: 4400 + stage * 29,
+    seed: mixSeed(4400 + stage * 29, variant),
   };
 }
 
@@ -86,8 +87,8 @@ function scatter(s: GonggiState): void {
   s.stones = stones;
 }
 
-export function newGonggi(stage: number): GonggiState {
-  const s: GonggiState = { level: LEVELS[stage], step: 0, round: 0, stones: [], flying: false, t: 0, air: 1, picked: 0, lives: LIVES, over: false, won: false, catches: 0, time: 0, scatter: 0 };
+export function newGonggi(stage: number, level: GonggiLevel = LEVELS[stage]): GonggiState {
+  const s: GonggiState = { level, step: 0, round: 0, stones: [], flying: false, t: 0, air: 1, picked: 0, lives: LIVES, over: false, won: false, catches: 0, time: 0, scatter: 0 };
   scatter(s);
   return s;
 }

@@ -8,6 +8,7 @@
  *
  * Pure and deterministic: every stage's dice and stones are seeded per stage. All arithmetic is integer.
  */
+import { mixSeed } from "./stage-variety";
 
 export const PIP_SLUG = "pip-merge";
 export const STAGE_COUNT = 30;
@@ -234,10 +235,10 @@ function shape(stage: number) {
 /** Human-like players: look at the next die too, but now and then take the second- to fourth-best square. */
 export const HUMAN_STACKERS: StackerOpts[] = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({ deep: true, slip: 0.12, seed }));
 
-export function buildStage(stage: number): PipStage {
+export function buildStage(stage: number, variant = 0): PipStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 200; attempt++) {
-    const rng = mulberry(541000 + stage * 359 + attempt * 7919);
+    const rng = mulberry(mixSeed(541000 + stage * 359 + attempt * 7919, variant));
     const rocks: number[] = [];
     while (rocks.length < sh.rocks) {
       const r = Math.floor(rng() * CELLS);

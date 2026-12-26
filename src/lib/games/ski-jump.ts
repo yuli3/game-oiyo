@@ -9,6 +9,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const SKI_SLUG = "ski-jump";
 export const STAGE_COUNT = 30;
@@ -258,9 +259,9 @@ function shape(stage: number) {
   };
 }
 
-export function buildHill(stage: number): Hill {
+export function buildHill(stage: number, variant = 0): Hill {
   const sh = shape(stage);
-  const rng = mulberry(3300 + stage * 59);
+  const rng = mulberry(mixSeed(3300 + stage * 59, variant));
   const gusts = Array.from({ length: 24 }, () => (rng() - 0.5) * 2 * sh.gust);
   const hill: Hill = { stage, k: sh.k, inrun: sh.inrun, gateSpeed: sh.gateSpeed, wind: sh.wind, gusts, goal: 0, par: 0 };
   hill.par = pilot(hill).points;

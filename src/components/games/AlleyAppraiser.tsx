@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Minimize2, Volume2, VolumeX, Search, BookOpen, Lamp } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
@@ -486,7 +487,7 @@ export default function AlleyAppraiser({ locale: pageLocale }: { locale?: string
       )}
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={ALLEY_DAYS} current={day - 1} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={ALLEY_DAYS} current={day - 1} cleared={cleared} locale={locale} onSelect={(i) => resetDay(i + 1)} />
         </div>

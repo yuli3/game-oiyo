@@ -7,6 +7,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const SEBAE_SLUG = "sebaetdon-split";
 export const STAGE_COUNT = 30;
@@ -66,10 +67,10 @@ function shuffle<T>(a: T[], rng: () => number): T[] {
   return a;
 }
 
-export function buildPuzzle(stage: number): SebaePuzzle {
+export function buildPuzzle(stage: number, variant = 0): SebaePuzzle {
   const sh = shape(stage);
   const ds = denoms(stage);
-  const rng = mulberry(6100 + stage * 71);
+  const rng = mulberry(mixSeed(6100 + stage * 71, variant));
   for (let attempt = 0; attempt < 20000; attempt++) {
     // deal the bills into envelopes, then read the targets off that real split
     const bills: Bill[] = Array.from({ length: sh.bills }, (_, id) => ({ id, value: ds[Math.floor(rng() * ds.length)] }));

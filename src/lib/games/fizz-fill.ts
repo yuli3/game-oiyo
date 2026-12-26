@@ -9,6 +9,7 @@
  * Pure and deterministic: fixed 1/120 s ticks. Every stage's plan (when to press and when to let go, in ticks) is
  * found by search on the same steps a player gets, and every stage is checked against human-like and random pourers.
  */
+import { mixSeed } from "./stage-variety";
 
 export const FIZZ_SLUG = "fizz-fill";
 export const STAGE_COUNT = 30;
@@ -342,10 +343,10 @@ function shape(stage: number) {
   };
 }
 
-export function buildStage(stage: number): FizzStage {
+export function buildStage(stage: number, variant = 0): FizzStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 400; attempt++) {
-    const rng = mulberry(880000 + stage * 3571 + attempt * 6007);
+    const rng = mulberry(mixSeed(880000 + stage * 3571 + attempt * 6007, variant));
     const cups: Cup[] = [];
     for (let k = 0; k < sh.cups; k++) {
       // the first stages stay on the gentle drinks; fizzier ones join later

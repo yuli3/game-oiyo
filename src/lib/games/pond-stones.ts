@@ -9,6 +9,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const POND_SLUG = "pond-stones";
 export const STAGE_COUNT = 30;
@@ -59,8 +60,8 @@ function inRect(r: Rect, x: number, y: number): boolean {
   return x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
 }
 
-export function buildLevel(stage: number): Level {
-  const rng = mulberry(4100 + stage * 97);
+export function buildLevel(stage: number, variant = 0): Level {
+  const rng = mulberry(mixSeed(4100 + stage * 97, variant));
   const band = Math.floor(stage / 5);
   const k = stage % 5;
   const reds: Vec[] = [];

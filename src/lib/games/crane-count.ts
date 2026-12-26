@@ -10,6 +10,7 @@
  *
  * Pure and deterministic: every flock is seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const CRANE_SLUG = "crane-count";
 export const STAGE_COUNT = 30;
@@ -164,9 +165,9 @@ function shape(stage: number) {
 /** Human-like counters used to set the mark: about three birds a second, guessing the rest within a fifth. */
 export const HUMAN_COUNTERS: CounterOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ rate: 3, spread: 0.2, glance: 3, seed }));
 
-export function buildStage(stage: number): CraneStage {
+export function buildStage(stage: number, variant = 0): CraneStage {
   const sh = shape(stage);
-  const rng = mulberry(131300 + stage * 97);
+  const rng = mulberry(mixSeed(131300 + stage * 97, variant));
   const flocks: Flock[] = Array.from({ length: sh.flocks }, (_, k) => {
     const total = sh.minBirds + Math.floor(rng() * (sh.maxBirds - sh.minBirds + 1));
     const greyCount = Math.round(total * sh.greys * (0.6 + rng() * 0.8));

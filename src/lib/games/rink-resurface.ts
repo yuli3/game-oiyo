@@ -9,6 +9,7 @@
  *
  * Pure and deterministic: every rink is seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const RINK_SLUG = "rink-resurface";
 export const STAGE_COUNT = 30;
@@ -271,9 +272,9 @@ function shape(stage: number) {
 /** Human-like drivers used to set the clock: a beat late on the steering and a little loose. */
 export const HUMAN_DRIVERS: DriverOpts[] = [1, 2, 3, 4, 5].map((seed) => ({ lag: 0.12, slop: 0.2, overlap: 0.8, seed }));
 
-export function buildStage(stage: number): RinkStage {
+export function buildStage(stage: number, variant = 0): RinkStage {
   const sh = shape(stage);
-  const rng = mulberry(141100 + stage * 101);
+  const rng = mulberry(mixSeed(141100 + stage * 101, variant));
   const gouges: number[] = [];
   while (gouges.length < sh.gouges) {
     const c = ICE[Math.floor(rng() * ICE.length)];
