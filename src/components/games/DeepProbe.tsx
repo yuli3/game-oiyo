@@ -87,6 +87,8 @@ export default function DeepProbe({ locale }: { locale: string }) {
   const diveRef = useRef<Dive | null>(null);
   const noteTimer = useRef(0);
   const leaving = useRef(0);
+  /** Deepest point of the dive under way, for the result card. */
+  const deepest = useRef(0);
   const lowSaid = useRef(false);
   const cRef = useRef(c);
   cRef.current = c;
@@ -131,7 +133,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
         s?.clear(); buzz?.fire("win");
         recordResult(SLUG, "w");
         recordAchievementEvent(SLUG, "cleared");
-        const depth = Math.round(1.5 - en.sim.plan[14]);
+        const depth = Math.round(Math.max(deepest.current, 1.5 - en.sim.plan[14]));
         if (d.daily) {
           const old = readDaily(d.daily);
           setDone(writeDaily({ date: d.daily, seconds, stars }));
@@ -221,7 +223,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
         const quality = asked === "low" || asked === "high" ? asked : coarse || (navigator.hardwareConcurrency ?? 8) <= 4 ? "low" : "high";
         const made = await EngineClass.create({
           canvas, quality, reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true,
-          onHud: (h) => { if (!dead) setHud(h); },
+          onHud: (h) => { if (dead) return; setHud(h); if (h.mode === "play") deepest.current = Math.max(deepest.current, h.depth); },
           onEvent: (e) => { if (!dead) onEvent(e); },
           onArrow, onSound: (s) => sfx.current?.setDive(s), onLost: () => { if (!dead) setError("lost"); },
         });
@@ -290,6 +292,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
     setNote(null);
     setView("play");
     lowSaid.current = false;
+    deepest.current = 0;
     e.start(d.index, d.seed);
     if (new URLSearchParams(window.location.search).get("auto") === "1") e.autopilot(true);
     e.frame(0);
@@ -397,8 +400,9 @@ export default function DeepProbe({ locale }: { locale: string }) {
       return fill(c.jobs.photo, { animal: c.animals[kind] ?? "" });
     }
     if (j.kind === "rings") return fill(c.jobs.rings, { n: j.count, m: j.extra });
-    void jobs;
-    return c.jobs[j.kind];
+    // Two of the same kind get numbers, so the list does not read as one line twice.
+    const same = jobs.filter((o) => o.kind === j.kind);
+    return same.length > 1 ? `${c.jobs[j.kind]} ${same.indexOf(j) + 1}` : c.jobs[j.kind];
   };
   const playing = view === "play" && hud && !result && !briefing && hud.mode !== "title";
   const goalKind: JobKind | "home" | null = hud?.allDone ? "home" : (hud?.jobs.find((j) => !j.done && (j.kind !== "beacon" || j.count > 0))?.kind ?? hud?.jobs.find((j) => !j.done)?.kind ?? null);
@@ -413,7 +417,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
       <p className="flex justify-between text-xs"><span className="text-abyss-dim">{c.floor}</span><span className="tabular-nums">{fill(c.meters, { d: hud.altitude.toFixed(1) })}</span></p>
     </div>
   ) : null;
-  const lossTip = (r: Extract<Result, { kind: "lost" }>) => r.idle ? c.idleTip : r.reason === "flat" ? c.flatTip : r.cause === "heat" ? c.heatTip : r.cause === "deep" ? c.deepTip : c.rockTip;
+  const lossTip = (r: Extract<Result, { kind: "lost" }>) => r.reason === "crushed" ? (r.cause === "heat" ? c.heatTip : r.cause === "deep" ? c.deepTip : c.rockTip) : r.idle ? (touch ? c.touch : c.idleTip) : c.flatTip;
 
   return (
     <div ref={containerRef} data-game={SLUG} data-juice="off" className={isImmersive ? "arcade-shell fixed inset-0 z-50 flex h-dvh w-screen flex-col gap-2 overscroll-none bg-abyss-night p-2" : "mx-auto flex w-full max-w-6xl scroll-mt-18 flex-col gap-2"}>
@@ -491,9 +495,9 @@ export default function DeepProbe({ locale }: { locale: string }) {
         {/* Layers and dives */}
         {view === "map" ? (
           <div className="absolute inset-x-0 bottom-0 top-14 flex flex-col gap-2 overflow-y-auto p-2 sm:top-16 sm:p-3">
-            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+            <div role="tablist" aria-label={c.zones.join(" · ")} className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
               {c.zones.map((name, i) => (
-                <button key={name} type="button" aria-pressed={zone === i} onClick={() => { setZone(i); engine.current?.showcase(i * PER_ZONE + 2); sfx.current?.select(); }} className={`min-h-11 rounded-xl border px-1 text-sm font-bold backdrop-blur transition-transform active:scale-95 ${zone === i ? "border-abyss-lamp bg-abyss-lamp text-abyss-night" : "border-abyss-rim bg-abyss-glass/80 text-abyss-ink"}`}>{name}</button>
+                <button key={name} type="button" role="tab" aria-selected={zone === i} onClick={() => { setZone(i); engine.current?.showcase(i * PER_ZONE + 2); sfx.current?.select(); }} className={`min-h-11 rounded-xl border px-1 text-sm font-bold backdrop-blur transition-transform active:scale-95 ${zone === i ? "border-abyss-lamp bg-abyss-lamp text-abyss-night" : "border-abyss-rim bg-abyss-glass/80 text-abyss-ink"}`}>{name}</button>
               ))}
             </div>
             <p className={`mx-auto px-3 py-1 text-center text-xs font-medium ${chip}`}>{c.zoneNotes[zone]}</p>

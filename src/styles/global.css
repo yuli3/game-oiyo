@@ -1110,7 +1110,9 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
 /* 심해 탐사정(deep-probe): 바다 밑 무대. 좁은 화면은 세로로 길게, 넓은 화면은 16:9. 전체 화면에서는 남은 높이를 다 쓴다. */
 .abyss-stage {
   aspect-ratio: 9 / 15;
-  max-height: 88dvh;
+  max-height: calc(100dvh - 5.5rem);
+  /* The briefing card going away must not drag the page: no scroll anchoring inside the play area. */
+  overflow-anchor: none;
 }
 @media (min-width: 640px) {
   .abyss-stage { aspect-ratio: 16 / 9; }

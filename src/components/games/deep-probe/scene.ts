@@ -237,7 +237,9 @@ export class Scene {
 
     // The lift cage, and the cable up to the ship far above.
     const lx = plan[P.lift], ly = plan[P.lift + 1], lz = plan[P.lift + 2];
-    put(this.meshes.lift, place(lx, ly + 0.4, lz, 1, 1, 1), [0.7, 0.62, 0.3], { shine: 0.6, glow: st[S.allDone] > 0 ? [0.25, 0.2, 0.05] : [0.04, 0.03, 0] });
+    // Leave the cage out while the camera is inside it, so its bars do not cut across the view at the start.
+    const inCage = Math.abs(this.eye[0] - lx) < 3.4 && Math.abs(this.eye[2] - lz) < 3.4 && Math.abs(this.eye[1] - ly - 0.4) < 3;
+    if (!inCage) put(this.meshes.lift, place(lx, ly + 0.4, lz, 1, 1, 1), [0.7, 0.62, 0.3], { shine: 0.6, glow: st[S.allDone] > 0 ? [0.25, 0.2, 0.05] : [0.04, 0.03, 0] });
 
     // Jobs: rocks to sample, the sensor's place, a lost instrument once sonar has found it.
     const jobs = sim.jobs();
