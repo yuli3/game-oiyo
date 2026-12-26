@@ -86,7 +86,7 @@ fn publish_plan() {
     let v = [
         p.index as f32, p.zone as f32, p.base, p.rating, p.battery, p.murk, p.lamps, p.sonar, p.current, p.cur_dir, p.quirks[0] as f32, p.quirks[1] as f32,
         d.jobs.len() as f32, p.lift[0], p.lift[1], p.lift[2], p.trim, p.jellies as f32, p.vents as f32, p.spires as f32, p.ring_radius, p.rings.len() as f32,
-        p.vent_power, p.canyon, p.fish as f32,
+        p.vent_power, p.canyon, p.fish as f32, p.par,
     ];
     s.plan[..v.len()].copy_from_slice(&v);
     s.rings = [0.0; plan::MAX_RINGS * 4];

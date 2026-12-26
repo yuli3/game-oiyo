@@ -32,6 +32,13 @@ const primaryButton = "inline-flex min-h-12 items-center justify-center gap-2 ro
 const quietButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-abyss-rim bg-abyss-glass/80 px-3 text-sm font-bold text-abyss-ink backdrop-blur transition-transform active:scale-95 disabled:opacity-50";
 const JOB_ICON: Record<JobKind | "home", LucideIcon> = { sample: Gem, photo: Camera, rings: CircleDot, beacon: Radar, sensor: Thermometer, home: ArrowUp };
 const secs = (v: number) => Math.round(v).toString();
+/** Same depth bands and job counts as wasm/deep-probe/src/plan.rs (ZONES, job count). */
+const ZONE_DEPTHS: readonly (readonly [number, number])[] = [[60, 190], [320, 950], [1200, 3600], [4100, 5900], [6400, 10900]];
+const depthBand = (i: number, locale: string) => {
+  const [lo, hi] = ZONE_DEPTHS[Math.floor(i / PER_ZONE)], step = i % PER_ZONE, r = (v: number) => (Math.round(v / 10) * 10).toLocaleString(locale);
+  return `${r(lo + ((hi - lo) * step) / PER_ZONE)}–${r(lo + ((hi - lo) * (step + 1)) / PER_ZONE)} m`;
+};
+const jobCount = (i: number) => 2 + Number(i >= 2) + Number(i >= 8) + Number(i >= 16) + Number(i >= 25);
 
 function Meter({ label, value, text, tone }: { label: string; value: number; text: string; tone: string }) {
   return (
@@ -66,7 +73,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
   const [today, setToday] = useState<Dive | null>(null);
   const [done, setDone] = useState<DailyBest | null>(null);
   const [streak, setStreak] = useState(0);
-  const [plan, setPlan] = useState<{ quirks: number[]; depth: number; rating: number; jobs: Job[] } | null>(null);
+  const [plan, setPlan] = useState<{ quirks: number[]; depth: number; rating: number; par: number; jobs: Job[] } | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const arrowRef = useRef<HTMLDivElement | null>(null);
@@ -287,7 +294,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
     if (new URLSearchParams(window.location.search).get("auto") === "1") e.autopilot(true);
     e.frame(0);
     const p = e.sim.plan;
-    setPlan({ quirks: [p[10], p[11]].filter((q) => q > 0), depth: Math.round(p[2]), rating: Math.round(p[3]), jobs: e.sim.jobs() });
+    setPlan({ quirks: [p[10], p[11]].filter((q) => q > 0), depth: Math.round(p[2]), rating: Math.round(p[3]), par: Math.round(p[25]), jobs: e.sim.jobs() });
     setBriefing(true);
     sfx.current?.select();
     recordAchievementEvent(SLUG, "played");
@@ -296,13 +303,14 @@ export default function DeepProbe({ locale }: { locale: string }) {
   const go = useCallback(() => { setBriefing(false); sfx.current?.select(); }, []);
 
   const toMap = useCallback((at?: number) => {
-    setZone(at ?? Math.floor((diveRef.current?.index ?? nextDive(saveRef.current)) / PER_ZONE));
+    const z = at ?? Math.floor((diveRef.current?.index ?? nextDive(saveRef.current)) / PER_ZONE);
+    setZone(z);
     setResult(null);
     setDive(null);
     diveRef.current = null;
     setBriefing(false);
     setView("map");
-    engine.current?.showcase((at ?? Math.floor((diveRef.current?.index ?? nextDive(saveRef.current)) / PER_ZONE)) * PER_ZONE + 2);
+    engine.current?.showcase(z * PER_ZONE + 2);
     sfx.current?.select();
     requestAnimationFrame(() => containerRef.current?.scrollIntoView({ block: "start" }));
   }, [containerRef]);
@@ -466,13 +474,12 @@ export default function DeepProbe({ locale }: { locale: string }) {
             <p className="abyss-tall-only max-w-sm text-pretty text-sm font-medium drop-shadow sm:text-base">{c.tagline}</p>
             <div className="pointer-events-auto mt-1 flex w-full max-w-sm flex-col gap-2">
               <button type="button" data-primary disabled={waiting} className={primaryButton} onClick={() => whenReady(() => begin({ index: next, seed: freshSeed(), daily: null }))}><Play className="size-5" aria-hidden="true" /><span>{waiting ? c.loading : next > 0 ? fill(c.goOn, { n: next + 1 }) : c.start}</span></button>
-              {today ? (
-                <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(() => begin(today))}>
-                  <CalendarDays className="size-4 shrink-0 text-abyss-lamp" aria-hidden="true" />
-                  <span>{c.daily} · {zoneName(today.index)}{done ? <span className="ml-1.5 text-abyss-lamp">{"★".repeat(done.stars)}</span> : null}{streak > 1 ? <span className="ml-1.5 text-abyss-leaf">{fill(c.streak, { n: streak })}</span> : null}</span>
-                </button>
-              ) : null}
-              {today ? <p className="abyss-tall-only -mt-1 text-xs text-abyss-dim">{c.dailyNote}</p> : null}
+              {/* Always laid out, so the buttons do not jump when today's dive is worked out after load. */}
+              <button type="button" disabled={waiting || !today} className={quietButton} onClick={() => today && whenReady(() => begin(today))}>
+                <CalendarDays className="size-4 shrink-0 text-abyss-lamp" aria-hidden="true" />
+                <span>{c.daily}{today ? ` · ${zoneName(today.index)}` : ""}{done ? <span className="ml-1.5 text-abyss-lamp">{"★".repeat(done.stars)}</span> : null}{streak > 1 ? <span className="ml-1.5 text-abyss-leaf">{fill(c.streak, { n: streak })}</span> : null}</span>
+              </button>
+              <p className="abyss-tall-only -mt-1 text-xs text-abyss-dim">{c.dailyNote}</p>
               <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(() => toMap(Math.floor(next / PER_ZONE)))}><Route className="size-4 shrink-0" aria-hidden="true" /><span>{c.dives}</span><span className="text-xs font-bold tabular-nums text-abyss-dim" data-stage-count>{next + 1} / {DIVES}</span></button>
             </div>
             <p className="flex items-center gap-3 text-xs font-semibold"><span className="flex items-center gap-1 text-abyss-lamp"><Star className="size-3.5 fill-current" aria-hidden="true" />{fill(c.allStars, { n: totalStars(save), m: DIVES * 3 })}</span><span className="flex items-center gap-1 text-abyss-glow"><Shuffle className="size-3.5" aria-hidden="true" />{c.random}</span></p>
@@ -498,7 +505,8 @@ export default function DeepProbe({ locale }: { locale: string }) {
                       <span>{fill(c.dive, { n: i + 1 })}</span>
                       {open ? <span className="flex text-abyss-lamp" aria-hidden="true">{[1, 2, 3].map((n) => <Star key={n} className={`size-3.5 ${n <= got ? "fill-current" : "opacity-40"}`} />)}</span> : <Lock className="size-3.5" aria-hidden="true" />}
                     </span>
-                    <span className="mt-auto text-xs tabular-nums text-abyss-dim">{save.best[i] > 0 ? `${c.best} ${fill(c.sec, { n: secs(save.best[i]) })}` : c.random}</span>
+                    <span className="mt-auto text-xs font-semibold tabular-nums">{depthBand(i, locale)}</span>
+                    <span className="flex w-full items-center gap-1 text-xs tabular-nums text-abyss-dim">{Array.from({ length: jobCount(i) }, (_, k) => <span key={k} className="size-1.5 rounded-full bg-abyss-glow" aria-hidden="true" />)}{save.best[i] > 0 ? <span className="ml-auto">{c.best} {fill(c.sec, { n: secs(save.best[i]) })}</span> : null}</span>
                   </button>
                 );
               })}
@@ -522,6 +530,9 @@ export default function DeepProbe({ locale }: { locale: string }) {
                   {plan.quirks.map((q) => <li key={q} className="rounded-lg bg-abyss-night/60 px-2.5 py-1.5"><b className={q >= 9 ? "text-abyss-leaf" : "text-abyss-lamp"}>{c.quirks[q]}</b> <span className="text-abyss-dim">{c.quirkNotes[q]}</span></li>)}
                 </ul>
               ) : null}
+              <ul className="flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-xs font-semibold text-abyss-lamp" aria-label={c.three}>
+                {[fill(c.condDone, { t: fill(c.sec, { n: secs(plan.par) }) }), c.condHull, c.condBattery].map((t) => <li key={t} className="flex items-center gap-1 whitespace-nowrap"><Star className="size-3 fill-current" aria-hidden="true" />{t}</li>)}
+              </ul>
               <p className="text-center text-xs text-abyss-dim">{touch ? c.touch : c.keys}</p>
               <button type="button" data-primary className={primaryButton} onClick={go}><ArrowDown className="size-5" aria-hidden="true" /><span>{c.go}</span></button>
             </div>
@@ -576,7 +587,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
                   <div className="rounded-xl border border-abyss-rim px-3 py-2 text-sm">
                     <p className="text-xs font-semibold text-abyss-dim">{c.three}</p>
                     <ul>
-                      {([[c.condDone, true], [c.condHull, result.hull >= 70], [c.condBattery, result.battery >= 25]] as const).map(([text, ok]) => (
+                      {([[fill(c.condDone, { t: fill(c.sec, { n: secs(plan?.par ?? 0) }) }), result.seconds <= (plan?.par ?? 0)], [c.condHull, result.hull >= 70], [c.condBattery, result.battery >= 25]] as const).map(([text, ok]) => (
                         <li key={text} className={`flex items-center gap-2 py-0.5 ${ok ? "" : "font-bold text-abyss-lamp"}`}>{ok ? <Check className="size-4 shrink-0 text-abyss-leaf" aria-label="✓" /> : <X className="size-4 shrink-0" aria-label="✗" />}<span>{text}</span></li>
                       ))}
                     </ul>

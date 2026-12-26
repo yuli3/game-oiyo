@@ -71,6 +71,8 @@ pub struct Plan {
     pub rating: f32,
     /// Battery, in seconds of idling (the lamps and air alone).
     pub battery: f32,
+    /// Seconds for the time star: a steady pilot's route plus room to look around.
+    pub par: f32,
     /// How far you can see in the murk, and how far the lamps reach, metres.
     pub murk: f32,
     pub lamps: f32,
@@ -147,7 +149,9 @@ pub fn make(index: usize, seed: u32) -> Plan {
                     quirk::ANGRY_VENTS => zone >= 2,
                     _ => true,
                 };
-                if fits && !quirks.contains(&q) && !(s == 1 && q >= 9) { quirks[s] = q; break }
+                // Silt storm and dim lamps together leave nothing to see; never stack them.
+                let blind = (q == quirk::SNOW_STORM && quirks.contains(&quirk::DIM_LAMPS)) || (q == quirk::DIM_LAMPS && quirks.contains(&quirk::SNOW_STORM));
+                if fits && !blind && !quirks.contains(&q) && !(s == 1 && q >= 9) { quirks[s] = q; break }
             }
         }
     }
@@ -183,7 +187,7 @@ pub fn make(index: usize, seed: u32) -> Plan {
     let lift = [0.0, lift_floor + 10.0, 0.0];
 
     // The jobs. Each layer adds a kind; the first of each kind is drawn before any repeats.
-    let count = (2 + (index >= 3) as usize + (index >= 10) as usize + (index >= 20) as usize + (index >= 27) as usize).min(MAX_TASKS);
+    let count = (2 + (index >= 2) as usize + (index >= 8) as usize + (index >= 16) as usize + (index >= 25) as usize).min(MAX_TASKS);
     let mut pool = vec![Kind::Sample, Kind::Photo, Kind::Rings];
     if zone >= 1 { pool.push(Kind::Beacon) }
     if zone >= 2 && abyss::vents().len() >= 5 { pool.push(Kind::Sensor) }
@@ -327,9 +331,10 @@ pub fn make(index: usize, seed: u32) -> Plan {
     if has(quirk::OLD_BATTERY) { margin *= 0.85 }
     if has(quirk::FRESH_BATTERY) { margin *= 1.15 }
     let battery = spend * margin + 30.0;
+    let par = ((seconds * 0.9 + 20.0) / 5.0).round() * 5.0;
 
     Plan {
-        index, seed, zone, base, relief, canyon, rough, spires, vents, cur_dir, current, swirl, gust, fish, jellies, rating, battery,
+        index, seed, zone, base, relief, canyon, rough, spires, vents, cur_dir, current, swirl, gust, fish, jellies, rating, battery, par,
         murk, lamps, sonar, trim, vent_power, quirks, lift, tasks, rings, ring_radius, bigs,
     }
 }

@@ -363,9 +363,10 @@ impl Dive {
         self.jobs[..job].iter().filter(|j| j.kind == Kind::Rings).map(|j| j.extra as usize).sum()
     }
 
-    /// Stars: one for coming home, one for a sound hull, one for a battery to spare.
+    /// Stars: one each for beating the par time, a sound hull and a battery to spare; coming home earns at least one.
     pub fn stars(&self) -> u32 {
         if self.phase != Phase::Won { return 0 }
-        1 + (self.hull >= 70.0) as u32 + (self.battery / self.plan.battery >= 0.25) as u32
+        let met = (self.time() <= self.plan.par) as u32 + (self.hull >= 70.0) as u32 + (self.battery / self.plan.battery >= 0.25) as u32;
+        met.max(1)
     }
 }

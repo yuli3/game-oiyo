@@ -19,7 +19,7 @@ export const S = {
 /** Offsets into the plan buffer (publish_plan() in lib.rs). */
 export const P = {
   index: 0, zone: 1, base: 2, rating: 3, battery: 4, murk: 5, lamps: 6, sonar: 7, current: 8, curDir: 9, quirk: 10, tasks: 12, lift: 13, trim: 16,
-  jellies: 17, vents: 18, spires: 19, ringRadius: 20, rings: 21, ventPower: 22, canyon: 23, fish: 24,
+  jellies: 17, vents: 18, spires: 19, ringRadius: 20, rings: 21, ventPower: 22, canyon: 23, fish: 24, par: 25,
 } as const;
 const STATE = 48;
 const PLAN = 32;
