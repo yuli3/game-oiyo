@@ -11,6 +11,8 @@
  * 서쪽 먹이를 남기는 자리, 동쪽 끝에 먹이를 남기는 자리가 있다.
  */
 
+import { forgePar, forgeStrip, isForged, nextForgeSeed, startRun } from "./strip-forge";
+
 export const STEP_CAP = 8;
 export const LEN = 5;
 const GAP = 0.86;
@@ -154,14 +156,45 @@ export function puzzleIndexForSeed(seed: number): number {
   return mixSeed(seed) % HUNTS.length;
 }
 
+/** The board after this one: hand-made seeds start a forged run, forged seeds move one round up (harder). */
 export function nextSeed(seed: number): number {
-  const current = Number.isFinite(seed) ? Math.trunc(seed) : 0;
-  return mixSeed(current + 1);
+  return nextForgeSeed(seed, mixSeed);
 }
 
+/** A first board for a new visitor: round one of a random forged run. */
+export function freshSeed(roll: number): number {
+  return startRun(roll);
+}
+
+/** Seeds below FORGE_BASE name the four hand-made hunts; higher seeds forge a fresh one (see strip-forge.ts). */
 export function createHunt(seed = 0): HuntState {
+  if (isForged(seed)) {
+    const forged = forgeHunt(Math.trunc(seed));
+    if (forged) return forged;
+  }
   const hunt = HUNTS[puzzleIndexForSeed(seed)] ?? HUNTS[0];
   return stamp(hunt, 0);
+}
+
+function forgeHunt(seed: number): HuntState | null {
+  const never = Array<number>(LEN).fill(-1);
+  return forgeStrip<HuntState, Act>({
+    seed,
+    par: forgePar(seed),
+    start: (rand) => {
+      const cells = Array.from({ length: LEN }, () => Math.floor(rand() * 3));
+      if (!cells.includes(TRACK)) return null;
+      return stamp({ id: "forge", cells, wind: Math.floor(rand() * 2), goal: never, goalWind: -1 }, 0);
+    },
+    acts: ACTS,
+    step: stepHunt,
+    aim: (start, end) => {
+      if (!end.cells.includes(FEED) || !end.cells.includes(BARE)) return null;
+      return stamp({ id: `forged-${seed}`, cells: start.cells, wind: start.wind, goal: end.cells, goalWind: end.wind }, 0);
+    },
+    key: (state) => `${state.cells.join("")}:${state.wind}`,
+    outcome: (state) => state.status,
+  });
 }
 
 export function makeHunt(input: {
