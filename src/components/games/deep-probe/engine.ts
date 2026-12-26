@@ -9,7 +9,7 @@ export interface Hud {
   /** Bearing of the last faint echo relative to the probe's nose (-1 left .. 1 right), or null. */
   echo: number | null; stung: number; jelly: number; aim: number;
   /** What to fix to finish the job in reach: lining up a photo, or slowing to a hover. */
-  hint: 'tooFast' | 'tooFar' | 'turnTo' | 'level' | 'holdStill' | 'matchSpeed' | 'goLow' | null;
+  hint: 'tooFast' | 'tooFar' | 'turnTo' | 'level' | 'holdStill' | 'matchSpeed' | 'goLow' | 'goOver' | null;
 }
 /** Events that finish a job, and whose colour their burst takes. */
 const WIN_KIND = { sample: 'sample', photo: 'photo', ring: 'rings', got: 'beacon', sensor: 'sensor', surveyed: 'survey', caught: 'float', deliver: 'tow', hook: 'tow' } as const;
@@ -347,6 +347,15 @@ export class Engine {
       if (j.kind === 'sample' || j.kind === 'sensor' || (j.kind === 'beacon' && j.count > 0) || (j.kind === 'tow' && j.count === 0)) {
         const reach = j.kind === 'sample' ? 3.2 : j.kind === 'sensor' || j.kind === 'tow' ? 3.4 : 3.5;
         if (Math.hypot(j.x - px, j.y - py, j.z - pz) < reach + 1.3) return st[S.holding] >= 0 ? 'holdStill' : 'tooFast';
+      }
+    }
+    // Stopped against rock with the goal behind it: the arrow points through the hill, so say to climb over.
+    const g = this.goal();
+    if (g && speed < 0.4) {
+      const dx = g.x - px, dz = g.z - pz, far = Math.hypot(dx, dz);
+      if (far > 8) {
+        const ux = dx / far, uz = dz / far;
+        for (const r of [3, 6, 9]) if (this.sim.groundAt(px + ux * r, pz + uz * r) > py - 1.5) return 'goOver';
       }
     }
     return null;

@@ -52,10 +52,10 @@ vec3 lit(vec3 p, vec3 n, vec3 albedo, float shine) {
   vec3 under = albedo * max(n.y, 0.0) * exp(-d / max(uLampRange, 1.0) * 1.6) * tint * smoothstep(-0.2, 0.6, (uLampPos.y - p.y) / max(d, 1e-3)) * 0.55;
   // A soft work light on the chase camera, so what is close stays readable from behind.
   float dc = length(uCam - p);
-  vec3 fill = albedo * 0.55 * max(dot(n, V), 0.0) * exp(-dc / 20.0) * exp(-vec3(0.1, 0.035, 0.025) * dc);
+  vec3 fill = albedo * 0.75 * max(dot(n, V), 0.0) * exp(-dc / 28.0) * exp(-vec3(0.1, 0.035, 0.025) * dc);
   // A faint cold rim so shapes still read in the black water far from the lamps.
-  float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0) * exp(-dc / 80.0) * (1.0 - uSun);
-  return albedo * (sky + vec3(0.035, 0.05, 0.065) + vec3(0.035, 0.055, 0.07) * (1.0 - uSun)) + lamp + under + fill + vec3(0.1, 0.22, 0.26) * rim;
+  float rim = pow(1.0 - max(dot(n, V), 0.0), 2.5) * exp(-dc / 90.0) * (1.0 - uSun);
+  return albedo * (sky + vec3(0.035, 0.05, 0.065) + vec3(0.075, 0.11, 0.13) * (1.0 - uSun)) + lamp + under + fill + vec3(0.2, 0.42, 0.48) * rim;
 }
 vec3 fogged(vec3 c, vec3 p) {
   vec3 to = p - uCam; float d = length(to);

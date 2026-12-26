@@ -38,7 +38,7 @@ const depthBand = (i: number, locale: string) => {
   const [lo, hi] = ZONE_DEPTHS[Math.floor(i / PER_ZONE)], step = i % PER_ZONE, r = (v: number) => (Math.round(v / 10) * 10).toLocaleString(locale);
   return `${r(lo + ((hi - lo) * step) / PER_ZONE)}–${r(lo + ((hi - lo) * (step + 1)) / PER_ZONE)} m`;
 };
-const jobCount = (i: number) => 2 + Number(i >= 2) + Number(i >= 8) + Number(i >= 16) + Number(i >= 25);
+const jobCount = (i: number) => 2 + Number(i >= 2) + Number(i >= 8);
 
 function Meter({ label, value, text, tone }: { label: string; value: number; text: string; tone: string }) {
   return (
@@ -548,14 +548,15 @@ export default function DeepProbe({ locale }: { locale: string }) {
               </ul>
               {plan.quirks.length ? (
                 <ul className="grid gap-1 text-sm">
-                  {plan.quirks.map((q) => <li key={q} className="rounded-lg bg-abyss-night/60 px-2.5 py-1.5"><b className={q >= 9 ? "text-abyss-leaf" : "text-abyss-lamp"}>{c.quirks[q]}</b> <span className="text-abyss-dim">{c.quirkNotes[q]}</span></li>)}
+                  {plan.quirks.map((q) => <li key={q} className="rounded-lg bg-abyss-night/60 px-2.5 py-1.5"><b className={q >= 9 ? "text-abyss-leaf" : "text-abyss-lamp"}>{c.quirks[q]}</b> <span className={short ? "sr-only" : "text-abyss-dim"}>{c.quirkNotes[q]}</span></li>)}
                 </ul>
               ) : null}
               <ul className="flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-xs font-semibold text-abyss-lamp" aria-label={c.three}>
                 {[fill(c.condDone, { t: fill(c.sec, { n: secs(plan.par) }) }), c.condHull, c.condBattery].map((t) => <li key={t} className="flex items-center gap-1 whitespace-nowrap"><Star className="size-3 fill-current" aria-hidden="true" />{t}</li>)}
               </ul>
               {short ? null : <p className="text-center text-xs text-abyss-dim">{touch ? c.touch : c.keys}</p>}
-              <button type="button" data-primary className={primaryButton} onClick={go}><ArrowDown className="size-5" aria-hidden="true" /><span>{c.go}</span></button>
+              {/* Kept in view on short landscape screens, where a long briefing would push it below the fold. */}
+              <button type="button" data-primary className={`${primaryButton} sticky bottom-0`} onClick={go}><ArrowDown className="size-5" aria-hidden="true" /><span>{c.go}</span></button>
             </div>
           </div>
         ) : null}

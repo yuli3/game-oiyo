@@ -14,10 +14,10 @@ type RGB = [number, number, number];
 /** Colours of each ocean layer: sand, rock, water looking down, water looking up, fish, fish belly, fish glow. */
 const ZONE_LOOK: { sand: RGB; rock: RGB; deep: RGB; shallow: RGB; fish: RGB; belly: RGB; glow: RGB; ooze: number }[] = [
   { sand: [0.78, 0.7, 0.52], rock: [0.42, 0.4, 0.36], deep: [0.02, 0.1, 0.16], shallow: [0.12, 0.42, 0.52], fish: [0.35, 0.5, 0.6], belly: [0.85, 0.88, 0.9], glow: [0, 0, 0], ooze: 0 },
-  { sand: [0.55, 0.52, 0.45], rock: [0.32, 0.31, 0.3], deep: [0.006, 0.025, 0.05], shallow: [0.02, 0.09, 0.14], fish: [0.6, 0.25, 0.2], belly: [0.75, 0.6, 0.5], glow: [0.0, 0.25, 0.45], ooze: 0.35 },
-  { sand: [0.4, 0.37, 0.33], rock: [0.22, 0.2, 0.2], deep: [0.003, 0.01, 0.022], shallow: [0.006, 0.02, 0.035], fish: [0.12, 0.1, 0.1], belly: [0.3, 0.25, 0.25], glow: [0.1, 0.5, 0.6], ooze: 0.7 },
-  { sand: [0.5, 0.47, 0.42], rock: [0.25, 0.23, 0.22], deep: [0.002, 0.006, 0.014], shallow: [0.004, 0.012, 0.022], fish: [0.5, 0.45, 0.42], belly: [0.7, 0.66, 0.62], glow: [0.05, 0.35, 0.45], ooze: 0.9 },
-  { sand: [0.56, 0.54, 0.5], rock: [0.3, 0.29, 0.28], deep: [0.001, 0.004, 0.01], shallow: [0.003, 0.008, 0.016], fish: [0.75, 0.68, 0.66], belly: [0.85, 0.8, 0.78], glow: [0.0, 0.2, 0.3], ooze: 1 },
+  { sand: [0.55, 0.52, 0.45], rock: [0.32, 0.31, 0.3], deep: [0.012, 0.045, 0.07], shallow: [0.03, 0.11, 0.16], fish: [0.6, 0.25, 0.2], belly: [0.75, 0.6, 0.5], glow: [0.0, 0.25, 0.45], ooze: 0.35 },
+  { sand: [0.4, 0.37, 0.33], rock: [0.22, 0.2, 0.2], deep: [0.01, 0.036, 0.056], shallow: [0.02, 0.062, 0.088], fish: [0.12, 0.1, 0.1], belly: [0.3, 0.25, 0.25], glow: [0.1, 0.5, 0.6], ooze: 0.7 },
+  { sand: [0.5, 0.47, 0.42], rock: [0.25, 0.23, 0.22], deep: [0.008, 0.03, 0.05], shallow: [0.016, 0.052, 0.078], fish: [0.5, 0.45, 0.42], belly: [0.7, 0.66, 0.62], glow: [0.05, 0.35, 0.45], ooze: 0.9 },
+  { sand: [0.56, 0.54, 0.5], rock: [0.3, 0.29, 0.28], deep: [0.007, 0.026, 0.046], shallow: [0.014, 0.046, 0.072], fish: [0.75, 0.68, 0.66], belly: [0.85, 0.8, 0.78], glow: [0.0, 0.2, 0.3], ooze: 1 },
 ];
 
 export const JOB_COLOR: Record<Job['kind'], RGB> = {

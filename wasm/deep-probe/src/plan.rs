@@ -202,7 +202,8 @@ pub fn make(index: usize, seed: u32) -> Plan {
     let lift = [0.0, lift_floor + 10.0, 0.0];
 
     // The jobs. Each layer adds a kind; the first of each kind is drawn before any repeats.
-    let count = (2 + (index >= 2) as usize + (index >= 8) as usize + (index >= 16) as usize).min(MAX_TASKS);
+    // At most four jobs, so a deep dive stays a few minutes long; depth adds danger, not chores.
+    let count = (2 + (index >= 2) as usize + (index >= 8) as usize).min(MAX_TASKS);
     let mut pool: Vec<Kind> = UNLOCK.iter().filter(|u| index >= u.1).map(|u| u.0).collect();
     if abyss::vents().len() < 5 { pool.retain(|&k| k != Kind::Sensor) }
     for i in (1..pool.len()).rev() { let j = d.below(i as u32 + 1) as usize; pool.swap(i, j) }
@@ -217,8 +218,8 @@ pub fn make(index: usize, seed: u32) -> Plan {
         kinds.push(extra);
     }
 
-    let far = 30.0 + 50.0 * t;
-    let near = 18.0 + 8.0 * t;
+    let far = 28.0 + 18.0 * t;
+    let near = 16.0 + 4.0 * t;
     let mut taken: Vec<V3> = vec![lift];
     let mut tasks = Vec::new();
     let mut rings = Vec::new();
@@ -398,7 +399,7 @@ pub fn make(index: usize, seed: u32) -> Plan {
     if has(quirk::OLD_BATTERY) { margin *= 0.85 }
     if has(quirk::FRESH_BATTERY) { margin *= 1.15 }
     let battery = spend * margin + 30.0;
-    let par = ((seconds * 0.9 + 20.0) / 5.0).round() * 5.0;
+    let par = ((seconds * 0.75 + 15.0) / 5.0).round() * 5.0;
 
     Plan {
         index, seed, zone, base, relief, canyon, rough, spires, vents, cur_dir, current, swirl, gust, fish, jellies, rating, battery, par,
