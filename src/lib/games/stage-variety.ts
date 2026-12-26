@@ -118,3 +118,12 @@ export function turnStep(dx: number, dy: number, variant: number): [number, numb
   if (variant & 2) dy = -dy;
   return [dx, dy];
 }
+
+/**
+ * A gentle per-replay wobble for a tuning number (stage-variety): 1 for variant 0, otherwise a factor in
+ * [1 − pct, 1 + pct], fixed by stage, variant and `key` (so each number wobbles on its own).
+ */
+export function wobble(stage: number, variant: number, key: number, pct: number): number {
+  if (!variant) return 1;
+  return 1 + ((mixSeed(stage * 31 + key, variant) % 2001) / 1000 - 1) * pct;
+}

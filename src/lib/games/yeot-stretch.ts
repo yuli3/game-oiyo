@@ -9,6 +9,7 @@
  *
  * Pure and deterministic, shared by the vitest proofs, the React quick play and the Unity port.
  */
+import { wobble } from "./stage-variety";
 
 export const YEOT_SLUG = "yeot-stretch";
 export const STAGE_COUNT = 30;
@@ -156,16 +157,18 @@ export function pilot(stage: YeotStage, opts: PullOpts = {}): Yeot {
 /** How close to the snap limit the reference human pulls on this stage. */
 export const humanCare = (stage: number) => 0.55 + (0.25 * stage) / (STAGE_COUNT - 1);
 
-function shape(stage: number) {
+function shape(stage: number, variant = 0) {
+  const w = (k: number, pct: number) => wobble(stage, variant, k, pct);
   return {
-    rate: 3.2 - stage * 0.03,
-    cool: 11 + stage * 0.2,
+    rate: (3.2 - stage * 0.03) * w(1, 0.05),
+    cool: (11 + stage * 0.2) * w(2, 0.05),
     care: humanCare(stage),
   };
 }
 
-export function buildStage(stage: number): YeotStage {
-  const sh = shape(stage);
+/** `variant` 0 = the stage as shipped; other values wobble its tuning a little, and the marks are re-measured (stage-variety). */
+export function buildStage(stage: number, variant = 0): YeotStage {
+  const sh = shape(stage, variant);
   const st: YeotStage = { stage, rate: sh.rate, cool: sh.cool, need: 0, par: 0 };
   st.par = pilot(st, { safety: 0.95 }).folds;
   // the mark is what the worst of eight humans makes; each pulls ever closer to the limit as the stages go on
@@ -177,3 +180,40 @@ export function buildStage(stage: number): YeotStage {
 }
 
 export const YEOT_STAGES: YeotStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));
+
+/**
+ * Replay variants per stage for `buildStage` (stage-variety), found offline: on each, the careful pilot still
+ * takes 3 stars, the human-like pilots in yeot-stretch.test.ts still win, and the sloppy and lazy ones still lose.
+ */
+export const YEOT_VARIANTS: readonly (readonly number[])[] = [
+  [211, 264, 317, 370, 423, 582],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 476, 529, 582],
+  [211, 264, 370, 423, 476, 529],
+  [211, 264, 317, 370, 423, 741],
+  [211, 317, 423, 476, 688, 741],
+  [211, 317, 423, 582, 635, 688],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 370, 476, 529, 582],
+  [211, 264, 317, 370, 476, 529],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [264, 317, 370, 423, 476, 529],
+  [211, 264, 317, 423, 635, 741],
+  [211, 264, 317, 370, 423, 476],
+  [211, 370, 423, 476, 582, 688],
+  [264, 317, 370, 423, 582, 688],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 423, 476, 529],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 317, 370, 423, 476, 529],
+  [211, 317, 476, 529, 635, 847],
+  [211, 264, 317, 370, 423, 476],
+  [264, 370, 476, 635, 688, 794],
+  [211, 476, 688, 847, 900, 953],
+];
