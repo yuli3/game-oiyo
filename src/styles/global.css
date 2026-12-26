@@ -114,6 +114,16 @@
   --color-swell-lamp: #ffd050;
   --color-swell-sea: #4fd0c4;
   --color-swell-leaf: #7fe8a2;
+  /* Deep Probe: a small steel sphere in the dark; ocean-night glass, sonar teal, lamp yellow, warning red (2026-12-26). */
+  --color-abyss-night: #040b14;
+  --color-abyss-glass: #0a1a2a;
+  --color-abyss-rim: #2c4a63;
+  --color-abyss-ink: #eef6fb;
+  --color-abyss-dim: #a9c2d3;
+  --color-abyss-signal: #ff6a4d;
+  --color-abyss-lamp: #ffd36b;
+  --color-abyss-glow: #59f0d8;
+  --color-abyss-leaf: #7fe8a2;
   /* Dusk Suit: a city at sunset seen from the air; plum night, persimmon suit, brass trim, visor teal (2026-12-22). */
   --color-suit-night: #120f1c;
   --color-suit-glass: #1d1828;
@@ -1126,4 +1136,61 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
   top: calc(22px + (100% - 44px) * 2 / 3 - 1px);
   height: 2px;
   background: var(--color-swell-rim);
+}
+
+/* 심해 탐사정(deep-probe): 바다 밑 무대. 좁은 화면은 세로로 길게, 넓은 화면은 16:9. 전체 화면에서는 남은 높이를 다 쓴다. */
+.abyss-stage {
+  aspect-ratio: 9 / 15;
+  max-height: calc(100dvh - 5.5rem);
+  /* The briefing card going away must not drag the page: no scroll anchoring inside the play area. */
+  overflow-anchor: none;
+}
+@media (min-width: 640px) {
+  .abyss-stage { aspect-ratio: 16 / 9; }
+}
+.abyss-stage.abyss-stage-full {
+  aspect-ratio: auto;
+  max-height: none;
+  flex: 1 1 0;
+  min-height: 0;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .abyss-stage:not(.abyss-stage-full) { aspect-ratio: auto; height: calc(100dvh - 4.5rem); min-height: 15rem; }
+  .abyss-stage .abyss-tall-only { display: none; }
+  .abyss-stage .abyss-name { font-size: 2.25rem; line-height: 1.1; }
+  body:has(.abyss-stage) [data-result-tool] { display: none; }
+  #main-content > div:has(+ * .abyss-stage) :is(nav, p) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #main-content > div:has(+ * .abyss-stage) h1 { overflow: hidden; font-size: 1rem; line-height: 1.5rem; white-space: nowrap; text-overflow: ellipsis; }
+}
+.abyss-float {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+/* 화면 왼쪽 아래의 손가락 막대: 손잡이는 가운데에서 최대 44px까지 움직인다. */
+.abyss-knob {
+  transform: translate(var(--abyss-x, 0px), var(--abyss-y, 0px));
+}
+.abyss-hit {
+  box-shadow: inset 0 0 6rem 1rem rgb(255 106 77 / 0.55);
+  animation: abyss-hit 0.45s ease-out forwards;
+}
+@keyframes abyss-hit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.abyss-good {
+  box-shadow: inset 0 0 5rem 0.5rem rgb(120 255 190 / 0.4);
+  animation: abyss-hit 0.6s ease-out forwards;
+}
+.abyss-warn {
+  animation: abyss-warn 0.5s ease-in-out infinite alternate;
+}
+@keyframes abyss-warn {
+  from { opacity: 1; }
+  to { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .abyss-warn { animation: none; }
 }
