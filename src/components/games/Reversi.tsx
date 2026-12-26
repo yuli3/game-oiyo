@@ -33,6 +33,7 @@ import {
     type ShareCardOutcome,
 } from '../../lib/games/share-card';
 import { shareCardLabel } from '../../lib/games/share-labels';
+import { pickText } from "../../lib/games/pick-text";
 
 function TiltReversiButton({
   children,
@@ -487,8 +488,8 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                                 onClick={createOrCopyFriendRoom}
                                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3 text-xs font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
                             >
-                                <span>{roomCode ? `#${roomCode}` : (locale === 'ko' ? '실시간 친구 방 만들기' : 'Create Live Room')}</span>
-                                <span className="opacity-80">{roomCopied ? (locale === 'ko' ? '링크 복사됨!' : 'Copied!') : (locale === 'ko' ? '초대 복사' : 'Copy Link')}</span>
+                                <span>{roomCode ? `#${roomCode}` : (pickText(locale, { ko: '실시간 친구 방 만들기', en: 'Create Live Room', ja: "友だちとライブ対戦ルームを作る", zh: "创建实时好友房间", fr: "Créer une partie en direct", es: "Crear sala en vivo" }))}</span>
+                                <span className="opacity-80">{roomCopied ? (pickText(locale, { ko: '링크 복사됨!', en: 'Copied!', ja: "コピーしました！", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" })) : (pickText(locale, { ko: '초대 복사', en: 'Copy Link', ja: "リンクをコピー", zh: "复制链接", fr: "Copier le lien", es: "Copiar enlace" }))}</span>
                             </button>
                             {onlineStatus === 'connected' ? (
                                 <button
@@ -496,7 +497,7 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                                     onClick={leaveOnlineRoom}
                                     className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-border bg-muted/50 px-2.5 text-xs font-bold text-foreground hover:border-destructive hover:text-destructive"
                                 >
-                                    <span>{onlineSeat === 'seat-1' ? (locale === 'ko' ? '흑(나)' : 'Black') : onlineSeat === 'seat-2' ? (locale === 'ko' ? '백(나)' : 'White') : (locale === 'ko' ? '관전' : 'Watch')}</span>
+                                    <span>{onlineSeat === 'seat-1' ? (pickText(locale, { ko: '흑(나)', en: 'Black', ja: "黒", zh: "黑", fr: "Noirs", es: "Negras" })) : onlineSeat === 'seat-2' ? (pickText(locale, { ko: '백(나)', en: 'White', ja: "白", zh: "白", fr: "Blancs", es: "Blancas" })) : (pickText(locale, { ko: '관전', en: 'Watch', ja: "観戦", zh: "观战", fr: "Regarder", es: "Ver" }))}</span>
                                     <span className="text-muted-foreground">· {onlinePlayers}/2</span>
                                     <span>✕</span>
                                 </button>
@@ -514,8 +515,8 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                                         maxLength={4}
                                         value={roomInput}
                                         onChange={(e) => setRoomInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                                        placeholder={locale === 'ko' ? '4자리 코드' : '4-digit'}
-                                        aria-label={locale === 'ko' ? '친구 방 코드 4자리 입력' : 'Enter 4-digit room code'}
+                                        placeholder={pickText(locale, { ko: '4자리 코드', en: '4-digit', ja: "4桁", zh: "4位", fr: "4 chiffres", es: "4 dígitos" })}
+                                        aria-label={pickText(locale, { ko: '친구 방 코드 4자리 입력', en: 'Enter 4-digit room code', ja: "4桁のルームコードを入力", zh: "输入4位房间码", fr: "Saisissez le code à 4 chiffres", es: "Introduce el código de 4 dígitos" })}
                                         className="min-h-11 w-20 rounded-xl border border-border bg-background px-2.5 text-center text-xs font-bold text-foreground placeholder:text-muted-foreground"
                                     />
                                     <button
@@ -523,7 +524,7 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                                         disabled={!isValidRoomCode(roomInput)}
                                         className="inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-2.5 text-xs font-bold text-foreground disabled:opacity-40 hover:border-primary hover:text-primary"
                                     >
-                                        {locale === 'ko' ? '입장' : 'Join'}
+                                        {pickText(locale, { ko: '입장', en: 'Join', ja: "参加", zh: "加入", fr: "Rejoindre", es: "Unirse" })}
                                     </button>
                                 </form>
                             )}

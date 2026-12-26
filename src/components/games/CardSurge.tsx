@@ -46,6 +46,7 @@ import { HitStopController } from "../../lib/games/game-juice";
 import { celebrate } from "../../lib/games/celebration";
 import { CARD_SURGE_SPRITES, CARD_SURGE_UI_SPRITES } from "../../lib/games/sprites";
 import { Button } from "../ui/button";
+import { pickText } from "../../lib/games/pick-text";
 
 function playWebTone(freq: number, type: OscillatorType = "sine", duration: number = 0.1, gain: number = 0.15) {
   if (typeof window === "undefined") return;
@@ -166,7 +167,7 @@ function TiltSurgeCardButton({
       {/* Debuff Banner */}
       {isDebuffed && (
         <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-background/80 font-black text-destructive text-xs uppercase">
-          {locale === "ko" ? "무효" : "Debuff"}
+          {pickText(locale, { ko: "무효", en: "Debuff", ja: "弱体化", zh: "减益", fr: "Affaiblissement", es: "Debilitación" })}
         </div>
       )}
     </button>

@@ -12,6 +12,7 @@ import { copyShareCardToClipboard, createShareCardCanvas, downloadShareCard } fr
 import { Maximize2, Minimize2, Share2, Volume2, VolumeX } from 'lucide-react';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { YAHTZEE_UI_SPRITES } from '../../lib/games/sprites';
+import { pickText } from "../../lib/games/pick-text";
 
 const BEST_KEY = 'oiyo-yahtzee-best';
 const ROLL_MS = 500;
@@ -466,7 +467,7 @@ const Yahtzee: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                                 className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-6 py-3 font-bold text-sm hover:bg-muted"
                             >
                                 <Share2 className="size-4" />
-                                <span>{shareCardCopied ? (locale === 'ko' ? "✓ 카드 복사됨" : "✓ Copied") : (locale === 'ko' ? "결과 카드 복사" : "Share Result Card")}</span>
+                                <span>{shareCardCopied ? (pickText(locale, { ko: "✓ 카드 복사됨", en: "✓ Copied", ja: "✓ コピーしました", zh: "✓ 已复制", fr: "✓ Copié", es: "✓ Copiado" })) : (pickText(locale, { ko: "결과 카드 복사", en: "Share Result Card", ja: "結果カードをシェア", zh: "分享结果卡", fr: "Partager la carte de résultat", es: "Compartir tarjeta de resultado" }))}</span>
                             </button>
                         </div>
                     </div>

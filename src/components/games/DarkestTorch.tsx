@@ -29,6 +29,7 @@ import type { Locale } from '../../lib/i18n';
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
 import { pickLocaleText } from "../../lib/games/game-text";
+import { pickText } from "../../lib/games/pick-text";
 interface Props {
   locale?: Locale;
 }
@@ -188,7 +189,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
   };
 
   const handleShare = async () => {
-    const text = `🕯️ ${isKo ? '횃불 원정대' : 'Torch Expedition'}\nRoom ${state.room}/${state.maxRooms} | Torch: ${state.torch}% | Gold: ${state.gold} | Score: ${state.score}\nhttps://game.oiyo.net/${locale === 'en' ? '' : `${locale}/`}darkest-torch`;
+    const text = `🕯️ ${pickText(locale, { ko: '횃불 원정대', en: 'Torch Expedition', ja: "たいまつ探検隊", zh: "火炬远征", fr: "Expédition à la torche", es: "Expedición de la antorcha" })}\nRoom ${state.room}/${state.maxRooms} | Torch: ${state.torch}% | Gold: ${state.gold} | Score: ${state.score}\nhttps://game.oiyo.net/${locale === 'en' ? '' : `${locale}/`}darkest-torch`;
     if (typeof navigator === 'undefined' || !navigator.clipboard) return;
     const ok = await navigator.clipboard.writeText(text).then(() => true, () => false);
     if (!ok) return;
@@ -222,14 +223,10 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
           />
           <div>
             <h1 className="text-xl font-black tracking-tight md:text-2xl">
-              {isKo
-                ? '횃불 원정대 (Torch Expedition)'
-                : 'Torch Expedition'}
+              {pickText(locale, { ko: '횃불 원정대 (Torch Expedition)', en: 'Torch Expedition', ja: "たいまつ探検隊", zh: "火炬远征", fr: "Expédition à la torche", es: "Expedición de la antorcha" })}
             </h1>
             <p className="mt-1 text-xs text-muted-foreground md:text-sm">
-              {isKo
-                ? '4열 파티 포지셔닝(Rank 1~4), 횃불 광량(Torchlight), 스트레스 100 결의 판정(영웅적 각성 vs 붕괴)을 관리하며 강령술사 군주를 토벌하세요.'
-                : 'Command a 4-Rank expedition, manage Torchlight & Stress 100 Resolve Checks (Virtue vs Affliction), and vanquish the Necromancer Lord.'}
+              {pickText(locale, { ko: '4열 파티 포지셔닝(Rank 1~4), 횃불 광량(Torchlight), 스트레스 100 결의 판정(영웅적 각성 vs 붕괴)을 관리하며 강령술사 군주를 토벌하세요.', en: 'Command a 4-Rank expedition, manage Torchlight & Stress 100 Resolve Checks (Virtue vs Affliction), and vanquish the Necromancer Lord.', ja: "4列の探検隊を率い、たいまつの明かりとストレス100の決意判定（美徳か苦悩か）を管理して、死霊術師の王を倒そう。", zh: "率领四排远征队，管理火炬亮度和压力 100 的意志检定（美德或苦难），击败死灵领主。", fr: "Menez une expédition sur 4 rangs, gérez la lumière de la torche et le test de volonté à 100 de stress (vertu ou affliction), puis terrassez le seigneur nécromancien.", es: "Dirige una expedición de 4 filas, gestiona la luz de la antorcha y la prueba de voluntad con 100 de estrés (virtud o aflicción) y derrota al señor nigromante." })}
             </p>
           </div>
         </div>
@@ -246,15 +243,13 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
             className="flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground shadow hover:opacity-90 disabled:opacity-45"
           >
             <img src={DARKEST_TORCH_SPRITES.torch} alt="" width={16} height={16} className="size-4 object-contain" />
-            {isKo
-              ? `횃불 점화 (+30 광량 · 잔여 ${state.torchesInPack}개)`
-              : `Light Torch (+30 · ${state.torchesInPack} left)`}
+            {pickText(locale, { ko: `횃불 점화 (+30 광량 · 잔여 ${state.torchesInPack}개)`, en: `Light Torch (+30 · ${state.torchesInPack} left)`, ja: `たいまつを灯す（+30 · 残り ${state.torchesInPack}）`, zh: `点燃火炬（+30 · 剩 ${state.torchesInPack}）`, fr: `Allumer une torche (+30 · ${state.torchesInPack} restantes)`, es: `Encender antorcha (+30 · quedan ${state.torchesInPack})` })}
           </TiltTorchButton>
           <TiltTorchButton
             onClick={() => setState(createInitialDarkestTorchState(Date.now()))}
             className="rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-bold text-foreground hover:bg-muted"
           >
-            {isKo ? '새 원정' : 'New Expedition'}
+            {pickText(locale, { ko: '새 원정', en: 'New Expedition', ja: "新しい探検", zh: "新的远征", fr: "Nouvelle expédition", es: "Nueva expedición" })}
           </TiltTorchButton>
           <TiltTorchButton
             onClick={togglePortal}
@@ -281,7 +276,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
           <div className="rounded-2xl border border-border bg-background p-2.5">
             <div className="text-xs font-semibold text-muted-foreground">
-              {isKo ? '지하 묘지 구역' : 'Crypt Room'}
+              {pickText(locale, { ko: '지하 묘지 구역', en: 'Crypt Room', ja: "地下墓所の部屋", zh: "地穴房间", fr: "Salle de la crypte", es: "Sala de la cripta" })}
             </div>
             <div className="mt-1 text-sm font-black text-foreground">
               🚪 Room {state.room}/{state.maxRooms} · T{state.turn}
@@ -289,7 +284,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
           </div>
           <div className="rounded-2xl border border-border bg-background p-2.5">
             <div className="text-xs font-semibold text-muted-foreground">
-              {isKo ? '횃불 광량 단계' : 'Torchlight Tier'}
+              {pickText(locale, { ko: '횃불 광량 단계', en: 'Torchlight Tier', ja: "明かりの段階", zh: "火炬亮度", fr: "Niveau de lumière", es: "Nivel de luz" })}
             </div>
             <div className="mt-1 flex items-center gap-1.5 text-sm font-black text-primary">
               <img src={DARKEST_TORCH_SPRITES.torch} alt="" width={16} height={16} className="size-4 object-contain" />
@@ -298,7 +293,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
           </div>
           <div className="rounded-2xl border border-border bg-background p-2.5">
             <div className="text-xs font-semibold text-muted-foreground">
-              {isKo ? '전리품 금화' : 'Looted Gold'}
+              {pickText(locale, { ko: '전리품 금화', en: 'Looted Gold', ja: "集めた金貨", zh: "拾得金币", fr: "Or récupéré", es: "Oro saqueado" })}
             </div>
             <div className="mt-1 flex items-center gap-1.5 text-sm font-black text-foreground">
               <img src={getSpriteUrl('coin', 64)} alt="" width={16} height={16} className="size-4 object-contain" />
@@ -307,7 +302,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
           </div>
           <div className="rounded-2xl border border-border bg-background p-2.5">
             <div className="text-xs font-semibold text-muted-foreground">
-              {isKo ? '각성 보정 스택' : 'Virtue Pity'}
+              {pickText(locale, { ko: '각성 보정 스택', en: 'Virtue Pity', ja: "美徳の救済", zh: "美德保底", fr: "Garantie de vertu", es: "Garantía de virtud" })}
             </div>
             <div className="mt-1 text-sm font-black text-foreground">
               🌟 {state.virtuePityCounter}/3
@@ -315,7 +310,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
           </div>
           <div className="rounded-2xl border border-border bg-background p-2.5">
             <div className="text-xs font-semibold text-muted-foreground">
-              {isKo ? '원정 점수' : 'Expedition Score'}
+              {pickText(locale, { ko: '원정 점수', en: 'Expedition Score', ja: "探検スコア", zh: "远征得分", fr: "Score d’expédition", es: "Puntuación de la expedición" })}
             </div>
             <div className="mt-1 text-sm font-black text-foreground">
               🏆 {state.score}
@@ -330,9 +325,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
         <div className="rounded-2xl border border-border bg-background p-4 lg:col-span-7">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-xs font-black uppercase tracking-wider text-foreground">
-              {isKo
-                ? '🛡️ 원정대 4열 대형 (Rank 4 후열 ← Rank 1 전열)'
-                : '🛡️ Hero 4-Rank Formation (Rank 1 Front → Rank 4 Back)'}
+              {pickText(locale, { ko: '🛡️ 원정대 4열 대형 (Rank 4 후열 ← Rank 1 전열)', en: '🛡️ Hero 4-Rank Formation (Rank 1 Front → Rank 4 Back)', ja: "🛡️ 英雄の4列陣形（1列目が前 → 4列目が後ろ）", zh: "🛡️ 英雄四排阵型（第 1 排在前 → 第 4 排在后）", fr: "🛡️ Formation sur 4 rangs (rang 1 devant → rang 4 derrière)", es: "🛡️ Formación de 4 filas (fila 1 delante → fila 4 detrás)" })}
             </h2>
             <div className="flex gap-1.5">
               <TiltTorchButton
@@ -412,9 +405,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
           {/* Tactical Skill Bar */}
           <div className="mt-4">
             <div className="mb-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
-              {isKo
-                ? '전술 스킬 발동 (스킬마다 전열 타격·넉백 교대·역병·수녀 치유·횃불 고무 수행):'
-                : 'Execute Tactical Skill:'}
+              {pickText(locale, { ko: '전술 스킬 발동 (스킬마다 전열 타격·넉백 교대·역병·수녀 치유·횃불 고무 수행):', en: 'Execute Tactical Skill:', ja: "戦術スキルを使う:", zh: "施放战术技能：", fr: "Utiliser une compétence :", es: "Usar habilidad táctica:" })}
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <TiltTorchButton
@@ -422,45 +413,35 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
                 className="rounded-xl bg-primary px-3 py-2.5 text-left text-xs font-bold text-primary-foreground shadow hover:opacity-90"
               >
                 ⚔️{' '}
-                {isKo
-                  ? '횃불 기사 강타 (Smite — 단일 강타 + 치명타 보정)'
-                  : 'Torch Knight Smite (Single Target Strike)'}
+                {pickText(locale, { ko: '횃불 기사 강타 (Smite — 단일 강타 + 치명타 보정)', en: 'Torch Knight Smite (Single Target Strike)', ja: "たいまつ騎士の一撃（単体攻撃）", zh: "火炬骑士重击（单体攻击）", fr: "Châtiment du chevalier (cible unique)", es: "Golpe del caballero (un objetivo)" })}
               </TiltTorchButton>
               <TiltTorchButton
                 onClick={() => onSkill('point-blank')}
                 className="rounded-xl border border-border bg-secondary px-3 py-2.5 text-left text-xs font-bold text-secondary-foreground hover:opacity-90"
               >
                 🔫{' '}
-                {isKo
-                  ? '총잡이 영거리 사격 (135% 피해 + R1↔R2 전열 교대)'
-                  : 'Point Blank Shot (135% DMG + R1↔R2 Shift)'}
+                {pickText(locale, { ko: '총잡이 영거리 사격 (135% 피해 + R1↔R2 전열 교대)', en: 'Point Blank Shot (135% DMG + R1↔R2 Shift)', ja: "至近距離射撃（135%ダメージ + 1列↔2列入れ替え）", zh: "抵近射击（135% 伤害 + 第 1↔2 排换位）", fr: "Tir à bout portant (135 % de dégâts + échange rangs 1↔2)", es: "Disparo a quemarropa (135 % de daño + cambio filas 1↔2)" })}
               </TiltTorchButton>
               <TiltTorchButton
                 onClick={() => onSkill('plague-grenade')}
                 className="rounded-xl border border-border bg-secondary px-3 py-2.5 text-left text-xs font-bold text-secondary-foreground hover:opacity-90"
               >
                 🧪{' '}
-                {isKo
-                  ? '약초꾼 맹독 수류탄 (적 전체 광역 역병 타격)'
-                  : 'Plague Grenade (AoE Blight All Enemies)'}
+                {pickText(locale, { ko: '약초꾼 맹독 수류탄 (적 전체 광역 역병 타격)', en: 'Plague Grenade (AoE Blight All Enemies)', ja: "疫病の手榴弾（敵全体に腐敗）", zh: "瘟疫手雷（全体敌人腐蚀）", fr: "Grenade de peste (fléau sur tous les ennemis)", es: "Granada de plaga (añublo a todos los enemigos)" })}
               </TiltTorchButton>
               <TiltTorchButton
                 onClick={() => onSkill('divine-comfort')}
                 className="rounded-xl border border-border bg-secondary px-3 py-2.5 text-left text-xs font-bold text-secondary-foreground hover:opacity-90"
               >
                 ✨{' '}
-                {isKo
-                  ? '등불 수녀 신성한 위로 (파티 전원 +14 HP & -6 스트레스)'
-                  : 'Lantern Nun Comfort (+14 Party HP & -6 Stress)'}
+                {pickText(locale, { ko: '등불 수녀 신성한 위로 (파티 전원 +14 HP & -6 스트레스)', en: 'Lantern Nun Comfort (+14 Party HP & -6 Stress)', ja: "ランタン修道女の慰め（味方HP +14・ストレス -6）", zh: "提灯修女的慰藉（全队生命 +14、压力 -6）", fr: "Réconfort de la nonne (+14 PV d’équipe, −6 stress)", es: "Consuelo de la monja (+14 PV al grupo, −6 estrés)" })}
               </TiltTorchButton>
               <TiltTorchButton
                 onClick={() => onSkill('inspiring-torch')}
                 className="rounded-xl border border-border bg-card px-3 py-2.5 text-left text-xs font-bold text-foreground hover:border-primary sm:col-span-2"
               >
                 🕯️{' '}
-                {isKo
-                  ? '횃불 기사 고무의 외침 (횃불 광량 +22 & 파티 전원 스트레스 -14)'
-                  : 'Inspiring Cry (+22 Torchlight & -14 Party Stress)'}
+                {pickText(locale, { ko: '횃불 기사 고무의 외침 (횃불 광량 +22 & 파티 전원 스트레스 -14)', en: 'Inspiring Cry (+22 Torchlight & -14 Party Stress)', ja: "鼓舞の叫び（明かり +22・味方ストレス -14）", zh: "鼓舞呐喊（火炬 +22、全队压力 -14）", fr: "Cri d’encouragement (+22 lumière, −14 stress d’équipe)", es: "Grito de ánimo (+22 luz, −14 estrés al grupo)" })}
               </TiltTorchButton>
             </div>
           </div>
@@ -470,9 +451,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
         <div className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-background p-4 lg:col-span-5">
           <div>
             <h2 className="text-xs font-black uppercase tracking-wider text-foreground">
-              {isKo
-                ? '💀 심연의 적군 진영 (클릭하여 타겟 지정)'
-                : '💀 Abyssal Enemy Ranks (Click to Target)'}
+              {pickText(locale, { ko: '💀 심연의 적군 진영 (클릭하여 타겟 지정)', en: '💀 Abyssal Enemy Ranks (Click to Target)', ja: "💀 深淵の敵の列（クリックで狙う）", zh: "💀 深渊敌阵（点击选择目标）", fr: "💀 Rangs ennemis des abysses (cliquez pour cibler)", es: "💀 Filas enemigas del abismo (haz clic para apuntar)" })}
             </h2>
             <div className="mt-3 space-y-2.5">
               {state.enemies.map((enemy) => {
@@ -533,7 +512,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
           {/* Combat Log */}
           <div className="rounded-xl border border-border bg-card p-3">
             <div className="text-xs font-black uppercase tracking-wider text-muted-foreground">
-              {isKo ? '📜 원정 연대기 로그' : '📜 Expedition Chronicle'}
+              {pickText(locale, { ko: '📜 원정 연대기 로그', en: '📜 Expedition Chronicle', ja: "📜 探検の記録", zh: "📜 远征日志", fr: "📜 Chronique de l’expédition", es: "📜 Crónica de la expedición" })}
             </div>
             <ul className="mt-2 space-y-1 text-xs text-foreground">
               {state.combatLog.map((line, idx) => (
@@ -570,12 +549,8 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
             <div>
               <div className="text-sm font-black text-foreground">
                 {state.status === 'won'
-                  ? isKo
-                    ? '강령술사 군주 토벌 완료! 폐허의 어둠 속에서 원정대가 승리했습니다!'
-                    : 'Necromancer Lord Vanquished! The Expedition Triumphed!'
-                  : isKo
-                    ? '원정대가 심연의 공포에 쓰러졌습니다.'
-                    : 'The Expedition Fell Into the Abyss.'}
+                  ? pickText(locale, { ko: '강령술사 군주 토벌 완료! 폐허의 어둠 속에서 원정대가 승리했습니다!', en: 'Necromancer Lord Vanquished! The Expedition Triumphed!', ja: "死霊術師の王を倒した！探検は勝利した！", zh: "死灵领主被击败！远征大获全胜！", fr: "Le seigneur nécromancien est vaincu ! L’expédition triomphe !", es: "¡El señor nigromante ha caído! ¡La expedición triunfa!" })
+                  : pickText(locale, { ko: '원정대가 심연의 공포에 쓰러졌습니다.', en: 'The Expedition Fell Into the Abyss.', ja: "探検隊は深淵に落ちた。", zh: "远征队坠入了深渊。", fr: "L’expédition a sombré dans les abysses.", es: "La expedición cayó al abismo." })}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
                 Score: {state.score} · Gold: {state.gold} G · Torch: {state.torch}%

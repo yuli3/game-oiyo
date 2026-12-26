@@ -20,6 +20,7 @@ import {
 } from '../../lib/games/townscaper-island';
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
+import { pickText } from "../../lib/games/pick-text";
 interface Props {
   locale: string;
 }
@@ -291,7 +292,7 @@ export default function TownscaperIsland({ locale }: Props) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm">
         <div>
           <h2 className="text-lg font-bold tracking-tight">
-            🏝️ {isKo ? '하버 블록 빌더' : 'Harbor Blocks'}
+            🏝️ {pickText(locale, { ko: '하버 블록 빌더', en: 'Harbor Blocks', ja: "港のブロック", zh: "港口积木", fr: "Blocs du port", es: "Bloques del puerto" })}
           </h2>
           <p className="text-xs text-muted-foreground">
             {isKo ? state.lastActionNoteKo : state.lastActionNoteEn}
@@ -306,7 +307,7 @@ export default function TownscaperIsland({ locale }: Props) {
             <UnityEditionLabel />
           </a>
           <span className="rounded-xl bg-secondary px-3 py-1.5 text-xs font-bold text-secondary-foreground">
-            🧱 {isKo ? `총 블록: ${state.totalBlocks}개` : `Blocks: ${state.totalBlocks}`}
+            🧱 {pickText(locale, { ko: `총 블록: ${state.totalBlocks}개`, en: `Blocks: ${state.totalBlocks}`, ja: `ブロック: ${state.totalBlocks}`, zh: `积木：${state.totalBlocks}`, fr: `Blocs : ${state.totalBlocks}`, es: `Bloques: ${state.totalBlocks}` })}
           </span>
           <button
             type="button"
@@ -318,14 +319,14 @@ export default function TownscaperIsland({ locale }: Props) {
               alt="Preset"
               className="size-4 object-contain inline-block"
             />
-            <span>{isKo ? '산토리니 섬 프리셋' : 'Load Grand Island Preset'}</span>
+            <span>{pickText(locale, { ko: '산토리니 섬 프리셋', en: 'Load Grand Island Preset', ja: "大きな島のプリセットを読み込む", zh: "载入大岛预设", fr: "Charger le modèle de grande île", es: "Cargar la isla grande" })}</span>
           </button>
           <button
             type="button"
             onClick={() => setState(createTownscaperState())}
             className="rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-accent"
           >
-            {isKo ? '초기화' : 'Reset'}
+            {pickText(locale, { ko: '초기화', en: 'Reset', ja: "リセット", zh: "重置", fr: "Recommencer", es: "Reiniciar" })}
           </button>
         </div>
       </div>
@@ -363,7 +364,7 @@ export default function TownscaperIsland({ locale }: Props) {
                 : 'border-border bg-background text-foreground'
             }`}
           >
-            🔼 {isKo ? '층 쌓기 (+1F)' : 'Stack (+1F)'}
+            🔼 {pickText(locale, { ko: '층 쌓기 (+1F)', en: 'Stack (+1F)', ja: "積む（+1階）", zh: "加盖（+1 层）", fr: "Empiler (+1 étage)", es: "Apilar (+1 piso)" })}
           </button>
           <button
             type="button"
@@ -374,7 +375,7 @@ export default function TownscaperIsland({ locale }: Props) {
                 : 'border-border bg-background text-foreground'
             }`}
           >
-            🔽 {isKo ? '한 층 철거 (-1F)' : 'Remove (-1F)'}
+            🔽 {pickText(locale, { ko: '한 층 철거 (-1F)', en: 'Remove (-1F)', ja: "取り除く（-1階）", zh: "拆除（-1 层）", fr: "Retirer (−1 étage)", es: "Quitar (−1 piso)" })}
           </button>
         </div>
       </div>
@@ -383,7 +384,7 @@ export default function TownscaperIsland({ locale }: Props) {
         {/* Isometric Diorama Viewport */}
         <div className="lg:col-span-7 flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
           <div className="text-xs font-bold uppercase tracking-wider text-primary">
-            {isKo ? '3D 아이소메트릭 해상 디오라마 뷰' : 'Isometric Coastal Diorama Viewport'}
+            {pickText(locale, { ko: '3D 아이소메트릭 해상 디오라마 뷰', en: 'Isometric Coastal Diorama Viewport', ja: "海辺のジオラマ（等角図）", zh: "海岸等距模型视图", fr: "Vue isométrique du port", es: "Vista isométrica de la costa" })}
           </div>
           <div className="overflow-hidden rounded-xl border border-border bg-background">
             <canvas
@@ -424,10 +425,10 @@ export default function TownscaperIsland({ locale }: Props) {
         <div className="lg:col-span-5 rounded-2xl border border-border bg-card p-4 shadow-sm">
           <div className="mb-2 flex items-center justify-between">
             <h3 className="text-sm font-bold text-foreground">
-              {isKo ? '📐 8×8 WFC 건축 그리드 패드' : '📐 8×8 WFC Architectural Pad'}
+              {pickText(locale, { ko: '📐 8×8 WFC 건축 그리드 패드', en: '📐 8×8 WFC Architectural Pad', ja: "📐 8×8 WFC 建築パッド", zh: "📐 8×8 WFC 建造板", fr: "📐 Plan de construction WFC 8×8", es: "📐 Plano de construcción WFC 8×8" })}
             </h3>
             <span className="text-xs text-muted-foreground">
-              {isKo ? '클릭: 건설/철거' : 'Click to Stack/Demolish'}
+              {pickText(locale, { ko: '클릭: 건설/철거', en: 'Click to Stack/Demolish', ja: "クリックで積む・壊す", zh: "点击加盖/拆除", fr: "Cliquez pour empiler ou démolir", es: "Haz clic para apilar o derribar" })}
             </span>
           </div>
 
@@ -463,26 +464,20 @@ export default function TownscaperIsland({ locale }: Props) {
 
           <div className="mt-3 rounded-xl border border-border bg-secondary p-3 text-xs text-secondary-foreground">
             <div className="font-bold text-primary">
-              {isKo ? '자동 건축 규칙 (WFC 문맥 감지)' : 'WFC Procedural Rules'}
+              {pickText(locale, { ko: '자동 건축 규칙 (WFC 문맥 감지)', en: 'WFC Procedural Rules', ja: "WFC 自動生成ルール", zh: "WFC 程序生成规则", fr: "Règles de génération WFC", es: "Reglas de generación WFC" })}
             </div>
             <ul className="mt-1 space-y-1 text-muted-foreground">
               <li>
                 ⚓ <strong>1F:</strong>{' '}
-                {isKo
-                  ? '석조 부두 (4면이 건물로 둘러싸이면 🌳 중정 정원으로 변화)'
-                  : 'Stone Quay (Turns into 🌳 Courtyard Garden if enclosed on 4 sides)'}
+                {pickText(locale, { ko: '석조 부두 (4면이 건물로 둘러싸이면 🌳 중정 정원으로 변화)', en: 'Stone Quay (Turns into 🌳 Courtyard Garden if enclosed on 4 sides)', ja: "石の岸壁（4方向を囲まれると 🌳 中庭になる）", zh: "石砌码头（四面被围时变成 🌳 庭院花园）", fr: "Quai de pierre (devient un 🌳 jardin s’il est entouré des 4 côtés)", es: "Muelle de piedra (se convierte en 🌳 jardín si queda rodeado por los 4 lados)" })}
               </li>
               <li>
                 🌉 <strong>2F~4F:</strong>{' '}
-                {isKo
-                  ? '양옆 건물을 가로지르면 자동으로 운하 아치교 형성'
-                  : 'Forms a vaulted Canal Arch Bridge when spanning opposing neighbors'}
+                {pickText(locale, { ko: '양옆 건물을 가로지르면 자동으로 운하 아치교 형성', en: 'Forms a vaulted Canal Arch Bridge when spanning opposing neighbors', ja: "向かい合う隣同士をつなぐとアーチ橋になる", zh: "连接相对的两侧时形成拱形运河桥", fr: "Forme un pont en arc au-dessus du canal entre deux voisins opposés", es: "Forma un puente en arco sobre el canal entre dos vecinos opuestos" })}
               </li>
               <li>
                 🚨 <strong>5F:</strong>{' '}
-                {isKo
-                  ? '5층에 도달하면 회전 조명이 빛나는 해안 등대로 승격'
-                  : 'Reaching 5F automatically crowns a glowing Coastal Lighthouse'}
+                {pickText(locale, { ko: '5층에 도달하면 회전 조명이 빛나는 해안 등대로 승격', en: 'Reaching 5F automatically crowns a glowing Coastal Lighthouse', ja: "5階に届くと光る灯台が自動で建つ", zh: "建到 5 层会自动加上发光的海岸灯塔", fr: "À 5 étages, un phare lumineux couronne automatiquement le bâtiment", es: "Al llegar a 5 pisos se corona sola con un faro luminoso" })}
               </li>
             </ul>
           </div>

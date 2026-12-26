@@ -12,6 +12,7 @@ import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
 import { PUZZLES, SEBAE_SLUG, STAGE_COUNT, newBoard, par, put, solved, starsFor, sums, type Clue, type SebaeBoard, type SebaePuzzle } from "../../lib/games/sebaetdon-split";
 import type { Locale } from "../../lib/i18n";
+import { pickText } from "../../lib/games/pick-text";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -61,7 +62,7 @@ const COPY: Record<L, {
 function fill(text: string, ...args: Array<string | number>): string {
   return text.replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)] ?? ""));
 }
-const won = (locale: L, v: number) => (locale === "ko" ? `${v.toLocaleString("en-US")}원` : `₩${v.toLocaleString("en-US")}`);
+const won = (locale: L, v: number) => (pickText(locale, { ko: `${v.toLocaleString("en-US")}원`, en: `₩${v.toLocaleString("en-US")}`, ja: `₩${v.toLocaleString("ja-JP")}`, zh: `₩${v.toLocaleString("zh-CN")}`, fr: `${v.toLocaleString("fr-FR")} ₩`, es: `${v.toLocaleString("es-ES")} ₩` }));
 
 const MUTE_KEY = "oiyo:sebaetdon-split:muted";
 const W = 360;

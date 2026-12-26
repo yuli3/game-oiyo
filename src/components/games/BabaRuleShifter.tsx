@@ -23,6 +23,7 @@ import {
   reportMissionProgress,
   saveArcadePassProgress,
 } from '@/lib/games/arcade-pass';
+import { pickText } from "../../lib/games/pick-text";
 
 interface BabaRuleShifterProps {
   locale?: string;
@@ -330,10 +331,10 @@ export default function BabaRuleShifter({ locale = 'ko' }: BabaRuleShifterProps)
         <div className="flex items-center gap-3">
           <span className="text-foreground">👟 {moveCount}</span>
           <Button size="sm" variant="outline" onClick={handleUndo} disabled={!canUndo}>
-            {locale === 'ko' ? '되돌리기 (Z)' : 'Undo (Z)'}
+            {pickText(locale, { ko: '되돌리기 (Z)', en: 'Undo (Z)', ja: "元に戻す (Z)", zh: "撤销 (Z)", fr: "Annuler (Z)", es: "Deshacer (Z)" })}
           </Button>
           <Button size="sm" variant="outline" onClick={handleReset}>
-            {locale === 'ko' ? '초기화 (R)' : 'Reset (R)'}
+            {pickText(locale, { ko: '초기화 (R)', en: 'Reset (R)', ja: "リセット (R)", zh: "重置 (R)", fr: "Recommencer (R)", es: "Reiniciar (R)" })}
           </Button>
         </div>
       </div>
@@ -341,7 +342,7 @@ export default function BabaRuleShifter({ locale = 'ko' }: BabaRuleShifterProps)
       {/* Active Rules Tags */}
       <div className="flex items-center gap-1.5 flex-wrap bg-muted/30 p-2 rounded-lg border border-border">
         <span className="text-xs font-mono font-semibold text-muted-foreground mr-1">
-          {locale === 'ko' ? '활성 법칙:' : 'Rules:'}
+          {pickText(locale, { ko: '활성 법칙:', en: 'Rules:', ja: "ルール:", zh: "规则：", fr: "Règles :", es: "Reglas:" })}
         </span>
         {activeRules.map((rule, idx) => (
           <span
@@ -397,9 +398,7 @@ export default function BabaRuleShifter({ locale = 'ko' }: BabaRuleShifterProps)
 
       {/* Controls Guide */}
       <div className="text-center text-xs text-muted-foreground">
-        {locale === 'ko'
-          ? '방향키 / WASD / 스와이프로 이동 및 글자 밀기 · Z: 되돌리기 · R: 초기화'
-          : 'Arrow / WASD / Swipe to push words · Z: Undo · R: Reset'}
+        {pickText(locale, { ko: '방향키 / WASD / 스와이프로 이동 및 글자 밀기 · Z: 되돌리기 · R: 초기화', en: 'Arrow / WASD / Swipe to push words · Z: Undo · R: Reset', ja: "矢印 / WASD / スワイプで言葉を押す · Z: 元に戻す · R: リセット", zh: "方向键 / WASD / 滑动推动词块 · Z：撤销 · R：重置", fr: "Flèches / WASD / glisser pour pousser les mots · Z : annuler · R : recommencer", es: "Flechas / WASD / deslizar para empujar palabras · Z: deshacer · R: reiniciar" })}
       </div>
 
       {/* Victory Level Complete Modal */}
@@ -416,26 +415,24 @@ export default function BabaRuleShifter({ locale = 'ko' }: BabaRuleShifterProps)
             <div className="space-y-1">
               <span className="text-xs font-mono text-primary uppercase tracking-wider">Level Complete!</span>
               <h2 className="text-xl font-bold text-foreground">
-                {locale === 'ko' ? '법칙을 바꾸어 승리했습니다!' : 'You Altered the Rules!'}
+                {pickText(locale, { ko: '법칙을 바꾸어 승리했습니다!', en: 'You Altered the Rules!', ja: "ルールを書き換えた！", zh: "你改写了规则！", fr: "Vous avez changé les règles !", es: "¡Cambiaste las reglas!" })}
               </h2>
               <p className="text-xs text-muted-foreground">
-                {locale === 'ko'
-                  ? `${moveCount}번의 발걸음으로 세상을 재구성했습니다.`
-                  : `You reconstructed the universe in ${moveCount} steps.`}
+                {pickText(locale, { ko: `${moveCount}번의 발걸음으로 세상을 재구성했습니다.`, en: `You reconstructed the universe in ${moveCount} steps.`, ja: `${moveCount}手で世界を組み直しました。`, zh: `你用 ${moveCount} 步重建了世界。`, fr: `Vous avez reconstruit l’univers en ${moveCount} coups.`, es: `Reconstruiste el universo en ${moveCount} pasos.` })}
               </p>
             </div>
 
             <div className="flex gap-2">
               <Button variant="outline" onClick={handleReset} className="flex-1">
-                {locale === 'ko' ? '다시 하기' : 'Replay'}
+                {pickText(locale, { ko: '다시 하기', en: 'Replay', ja: "もう一度", zh: "再玩一次", fr: "Rejouer", es: "Volver a jugar" })}
               </Button>
               {levelId < BABA_LEVELS.length ? (
                 <Button onClick={handleNextLevel} className="flex-1">
-                  {locale === 'ko' ? '다음 레벨' : 'Next Level'}
+                  {pickText(locale, { ko: '다음 레벨', en: 'Next Level', ja: "次のレベル", zh: "下一关", fr: "Niveau suivant", es: "Siguiente nivel" })}
                 </Button>
               ) : (
                 <Button onClick={() => engineRef.current.loadLevel(1)} className="flex-1">
-                  {locale === 'ko' ? '처음부터' : 'Start Over'}
+                  {pickText(locale, { ko: '처음부터', en: 'Start Over', ja: "最初から", zh: "从头开始", fr: "Recommencer", es: "Empezar de nuevo" })}
                 </Button>
               )}
             </div>

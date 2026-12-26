@@ -25,6 +25,7 @@ import { Share2, Check, Maximize2, Minimize2 } from 'lucide-react';
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
 import { shareCardLabels } from "../../lib/games/share-labels";
+import { pickText } from "../../lib/games/pick-text";
 function TiltMotorButton({
   children,
   onClick,
@@ -199,16 +200,16 @@ export default function MiniMotorways({ locale }: Props) {
     try {
       const isVictory = state.status === 'victory';
       const canvas = createShareCardCanvas({
-        title: isKo ? '로드 위버' : 'Road Weaver',
+        title: pickText(locale, { ko: '로드 위버', en: 'Road Weaver', ja: "道路づくり", zh: "道路编织者", fr: "Tisseur de routes", es: "Tejedor de carreteras" }),
         subtitle: isVictory
-          ? (isKo ? '무정체 도시 교통망 마스터' : 'Zero-Gridlock City Master')
-          : (isKo ? `Week ${state.week} 운행 기록` : `Week ${state.week} Transit Record`),
+          ? (pickText(locale, { ko: '무정체 도시 교통망 마스터', en: 'Zero-Gridlock City Master', ja: "渋滞ゼロの街の達人", zh: "零拥堵城市大师", fr: "Maître de la ville sans bouchons", es: "Maestro de la ciudad sin atascos" }))
+          : (pickText(locale, { ko: `Week ${state.week} 운행 기록`, en: `Week ${state.week} Transit Record`, ja: `${state.week}週目の通勤記録`, zh: `第 ${state.week} 周通勤记录`, fr: `Bilan des trajets, semaine ${state.week}`, es: `Registro de trayectos, semana ${state.week}` })),
         score: `${state.tripsCompleted} Trips`,
         slug: 'road-weaver',
         customStats: [
-          { label: isKo ? '연결 주택' : 'Houses', value: `${state.connectedHousesCount} / 4` },
-          { label: isKo ? '진행 주차' : 'Week', value: `W${state.week}` },
-          { label: isKo ? '잔여 도로' : 'Roads Left', value: state.roadTilesLeft },
+          { label: pickText(locale, { ko: '연결 주택', en: 'Houses', ja: "家", zh: "房屋", fr: "Maisons", es: "Casas" }), value: `${state.connectedHousesCount} / 4` },
+          { label: pickText(locale, { ko: '진행 주차', en: 'Week', ja: "週", zh: "周", fr: "Semaine", es: "Semana" }), value: `W${state.week}` },
+          { label: pickText(locale, { ko: '잔여 도로', en: 'Roads Left', ja: "残りの道路", zh: "剩余道路", fr: "Routes restantes", es: "Carreteras restantes" }), value: state.roadTilesLeft },
         ],
       });
       const success = await copyShareCardToClipboard(canvas);
@@ -261,7 +262,7 @@ export default function MiniMotorways({ locale }: Props) {
         <div className="flex flex-wrap items-center gap-3">
           <div className="rounded-xl border border-border bg-secondary px-3.5 py-2 text-secondary-foreground">
             <div className="text-xs text-muted-foreground">
-              {isKo ? '누적 통근 차량 (목표 30대)' : 'Commuter Trips (Goal 30)'}
+              {pickText(locale, { ko: '누적 통근 차량 (목표 30대)', en: 'Commuter Trips (Goal 30)', ja: "通勤回数（目標 30）", zh: "通勤次数（目标 30）", fr: "Trajets (objectif 30)", es: "Trayectos (meta 30)" })}
             </div>
             <div className="text-xl font-extrabold text-primary flex items-center gap-1.5">
               <img src={MINI_MOTORWAYS_SPRITES.car} alt="Car" width={20} height={20} className="size-5 object-contain inline-block drop-shadow-xs" />
@@ -271,7 +272,7 @@ export default function MiniMotorways({ locale }: Props) {
 
           <div className="rounded-xl border border-border bg-secondary px-3.5 py-2 text-secondary-foreground">
             <div className="text-xs text-muted-foreground">
-              {isKo ? '연결된 주택 / 현재 주차' : 'Connected Houses / Week'}
+              {pickText(locale, { ko: '연결된 주택 / 현재 주차', en: 'Connected Houses / Week', ja: "つながった家 / 週", zh: "已连通房屋 / 周", fr: "Maisons reliées / semaine", es: "Casas conectadas / semana" })}
             </div>
             <div className="text-lg font-bold text-foreground">
               🏠 {state.connectedHousesCount} / 4 · 📅 W{state.week}
@@ -280,7 +281,7 @@ export default function MiniMotorways({ locale }: Props) {
 
           <div className="rounded-xl border border-border bg-background px-3.5 py-2">
             <div className="text-xs text-muted-foreground">
-              {isKo ? '보유 도로 / 회전교차로 / 고속도로' : 'Roads / Roundabouts / Motorways'}
+              {pickText(locale, { ko: '보유 도로 / 회전교차로 / 고속도로', en: 'Roads / Roundabouts / Motorways', ja: "道路 / ロータリー / 高速道路", zh: "道路 / 环岛 / 高速公路", fr: "Routes / ronds-points / autoroutes", es: "Carreteras / rotondas / autopistas" })}
             </div>
             <div className="text-sm font-bold text-foreground flex items-center gap-1.5">
               <span>🛣️ {state.roadTilesLeft} · 🔄 {state.roundaboutsLeft} · </span>
@@ -301,13 +302,13 @@ export default function MiniMotorways({ locale }: Props) {
             onClick={handlePreset}
             className="rounded-xl border border-border bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground hover:bg-accent"
           >
-            {isKo ? '⚡ 고속도로망 개통' : '⚡ Load Highway'}
+            {pickText(locale, { ko: '⚡ 고속도로망 개통', en: '⚡ Load Highway', ja: "⚡ 高速道路を配置", zh: "⚡ 载入高速公路", fr: "⚡ Placer l’autoroute", es: "⚡ Colocar autopista" })}
           </TiltMotorButton>
           <TiltMotorButton
             onClick={() => setState(createMiniMotorwaysState())}
             className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold hover:bg-accent"
           >
-            {isKo ? '초기화' : 'Reset'}
+            {pickText(locale, { ko: '초기화', en: 'Reset', ja: "リセット", zh: "重置", fr: "Recommencer", es: "Reiniciar" })}
           </TiltMotorButton>
           <TiltMotorButton
             onClick={handleShareCard}
@@ -339,9 +340,7 @@ export default function MiniMotorways({ locale }: Props) {
             className="size-20 object-contain animate-bounce drop-shadow-xl select-none pointer-events-none"
           />
           <h3 className="text-lg font-extrabold text-primary">
-            {isKo
-              ? `🏆 누적 ${state.tripsCompleted}대 통근 완료! 무정체 도시 교통망 마스터!`
-              : `🏆 ${state.tripsCompleted} Commuter Trips Completed! Zero-Gridlock City Master!`}
+            {pickText(locale, { ko: `🏆 누적 ${state.tripsCompleted}대 통근 완료! 무정체 도시 교통망 마스터!`, en: `🏆 ${state.tripsCompleted} Commuter Trips Completed! Zero-Gridlock City Master!`, ja: `🏆 通勤 ${state.tripsCompleted} 回達成！渋滞ゼロの街の達人！`, zh: `🏆 完成 ${state.tripsCompleted} 次通勤！零拥堵城市大师！`, fr: `🏆 ${state.tripsCompleted} trajets réussis ! Maître de la ville sans bouchons !`, es: `🏆 ¡${state.tripsCompleted} trayectos completados! ¡Maestro de la ciudad sin atascos!` })}
           </h3>
         </div>
       )}
@@ -349,9 +348,7 @@ export default function MiniMotorways({ locale }: Props) {
       {state.status === 'gridlock' && (
         <div className="mb-4 rounded-2xl border border-destructive bg-destructive/10 p-4 text-center">
           <h3 className="text-lg font-extrabold text-destructive">
-            {isKo
-              ? '🚨 쇼핑몰 수요 핀 과부하(6/6)로 도심 마비가 발생했습니다!'
-              : '🚨 Destination Mall Demand Overflow (6/6) Triggered Urban Gridlock!'}
+            {pickText(locale, { ko: '🚨 쇼핑몰 수요 핀 과부하(6/6)로 도심 마비가 발생했습니다!', en: '🚨 Destination Mall Demand Overflow (6/6) Triggered Urban Gridlock!', ja: "🚨 店の需要があふれ（6/6）、街が渋滞で止まった！", zh: "🚨 商场需求溢出（6/6），城市陷入大拥堵！", fr: "🚨 La demande d’un centre commercial a débordé (6/6) : la ville est bloquée !", es: "🚨 La demanda de un centro comercial se desbordó (6/6): ¡la ciudad se atascó!" })}
           </h3>
         </div>
       )}
@@ -404,7 +401,7 @@ export default function MiniMotorways({ locale }: Props) {
           className="flex items-center gap-1.5 rounded-xl bg-primary px-5 py-2 text-xs font-extrabold text-primary-foreground shadow-sm hover:opacity-90 disabled:opacity-40"
         >
           <img src={MINI_MOTORWAYS_SPRITES.car} alt="Car" width={16} height={16} className="size-4 object-contain inline-block drop-shadow-xs" />
-          <span>{isKo ? '주간 통근 차량 출발 (DISPATCH)' : 'DISPATCH RUSH HOUR TRAFFIC'}</span>
+          <span>{pickText(locale, { ko: '주간 통근 차량 출발 (DISPATCH)', en: 'DISPATCH RUSH HOUR TRAFFIC', ja: "ラッシュアワーの車を出す", zh: "发出高峰车流", fr: "LANCER L’HEURE DE POINTE", es: "LANZAR LA HORA PUNTA" })}</span>
         </TiltMotorButton>
       </div>
 
@@ -412,7 +409,7 @@ export default function MiniMotorways({ locale }: Props) {
       <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
         <div className="mb-2 flex items-center justify-between">
           <h3 className="text-sm font-bold text-foreground">
-            {isKo ? '🗺️ 8×6 도심 순환 교통망 그리드' : '🗺️ 8×6 Urban Commuter Grid'}
+            {pickText(locale, { ko: '🗺️ 8×6 도심 순환 교통망 그리드', en: '🗺️ 8×6 Urban Commuter Grid', ja: "🗺️ 8×6 の通勤マップ", zh: "🗺️ 8×6 通勤地图", fr: "🗺️ Carte de trajets 8×6", es: "🗺️ Mapa de trayectos 8×6" })}
           </h3>
           {state.motorways.length > 0 && (
             <span className="rounded bg-primary/15 px-2.5 py-0.5 text-xs font-bold text-primary">
@@ -460,7 +457,7 @@ export default function MiniMotorways({ locale }: Props) {
                         🏠{colorBadge.icon}
                       </span>
                       <span className="mt-1 text-xs font-bold text-foreground">
-                        {isKo ? `${colorBadge.nameKo} 주택` : `${colorBadge.nameEn} House`}
+                        {pickText(locale, { ko: `${colorBadge.nameKo} 주택`, en: `${colorBadge.nameEn} House`, ja: `${colorBadge.nameEn}の家`, zh: `${colorBadge.nameEn}房屋`, fr: `Maison ${colorBadge.nameEn}`, es: `Casa ${colorBadge.nameEn}` })}
                       </span>
                     </>
                   )}
@@ -472,7 +469,7 @@ export default function MiniMotorways({ locale }: Props) {
                         <span className="absolute -top-1 -right-1 text-xs">{colorBadge.icon}</span>
                       </div>
                       <span className="mt-1 text-xs font-bold text-foreground">
-                        {isKo ? `${colorBadge.nameKo} 몰` : `${colorBadge.nameEn} Mall`}
+                        {pickText(locale, { ko: `${colorBadge.nameKo} 몰`, en: `${colorBadge.nameEn} Mall`, ja: `${colorBadge.nameEn}の店`, zh: `${colorBadge.nameEn}商场`, fr: `Centre ${colorBadge.nameEn}`, es: `Centro ${colorBadge.nameEn}` })}
                       </span>
                       <span className="mt-0.5 rounded bg-background px-1.5 py-0.5 text-xs font-extrabold text-destructive">
                         📍 {cell.demandPins}/{cell.maxPins}
@@ -491,14 +488,10 @@ export default function MiniMotorways({ locale }: Props) {
                       )}
                       <span className="mt-1 text-xs font-semibold">
                         {cell.hasRoundabout
-                          ? isKo
-                            ? '회전교차로'
-                            : 'Roundabout'
+                          ? pickText(locale, { ko: '회전교차로', en: 'Roundabout', ja: "ロータリー", zh: "环岛", fr: "Rond-point", es: "Rotonda" })
                           : isMwEndpoint
                             ? 'Motorway #1'
-                            : isKo
-                              ? '도로'
-                              : 'Road'}
+                            : pickText(locale, { ko: '도로', en: 'Road', ja: "道路", zh: "道路", fr: "Route", es: "Carretera" })}
                       </span>
                     </>
                   )}

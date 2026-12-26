@@ -18,6 +18,7 @@ import {
 import { BACKPACK_HERO_SPRITES } from '@/lib/games/sprites';
 import { celebrate } from '@/lib/games/celebration';
 import { loadHighScore, saveHighScore } from '@/lib/games/game-save';
+import { pickText } from "../../lib/games/pick-text";
 
 interface BackpackHeroProps {
   locale?: string;
@@ -438,7 +439,7 @@ export default function BackpackHero({ locale = 'ko' }: BackpackHeroProps) {
           <span className="text-foreground">💰 {engineState.gold}G</span>
         </div>
         <div className="text-muted-foreground">
-          {locale === 'ko' ? `최대 ${engineState.maxFloor}층 던전` : `Floor ${engineState.floor} of ${engineState.maxFloor}`}
+          {pickText(locale, { ko: `최대 ${engineState.maxFloor}층 던전`, en: `Floor ${engineState.floor} of ${engineState.maxFloor}`, ja: `${engineState.maxFloor}階中 ${engineState.floor}階`, zh: `第 ${engineState.floor} / ${engineState.maxFloor} 层`, fr: `Étage ${engineState.floor} sur ${engineState.maxFloor}`, es: `Piso ${engineState.floor} de ${engineState.maxFloor}` })}
         </div>
       </div>
 
@@ -448,7 +449,7 @@ export default function BackpackHero({ locale = 'ko' }: BackpackHeroProps) {
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-semibold">
             <span className="text-foreground flex items-center gap-1.5">
-              <span>🐭</span> {locale === 'ko' ? '용사 펄스' : 'Hero Purse'}
+              <span>🐭</span> {pickText(locale, { ko: '용사 펄스', en: 'Hero Purse', ja: "勇者の財布", zh: "英雄钱袋", fr: "Bourse du héros", es: "Bolsa del héroe" })}
             </span>
             <span className="font-mono text-muted-foreground">
               {engineState.playerHp}/{engineState.playerMaxHp}
@@ -506,13 +507,13 @@ export default function BackpackHero({ locale = 'ko' }: BackpackHeroProps) {
       {/* Main Backpack Grid Area */}
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>🎒 {locale === 'ko' ? '마법 배낭 (클릭하여 사용/배치)' : 'Magic Backpack'}</span>
+          <span>🎒 {pickText(locale, { ko: '마법 배낭 (클릭하여 사용/배치)', en: 'Magic Backpack', ja: "魔法のリュック", zh: "魔法背包", fr: "Sac magique", es: "Mochila mágica" })}</span>
           {selectedInstanceId && (
             <button
               onClick={handleRotateSelected}
               className="text-xs text-primary font-semibold hover:underline flex items-center gap-1"
             >
-              🔄 {locale === 'ko' ? '90° 회전 (R)' : 'Rotate (R)'}
+              🔄 {pickText(locale, { ko: '90° 회전 (R)', en: 'Rotate (R)', ja: "回転 (R)", zh: "旋转 (R)", fr: "Pivoter (R)", es: "Girar (R)" })}
             </button>
           )}
         </div>
@@ -603,10 +604,10 @@ export default function BackpackHero({ locale = 'ko' }: BackpackHeroProps) {
       {engineState.gameState === 'battle' && (
         <div className="flex items-center justify-between pt-1">
           <p className="text-xs text-muted-foreground">
-            {locale === 'ko' ? '배낭 아이템을 탭하여 발동하세요.' : 'Tap an item in your bag to activate it.'}
+            {pickText(locale, { ko: '배낭 아이템을 탭하여 발동하세요.', en: 'Tap an item in your bag to activate it.', ja: "リュックの中のアイテムをタップして使います。", zh: "点击背包里的物品来使用。", fr: "Touchez un objet du sac pour l’activer.", es: "Toca un objeto de la mochila para activarlo." })}
           </p>
           <Button onClick={handleEndTurn}>
-            {locale === 'ko' ? '턴 종료 (End Turn)' : 'End Turn'}
+            {pickText(locale, { ko: '턴 종료 (End Turn)', en: 'End Turn', ja: "ターン終了", zh: "结束回合", fr: "Fin du tour", es: "Terminar turno" })}
           </Button>
         </div>
       )}
@@ -627,16 +628,12 @@ export default function BackpackHero({ locale = 'ko' }: BackpackHeroProps) {
             <div className="text-center space-y-1">
               <span className="text-xs font-mono text-primary uppercase tracking-wider">Victory!</span>
               <h2 className="text-lg font-bold text-foreground">
-                {locale === 'ko' ? '전리품 획득 & 배낭 확장' : 'Victory & Loot'}
+                {pickText(locale, { ko: '전리품 획득 & 배낭 확장', en: 'Victory & Loot', ja: "勝利と戦利品", zh: "胜利与战利品", fr: "Victoire et butin", es: "Victoria y botín" })}
               </h2>
               <p className="text-xs text-muted-foreground">
                 {engineState.expandChoicesLeft > 0
-                  ? locale === 'ko'
-                    ? `배낭의 잠긴 칸(🔒)을 클릭하여 ${engineState.expandChoicesLeft}칸 확장할 수 있습니다.`
-                    : `Click locked slots (🔒) on the backpack to unlock ${engineState.expandChoicesLeft} cells.`
-                  : locale === 'ko'
-                  ? '원하는 전리품을 배낭에 챙기세요.'
-                  : 'Take desired loot items into your backpack.'}
+                  ? pickText(locale, { ko: `배낭의 잠긴 칸(🔒)을 클릭하여 ${engineState.expandChoicesLeft}칸 확장할 수 있습니다.`, en: `Click locked slots (🔒) on the backpack to unlock ${engineState.expandChoicesLeft} cells.`, ja: `リュックの鍵付きマス（🔒）をクリックして ${engineState.expandChoicesLeft} マス開けよう。`, zh: `点击背包上锁的格子（🔒），解锁 ${engineState.expandChoicesLeft} 格。`, fr: `Cliquez sur les cases verrouillées (🔒) du sac pour en débloquer ${engineState.expandChoicesLeft}.`, es: `Haz clic en las casillas bloqueadas (🔒) de la mochila para desbloquear ${engineState.expandChoicesLeft}.` })
+                  : pickText(locale, { ko: '원하는 전리품을 배낭에 챙기세요.', en: 'Take desired loot items into your backpack.', ja: "欲しい戦利品をリュックに入れよう。", zh: "把想要的战利品放进背包。", fr: "Placez le butin voulu dans votre sac.", es: "Mete en la mochila el botín que quieras." })}
               </p>
             </div>
 
@@ -673,7 +670,7 @@ export default function BackpackHero({ locale = 'ko' }: BackpackHeroProps) {
                       </div>
                     </div>
                     <Button size="sm" onClick={() => handleTakeLoot(defId)}>
-                      {locale === 'ko' ? '담기' : 'Take'}
+                      {pickText(locale, { ko: '담기', en: 'Take', ja: "取る", zh: "拿取", fr: "Prendre", es: "Coger" })}
                     </Button>
                   </div>
                 );
@@ -681,7 +678,7 @@ export default function BackpackHero({ locale = 'ko' }: BackpackHeroProps) {
             </div>
 
             <Button onClick={handleNextFloor} className="w-full">
-              {locale === 'ko' ? `지하 ${engineState.floor + 1}층으로 전진` : 'Proceed to Next Floor'}
+              {pickText(locale, { ko: `지하 ${engineState.floor + 1}층으로 전진`, en: 'Proceed to Next Floor', ja: "次の階へ", zh: "前往下一层", fr: "Passer à l’étage suivant", es: "Ir al siguiente piso" })}
             </Button>
           </div>
         </div>
@@ -701,12 +698,10 @@ export default function BackpackHero({ locale = 'ko' }: BackpackHeroProps) {
             </div>
             <div className="space-y-1">
               <h2 className="text-xl font-bold text-primary">
-                {locale === 'ko' ? '던전 완전 정복!' : 'Dungeon Conquered!'}
+                {pickText(locale, { ko: '던전 완전 정복!', en: 'Dungeon Conquered!', ja: "ダンジョン制覇！", zh: "征服地牢！", fr: "Donjon conquis !", es: "¡Mazmorra conquistada!" })}
               </h2>
               <p className="text-xs text-muted-foreground">
-                {locale === 'ko'
-                  ? `배낭의 시너지를 극대화하여 지하 ${engineState.maxFloor}층 리치를 격파했습니다.`
-                  : `You defeated the Dungeon Lich and conquered all ${engineState.maxFloor} floors.`}
+                {pickText(locale, { ko: `배낭의 시너지를 극대화하여 지하 ${engineState.maxFloor}층 리치를 격파했습니다.`, en: `You defeated the Dungeon Lich and conquered all ${engineState.maxFloor} floors.`, ja: `ダンジョンのリッチを倒し、全 ${engineState.maxFloor} 階を制覇しました。`, zh: `你击败了地牢巫妖，征服了全部 ${engineState.maxFloor} 层。`, fr: `Vous avez vaincu la liche du donjon et conquis les ${engineState.maxFloor} étages.`, es: `Derrotaste al liche de la mazmorra y conquistaste los ${engineState.maxFloor} pisos.` })}
               </p>
             </div>
             <div className="bg-muted/40 p-3 rounded-lg text-xs font-mono">
@@ -714,7 +709,7 @@ export default function BackpackHero({ locale = 'ko' }: BackpackHeroProps) {
               <span className="text-base font-bold text-foreground">💰 {engineState.gold}G</span>
             </div>
             <Button onClick={handleRestart} className="w-full">
-              {locale === 'ko' ? '새 원정 시작하기' : 'Start New Expedition'}
+              {pickText(locale, { ko: '새 원정 시작하기', en: 'Start New Expedition', ja: "新しい探検へ", zh: "开始新的远征", fr: "Nouvelle expédition", es: "Nueva expedición" })}
             </Button>
           </div>
         </div>
@@ -727,16 +722,14 @@ export default function BackpackHero({ locale = 'ko' }: BackpackHeroProps) {
             <div className="text-4xl">🪦</div>
             <div className="space-y-1">
               <h2 className="text-xl font-bold text-destructive">
-                {locale === 'ko' ? '원정 실패' : 'Expedition Failed'}
+                {pickText(locale, { ko: '원정 실패', en: 'Expedition Failed', ja: "探検失敗", zh: "远征失败", fr: "Expédition ratée", es: "Expedición fallida" })}
               </h2>
               <p className="text-xs text-muted-foreground">
-                {locale === 'ko'
-                  ? `지하 ${engineState.floor}층에서 몬스터에게 패배했습니다.`
-                  : `Defeated by monsters on Floor ${engineState.floor}.`}
+                {pickText(locale, { ko: `지하 ${engineState.floor}층에서 몬스터에게 패배했습니다.`, en: `Defeated by monsters on Floor ${engineState.floor}.`, ja: `${engineState.floor}階でモンスターに倒されました。`, zh: `在第 ${engineState.floor} 层被怪物击败。`, fr: `Vaincu par les monstres à l’étage ${engineState.floor}.`, es: `Derrotado por monstruos en el piso ${engineState.floor}.` })}
               </p>
             </div>
             <Button onClick={handleRestart} className="w-full">
-              {locale === 'ko' ? '다시 도전하기' : 'Try Again'}
+              {pickText(locale, { ko: '다시 도전하기', en: 'Try Again', ja: "もう一度", zh: "再试一次", fr: "Réessayer", es: "Reintentar" })}
             </Button>
           </div>
         </div>

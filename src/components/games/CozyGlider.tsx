@@ -21,6 +21,7 @@ import {
 } from '../../lib/games/cozy-glider';
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
+import { pickText } from "../../lib/games/pick-text";
 interface Props {
   locale: string;
 }
@@ -210,7 +211,7 @@ export default function CozyGlider({ locale }: Props) {
           <div className="rounded-xl border border-border bg-secondary px-3.5 py-2 text-secondary-foreground">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <img src={COZY_GLIDER_SPRITES.feather} alt="" className="size-4 object-contain" draggable={false} />
-              <span>{isKo ? '황금 깃털 스태미나 (활성 / 최대)' : 'Golden Feathers (Active / Max)'}</span>
+              <span>{pickText(locale, { ko: '황금 깃털 스태미나 (활성 / 최대)', en: 'Golden Feathers (Active / Max)', ja: "金の羽スタミナ（使用可能 / 最大）", zh: "金羽体力（可用 / 上限）", fr: "Plumes d’or (actives / max)", es: "Plumas doradas (activas / máx.)" })}</span>
             </div>
             <div className="text-lg font-extrabold text-primary">
               {'🪶'.repeat(state.activeFeathers)}
@@ -224,10 +225,10 @@ export default function CozyGlider({ locale }: Props) {
           <div className="rounded-xl border border-border bg-secondary px-3.5 py-2 text-secondary-foreground">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <img src={COZY_GLIDER_SPRITES.glider} alt="" className="size-4 object-contain" draggable={false} />
-              <span>{isKo ? '현재 고도 / 수집한 조개껍질' : 'Elevation / Seashells'}</span>
+              <span>{pickText(locale, { ko: '현재 고도 / 수집한 조개껍질', en: 'Elevation / Seashells', ja: "標高 / 集めた貝殻", zh: "海拔 / 收集的贝壳", fr: "Altitude / coquillages", es: "Altitud / conchas" })}</span>
             </div>
             <div className="text-lg font-bold text-foreground">
-              ⛰️ {isKo ? `${state.elevation}단 고도` : `Tier ${state.elevation}`} · 🐚{' '}
+              ⛰️ {pickText(locale, { ko: `${state.elevation}단 고도`, en: `Tier ${state.elevation}`, ja: `${state.elevation}段目`, zh: `第 ${state.elevation} 层`, fr: `Palier ${state.elevation}`, es: `Nivel ${state.elevation}` })} · 🐚{' '}
               {state.shellsCollected}
             </div>
           </div>
@@ -248,7 +249,7 @@ export default function CozyGlider({ locale }: Props) {
             className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground hover:bg-accent"
           >
             <img src={COZY_GLIDER_SPRITES.campfire} alt="" className="size-4 object-contain" draggable={false} />
-            <span>{isKo ? '깃털 숨고르기 충전' : 'Recharge Feathers'}</span>
+            <span>{pickText(locale, { ko: '깃털 숨고르기 충전', en: 'Recharge Feathers', ja: "ひと休みして羽を回復", zh: "休息恢复羽毛", fr: "Recharger les plumes", es: "Recargar plumas" })}</span>
           </TiltGliderActionButton>
           <TiltGliderActionButton
             onClick={() => {
@@ -257,7 +258,7 @@ export default function CozyGlider({ locale }: Props) {
             }}
             className="rounded-xl border border-border bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground hover:bg-accent"
           >
-            {isKo ? '⚡ 황금 깃털 6개 + 능선 캠프 이동' : '⚡ 6 Feathers + Ridge Camp'}
+            {pickText(locale, { ko: '⚡ 황금 깃털 6개 + 능선 캠프 이동', en: '⚡ 6 Feathers + Ridge Camp', ja: "⚡ 金の羽6枚＋尾根キャンプへ", zh: "⚡ 6根金羽 + 前往山脊营地", fr: "⚡ 6 plumes + camp de la crête", es: "⚡ 6 plumas + campamento de la cresta" })}
           </TiltGliderActionButton>
           <TiltGliderActionButton
             onClick={() => {
@@ -266,7 +267,7 @@ export default function CozyGlider({ locale }: Props) {
             }}
             className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold hover:bg-accent"
           >
-            {isKo ? '새 하이킹' : 'New Hike'}
+            {pickText(locale, { ko: '새 하이킹', en: 'New Hike', ja: "新しいハイキング", zh: "新的徒步", fr: "Nouvelle randonnée", es: "Nueva excursión" })}
           </TiltGliderActionButton>
         </div>
       </div>
@@ -276,9 +277,7 @@ export default function CozyGlider({ locale }: Props) {
         <div className="mb-4 flex items-center justify-center gap-3 rounded-2xl border border-primary bg-primary/10 p-4 text-center">
           <img src={COZY_GLIDER_SPRITES.trophy} alt="" className="size-10 shrink-0 object-contain drop-shadow-sm" draggable={false} />
           <h3 className="text-lg font-extrabold text-primary">
-            {isKo
-              ? '🏆 호크 피크 정상 전망대(550m) 등정 성공! 아래 해변으로 장거리 활공을 즐겨보세요!'
-              : '🏆 Hawk Peak Summit (550m) Reached! Enjoy a long scenic glide back down to the beach!'}
+            {pickText(locale, { ko: '🏆 호크 피크 정상 전망대(550m) 등정 성공! 아래 해변으로 장거리 활공을 즐겨보세요!', en: '🏆 Hawk Peak Summit (550m) Reached! Enjoy a long scenic glide back down to the beach!', ja: "🏆 ホークピーク山頂（550m）に到達！ 浜辺まで長い滑空を楽しもう！", zh: "🏆 登顶鹰峰（550米）！尽情滑翔回海滩吧！", fr: "🏆 Sommet du pic du Faucon (550 m) atteint ! Profitez d’un long vol plané jusqu’à la plage !", es: "🏆 ¡Cima del pico Halcón (550 m) alcanzada! ¡Disfruta de un largo planeo hasta la playa!" })}
           </h3>
         </div>
       )}
@@ -288,10 +287,10 @@ export default function CozyGlider({ locale }: Props) {
         <div className="lg:col-span-7 flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-primary">
-              {isKo ? '🏔️ 호크 피크 다층 등반 & 활공 루트' : '🏔️ Hawk Peak Trail & Glide Map'}
+              {pickText(locale, { ko: '🏔️ 호크 피크 다층 등반 & 활공 루트', en: '🏔️ Hawk Peak Trail & Glide Map', ja: "🏔️ ホークピーク 登山＆滑空ルート", zh: "🏔️ 鹰峰攀登与滑翔路线", fr: "🏔️ Sentiers et vols planés du pic du Faucon", es: "🏔️ Rutas de ascenso y planeo del pico Halcón" })}
             </span>
             <span className="text-xs text-muted-foreground">
-              {isKo ? `현재 위치: ${currentNode.nameKo}` : `Location: ${currentNode.nameEn}`}
+              {pickText(locale, { ko: `현재 위치: ${currentNode.nameKo}`, en: `Location: ${currentNode.nameEn}`, ja: `現在地: ${currentNode.nameEn}`, zh: `当前位置：${currentNode.nameEn}`, fr: `Position : ${currentNode.nameEn}`, es: `Ubicación: ${currentNode.nameEn}` })}
             </span>
           </div>
 
@@ -313,7 +312,7 @@ export default function CozyGlider({ locale }: Props) {
         <div className="lg:col-span-5 flex flex-col gap-4">
           <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
             <h3 className="mb-2 text-sm font-bold text-foreground">
-              🧗 {isKo ? '연결된 등반·이동 코스' : 'Connected Trail & Climb Routes'}
+              🧗 {pickText(locale, { ko: '연결된 등반·이동 코스', en: 'Connected Trail & Climb Routes', ja: "つながっている登山・移動ルート", zh: "相连的攀登与步行路线", fr: "Sentiers et voies d’escalade reliés", es: "Rutas de senderismo y escalada conectadas" })}
             </h3>
             <div className="space-y-2">
               {currentNode.connectedTo.map((targetId) => {
@@ -333,21 +332,15 @@ export default function CozyGlider({ locale }: Props) {
                       </div>
                       <div className="mt-0.5 text-xs text-muted-foreground">
                         {climbingUp
-                          ? isKo
-                            ? `등반 요구: 🪶×${target.featherCostToClimb}`
-                            : `Climb Cost: 🪶×${target.featherCostToClimb}`
-                          : isKo
-                            ? '하산/평지 이동 (깃털 100% 회복)'
-                            : 'Descend / Trail (Recharges Feathers)'}
+                          ? pickText(locale, { ko: `등반 요구: 🪶×${target.featherCostToClimb}`, en: `Climb Cost: 🪶×${target.featherCostToClimb}`, ja: `登るのに必要: 🪶×${target.featherCostToClimb}`, zh: `攀登消耗：🪶×${target.featherCostToClimb}`, fr: `Coût de l’ascension : 🪶×${target.featherCostToClimb}`, es: `Coste de escalada: 🪶×${target.featherCostToClimb}` })
+                          : pickText(locale, { ko: '하산/평지 이동 (깃털 100% 회복)', en: 'Descend / Trail (Recharges Feathers)', ja: "下山・平地移動（羽が全回復）", zh: "下山/平地移动（羽毛全部恢复）", fr: "Descendre / marcher (recharge les plumes)", es: "Bajar / caminar (recarga plumas)" })}
                         {firstVisit && target.featherReward > 0
-                          ? isKo
-                            ? ` · 첫 방문 보상: +🪶${target.featherReward}`
-                            : ` · First Visit: +🪶${target.featherReward}`
+                          ? pickText(locale, { ko: ` · 첫 방문 보상: +🪶${target.featherReward}`, en: ` · First Visit: +🪶${target.featherReward}`, ja: ` · 初訪問ボーナス: +🪶${target.featherReward}`, zh: ` · 首次到访奖励：+🪶${target.featherReward}`, fr: ` · Première visite : +🪶${target.featherReward}`, es: ` · Primera visita: +🪶${target.featherReward}` })
                           : ''}
                       </div>
                     </div>
                     <span className="rounded-lg bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
-                      {climbingUp ? (isKo ? '등반' : 'Climb') : isKo ? '이동' : 'Hike'}
+                      {climbingUp ? (pickText(locale, { ko: '등반', en: 'Climb', ja: "登る", zh: "攀登", fr: "Grimper", es: "Escalar" })) : pickText(locale, { ko: '이동', en: 'Hike', ja: "歩く", zh: "步行", fr: "Marcher", es: "Caminar" })}
                     </span>
                   </TiltGliderActionButton>
                 );
@@ -358,7 +351,7 @@ export default function CozyGlider({ locale }: Props) {
           {currentNode.glideTargets.length > 0 && (
             <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
               <h3 className="mb-2 text-sm font-bold text-primary">
-                🪂 {isKo ? '활공 비행 (Glide Down & 스태미나 완충)' : 'Wingsuit Glide Targets (Recharge)'}
+                🪂 {pickText(locale, { ko: '활공 비행 (Glide Down & 스태미나 완충)', en: 'Wingsuit Glide Targets (Recharge)', ja: "滑空先（スタミナ全回復）", zh: "滑翔目标（体力回满）", fr: "Destinations en vol plané (recharge)", es: "Destinos de planeo (recarga)" })}
               </h3>
               <div className="space-y-2">
                 {currentNode.glideTargets.map((glideId) => {
@@ -373,7 +366,7 @@ export default function CozyGlider({ locale }: Props) {
                         🪂 {isKo ? target.nameKo : target.nameEn}
                       </span>
                       <span className="text-xs font-semibold text-primary">
-                        {isKo ? '활공 착륙 → 🪶완충' : 'Glide & Recharge'}
+                        {pickText(locale, { ko: '활공 착륙 → 🪶완충', en: 'Glide & Recharge', ja: "滑空して着地 → 🪶全回復", zh: "滑翔着陆 → 🪶回满", fr: "Planer et recharger", es: "Planear y recargar" })}
                       </span>
                     </TiltGliderActionButton>
                   );
