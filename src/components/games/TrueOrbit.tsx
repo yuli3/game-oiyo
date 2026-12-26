@@ -707,7 +707,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
   const aid = !trip || (!quiet && (paid.current === mission || !!run?.helps));
   const dry = !!plan?.dry && plan.goals.every((g) => g.met);
   const untouched = burns.every((b) => !b[1] && !b[2] && !b[3]);
-  const shotText = !fly ? "" : fly.shot === "burn" ? c.igniting : fly.shot === "meet" ? c.meeting : fly.shot === "pass" ? fill(c.passing, { body: c.bodies[fly.around] }) : c.coasting;
+  const shotText = !fly ? "" : fly.shot === "search" ? v.seeking : fly.shot === "burn" ? c.igniting : fly.shot === "meet" ? c.meeting : fly.shot === "pass" ? fill(c.passing, { body: c.bodies[fly.around] }) : c.coasting;
   const stars = totalStars(save);
 
   return (
@@ -867,7 +867,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
               <div><dt className="text-xs font-semibold text-orbit-dim">{c.speed}</dt><dd className="whitespace-nowrap text-lg font-black sm:text-xl">{f.kms(fly.speed)}</dd></div>
               <div><dt className="text-xs font-semibold text-orbit-dim">{c.bodies[fly.around]} · {c.height}</dt><dd className="whitespace-nowrap text-lg font-black sm:text-xl">{f.km(fly.height)}</dd></div>
             </dl>
-            {gauge && gauge.error === null ? null : <button type="button" className={side} onClick={() => engine.current?.skip()}><FastForward className="size-4" aria-hidden="true" /><span>{c.skip}</span></button>}
+            {(gauge && gauge.error === null) || fly.shot === "search" ? null : <button type="button" className={side} onClick={() => engine.current?.skip()}><FastForward className="size-4" aria-hidden="true" /><span>{c.skip}</span></button>}
           </div>
           </div>
         ) : null}
@@ -1022,7 +1022,7 @@ function Landing({ hud, c, v, f, engine, note, mission, teach, aid, helps, onAut
             <circle cx={sx} cy={sy} r="7" fill="none" className="stroke-orbit-gold" strokeWidth="2.5" /><circle cx={sx} cy={sy} r="2" className="fill-orbit-gold" />
             <path d="M50 44L55 56L50 53L45 56Z" className="fill-orbit-ink" />
           </svg>
-          <p className="text-center text-xs font-bold leading-tight"><span className="text-orbit-dim">{c.site}</span> <span className="tabular-nums">{f.m(hud.room)}</span></p>
+          <p className="text-center text-xs font-bold leading-tight"><span className="text-orbit-dim">{c.site}</span> <span className="whitespace-nowrap tabular-nums">{f.m(hud.room)}</span></p>
         </div>
       </div>
       {hud.waiting ? (

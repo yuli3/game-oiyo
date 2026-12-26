@@ -35,7 +35,7 @@ export interface Copy {
 const T = (name: string, brief: string, real: string): MissionText => ({ name, brief, real });
 
 const ko: Copy = {
-  title: '실측 우주', tagline: '진짜 크기, 진짜 날짜, 탐사선이 잰 지도 위를 직접 날아요.', resume: '이어서 하기', missions: '실제 임무 15개', explore: '자유 탐험',
+  title: '실측 우주', tagline: '진짜 크기, 진짜 날짜, 탐사선이 잰 지도 위를 직접 날아요.', resume: '이어서 하기', missions: '임무 15개', explore: '자유 탐험',
   loading: '지도를 펴는 중', error: '이 브라우저에서는 3D 화면을 열 수 없어요.', reload: '다시 열기',
   mute: '소리 끄기', unmute: '소리 켜기', full: '전체 화면', exitFull: '전체 화면 끝내기', back: '뒤로', help: '끌면 돌아보고, 벌리거나 굴리면 가까이 볼 수 있는 태양계 화면',
   retry: '처음부터', next: '다음 임무', share: '자랑하기', shared: '복사했어요', shareText: '실측 우주 「{name}」 {stars} {detail}', toMap: '임무 고르기', adjust: '계획 고치기', ofStars: '별 {n}/{m}',
@@ -83,7 +83,7 @@ const ko: Copy = {
 };
 
 const en: Copy = {
-  title: 'True Orbit', tagline: 'Real sizes, real dates, and ground measured by probes. You do the flying.', resume: 'Carry on', missions: '15 real missions', explore: 'Free roam',
+  title: 'True Orbit', tagline: 'Real sizes, real dates, and ground measured by probes. You do the flying.', resume: 'Carry on', missions: '15 missions', explore: 'Free roam',
   loading: 'Unrolling the maps', error: 'This browser cannot open the 3D view.', reload: 'Open again',
   mute: 'Sound off', unmute: 'Sound on', full: 'Full screen', exitFull: 'Leave full screen', back: 'Back', help: 'View of the solar system: drag to look round, pinch or scroll to go closer',
   retry: 'Start over', next: 'Next mission', share: 'Share', shared: 'Copied', shareText: 'True Orbit “{name}” {stars} {detail}', toMap: 'Missions', adjust: 'Fix the plan', ofStars: '{n}/{m} stars',
@@ -131,7 +131,7 @@ const en: Copy = {
 };
 
 const ja: Copy = {
-  title: '実測宇宙', tagline: '本当の大きさ、本当の日付、探査機が測った地図の上を自分で飛びます。', resume: '続きから', missions: '実際の任務15件', explore: '自由探検',
+  title: '実測宇宙', tagline: '本当の大きさ、本当の日付、探査機が測った地図の上を自分で飛びます。', resume: '続きから', missions: '任務15件', explore: '自由探検',
   loading: '地図を広げています', error: 'このブラウザでは3D画面を開けません。', reload: '開き直す',
   mute: '音を消す', unmute: '音を出す', full: '全画面', exitFull: '全画面を終える', back: '戻る', help: 'ドラッグで見回し、ピンチやホイールで近づける太陽系の画面',
   retry: '最初から', next: '次の任務', share: '自慢する', shared: 'コピーしました', shareText: '実測宇宙「{name}」{stars} {detail}', toMap: '任務を選ぶ', adjust: '計画を直す', ofStars: '星 {n}/{m}',
@@ -179,7 +179,7 @@ const ja: Copy = {
 };
 
 const zh: Copy = {
-  title: '实测宇宙', tagline: '真实的大小、真实的日期、探测器测出的地图，由你亲自驾驶。', resume: '继续', missions: '15个真实任务', explore: '自由探索',
+  title: '实测宇宙', tagline: '真实的大小、真实的日期、探测器测出的地图，由你亲自驾驶。', resume: '继续', missions: '15个任务', explore: '自由探索',
   loading: '正在展开地图', error: '这个浏览器打不开3D画面。', reload: '重新打开',
   mute: '关闭声音', unmute: '打开声音', full: '全屏', exitFull: '退出全屏', back: '返回', help: '太阳系画面：拖动环视，双指或滚轮靠近',
   retry: '重新开始', next: '下一个任务', share: '分享', shared: '已复制', shareText: '实测宇宙「{name}」{stars} {detail}', toMap: '选择任务', adjust: '修改计划', ofStars: '星星 {n}/{m}',
@@ -227,7 +227,7 @@ const zh: Copy = {
 };
 
 const fr: Copy = {
-  title: 'Orbite réelle', tagline: 'Vraies tailles, vraies dates, sols mesurés par des sondes. À vous de piloter.', resume: 'Reprendre', missions: '15 missions réelles', explore: 'Exploration libre',
+  title: 'Orbite réelle', tagline: 'Vraies tailles, vraies dates, sols mesurés par des sondes. À vous de piloter.', resume: 'Reprendre', missions: '15 missions', explore: 'Exploration libre',
   loading: 'Ouverture des cartes', error: 'Ce navigateur ne peut pas ouvrir la vue 3D.', reload: 'Rouvrir',
   mute: 'Couper le son', unmute: 'Activer le son', full: 'Plein écran', exitFull: 'Quitter le plein écran', back: 'Retour', help: 'Vue du système solaire : glissez pour regarder, pincez ou défilez pour approcher',
   retry: 'Recommencer', next: 'Mission suivante', share: 'Partager', shared: 'Copié', shareText: 'Orbite réelle « {name} » {stars} {detail}', toMap: 'Missions', adjust: 'Revoir le plan', ofStars: '{n}/{m} étoiles',
@@ -275,13 +275,13 @@ const fr: Copy = {
 };
 
 const es: Copy = {
-  title: 'Órbita real', tagline: 'Tamaños reales, fechas reales y suelos medidos por sondas. Tú pilotas.', resume: 'Continuar', missions: '15 misiones reales', explore: 'Exploración libre',
+  title: 'Órbita real', tagline: 'Tamaños reales, fechas reales y suelos medidos por sondas. Tú pilotas.', resume: 'Continuar', missions: '15 misiones', explore: 'Exploración libre',
   loading: 'Desplegando los mapas', error: 'Este navegador no puede abrir la vista 3D.', reload: 'Abrir de nuevo',
   mute: 'Quitar sonido', unmute: 'Poner sonido', full: 'Pantalla completa', exitFull: 'Salir de pantalla completa', back: 'Volver', help: 'Vista del sistema solar: arrastra para mirar, pellizca o usa la rueda para acercarte',
   retry: 'Empezar de nuevo', next: 'Siguiente misión', share: 'Compartir', shared: 'Copiado', shareText: 'Órbita real «{name}» {stars} {detail}', toMap: 'Misiones', adjust: 'Corregir el plan', ofStars: '{n}/{m} estrellas',
   chapters: { earth: 'Alrededor de la Tierra', moon: 'Hacia la Luna', planets: 'Entre mundos' },
   notes: { earth: 'Cambia un poco la velocidad y se mueve el otro lado de la órbita.', moon: 'Las fechas y lugares reales del Apolo.', planets: 'Meses y años de caída hacia otro mundo.' },
-  burn: 'Impulso {n}', when: 'Cuándo', fwd: 'Adelante / atrás', up: 'Arriba / abajo', out: 'Fuera / dentro', less: 'Menos', more: 'Más', total: 'Velocidad gastada', par: 'estrella con', tune: 'Ayúdame', tuning: 'Ajustando', tuned: 'Listo. Fíjate en los números.', go: 'Despegar',
+  burn: 'Impulso {n}', when: 'Cuándo', fwd: 'Adelante / atrás', up: 'Arriba / abajo', out: 'Fuera / dentro', less: 'Menos', more: 'Más', total: 'Velocidad gastada', par: 'estrella con', tune: 'Ayúdame', tuning: 'Ajustando', tuned: 'Listo. Fíjate en los números.', go: 'Volar',
   whole: 'Todo el viaje', craft: 'Nave', mate: 'La otra nave', near: 'Junto a {body}', arrival: '{body} al llegar', tip: 'Mueve «Adelante / atrás»: la ruta responde al instante.',
   low: 'Más bajo', high: 'Más alto', closest: 'De {body}', gap: 'Entre naves', goal: 'Meta', orbitGoal: 'más bajo {lo}, más alto {hi}', hit: 'Esta ruta choca con {body}', away: 'no vuelve', good: 'El plan es bueno. Ahora apaga el motor a tiempo',
   cut: 'Apagar el motor', ready: 'El motor está a punto de encender', cutTip: 'Apaga el motor en la franja dorada', cutGood: 'Apagado justo a tiempo', cutLong: '{v} de más', cutShort: '{v} de menos', ranLong: 'El plan era bueno, pero apagaste tarde el impulso {n}: {v} de más.', ranShort: 'El plan era bueno, pero apagaste pronto el impulso {n}: faltaron {v}.', refly: 'Volar otra vez el mismo plan',

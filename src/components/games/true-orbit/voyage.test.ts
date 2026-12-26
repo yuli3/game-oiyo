@@ -151,7 +151,15 @@ describe('true orbit: the voyage', () => {
     expect(hits / tries).toBeLessThan(0.1);
   }, 60_000);
 
-  it('a spare tank is worth something', () => {
+  it('little fuel is less fuel, on Mars too, and a spare tank is worth something', () => {
+    for (const stage of [12, 20, 28]) {
+      const m = [...Array(60).keys()].map((k) => offers(core, at(k * 13 + 1, stage)).find((q): q is LandingMission => q.kind === 'landing' && q.body === 'mars' && q.voyage!.twists.includes('tank'))).find((q) => q)!;
+      const plenty = { ...m, voyage: { ...m.voyage!, twists: m.voyage!.twists.filter((t) => t !== 'tank') } };
+      const fuel = settle(core, m).fuel!;
+      expect(fuel, `stage ${stage}`).toBeLessThan(settle(core, plenty).fuel! - 0.02);
+      expect(settle(core, m, { ...NO_PERKS, tank: 2 }).fuel!).toBeGreaterThan(fuel);
+    }
+
     const short = [...Array(40).keys()].map((k) => offers(core, at(k * 13 + 1, 22)).find((m): m is LandingMission => m.kind === 'landing' && m.voyage!.twists.includes('tank'))).filter((m) => !!m).slice(0, 3);
     expect(short.length).toBe(3);
     for (const m of short) expect(settle(core, m, { ...NO_PERKS, tank: 3 }).fuel!).toBeGreaterThanOrEqual(settle(core, m).fuel!);

@@ -698,7 +698,7 @@ function makeLanding(core: Core, d: Dice, body: 'moon' | 'mars', stage: number):
   const reach = p.patch ? 0.45 : 2.5;
   const lat = p.lat + d.in(-1, 1) * reach;
   const lon = p.lon + (d.in(-1, 1) * reach) / Math.cos(p.lat * RAD);
-  const back = Math.round((body === 'moon' ? 420 + 1700 * q.level : 260 + 800 * q.level) * d.in(0.85, 1.15));
+  const back = Math.round((body === 'moon' ? 420 + 1700 * q.level : 260 + 640 * q.level) * d.in(0.85, 1.15));
   const alt = Math.round(body === 'moon' ? back * d.in(0.36, 0.5) + 70 : back * d.in(0.35, 0.55) + 380);
   const twists = twistsFor(d, body, q.twists, 0);
   const faults: Faults = {};
@@ -780,6 +780,8 @@ function settleNear(core: Core, m: LandingMission, perks: Perks, d: Dice, off: n
   }
   // A sky crane carries little to begin with.
   const spare = q.spareLanding * (m.body === 'mars' ? 0.42 + 0.35 * q.level : 1) * 1.25 ** perks.tank * (v.twists.includes('tank') ? 1 : 2);
+  // Where even full tanks are none too many, little fuel is a part of what would have been left over.
+  const part = v.twists.includes('tank') ? Math.min(0.9, 0.5 * 1.25 ** perks.tank) : 1;
   // Kinder and kinder until the guidance gets down.
   for (let k = 0; k < 6; k++) {
     const soft = 1 - k * 0.2;
@@ -788,7 +790,7 @@ function settleNear(core: Core, m: LandingMission, perks: Perks, d: Dice, off: n
     const tryout: LandingMission = { ...base, alt: base.alt + k * 60, faults, fuel: 1 };
     const full = rehearse(core, tryout);
     if (!full.ok) continue;
-    tryout.fuel = Math.min(1, Math.ceil(full.used * (1 + spare) * 100) / 100);
+    tryout.fuel = Math.min(1, Math.ceil(Math.min(full.used * (1 + spare), full.used + (1 - full.used) * part) * 100) / 100);
     if (!rehearse(core, tryout).ok) continue;
     return tryout;
   }

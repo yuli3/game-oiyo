@@ -20,7 +20,8 @@ export interface FlyHud {
   speed: number;
   height: number;
   around: BodyId;
-  shot: Shot['kind'];
+  /** 'search': all stands still while a way to save the flight is looked for. */
+  shot: Shot['kind'] | 'search';
   goals: boolean[];
 }
 export interface LandHud {
@@ -432,9 +433,11 @@ export class Engine {
     this.burns = this.made.map((b, i) => (i > f.burn && startTime(m) + b[0] < this.t + 60 ? ([this.t + 60 - startTime(m), b[1], b[2], b[3]] as Burn) : ([...b] as Burn)));
     this.cure = null;
     this.search = rescue(this.core, m, this.burns, f.burn + 1);
+    this.o.onEvent({ type: 'fly', hud: { t: this.t, speed: this.speedNow(this.shots[this.shot]), height: this.core.craft(18), around: BODY_IDS[this.core.craft(6)], shot: 'search', goals: [...this.passed] } });
   }
   private searching() {
-    const until = performance.now() + 12;
+    // The picture stands still, so most of the time can go to the search.
+    const until = performance.now() + 40;
     do {
       const n = this.search!.next();
       if (n.value?.result.met) this.cure = n.value.burns;

@@ -577,7 +577,7 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
   .true-orbit-word { display: none; }
   /* 손잡이가 먼저 보이게, 시점 단추는 아래로. */
   .true-orbit-looks { order: 9; }
-  .true-orbit-start { position: absolute; bottom: 0.5rem; left: 50%; width: 20rem; translate: -50% 0; }
+  .true-orbit-start { position: absolute; bottom: 0.5rem; right: 6rem; width: 20rem; }
   .true-orbit-start > p + p { display: none; }
   /* 낮은 화면에서는 사이트 알림이 결과 카드의 단추를 덮는다. */
   body:has(.true-orbit-stage) [data-result-tool] { display: none; }
