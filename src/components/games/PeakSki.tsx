@@ -12,7 +12,10 @@ import { createTonePlayer, type TonePlayer } from "../../lib/games/tone";
 import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games/haptics";
 import { getBestForConditions, recordBestForConditions } from "../../lib/games/records";
 import { normalizeGameLocale } from "../../lib/games/game-text";
-import { COURSES, type Course, type CourseId } from "../../lib/games/peak-ski/course";
+import { COURSES, STAGES_PER_COURSE, stageCourse, type Course, type CourseId } from "../../lib/games/peak-ski/course";
+import { STAGE_LABEL, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
+import { freshVariant } from "../../lib/games/stage-variety";
+import StageBar from "./StageBar";
 import type { Cue, Engine, Hud, Phase, Result } from "./peak-ski/engine";
 import { createSkiSound, type SkiSound } from "./peak-ski/sound";
 import type { Locale } from "../../lib/i18n";
@@ -154,7 +157,9 @@ export function formatRunTime(seconds: number): string {
   return `${m}:${s < 10 ? "0" : ""}${s.toFixed(2)}`;
 }
 
-const conditions = (id: CourseId) => ({ seed: id, difficulty: "gates", assist: "none" as const });
+// Stage runs roll new gates every time, so each stage keeps its own best (the old fixed-gate bests stay stored as they were).
+const conditions = (id: CourseId, level: number) => ({ seed: `${id}:stage-${level + 1}`, difficulty: "gates", assist: "none" as const });
+const stageSlug = (id: CourseId) => `${SLUG}-${id}`;
 
 export default function PeakSki({ locale }: { locale: string }) {
   const c = COPY[normalizeGameLocale(locale)] ?? COPY.en;
@@ -169,6 +174,9 @@ export default function PeakSki({ locale }: { locale: string }) {
   const [muted, setMuted] = useState(false);
   const [bests, setBests] = useState<Partial<Record<CourseId, number>>>({});
   const [flash, setFlash] = useState<"miss" | "air" | null>(null);
+  const [levels, setLevels] = useState<Partial<Record<CourseId, number>>>({});
+  const [cleared, setCleared] = useState<Partial<Record<CourseId, number[]>>>({});
+  const [runCourse, setRunCourse] = useState<Course | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -184,11 +192,23 @@ export default function PeakSki({ locale }: { locale: string }) {
   const flashTimer = useRef(0);
   const pointers = useRef(new Map<number, number>());
   const keys = useRef({ left: false, right: false });
-  const course = COURSES.find((x) => x.id === courseId) as Course;
+  const course = runCourse ?? (COURSES.find((x) => x.id === courseId) as Course);
+  const levelsRef = useRef(levels);
+  levelsRef.current = levels;
+  const levelOf = useCallback((id: CourseId) => levels[id] ?? 0, [levels]);
 
   const readBests = useCallback(() => {
     const next: Partial<Record<CourseId, number>> = {};
-    for (const x of COURSES) { const b = getBestForConditions(SLUG, conditions(x.id)); if (b) next[x.id] = b.value; }
+    const done: Partial<Record<CourseId, number[]>> = {};
+    const lv: Partial<Record<CourseId, number>> = {};
+    for (const x of COURSES) {
+      done[x.id] = loadClearedStages(stageSlug(x.id), STAGES_PER_COURSE);
+      lv[x.id] = nextOpenStage(done[x.id] ?? [], STAGES_PER_COURSE);
+    }
+    const merged = { ...lv, ...levelsRef.current };
+    for (const x of COURSES) { const b = getBestForConditions(SLUG, conditions(x.id, merged[x.id] ?? 0)); if (b) next[x.id] = b.value; }
+    setCleared(done);
+    setLevels(merged);
     setBests(next);
   }, []);
 
@@ -223,15 +243,18 @@ export default function PeakSki({ locale }: { locale: string }) {
     else if (cue === "finish") { playFanfare(tone.current, "triumph", { muted: mutedRef.current }); buzz?.fire("win"); }
   }, [show]);
 
-  const begin = useCallback(async (id: CourseId) => {
+  const begin = useCallback(async (id: CourseId, level: number) => {
     const mine = ++token.current;
     engine.current?.dispose(); engine.current = null;
-    setCourseId(id); setStage("loading"); setProgress(0); setResult(null); setHud(null); setPaused(false); setPhase("loading");
+    setCourseId(id); setLevels((prev) => ({ ...prev, [id]: level })); setStage("loading"); setProgress(0); setResult(null); setHud(null); setPaused(false); setPhase("loading");
     sound.current?.resume();
     // The course list is taller than the run view: bring the stage back to the top of the screen.
     requestAnimationFrame(() => containerRef.current?.scrollIntoView({ block: "start" }));
-    const canvas = canvasRef.current, picked = COURSES.find((x) => x.id === id);
-    if (!canvas || !picked) return;
+    const canvas = canvasRef.current, base = COURSES.find((x) => x.id === id);
+    if (!canvas || !base) return;
+    // the same mountain, but the gates are rolled fresh for every run of this stage
+    const picked = stageCourse(base, level, freshVariant());
+    setRunCourse(picked);
     try {
       const { createEngine } = await import("./peak-ski/engine");
       const params = new URLSearchParams(window.location.search);
@@ -250,8 +273,9 @@ export default function PeakSki({ locale }: { locale: string }) {
         onCue,
         onResult: (r) => {
           if (mine !== token.current) return;
-          const before = getBestForConditions(SLUG, conditions(id));
-          recordBestForConditions(SLUG, Math.round(r.seconds * 100) / 100, "seconds", conditions(id), r.medal);
+          const before = getBestForConditions(SLUG, conditions(id, level));
+          recordBestForConditions(SLUG, Math.round(r.seconds * 100) / 100, "seconds", conditions(id, level), r.medal);
+          if (r.medal !== "none") markStageCleared(stageSlug(id), level, STAGES_PER_COURSE);
           setResult({ ...r, best: !before || r.seconds < before.value });
           readBests();
         },
@@ -341,7 +365,11 @@ export default function PeakSki({ locale }: { locale: string }) {
   }, []);
 
   const medalName = (m: Result["medal"]) => (m === "gold" ? c.gold : m === "silver" ? c.silver : m === "bronze" ? c.bronze : c.noMedal);
+  const runLevel = levelOf(courseId);
+  const lastStage = runLevel >= STAGES_PER_COURSE - 1;
   const nextCourse = COURSES[(COURSES.findIndex((x) => x.id === courseId) + 1) % COURSES.length];
+  const goNext = () => (lastStage ? void begin(nextCourse.id, levelOf(nextCourse.id)) : void begin(courseId, runLevel + 1));
+  const stageWord = STAGE_LABEL[normalizeGameLocale(locale)] ?? STAGE_LABEL.en;
   const playing = stage === "play";
   const info = c.courses[courseId];
 
@@ -353,7 +381,7 @@ export default function PeakSki({ locale }: { locale: string }) {
     >
       <div className="flex min-h-12 w-full flex-wrap items-center gap-1.5">
         <Badge variant="secondary">
-          <span className="flex items-center gap-1"><Mountain className="size-3.5" aria-hidden="true" /><span>{stage === "menu" ? c.pick : info.name}</span></span>
+          <span className="flex items-center gap-1"><Mountain className="size-3.5" aria-hidden="true" /><span>{stage === "menu" ? c.pick : `${info.name} · ${stageWord} ${runLevel + 1}/${STAGES_PER_COURSE}`}</span></span>
         </Badge>
         {playing && hud ? <Badge variant="outline">{c.gates} {Math.min(hud.gate, hud.gates)}/{hud.gates}</Badge> : null}
         {playing && hud && hud.missed > 0 ? <Badge variant="destructive">{c.missed} × {hud.missed}</Badge> : null}
@@ -390,7 +418,8 @@ export default function PeakSki({ locale }: { locale: string }) {
             <p className="relative text-base font-semibold sm:text-lg">{c.tagline}</p>
             <div className="relative grid gap-3 md:grid-cols-3">
               {COURSES.map((x) => {
-                const t = c.courses[x.id], best = bests[x.id];
+                const t = c.courses[x.id], best = bests[x.id], lv = levelOf(x.id);
+                const preview = stageCourse(x, lv, 1);
                 return (
                   <div key={x.id} className="flex flex-col overflow-hidden rounded-xl border border-border bg-card/90 text-card-foreground shadow-sm backdrop-blur">
                     <img src={`/games/peak-ski/thumb-${x.id}.webp`} alt="" width={640} height={360} className="aspect-video w-full object-cover" loading="lazy" decoding="async" />
@@ -403,15 +432,26 @@ export default function PeakSki({ locale }: { locale: string }) {
                       <div className="flex flex-wrap gap-1.5">
                         <Badge variant="outline">{c.km} {(x.lengthM / 1000).toFixed(1)}km</Badge>
                         <Badge variant="outline">{c.drop} {x.dropM.toLocaleString()}m</Badge>
-                        <Badge variant="outline">{c.gates} {x.gates.length}</Badge>
+                        <Badge variant="outline">{c.gates} ~{preview.gates.length}</Badge>
                       </div>
                       <p className="flex items-center gap-1 text-sm text-muted-foreground">
                         <Timer className="size-4" aria-hidden="true" />
                         <span>{c.best}: {best ? formatRunTime(best) : c.noBest}</span>
                       </p>
-                      <Button className="mt-auto min-h-12" onClick={() => void begin(x.id)}>
+                      <StageBar
+                        count={STAGES_PER_COURSE}
+                        current={lv}
+                        cleared={cleared[x.id] ?? []}
+                        locale={locale}
+                        onSelect={(i) => {
+                          setLevels((prev) => ({ ...prev, [x.id]: i }));
+                          const b = getBestForConditions(SLUG, conditions(x.id, i));
+                          setBests((prev) => ({ ...prev, [x.id]: b?.value }));
+                        }}
+                      />
+                      <Button className="mt-auto min-h-12" onClick={() => void begin(x.id, lv)}>
                         <Play className="size-4" />
-                        <span>{c.ride}</span>
+                        <span>{c.ride} · {stageWord} {lv + 1}</span>
                       </Button>
                     </div>
                   </div>
@@ -508,7 +548,7 @@ export default function PeakSki({ locale }: { locale: string }) {
                   </dl>
                   <div className="grid grid-cols-2 gap-2">
                     <Button className="min-h-12" onClick={again}><RotateCcw className="size-4" /><span>{c.again}</span></Button>
-                    <Button variant="outline" className="min-h-12" onClick={() => void begin(nextCourse.id)}>{c.next}</Button>
+                    <Button variant="outline" className="min-h-12" onClick={goNext}>{lastStage ? c.next : `${stageWord} ${runLevel + 2}`}</Button>
                     <Button variant="ghost" className="col-span-2 min-h-11" onClick={toMenu}>{c.menu}</Button>
                   </div>
                 </div>
