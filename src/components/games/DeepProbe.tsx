@@ -70,6 +70,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
   const [touch, setTouch] = useState(false);
   const [short, setShort] = useState(false);
   const [hit, setHit] = useState(0);
+  const [good, setGood] = useState(0);
   const [today, setToday] = useState<Dive | null>(null);
   const [done, setDone] = useState<DailyBest | null>(null);
   const [streak, setStreak] = useState(0);
@@ -77,6 +78,8 @@ export default function DeepProbe({ locale }: { locale: string }) {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const arrowRef = useRef<HTMLDivElement | null>(null);
+  // No goal arrow behind the briefing or the result card.
+  const quietArrow = useRef(false);
   const knobRef = useRef<HTMLDivElement | null>(null);
   const stickRef = useRef<{ id: number; x: number; y: number }>({ id: -1, x: 0, y: 0 });
   const pending = useRef<(() => void) | null>(null);
@@ -108,25 +111,25 @@ export default function DeepProbe({ locale }: { locale: string }) {
       case "found": s?.found(); buzz?.fire("success"); flash(now.foundNote); break;
       case "echo": s?.echo(); flash(now.echoNote); break;
       case "nothing": flash(now.nothingNote); break;
-      case "sample": s?.sample(); buzz?.fire("success"); flash(now.sampleNote); break;
-      case "got": s?.sensor(); buzz?.fire("success"); flash(now.gotNote); break;
-      case "photo": s?.photo(); buzz?.fire("success"); flash(now.photoNote); break;
+      case "sample": s?.sample(); setGood((n) => n + 1); buzz?.fire("success"); flash(now.sampleNote); break;
+      case "got": s?.sensor(); setGood((n) => n + 1); buzz?.fire("success"); flash(now.gotNote); break;
+      case "photo": s?.photo(); setGood((n) => n + 1); buzz?.fire("success"); flash(now.photoNote); break;
       case "ring": {
         const j = jobs.find((x) => x.kind === "rings" && !x.done) ?? jobs.find((x) => x.kind === "rings");
         s?.ring(e.value); buzz?.fire("tap"); flash(fill(now.ringNote, { n: e.value, m: j?.extra ?? e.value })); break;
       }
       case "missedRing": s?.missed(); flash(now.missedNote, true); break;
-      case "sensor": s?.sensor(); buzz?.fire("success"); flash(now.sensorNote); break;
-      case "hook": s?.found(); buzz?.fire("tap"); flash(now.hookNote); break;
-      case "drop": s?.missed(); buzz?.fire("fail"); flash(now.dropNote, true); break;
-      case "deliver": s?.sensor(); buzz?.fire("success"); flash(now.deliverNote); break;
-      case "caught": s?.sample(); buzz?.fire("success"); flash(now.caughtNote); break;
-      case "knock": s?.bump(0.4); buzz?.fire("place"); flash(now.knockNote, true); break;
+      case "sensor": s?.sensor(); setGood((n) => n + 1); buzz?.fire("success"); flash(now.sensorNote); break;
+      case "hook": s?.hook(); buzz?.fire("tap"); flash(now.hookNote); break;
+      case "drop": s?.drop(); buzz?.fire("fail"); flash(now.dropNote, true); break;
+      case "deliver": s?.deliver(); setGood((n) => n + 1); buzz?.fire("success"); flash(now.deliverNote); break;
+      case "caught": s?.caught(); setGood((n) => n + 1); buzz?.fire("success"); flash(now.caughtNote); break;
+      case "knock": s?.knock(); buzz?.fire("place"); flash(now.knockNote, true); break;
       case "cell": {
         const j = jobs.find((x) => x.kind === "survey" && !x.done);
-        s?.ring(e.value); if (j) flash(fill(now.cellNote, { n: e.value, m: j.extra })); break;
+        s?.cell(e.value); if (j) flash(fill(now.cellNote, { n: e.value, m: j.extra })); break;
       }
-      case "surveyed": s?.photo(); buzz?.fire("success"); flash(now.surveyedNote); break;
+      case "surveyed": s?.surveyed(); setGood((n) => n + 1); buzz?.fire("success"); flash(now.surveyedNote); break;
       case "bump": s?.bump(Math.min(1, Math.max(0.2, (e.value - 0.6) / 2.4))); buzz?.fire("place"); if (e.value > 0.9) setHit((n) => n + 1); if (e.value > 1.5) flash(now.bumpNote, true); break;
       case "sting": s?.sting(); buzz?.fire("fail"); setHit((n) => n + 1); flash(now.stingNote, true); break;
       case "hot": s?.hot(); buzz?.fire("fail"); setHit((n) => n + 1); flash(now.hotNote, true); break;
@@ -178,8 +181,8 @@ export default function DeepProbe({ locale }: { locale: string }) {
   const onArrow = useCallback((a: Arrow) => {
     const el = arrowRef.current;
     if (!el) return;
-    el.hidden = !a.visible;
-    if (!a.visible) return;
+    el.hidden = !a.visible || quietArrow.current;
+    if (el.hidden) return;
     el.style.transform = `translate(${Math.round(a.x)}px, ${Math.round(a.y)}px)`;
     const pointer = el.firstElementChild as HTMLElement | null;
     // The icon points up-right at rest.
@@ -400,6 +403,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
     onPointerCancel: () => engine.current?.setRise(0),
   });
 
+  quietArrow.current = briefing || !!result;
   const next = nextDive(save);
   const zoneName = (i: number) => c.zones[Math.floor(i / PER_ZONE)];
   const label = (d: Dive) => (d.daily ? `${c.daily} · ${zoneName(d.index)}` : `${fill(c.dive, { n: d.index + 1 })} · ${zoneName(d.index)}`);
@@ -560,6 +564,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
         {playing ? (
           <>
             {hit ? <div key={hit} className="abyss-hit pointer-events-none absolute inset-0" aria-hidden="true" /> : null}
+            {good ? <div key={`g${good}`} className="abyss-good pointer-events-none absolute inset-0" aria-hidden="true" /> : null}
             {hud.depth > hud.rating ? <p className="abyss-warn pointer-events-none absolute inset-x-0 top-1/2 mx-auto w-fit rounded-xl bg-abyss-signal px-3 py-2 text-sm font-black text-abyss-night shadow-lg" role="alert">{c.deepWarn}</p> : null}
             {touch && short ? meters : null}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2 sm:p-3">

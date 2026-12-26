@@ -20,7 +20,7 @@ const ZONE_LOOK: { sand: RGB; rock: RGB; deep: RGB; shallow: RGB; fish: RGB; bel
   { sand: [0.56, 0.54, 0.5], rock: [0.3, 0.29, 0.28], deep: [0.001, 0.004, 0.01], shallow: [0.003, 0.008, 0.016], fish: [0.75, 0.68, 0.66], belly: [0.85, 0.8, 0.78], glow: [0.0, 0.2, 0.3], ooze: 1 },
 ];
 
-const JOB_COLOR: Record<Job['kind'], RGB> = {
+export const JOB_COLOR: Record<Job['kind'], RGB> = {
   sample: [1.0, 0.62, 0.25], photo: [1.0, 0.85, 0.4], rings: [0.35, 0.95, 0.85], beacon: [1.0, 0.42, 0.3], sensor: [0.5, 0.95, 0.6],
   survey: [0.45, 0.75, 1.0], float: [1.0, 0.55, 0.2], tow: [0.95, 0.75, 0.3],
 };
@@ -69,7 +69,7 @@ export class Scene {
   shift = 0;
   /** Camera shake, 0..1, decays on its own (bumps and stings). */
   shake = 0;
-  private puffs: { x: number; y: number; z: number; age: number; power: number }[] = [];
+  private puffs: { x: number; y: number; z: number; age: number; power: number; color?: RGB }[] = [];
   lift = 0;
 
   constructor(readonly canvas: HTMLCanvasElement, private readonly sim: DeepSim, quality: Quality) {
@@ -147,6 +147,12 @@ export class Scene {
   }
 
   /** Kick up silt under the probe after a hard knock. */
+  /** A burst of light where a job was finished. */
+  burst(x: number, y: number, z: number, color: RGB) {
+    if (this.puffs.length > 5) this.puffs.shift();
+    this.puffs.push({ x, y, z, age: 0, power: 1.4, color: [color[0] * 1.6, color[1] * 1.6, color[2] * 1.6] });
+  }
+
   puff(st: Float32Array, power: number) {
     if (this.puffs.length > 3) this.puffs.shift();
     this.puffs.push({ x: st[S.pos], y: st[S.pos + 1] - 0.6, z: st[S.pos + 2], age: 0, power });
@@ -380,7 +386,8 @@ export class Scene {
       for (const q of this.puffs) {
         q.age += dt / 1.4;
         if (q.age >= 1) continue;
-        pf.f('uBase', q.x, q.y, q.z).f('uAge', q.age).f('uPower', q.power);
+        const col = q.color ?? [sand[0] * 0.7, sand[1] * 0.7, sand[2] * 0.7];
+        pf.f('uColor', col[0], col[1], col[2]).f('uBase', q.x, q.y, q.z).f('uAge', q.age).f('uPower', q.power);
         gl.drawArrays(gl.POINTS, 0, this.quality === 'high' ? 160 : 80);
       }
       this.puffs = this.puffs.filter((q) => q.age < 1);

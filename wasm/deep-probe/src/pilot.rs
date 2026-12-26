@@ -137,7 +137,7 @@ impl Pilot {
         // Desired ground velocity: toward the target, slowing to a stop, bent away from rock, plumes and jellyfish.
         let speed = if stop { (fd * 0.45).min(2.6) } else { 2.4 };
         let speed = if goal.map_or(false, |g| g.1 == Kind::Rings) && stop { speed.max(0.9) } else { speed };
-        let speed = if face.is_some() && fd < 16.0 { speed.min(0.9) } else { speed };
+        let speed = if face.is_some() && fd < 16.0 { speed.min(1.3) } else { speed };
         let speed = if hauling { speed.min(1.5) } else if survey { speed.min(2.0) } else { speed };
         let mut v = if fd > 0.05 { [to[0] / fd * speed, 0.0, to[2] / fd * speed] } else { [0.0; 3] };
         // A drifter: match its speed and close in gently, so it does not bounce off.

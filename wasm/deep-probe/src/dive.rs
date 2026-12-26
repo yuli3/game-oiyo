@@ -6,10 +6,10 @@ use crate::vec::{add, ahead, dot, flat, len, mul, sub, wrap, Dice, V3};
 pub const DT: f32 = 1.0 / 60.0;
 /// The probe is about three metres long; it touches rock inside this radius.
 pub const RADIUS: f32 = 1.3;
-const THRUST: f32 = 1.0;
+const THRUST: f32 = 1.25;
 const ASTERN: f32 = 0.55;
 const LIFT: f32 = 0.7;
-const DRAG: f32 = 0.1;
+const DRAG: f32 = 0.13;
 const DRAG_UP: f32 = 0.2;
 const TURN: f32 = 0.95;
 /// Hovering: slower than this over the ground counts as holding still.
@@ -299,7 +299,7 @@ impl Dive {
             if into > 0.0 {
                 self.vel = add(self.vel, mul(n, into * 1.15));
                 if into > 0.9 {
-                    let hurt = (into - 0.9) * 20.0;
+                    let hurt = (into - 0.9) * 13.0;
                     self.hull -= hurt;
                     self.lost_rock += hurt;
                     self.say(ev::BUMP, into);

@@ -6,6 +6,9 @@
 //   bump steel knocking rock · sting a crackle of jellyfish · hot sizzling water · creak the hull groaning
 //   low the battery alarm, two pips · scared a swirl of water as an animal bolts · allDone a warm chord
 //   clear the lift's motor and a rising arpeggio · fail a sinking reed.
+//   hook a winch clunk and the cable going taut · drop the cable snapping and a crate thudding down
+//   deliver the crate settling into the cage and a bell · caught a float bumping the arm and a bright pop
+//   knock a hollow plastic bonk · cell a soft sonar tick that rises as the map fills · surveyed a sweep and a chord.
 // Under play: a deep room hum, the thrusters' whine that follows the throttle, water rushing past, and hot vents.
 // One AudioContext per board; every call swallows audio errors, because sound is decoration.
 
@@ -13,6 +16,7 @@ type Ctor = new () => AudioContext;
 export interface DiveSound { thrust: number; speed: number; heat: number; creak: number; depth: number; silt: number }
 export interface DeepSfx {
   select(): void; ping(): void; found(): void; echo(): void; sample(): void; photo(): void; ring(n?: number): void; missed(): void; sensor(): void;
+  hook(): void; drop(): void; deliver(): void; caught(): void; knock(): void; cell(n?: number): void; surveyed(): void;
   bump(power?: number): void; sting(): void; hot(): void; creak(): void; low(): void; scared(): void; allDone(): void; clear(): void; fail(): void;
   setDive(s: DiveSound): void;
   setAmbience(on: boolean): void;
@@ -177,6 +181,13 @@ export function createDeepSfx(resolveCtor: () => Ctor | undefined = defaultCtor)
       tone('square', 900, 860, 0, 0.05, 0.05, 0.003); hiss(0, 0.08, 0.14, 1800, 2);
       for (let i = 0; i < 3; i += 1) tone('sine', 1568, 1568, 0.18 + i * 0.14, 0.08, 0.1, 0.006);
     },
+    hook() { tone('triangle', 420, 300, 0, 0.16, 0.12, 0.004); hiss(0, 0.12, 0.16, 1400, 2, 'bandpass', 900, 0.004); tone('sawtooth', 440, 660, 0.12, 0.35, 0.04, 0.03); glass(0.3, 1174.7, 0.3, 0.06); },
+    drop() { tone('square', 1400, 500, 0, 0.08, 0.06, 0.002); tone('triangle', 330, 200, 0.1, 0.3, 0.14, 0.004); hiss(0.1, 0.3, 0.22, 1300, 1, 'bandpass', 700, 0.004); },
+    deliver() { tone('triangle', 140, 100, 0, 0.25, 0.16, 0.004); hiss(0, 0.1, 0.1, 1200, 2); [659.3, 987.8].forEach((f, i) => glass(0.2 + i * 0.12, f, 0.6, 0.12)); },
+    caught() { tone('sine', 300, 240, 0, 0.12, 0.14, 0.004); tone('sine', 880, 1320, 0.08, 0.16, 0.1, 0.006); glass(0.2, 1318.5, 0.45, 0.1); },
+    knock() { tone('sine', 420, 300, 0, 0.16, 0.16, 0.003); tone('triangle', 840, 620, 0, 0.1, 0.06, 0.003); },
+    cell(n = 1) { const f = 880 * 2 ** (Math.min(15, Math.max(0, n - 1)) / 15); tone('sine', f, f * 0.98, 0, 0.12, 0.07, 0.006); },
+    surveyed() { tone('sine', 600, 1500, 0, 0.45, 0.06, 0.03); [523.3, 784, 1046.5].forEach((f, i) => glass(0.3 + i * 0.07, f, 0.8, 0.09)); },
     bump(power = 0.6) {
       const p = 0.4 + 0.6 * unit(power);
       tone('triangle', 280, 180, 0, 0.3, 0.24 * p, 0.003);

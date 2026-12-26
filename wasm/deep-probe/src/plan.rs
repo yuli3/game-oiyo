@@ -224,7 +224,7 @@ pub fn make(index: usize, seed: u32) -> Plan {
     let mut rings = Vec::new();
     let mut bigs = Vec::new();
     let mut used_vents: Vec<usize> = Vec::new();
-    let ring_radius = 3.6 - 1.0 * t;
+    let ring_radius = 4.2 - 1.5 * t;
     for kind in kinds {
         match kind {
             Kind::Sample | Kind::Beacon => {
@@ -241,7 +241,8 @@ pub fn make(index: usize, seed: u32) -> Plan {
                 taken.push(at);
                 let species = SPECIES[zone][d.below(2) as usize];
                 let (speed, spook) = SPECIES_MOTION[species as usize];
-                let shy = (4.0 + 4.0 * t) * spook;
+                // Never shyer than the camera reaches, or the photo could not be taken at all.
+                let shy = ((4.0 + 4.0 * t) * spook).min(lamps * 0.75 - 2.5).max(3.0);
                 bigs.push([at[0], at[1], at[2], 6.0 + 10.0 * t, (speed * (0.7 + 0.3 * t)).min(0.85), shy, species as f32]);
                 tasks.push(Task { kind, at, extra: (bigs.len() - 1) as f32 });
             }

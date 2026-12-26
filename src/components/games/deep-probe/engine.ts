@@ -1,6 +1,6 @@
 // Deep Probe: the loop, the controls and the pointer to the next job. React (DeepProbe.tsx) draws the panels and calls in.
 import { CATCH_SPEED, DT, loadSim, P, S, SURVEY_CELL, SURVEY_CELLS, type DeepSim, type Job, type SimEvent } from '../../../lib/games/deep-probe/sim';
-import { Scene, type Quality } from './scene';
+import { JOB_COLOR, Scene, type Quality } from './scene';
 
 export type Mode = 'title' | 'play' | 'ended';
 export interface Hud {
@@ -11,6 +11,9 @@ export interface Hud {
   /** What to fix to finish the job in reach: lining up a photo, or slowing to a hover. */
   hint: 'tooFast' | 'tooFar' | 'turnTo' | 'level' | 'holdStill' | 'matchSpeed' | 'goLow' | null;
 }
+/** Events that finish a job, and whose colour their burst takes. */
+const WIN_KIND = { sample: 'sample', photo: 'photo', ring: 'rings', got: 'beacon', sensor: 'sensor', surveyed: 'survey', caught: 'float', deliver: 'tow', hook: 'tow' } as const;
+
 export interface Arrow { visible: boolean; onScreen: boolean; x: number; y: number; angle: number; distance: number; kind: Job['kind'] | 'home' | 'echo' }
 export interface Sound { thrust: number; speed: number; heat: number; creak: number; depth: number; silt: number }
 export interface EngineOptions {
@@ -223,6 +226,14 @@ export class Engine {
       this.scene.shake = Math.min(1, this.scene.shake + clamp((e.value - 0.6) / 2.4, 0.15, 1) * calm);
       this.scene.puff(this.sim.state, clamp((e.value - 0.6) / 2, 0.25, 1));
       if (e.value > 1.4) this.hold = clamp(0.03 + (e.value - 1.4) * 0.03, 0.03, 0.09);
+    } else if (e.type in WIN_KIND) {
+      // A job done: a burst of its colour where it happened, a tiny pause and a nudge, so it lands.
+      const st = this.sim.state, jobs = this.sim.jobs();
+      const j = e.type === 'ring' ? null : jobs[Math.round(e.value)];
+      const at = j && e.type !== 'photo' && e.type !== 'caught' ? [j.x, j.y + 0.6, j.z] : [st[S.pos], st[S.pos + 1], st[S.pos + 2]];
+      this.scene.burst(at[0], at[1], at[2], JOB_COLOR[WIN_KIND[e.type as keyof typeof WIN_KIND]]);
+      this.scene.shake = Math.min(1, this.scene.shake + 0.12 * calm);
+      if (e.type !== 'ring' && e.type !== 'cell') this.hold = 0.06;
     } else if (e.type === 'sting' || e.type === 'hot') this.scene.shake = Math.min(1, this.scene.shake + 0.35 * calm);
     else if (e.type === 'crushed') this.scene.shake = calm;
     if (e.type === 'won' || e.type === 'crushed' || e.type === 'flat') { this.mode = 'ended'; this.auto = false; this.report(); }
