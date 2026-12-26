@@ -1,12 +1,12 @@
 /** Between two missions of the voyage: how far it has come, what is left, and what to fly next. */
 import type { CSSProperties } from "react";
-import { Compass, Crosshair, Fuel, LifeBuoy, Rocket, Shuffle, Star, Users } from "lucide-react";
+import { Compass, Crosshair, Fuel, LifeBuoy, Rocket, Share2, Shuffle, Star, Users } from "lucide-react";
 import type { Copy } from "./copy";
 import { fill } from "./copy";
 import type { formats } from "./format";
 import type { Mission } from "./missions";
 import type { BodyId } from "./core";
-import { CAMP, lastCamp, parts, STAGES, starsIn, type Perk, type Run } from "./run";
+import { CAMP, lastCamp, parts, PERKS, STAGES, starsIn, type Perk, type Run } from "./run";
 import type { VoyageCopy } from "./voyage-copy";
 import { briefOf, nameOf, nearOf, worldOf } from "./words";
 
@@ -26,6 +26,8 @@ export interface DeckProps {
   onPick(m: Mission): void;
   onRedraw(): void;
   onFit(p: Perk): void;
+  onShare(): void;
+  shared: boolean;
   onAgain(): void;
   onFresh(): void;
 }
@@ -48,7 +50,7 @@ function Route({ stage, stars, label }: { stage: number; stars: number[]; label:
   );
 }
 
-export function Deck({ run, cards, note, c, v, f, onPick, onRedraw, onFit, onAgain, onFresh }: DeckProps) {
+export function Deck({ run, cards, note, c, v, f, onPick, onRedraw, onFit, onShare, shared, onAgain, onFresh }: DeckProps) {
   const { stage } = run;
   const ended = stage > STAGES;
   const over = !ended && run.craft === 0;
@@ -82,9 +84,19 @@ export function Deck({ run, cards, note, c, v, f, onPick, onRedraw, onFit, onAga
 
         {ended ? (
           <div className="flex flex-col items-start gap-3">
-            <p className="text-2xl font-black text-orbit-gold">{v.all}</p>
-            <p className="max-w-md text-base font-medium leading-relaxed">{fill(v.allSays, { n: starsIn(run) })}</p>
-            <button type="button" className={main} onClick={onFresh}><Rocket className="size-5" aria-hidden="true" /><span>{v.fresh}</span></button>
+            <p className="text-3xl font-black text-orbit-gold sm:text-4xl">{v.all}</p>
+            <p className="flex items-center gap-2 text-5xl font-black tabular-nums"><Star className="size-10 fill-current text-orbit-gold" aria-hidden="true" />{starsIn(run)}<span className="text-2xl text-orbit-dim">/ {STAGES * 3}</span></p>
+            <p className="true-orbit-word max-w-md text-base font-medium leading-relaxed">{fill(v.allSays, { n: starsIn(run) })}</p>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-orbit-dim">
+              {PERKS.filter((p) => run.perks[p]).map((p) => {
+                const Sign = SIGN[p];
+                return <li key={p} className="flex items-center gap-1.5"><Sign className="size-4 text-orbit-teal" aria-hidden="true" />{v.perk[p][0]} <span className="tabular-nums text-orbit-ink">×{run.perks[p]}</span></li>;
+              })}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={main} onClick={onFresh}><Rocket className="size-5" aria-hidden="true" /><span>{v.fresh}</span></button>
+              <button type="button" className={side} onClick={onShare}><Share2 className="size-4" aria-hidden="true" /><span>{shared ? c.shared : c.share}</span></button>
+            </div>
           </div>
         ) : over ? (
           <div className="flex flex-col items-start gap-3">
@@ -129,7 +141,7 @@ export function Deck({ run, cards, note, c, v, f, onPick, onRedraw, onFit, onAga
                   </span>
                   <span className="text-sm font-medium leading-snug">{briefOf(c, v, m)}</span>
                   {m.voyage?.twists.length ? (
-                    <span className="mt-1 flex flex-col gap-1 text-sm leading-snug">
+                    <span className="true-orbit-twists mt-1 flex flex-col gap-1 text-sm leading-snug">
                       {m.voyage.twists.map((t) => <span key={t}><b className="text-orbit-amber">{v.twist[t][0]}</b> <span className="font-medium text-orbit-dim">{v.twist[t][1]}</span></span>)}
                     </span>
                   ) : null}

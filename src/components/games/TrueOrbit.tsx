@@ -20,10 +20,10 @@ import { BODY_IDS, type BodyId } from "./true-orbit/core";
 import type { Engine, EngineEvent, FlyHud, Label, LandHud, Slip } from "./true-orbit/engine";
 import { formats } from "./true-orbit/format";
 import { CHAPTERS, MISSIONS, missionById, type FlightMission, type LandingMission, type Mission } from "./true-orbit/missions";
-import { again, fitted, lastCamp, lost, newRun, redrawn, STAGES, won, type Run } from "./true-orbit/run";
+import { again, fitted, lastCamp, lost, newRun, redrawn, STAGES, starsIn, won, type Run } from "./true-orbit/run";
 import { loadSave, starsOf, totalStars, withResult, writeSave, type OrbitSave } from "./true-orbit/save";
 import { createOrbitSfx, type OrbitSfx } from "./true-orbit/sfx";
-import { FACT_SOURCES, STORY_SOURCES } from "./true-orbit/sources";
+import { FACT_SOURCES, PLACE_SOURCES, STORY_SOURCES } from "./true-orbit/sources";
 import { GAUGE_END, startTime, stepOf, totalDv, type Burn, type PlanResult, type Score } from "./true-orbit/sim";
 import { VOYAGE } from "./true-orbit/voyage-copy";
 import { briefOf, nameOf, nearOf, truthOf, worldOf } from "./true-orbit/words";
@@ -94,7 +94,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
   /** Why the plan has to be mended on the way. */
   const [news, setNews] = useState<string | null>(null);
   /** What was about to be done when it turned out to cost a craft. */
-  const [asking, setAsking] = useState<"leave" | "anew" | null>(null);
+  const [asking, setAsking] = useState<"leave" | "anew" | "go" | null>(null);
   const [cards, setCards] = useState<Mission[] | null>(null);
 
   const canvas = useRef<HTMLCanvasElement | null>(null);
@@ -224,7 +224,10 @@ export default function TrueOrbit({ locale }: { locale: string }) {
     const w = box.clientWidth;
     const h = box.clientHeight;
     const { c: t, mission: m } = live.current;
+    // Names keep clear of the plate with the mission on it.
+    const plate = head.current && { w: head.current.offsetLeft + head.current.offsetWidth, h: head.current.offsetTop + head.current.offsetHeight };
     const seen = new Set<string>();
+    const moved: number[] = [];
     for (const l of list) {
       if (l.kind === "body" && l.r > h * 0.22) continue;
       seen.add(l.id);
@@ -247,7 +250,12 @@ export default function TrueOrbit({ locale }: { locale: string }) {
       const r = l.kind === "body" ? (l.r < 2 ? 2 : 0) : Math.max(l.kind === "ghost" ? 8 : 5, Math.min(l.r, h * 0.4));
       ring.style.width = ring.style.height = `${r * 2}px`;
       el.style.transform = `translate(${(l.x * w).toFixed(1)}px, ${(l.y * h).toFixed(1)}px)`;
-      name.style.transform = `translate(-50%, ${Math.max(l.kind === "body" ? l.r : r, 3) + 5}px)`;
+      const drop = Math.max(l.kind === "body" ? l.r : r, 3) + 5;
+      const hid = plate && l.x * w - 40 < plate.w && l.y * h + drop < plate.h + 4;
+      // Two pushed out from under it side by side take a line each.
+      const row = hid ? moved.filter((x) => Math.abs(x - l.x * w) < 90).length : 0;
+      if (hid) moved.push(l.x * w);
+      name.style.transform = `translate(-50%, ${hid ? plate.h + 4 + row * 18 - l.y * h : drop}px)`;
       el.hidden = false;
     }
     for (const el of box.children) if (!seen.has((el as HTMLElement).dataset.tag ?? "")) (el as HTMLElement).hidden = true;
@@ -528,8 +536,12 @@ export default function TrueOrbit({ locale }: { locale: string }) {
     if (m?.voyage && kept.voyage && !kept.voyage.out) persist({ ...kept, voyage: { ...kept.voyage, out: true } });
   }, [persist]);
 
-  const go = useCallback(() => {
+  /** `sure`: the player has been told that this plan misses, and wants to fly it all the same. */
+  const go = useCallback((sure = false) => {
     if (view !== "plan") return;
+    const { mission: m } = live.current;
+    if (!sure && m?.voyage && !engine.current?.sound) return setAsking("go");
+    setAsking(null);
     sfx.current?.beep();
     setView("fly");
     setNote(null);
@@ -570,6 +582,21 @@ export default function TrueOrbit({ locale }: { locale: string }) {
       window.setTimeout(() => setSent(false), 2000);
     });
   }, [c, f, mission, outcome, shareText, v]);
+
+  /** All thirty done: the world last flown past, with the stars won along the way. */
+  const shareRun = useCallback(() => {
+    const kept = live.current.save.voyage;
+    if (!kept) return;
+    const detail = fill(v.stars, { n: `${starsIn(kept)}/${STAGES * 3}` });
+    const text = `${c.title} · ${v.all} ${detail}\n${window.location.origin}${window.location.pathname}`;
+    const scene = engine.current?.picture();
+    if (!scene) return void shareText(text);
+    void shareCard(drawCard(scene, { title: c.title, name: v.all, stars: [], detail, site: window.location.host }), text).then((ok) => {
+      if (!ok) return shareText(text);
+      setSent(true);
+      window.setTimeout(() => setSent(false), 2000);
+    });
+  }, [c, shareText, v]);
 
   // Arrows lean the lander, W and S set the descent; Space flies the plan or skips ahead.
   useEffect(() => {
@@ -673,6 +700,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
   const after = index >= 0 ? MISSIONS[index + 1] : undefined;
   const draft = save.draft ? missionById(save.draft.mission) : undefined;
   const good = !!plan?.met;
+  const words = asking === "go" ? { says: v.askGo, yes: v.goAnyway, no: v.fix } : asking === "anew" ? { says: v.askAnew, yes: v.anew, no: v.stay } : { says: v.ask, yes: v.quit, no: v.stay };
   const trip = mission?.voyage;
   const quiet = !!trip?.twists.includes("alone");
   /** Whether a help can still be asked for. */
@@ -771,7 +799,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
           <Deck run={run} cards={cards} note={note} c={c} v={v} f={f} onPick={(m) => void begin(m)}
             onRedraw={() => { sfx.current?.select(); persist({ ...save, voyage: redrawn(run) }); }}
             onFit={(p) => { sfx.current?.lock(); buzz.current?.fire("success"); persist({ ...save, voyage: fitted(run, p) }); }}
-            onAgain={restart} onFresh={() => sail(newRun(Math.floor(Math.random() * 2 ** 32)))} />
+            onShare={shareRun} shared={copied || sent} onAgain={restart} onFresh={() => sail(newRun(Math.floor(Math.random() * 2 ** 32)))} />
         ) : null}
 
         {/* Planning */}
@@ -793,7 +821,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
             </div>
             </div>
             {plan ? (
-              <div className="shrink-0 text-xs font-semibold" role="status">
+              <div className="true-orbit-verdict shrink-0 text-xs font-semibold" role="status">
                 {goalLines(flight, plan).map((g) => (
                   <p key={g.name} className="leading-snug">
                     <span className="flex items-baseline gap-1.5">
@@ -803,7 +831,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
                     <span className="flex justify-between gap-2 text-orbit-gold"><span>{c.goal}</span><span className="text-right tabular-nums">{g.want}</span></span>
                   </p>
                 ))}
-                {flight.goals.map((g, i) => g.kind === "flyby" && flight.goals.some((o) => o.kind === "orbit" && o.body === g.body) ? <p key={i} className="flex justify-between gap-2 text-orbit-dim"><span>{fill(v.nearest, { body: c.bodies[g.body] })}</span><span className="text-right tabular-nums">{f.span(plan.goals[i].t - startTime(flight))}</span></p> : null)}
+                {flight.goals.map((g, i) => g.kind === "flyby" && flight.goals.some((o) => o.kind === "orbit" && o.body === g.body) ? <p key={i} className="flex justify-between gap-2 text-orbit-dim"><span>{fill(v.nearest, { body: c.bodies[g.body] })}</span><span className="text-right tabular-nums">{f.span((plan.near ?? plan.goals[i].t) - startTime(flight))}</span></p> : null)}
                 {flight.tank !== undefined ? <p className={`flex justify-between gap-2 ${plan.dry ? "text-orbit-rose" : "text-orbit-dim"}`}><span>{v.tank}</span><span className="text-right tabular-nums">{f.dv(totalDv(burns))} / {f.dv(flight.tank)}</span></p> : null}
                 <p className={`mt-0.5 text-sm font-bold ${good ? "text-orbit-teal" : plan.hit >= 0 && !untouched ? "text-orbit-rose" : "text-orbit-dim"}`}>
                   {tuning ? c.tuning : note ?? (dry ? fill(v.dry, { v: f.dv(plan.dv - (flight.tank ?? 0)) }) : good ? c.good : untouched && (trip?.stage ?? 1) < 3 ? c.tip : plan.hit >= 0 ? fill(c.hit, { body: c.bodies[BODY_IDS[plan.hit]] }) : `${c.total} ${f.dv(totalDv(burns))} · ${c.par} ${f.dv(flight.par)}`)}
@@ -812,7 +840,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
             ) : null}
             <div className="flex shrink-0 gap-2">
               <button type="button" className={side} disabled={tuning || good || !aid} onClick={() => { if (!spend()) return; sfx.current?.select(); setTuning(true); engine.current?.help(); }}><LifeBuoy className="size-4" aria-hidden="true" /><span>{quiet ? v.noHelp : c.tune}</span>{trip && !quiet ? <span className="tabular-nums text-orbit-dim">{run?.helps}</span> : null}</button>
-              <button type="button" className={`flex-1 ${main}`} disabled={tuning} onClick={go}><Rocket className="size-5" aria-hidden="true" /><span>{c.go}</span></button>
+              <button type="button" className={`flex-1 ${main}`} disabled={tuning} onClick={() => go()}><Rocket className="size-5" aria-hidden="true" /><span>{c.go}</span></button>
             </div>
           </div>
         ) : null}
@@ -848,12 +876,12 @@ export default function TrueOrbit({ locale }: { locale: string }) {
         {view === "land" && land && !outcome && !busy ? <Landing hud={land} c={c} f={f} engine={engine} v={v} note={note} mission={lander} teach={trip ? trip.stage < 4 : !save.stars[lander?.id ?? "eagle"]} aid={aid} helps={trip ? run?.helps : undefined} onAuto={(on) => { if (!on || spend()) engine.current?.autopilot(on); }} /> : null}
 
         {asking ? (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-orbit-void/70 p-4" role="alertdialog" aria-label={v.ask}>
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-orbit-void/70 p-4" role="alertdialog" aria-label={words.says}>
             <div className="flex w-full max-w-sm flex-col gap-3 rounded-xl border border-orbit-amber bg-orbit-panel p-4">
-              <p className="text-base font-bold leading-snug">{v.ask}</p>
+              <p className="text-base font-bold leading-snug">{words.says}</p>
               <div className="flex gap-2">
-                <button type="button" className={side} onClick={() => { if (asking === "anew") { setAsking(null); anew(); } else leave("deck"); }}>{v.quit}</button>
-                <button type="button" autoFocus className={`flex-1 ${main}`} onClick={stay}>{v.stay}</button>
+                <button type="button" className={side} onClick={() => { if (asking === "go") go(true); else if (asking === "anew") { setAsking(null); anew(); } else leave("deck"); }}>{words.yes}</button>
+                <button type="button" autoFocus className={`flex-1 ${main}`} onClick={stay}>{words.no}</button>
               </div>
             </div>
           </div>
@@ -925,6 +953,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
             <summary className="flex min-h-11 w-fit cursor-pointer items-center font-semibold underline underline-offset-4">{c.sources}</summary>
             <ul className="grid gap-x-6 sm:grid-cols-2">
               {MISSIONS.map((m) => STORY_SOURCES[m.id] ? <li key={m.id}>{c.mission[m.id].name}: {STORY_SOURCES[m.id].map((u) => <a key={u} href={u} target="_blank" rel="noopener" className="mr-2 inline-block py-1 underline">{new URL(u).hostname}</a>)}</li> : null)}
+              {Object.entries(PLACE_SOURCES).map(([k, u]) => <li key={k}>{v.sites}: {locale === "ko" ? v.place[k].replace(/[이가]$/, "") : v.place[k]} <a href={u} target="_blank" rel="noopener" className="inline-block py-1 underline">{new URL(u).hostname}</a></li>)}
               {BODY_IDS.map((b) => <li key={b}>{c.bodies[b]}: <a href={FACT_SOURCES[b]} target="_blank" rel="noopener" className="inline-block py-1 underline">{new URL(FACT_SOURCES[b]).hostname}</a></li>)}
             </ul>
           </details>
@@ -968,8 +997,8 @@ function Landing({ hud, c, v, f, engine, note, mission, teach, aid, helps, onAut
   };
   const [sx, sy] = far(hud.site, 1500);
   const [dx, dy] = far(hud.drift, 40);
-  const fast = !hud.blind && hud.alt < 60 && hud.sink > 3;
-  const slide = !hud.blind && hud.alt < 60 && hud.side > 1.5;
+  const fast = hud.alt < 60 && hud.sink > 3;
+  const slide = hud.alt < 60 && hud.side > 1.5;
   const low = hud.fuel < 0.15;
   const at = Math.sqrt(Math.min(1, hud.wanted / top.current));
   // What to do now, until this place has been landed on once. Room to stop: speed squared over twice a full lean's pull.
@@ -980,7 +1009,7 @@ function Landing({ hud, c, v, f, engine, note, mission, teach, aid, helps, onAut
     <div className="true-orbit-cockpit pointer-events-none absolute inset-0 flex flex-col justify-between p-2 pt-16 sm:p-3 sm:pt-16">
       <div className="true-orbit-gauges flex items-start justify-between gap-2">
         <dl className={`true-orbit-dial grid items-baseline gap-x-3 px-3 py-2 tabular-nums ${plate}`}>
-          <dt className="text-xs font-semibold text-orbit-dim">{c.alt}</dt><dd className="text-right text-xl font-black">{hud.blind ? <span className="text-sm text-orbit-rose">{v.blind}</span> : f.m(Math.max(0, hud.alt))}</dd>
+          <dt className="text-xs font-semibold text-orbit-dim">{c.alt}</dt><dd className="text-right text-xl font-black">{f.m(Math.max(0, hud.alt))}{hud.stale !== null ? <span className="block text-xs text-orbit-rose">{fill(v.blind, { n: Math.floor(hud.stale) })}</span> : null}</dd>
           <dt className="text-xs font-semibold text-orbit-dim">{c.sink}</dt><dd className={`text-right text-sm font-bold ${fast ? "text-orbit-rose" : ""}`}>{f.dv(hud.sink)}</dd>
           <dt className="text-xs font-semibold text-orbit-dim">{c.side}</dt><dd className={`text-right text-sm font-bold ${slide ? "text-orbit-rose" : ""}`}>{f.dv(hud.side)}</dd>
           <dt className="text-xs font-semibold text-orbit-dim">{c.fuel}</dt><dd className={`text-right text-sm font-bold ${low ? "text-orbit-rose" : ""}`}>{f.pct(hud.fuel)}</dd>

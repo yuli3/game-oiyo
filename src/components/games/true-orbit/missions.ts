@@ -107,8 +107,8 @@ export interface Faults {
   push?: [number, number, number];
   /** How quickly the craft still turns, 1 is healthy. */
   agile?: number;
-  /** No height on the instruments. */
-  blind?: boolean;
+  /** The height is only measured once in so many seconds. */
+  blind?: number;
   /** No autopilot. */
   alone?: boolean;
   /** Only a landing inside the ring counts. */

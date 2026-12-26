@@ -8,6 +8,7 @@ import { again, dice, FAMILIES, fitted, lastCamp, lost, newRun, NO_PERKS, parts,
 import { parseSave } from './save';
 import { blankBurns, cutBurn, cutError, mend, openFlight, planFlight, scoreFlight, scoreLanding, type Burn } from './sim';
 import { offers, PLACES, rehearse, rescue, rulesAt, settle } from './voyage';
+import { PLACE_SOURCES } from './sources';
 import { VOYAGE } from './voyage-copy';
 
 const files = path.resolve(process.cwd(), 'public/games/true-orbit');
@@ -91,6 +92,22 @@ describe('true orbit: the voyage', () => {
       }
     expect(saved / n).toBeGreaterThan(0.6);
   }, 60_000);
+
+  it.each([[101, 22], [2828, 17], [6262, 23], [6060, 21], [34037, 18]])('a slip on the way to a moon can be put right: seed %i, stage %i', (seed, stage) => {
+    const m = offers(core, at(seed, stage)).find((q) => q.voyage!.family === 'moonorbit') as FlightMission;
+    openFlight(core, m);
+    const [one, ...rest] = m.answer as Burn[];
+    let saved = 0;
+    for (const x of [0.85, 0.91, 1.09, 1.16])
+      for (const s of rescue(core, m, [cutBurn(one, cutError(x, false, m.rules)), ...rest], 1)) if (s.result.met) { saved++; break; }
+    // Now and then the tanks really are a few m/s short.
+    expect(saved).toBeGreaterThanOrEqual(3);
+  }, 60_000);
+
+  it('says where every landing place was read', () => {
+    expect(Object.keys(PLACE_SOURCES).sort()).toEqual(Object.keys(PLACES).sort());
+    for (const u of Object.values(PLACE_SOURCES)) expect(u).toMatch(/^https:\/\//);
+  });
 
   it('gives the same missions for the same number and other ones for another', () => {
     for (const stage of [1, 9, 18, 27]) {

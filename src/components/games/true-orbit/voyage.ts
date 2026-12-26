@@ -29,7 +29,7 @@ export function rulesAt(stage: number): Rules {
   const mix = (a: number, b: number) => a + (b - a) * k;
   return {
     level: k, twists: s < 4 ? 0 : s < 10 ? 1 : s < 20 ? 2 : s < STAGES ? 3 : 4,
-    slack: mix(0.11, 0.045), zone: mix(0.1, 0.05), spare: mix(0.4, 0.07), spareLanding: mix(1.7, 0.75), ring: Math.round(mix(60, 22)),
+    slack: mix(0.11, 0.045), zone: mix(0.1, 0.05), spare: mix(0.4, 0.07), spareLanding: mix(1.7, 0.42), ring: Math.round(mix(60, 22)),
   };
 }
 
@@ -635,7 +635,7 @@ function* reaim(core: Core, m: FlightMission, burns: Burn[], share: number): Gen
 /** Whether the burns from `free` on can still save a flight. Always the same search, however fast the machine: a step at a time. */
 export function* rescue(core: Core, m: FlightMission, burns: Burn[], free: number): Generator<{ burns: Burn[]; result: PlanResult }> {
   if (m.voyage?.family === 'transfer' && free === 1) {
-    for (const share of [0, 0.15, 0.35]) {
+    for (const share of [0, 0.08, 0.15, 0.25, 0.35, 0.45, 0.55, 0.7, 0.85]) {
       const it = reaim(core, m, burns, share);
       let n = it.next();
       for (; !n.done; n = it.next()) yield { burns, result: planFlight(core, m, burns) };
@@ -649,21 +649,21 @@ export function* rescue(core: Core, m: FlightMission, burns: Burn[], free: numbe
   let n = 0;
   for (const s of mend(core, m, burns, free)) {
     yield s;
-    if (++n >= 90) return;
+    if (++n >= 400) return;
   }
 }
 
 // ---- Landings ----------------------------------------------------------------------------------------------------
 
-/** Where probes have really come down, degrees north and east. */
+/** Where probes have really come down, degrees north and east. Each is read from the page in PLACE_SOURCES. */
 export const PLACES: Record<string, { body: 'moon' | 'mars'; lat: number; lon: number; patch?: PatchId }> = {
-  apollo11: { body: 'moon', lat: 0.674, lon: 23.473, patch: 'apollo11' }, apollo12: { body: 'moon', lat: -3.01, lon: -23.42 }, apollo14: { body: 'moon', lat: -3.65, lon: -17.47 },
-  apollo15: { body: 'moon', lat: 26.132, lon: 3.634, patch: 'apollo15' }, apollo16: { body: 'moon', lat: -8.97, lon: 15.5 }, apollo17: { body: 'moon', lat: 20.19, lon: 30.77 },
-  change3: { body: 'moon', lat: 44.12, lon: -19.51 }, change4: { body: 'moon', lat: -45.44, lon: 177.6 }, change5: { body: 'moon', lat: 43.06, lon: -51.92 }, change6: { body: 'moon', lat: -41.64, lon: -153.99 },
-  slim: { body: 'moon', lat: -13.32, lon: 25.25 }, chandrayaan3: { body: 'moon', lat: -69.37, lon: 32.35 },
-  viking1: { body: 'mars', lat: 22.27, lon: -47.95 }, viking2: { body: 'mars', lat: 47.64, lon: 134.29 }, spirit: { body: 'mars', lat: -14.57, lon: 175.47 }, opportunity: { body: 'mars', lat: -1.95, lon: -5.53 },
-  phoenix: { body: 'mars', lat: 68.22, lon: -125.75 }, curiosity: { body: 'mars', lat: -4.59, lon: 137.44, patch: 'gale' }, insight: { body: 'mars', lat: 4.5, lon: 135.62 },
-  perseverance: { body: 'mars', lat: 18.445, lon: 77.451, patch: 'jezero' }, zhurong: { body: 'mars', lat: 25.07, lon: 109.93 },
+  apollo11: { body: 'moon', lat: 0.674, lon: 23.473, patch: 'apollo11' }, apollo12: { body: 'moon', lat: -3.013, lon: -23.422 }, apollo14: { body: 'moon', lat: -3.646, lon: -17.472 },
+  apollo15: { body: 'moon', lat: 26.132, lon: 3.633, patch: 'apollo15' }, apollo16: { body: 'moon', lat: -8.973, lon: 15.501 }, apollo17: { body: 'moon', lat: 20.191, lon: 30.772 },
+  change3: { body: 'moon', lat: 44.121, lon: -19.512 }, change4: { body: 'moon', lat: -45.456, lon: 177.589 }, change5: { body: 'moon', lat: 43.058, lon: -51.916 }, change6: { body: 'moon', lat: -41.639, lon: -153.985 },
+  slim: { body: 'moon', lat: -13.316, lon: 25.251 }, chandrayaan3: { body: 'moon', lat: -69.374, lon: 32.32 },
+  viking1: { body: 'mars', lat: 22.269, lon: -47.951 }, viking2: { body: 'mars', lat: 47.668, lon: 134.28 }, spirit: { body: 'mars', lat: -14.569, lon: 175.473 }, opportunity: { body: 'mars', lat: -1.946, lon: -5.527 },
+  phoenix: { body: 'mars', lat: 68.22, lon: -125.75 }, curiosity: { body: 'mars', lat: -4.59, lon: 137.44, patch: 'gale' }, insight: { body: 'mars', lat: 4.502, lon: 135.623 },
+  perseverance: { body: 'mars', lat: 18.44, lon: 77.45, patch: 'jezero' }, zhurong: { body: 'mars', lat: 25.066, lon: 109.925 },
 };
 const RAD = Math.PI / 180;
 /** Kilometres over the ground. */
@@ -698,16 +698,17 @@ function makeLanding(core: Core, d: Dice, body: 'moon' | 'mars', stage: number):
   const reach = p.patch ? 0.45 : 2.5;
   const lat = p.lat + d.in(-1, 1) * reach;
   const lon = p.lon + (d.in(-1, 1) * reach) / Math.cos(p.lat * RAD);
-  const back = Math.round((body === 'moon' ? 420 + 1700 * q.level : 260 + 420 * q.level) * d.in(0.85, 1.15));
+  const back = Math.round((body === 'moon' ? 420 + 1700 * q.level : 260 + 800 * q.level) * d.in(0.85, 1.15));
   const alt = Math.round(body === 'moon' ? back * d.in(0.36, 0.5) + 70 : back * d.in(0.35, 0.55) + 380);
   const twists = twistsFor(d, body, q.twists, 0);
   const faults: Faults = {};
   if (twists.includes('push')) {
-    const [a, f] = [d.in(0.09, 0.13) + 0.1 * q.level, d.in(0, 2 * Math.PI)];
+    // Mars pulls harder, so its craft lean into it with more to spare.
+    const [a, f] = [(d.in(0.09, 0.13) + 0.24 * q.level) * (body === 'mars' ? 1.7 : 1), d.in(0, 2 * Math.PI)];
     faults.push = [a * Math.cos(f), a * Math.sin(f), d.in(0.25, 0.45)];
   }
-  if (twists.includes('slow')) faults.agile = 0.62 - 0.17 * q.level;
-  if (twists.includes('blind')) faults.blind = true;
+  if (twists.includes('slow')) faults.agile = 0.58 - 0.26 * q.level;
+  if (twists.includes('blind')) faults.blind = Math.round(4 + 4 * q.level);
   if (twists.includes('alone')) faults.alone = true;
   if (twists.includes('pad')) faults.pad = true;
   if (twists.includes('move')) faults.move = { at: Math.round(d.in(90, 150)), east: d.in(0, 360), north: d.in(55, 80) + 60 * q.level };
@@ -778,7 +779,7 @@ function settleNear(core: Core, m: LandingMission, perks: Perks, d: Dice, off: n
     base.faults.move = { at: move.at, east: best.east, north: best.north };
   }
   // A sky crane carries little to begin with.
-  const spare = q.spareLanding * (m.body === 'mars' ? 0.42 : 1) * 1.25 ** perks.tank * (v.twists.includes('tank') ? 1 : 2);
+  const spare = q.spareLanding * (m.body === 'mars' ? 0.42 + 0.35 * q.level : 1) * 1.25 ** perks.tank * (v.twists.includes('tank') ? 1 : 2);
   // Kinder and kinder until the guidance gets down.
   for (let k = 0; k < 6; k++) {
     const soft = 1 - k * 0.2;

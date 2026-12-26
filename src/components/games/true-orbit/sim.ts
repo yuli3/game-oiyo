@@ -20,6 +20,8 @@ export interface PlanResult {
   dv: number;
   /** The burns ask for more than there is on board. */
   dry: boolean;
+  /** When the way passes the moon it is to stay at, before the brake there. */
+  near?: number;
 }
 
 export const startTime = (m: { date: string }) => utc(m.date);
@@ -187,50 +189,66 @@ export function* tune(core: Core, m: FlightMission, from: Burn[]): Generator<{ b
 /** The helper on the way: only the burns from `free` on can still be changed. The last plan given is its answer, met or not. */
 export function* mend(core: Core, m: FlightMission, from: Burn[], free: number): Generator<{ burns: Burn[]; result: PlanResult }> {
   let best = { burns: from, result: planFlight(core, m, from) };
-  if (free === 1 && m.burns.length === 3 && m.goals[0].kind === 'flyby') return yield* intercept();
+  if (free === 1 && m.burns.length === 3 && m.goals[0].kind === 'flyby') yield* intercept();
   /** On the way to a moon: the push that brings the craft past it, then the brake there. */
   function* intercept(): Generator<{ burns: Burn[]; result: PlanResult }> {
     // At the height the orbit is to begin from, or the brake could never make it.
     const [fly, stay] = m.goals as [GoalDef & { kind: 'flyby' }, GoalDef & { kind: 'orbit' }];
     const mid = (stay.pe[0] + stay.pe[1]) / 2;
-    const pass: FlightMission = { ...m, goals: [{ ...fly, height: [mid + (stay.pe[0] - mid) * 0.3, mid + (stay.pe[1] - mid) * 0.3] }] };
+    const pass: FlightMission = { ...m, goals: [fly] };
     const [push, brake] = [m.burns[1], m.burns[2]];
-    const start = Math.max(push.t[0], from[0][0] + 600);
-    for (const share of [0, 0.06, 0.2, 0.45]) {
-      const t = start + (push.t[1] - start) * share;
-      const wide = push.fwd[1] - push.fwd[0];
-      const go = (v: number) => ({ v, result: planFlight(core, pass, [from[0], [t, Math.min(push.fwd[1], Math.max(push.fwd[0], v)), 0, 0]]) });
-      let way = go(0);
-      const consider = (v: number) => {
-        const q = go(v);
-        if (q.result.cost < way.result.cost || (q.result.met && !way.result.met)) way = q;
+    const start = Math.max(push.t[0], from[0][0] + 60);
+    const wide = push.fwd[1] - push.fwd[0];
+    // Early pushes are the cheapest, but some misses can only be put right later on.
+    for (let i = 0; i < 16; i++) {
+      const t = start + (push.t[1] - start) * (i / 16) ** 2;
+      const go = (v: number) => {
+        const { goals } = planFlight(core, pass, [from[0], [t, v, 0, 0]]);
+        return { v, off: Math.abs(goals[0].a - mid), t: goals[0].t };
       };
-      for (let i = 0; i <= 24; i++) {
-        consider(push.fwd[0] + (wide * i) / 24);
-        if (i % 6 === 5) yield best;
+      // Which push comes nearest that height: a look all along the slider, then closer round the best two.
+      const looks: ReturnType<typeof go>[] = [];
+      for (let k = 0; k <= 80; k++) {
+        looks.push(go(push.fwd[0] + (wide * k) / 80));
+        if (k % 10 === 9) yield best;
       }
-      for (let h = wide / 48; h > 0.02 && !way.result.met; h /= 2) {
-        for (let k = 0; k < 2; k++) for (const side of [-1, 1]) consider(way.v + side * h);
+      const low = looks.filter((q, k) => q.off <= (looks[k - 1]?.off ?? Infinity) && q.off <= (looks[k + 1]?.off ?? Infinity)).sort((p, q) => p.off - q.off);
+      for (let way of low.slice(0, 2)) {
+        for (let h = wide / 160; h > 0.02; h /= 2)
+          for (const side of [-1, 1]) {
+            const q = go(Math.min(push.fwd[1], Math.max(push.fwd[0], way.v + side * h)));
+            if (q.off < way.off) way = q;
+          }
         yield best;
+        if (way.off > (stay.pe[1] - stay.pe[0]) * 1.5) continue;
+        // Slow down where it comes nearest: as hard as the goal asks for, and no harder than the tanks allow.
+        const stop = (v: number) => {
+          const burns: Burn[] = [from[0], [t, way.v, 0, 0], [way.t - startTime(m), v, 0, 0]];
+          const result = planFlight(core, m, burns);
+          if (result.cost < best.result.cost || result.met) best = { burns, result };
+          return result;
+        };
+        const notch = (brake.fwd[1] - brake.fwd[0]) / 60;
+        for (let k = 60; k >= 0 && !best.result.met; k--) {
+          const v = brake.fwd[0] + notch * k;
+          const r = stop(v);
+          if (r.cost === 0 && r.dry) {
+            for (let j = 1; j < 10 && !best.result.met; j++) stop(v + (notch * j) / 10);
+            break;
+          }
+          if (k % 10 === 0) yield best;
+        }
+        yield best;
+        if (best.result.met) return;
       }
-      if (!way.result.met) continue;
-      // Slow down where it comes nearest: as hard as the goal asks for.
-      const there = way.result.goals[0].t - startTime(m);
-      for (let i = 0; i <= 40 && !best.result.met; i++) {
-        const burns: Burn[] = [from[0], [t, way.v, 0, 0], [there, brake.fwd[0] + ((brake.fwd[1] - brake.fwd[0]) * i) / 40, 0, 0]];
-        const result = planFlight(core, m, burns);
-        if (result.cost < best.result.cost || result.met) best = { burns, result };
-        if (i % 8 === 7) yield best;
-      }
-      yield best;
-      if (best.result.met) return;
     }
   }
   const d = m.burns[free];
   const [long, wide] = [d.t[1] - d.t[0], d.fwd[1] - d.fwd[0]];
   for (let k = 0; k < 40 && !best.result.met; k++) {
     const s = 0.06 / 3 ** (k % 5);
-    const next = nudge(core, m, best.burns, free, long * s, wide * s, m.span > 1e7 ? 1 : 4);
+    // The burn at hand, and where there is one more after it that one too, in turn.
+    const next = nudge(core, m, best.burns, Math.min(m.burns.length - 1, free + (k >> 2) % 2), long * s, wide * s, m.span > 1e7 ? 1 : 4);
     // What has been burnt stays burnt, even where it is off the sliders.
     const burns = next.map((b, i) => (i < free ? from[i] : b));
     const result = planFlight(core, m, burns);

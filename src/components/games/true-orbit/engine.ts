@@ -43,7 +43,8 @@ export interface LandHud {
   /** Down, one way or the other. */
   over: boolean;
   /** Instruments and helpers that are out. */
-  blind: boolean;
+  /** Seconds since the height was last measured, where the altimeter only works now and then. */
+  stale: number | null;
   alone: boolean;
 }
 export type EngineEvent =
@@ -454,6 +455,10 @@ export class Engine {
     this.o.onEvent({ type: 'replan', ...f });
     this.look('whole');
   }
+  /** The plan on the sliders reaches its goals. */
+  get sound() {
+    return !!this.plan?.met;
+  }
   get locked() {
     return this.done;
   }
@@ -804,7 +809,10 @@ export class Engine {
     this.planDirty = false;
     this.wake();
     const x = this.x;
-    this.plan = planFlight(this.core, m, this.burns);
+    // Where the way passes the moon is told as it is before the brake there.
+    const stop = m.burns.length - 1;
+    const near = m.goals.length > 1 && m.goals[0].kind === 'flyby' && m.goals[1].kind === 'orbit' && stop > 1 ? planFlight(this.core, m, this.burns.slice(0, stop)).goals[0].t : undefined;
+    this.plan = { ...planFlight(this.core, m, this.burns), near };
     x.craft_at(this.t);
     const t0 = startTime(m);
     const cut = this.burns.map((b) => (Math.hypot(b[1], b[2], b[3]) > 0.04 ? t0 + b[0] : NEVER));
@@ -1014,6 +1022,8 @@ export class Engine {
     }
   }
   private zoom = 1;
+  /** The last height measured, and when. */
+  private sounded = { at: 0, alt: 0 };
   landHud(): LandHud {
     const c = this.core;
     const b = c.craft(6);
@@ -1023,13 +1033,15 @@ export class Engine {
     const north = unit(pole.map((q, i) => q - up[i] * dot(pole, up)) as V3);
     const east = cross(north, up);
     const site = v(31);
+    const every = this.lander?.faults?.blind;
+    if (every && (this.waiting || this.seconds < this.sounded.at || this.seconds - this.sounded.at >= every)) this.sounded = { at: this.seconds, alt: c.craft(18) };
     const y = this.at.yaw;
     const turn = (e: number, n: number): [number, number] => [-Math.cos(y) * e - Math.sin(y) * n, Math.sin(y) * e - Math.cos(y) * n];
     return {
-      alt: c.craft(18), sink: -c.craft(19), side: c.craft(20), fuel: c.craft(17), throttle: c.craft(16),
+      alt: every ? this.sounded.alt : c.craft(18), sink: -c.craft(19), side: c.craft(20), fuel: c.craft(17), throttle: c.craft(16),
       site: turn(dot(site, east), dot(site, north)), drift: turn(c.craft(38), c.craft(39)), room: c.craft(36), slope: c.craft(21),
       seconds: this.seconds, wanted: this.wanted, auto: this.auto, waiting: this.waiting, over: c.craft(22) !== 0,
-      blind: !!this.lander?.faults?.blind, alone: !!this.lander?.faults?.alone,
+      stale: every ? this.seconds - this.sounded.at : null, alone: !!this.lander?.faults?.alone,
     };
   }
 
