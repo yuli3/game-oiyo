@@ -24,7 +24,7 @@ type View = "title" | "map" | "play";
 type Dive = { index: number; seed: number; daily: string | null };
 type Result =
   | { kind: "won"; stars: number; seconds: number; hull: number; battery: number; depth: number; best: boolean }
-  | { kind: "lost"; reason: "crushed" | "flat"; cause: "rock" | "heat" | "deep" | null; idle: boolean; seconds: number; losses: [number, number, number] };
+  | { kind: "lost"; reason: "crushed" | "flat"; cause: "rock" | "heat" | "deep" | null; idle: boolean; seconds: number; losses: [number, number, number]; done: number; total: number };
 
 const chip = "rounded-xl border border-abyss-rim bg-abyss-glass/80 text-abyss-ink shadow backdrop-blur";
 const iconButton = "inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-abyss-rim bg-abyss-glass/80 text-abyss-ink backdrop-blur transition-transform active:scale-95 disabled:opacity-40";
@@ -168,7 +168,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
         const losses: [number, number, number] = st ? [st[32], st[33], st[34]] : [0, 0, 0];
         const worst = losses[0] >= losses[1] && losses[0] >= losses[2] ? "rock" : losses[1] >= losses[2] ? "heat" : "deep";
         const info = en?.describe();
-        setResult({ kind: "lost", reason: e.type, cause: e.type === "crushed" ? worst : null, idle: (info?.jobs.filter((j) => j.done).length ?? 0) === 0 && (info?.seconds ?? 0) > 60, seconds: info?.seconds ?? 0, losses: losses.map((v) => Math.round(v)) as [number, number, number] });
+        setResult({ kind: "lost", reason: e.type, cause: e.type === "crushed" ? worst : null, idle: (info?.jobs.filter((j) => j.done).length ?? 0) === 0 && (info?.seconds ?? 0) > 60 && (diveRef.current?.index ?? 0) < 6, seconds: info?.seconds ?? 0, losses: losses.map((v) => Math.round(v)) as [number, number, number], done: info?.jobs.filter((j) => j.done).length ?? 0, total: info?.jobs.length ?? 0 });
         break;
       }
       default: break;
@@ -620,7 +620,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
                 <>
                   <p className="text-center text-2xl font-black text-abyss-signal">{c[result.reason]}</p>
                   <p className="text-balance break-keep text-center text-sm">{lossTip(result)}</p>
-                  <p className="text-center text-xs tabular-nums text-abyss-dim">{c.time} {fill(c.sec, { n: secs(result.seconds) })}{result.losses.some((v) => v > 0) ? <span> · {c.lostTo}: {([[c.lossRock, result.losses[0]], [c.lossHeat, result.losses[1]], [c.lossDeep, result.losses[2]]] as const).filter(([, v]) => v > 0).map(([n, v]) => `${n} ${v}`).join(", ")}</span> : null}</p>
+                  <p className="text-center text-xs tabular-nums text-abyss-dim">{fill(c.jobsDone, { n: result.done, m: result.total })} · {c.time} {fill(c.sec, { n: secs(result.seconds) })}{result.losses.some((v) => v > 0) ? <span> · {c.lostTo}: {([[c.lossRock, result.losses[0]], [c.lossHeat, result.losses[1]], [c.lossDeep, result.losses[2]]] as const).filter(([, v]) => v > 0).map(([n, v]) => `${n} ${v}`).join(", ")}</span> : null}</p>
                   <div className="grid gap-2">
                     <button type="button" data-primary className={primaryButton} onClick={again}><RotateCcw className="size-5" aria-hidden="true" /><span>{c.retry}</span></button>
                     <p className="text-center text-xs text-abyss-dim">{dive.daily ? "" : c.retryNote}</p>

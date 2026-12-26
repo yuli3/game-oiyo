@@ -193,15 +193,16 @@ pub fn make(index: usize, seed: u32) -> Plan {
     if has(quirk::WEAK_SONAR) { sonar *= 0.5 }
     let trim = d.range(-0.03, 0.03) + if has(quirk::HEAVY) { -0.1 } else { 0.0 };
     let vent_power = if has(quirk::ANGRY_VENTS) { 1.6 } else { 1.0 };
-    let margin = (120.0 - 95.0 * t).max(25.0);
-    let rating = base + margin;
+    let margin = (120.0 - 75.0 * t).max(45.0);
 
     unsafe { abyss::abyss_set(seed ^ (index as u32 * 7919), base, relief, canyon, rough, spires, vents, cur_dir, current, swirl, gust) };
     let lift_floor = abyss::floor(0.0, 0.0);
+    // The hull limit sits a fixed room below the floor at the lift, so the work around it is always reachable.
+    let rating = base.max(-lift_floor) + margin;
     let lift = [0.0, lift_floor + 10.0, 0.0];
 
     // The jobs. Each layer adds a kind; the first of each kind is drawn before any repeats.
-    let count = (2 + (index >= 2) as usize + (index >= 8) as usize + (index >= 16) as usize + (index >= 25) as usize).min(MAX_TASKS);
+    let count = (2 + (index >= 2) as usize + (index >= 8) as usize + (index >= 16) as usize).min(MAX_TASKS);
     let mut pool: Vec<Kind> = UNLOCK.iter().filter(|u| index >= u.1).map(|u| u.0).collect();
     if abyss::vents().len() < 5 { pool.retain(|&k| k != Kind::Sensor) }
     for i in (1..pool.len()).rev() { let j = d.below(i as u32 + 1) as usize; pool.swap(i, j) }
@@ -216,7 +217,7 @@ pub fn make(index: usize, seed: u32) -> Plan {
         kinds.push(extra);
     }
 
-    let far = 30.0 + 70.0 * t;
+    let far = 30.0 + 50.0 * t;
     let near = 18.0 + 8.0 * t;
     let mut taken: Vec<V3> = vec![lift];
     let mut tasks = Vec::new();
@@ -241,7 +242,7 @@ pub fn make(index: usize, seed: u32) -> Plan {
                 let species = SPECIES[zone][d.below(2) as usize];
                 let (speed, spook) = SPECIES_MOTION[species as usize];
                 let shy = (4.0 + 4.0 * t) * spook;
-                bigs.push([at[0], at[1], at[2], 6.0 + 10.0 * t, speed * (0.8 + 0.6 * t), shy, species as f32]);
+                bigs.push([at[0], at[1], at[2], 6.0 + 10.0 * t, (speed * (0.7 + 0.3 * t)).min(0.85), shy, species as f32]);
                 tasks.push(Task { kind, at, extra: (bigs.len() - 1) as f32 });
             }
             Kind::Rings => {
@@ -268,8 +269,23 @@ pub fn make(index: usize, seed: u32) -> Plan {
                         let wobble = (k as f32 * 1.3 + dir).sin() * 0.25;
                         ((dir + wobble).sin() * r, (dir + wobble).cos() * r)
                     };
-                    let y = abyss::ground(x, z).max(-(rating - 6.0)) + d.range(5.0, 9.0);
+                    let mut y = abyss::ground(x, z).max(-(rating - 6.0)) + d.range(5.0, 9.0);
+                    // Room around the ring and on its way in: lift it out of tight spots between walls.
+                    for _ in 0..16 {
+                        let (c, _) = abyss::clear([x, y, z]);
+                        if c > ring_radius + 2.5 { break }
+                        y += 1.0;
+                    }
                     pts.push([x, y, z]);
+                }
+                // No steep steps from ring to ring: lift a low ring toward its neighbours so the line stays flyable.
+                for _ in 0..pts.len() {
+                    for k in 0..pts.len() {
+                        let mut y = pts[k][1];
+                        if k > 0 { y = y.max(pts[k - 1][1] - 4.0) }
+                        if k + 1 < pts.len() { y = y.max(pts[k + 1][1] - 4.0) }
+                        pts[k][1] = y;
+                    }
                 }
                 for k in 0..pts.len() {
                     let (a, b) = if k + 1 < pts.len() { (pts[k], pts[k + 1]) } else { (pts[k - 1], pts[k]) };

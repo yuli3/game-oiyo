@@ -288,7 +288,7 @@ impl Dive {
         // The edge of the site and the surface far above are walls too.
         let s = abyss::site() * 0.86;
         for k in [0, 2] { if self.pos[k].abs() > s { self.pos[k] = s.copysign(self.pos[k]); self.vel[k] *= -0.2 } }
-        let ceiling = self.plan.lift[1] + 40.0;
+        let ceiling = self.plan.lift[1] + 90.0;
         if self.pos[1] > ceiling { self.pos[1] = ceiling; self.vel[1] = self.vel[1].min(0.0) }
 
         // Rock: push out, lose what pressed into it, and pay for a hard knock.

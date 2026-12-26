@@ -6,16 +6,23 @@ use crate::dive::{Dive, Phase, HOLD_SPEED, ROPE};
 use crate::plan::{Kind, SURVEY_CELL, SURVEY_CELLS};
 use crate::vec::{ahead, flat, len, sub, wrap, V3};
 
-pub struct Pilot { pub search: f32, pub last_ping: f32 }
+pub struct Pilot { pub search: f32, pub last_ping: f32, stuck: f32, escape: f32 }
 
 impl Pilot {
-    pub fn new() -> Pilot { Pilot { search: 0.0, last_ping: -99.0 } }
+    pub const fn new() -> Pilot { Pilot { search: 0.0, last_ping: -99.0, stuck: 0.0, escape: 0.0 } }
 
     /// Controls for this step: ahead, turn (+ right), rise, and whether to ping.
     pub fn fly(&mut self, d: &Dive) -> (f32, f32, f32, bool) {
         if d.phase != Phase::Diving { return (0.0, 0.0, 0.0, false) }
         let t = d.time();
         let p = d.pos;
+        // Wedged against rock with nothing to hold: back off and climb for a few seconds, then try again.
+        if d.speed() < 0.15 && d.holding < 0 { self.stuck += 1.0 / 60.0 } else { self.stuck = 0.0 }
+        if self.stuck > 5.0 { self.stuck = 0.0; self.escape = 3.0 }
+        if self.escape > 0.0 {
+            self.escape -= 1.0 / 60.0;
+            return (-1.0, 0.6, 1.0, false);
+        }
         let hidden = d.jobs.iter().any(|j| j.kind == Kind::Beacon && !j.done && j.count == 0.0);
         let mut ping = false;
 

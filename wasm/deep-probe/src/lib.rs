@@ -27,7 +27,7 @@ struct Cell(UnsafeCell<Shared>);
 // WebAssembly without threads: one caller at a time.
 unsafe impl Sync for Cell {}
 static SHARED: Cell = Cell(UnsafeCell::new(Shared {
-    dive: None, pilot: pilot::Pilot { search: 0.0, last_ping: -99.0 }, state: [0.0; STATE], plan: [0.0; PLAN],
+    dive: None, pilot: pilot::Pilot::new(), state: [0.0; STATE], plan: [0.0; PLAN],
     jobs: [0.0; plan::MAX_TASKS * JOB], rings: [0.0; plan::MAX_RINGS * 4], bigs: [0.0; 21], events: [0.0; 64],
 }));
 #[allow(clippy::mut_from_ref)]
