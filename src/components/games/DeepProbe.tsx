@@ -107,7 +107,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
       case "echo": s?.echo(); flash(now.echoNote); break;
       case "nothing": flash(now.nothingNote); break;
       case "sample": s?.sample(); buzz?.fire("success"); flash(now.sampleNote); break;
-      case "got": s?.sample(); buzz?.fire("success"); flash(now.sampleNote); break;
+      case "got": s?.sensor(); buzz?.fire("success"); flash(now.gotNote); break;
       case "photo": s?.photo(); buzz?.fire("success"); flash(now.photoNote); break;
       case "ring": {
         const j = jobs.find((x) => x.kind === "rings" && !x.done) ?? jobs.find((x) => x.kind === "rings");
@@ -131,7 +131,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
         s?.clear(); buzz?.fire("win");
         recordResult(SLUG, "w");
         recordAchievementEvent(SLUG, "cleared");
-        const depth = Math.round(en.sim.plan[2]);
+        const depth = Math.round(1.5 - en.sim.plan[14]);
         if (d.daily) {
           const old = readDaily(d.daily);
           setDone(writeDaily({ date: d.daily, seconds, stars }));
@@ -294,7 +294,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
     if (new URLSearchParams(window.location.search).get("auto") === "1") e.autopilot(true);
     e.frame(0);
     const p = e.sim.plan;
-    setPlan({ quirks: [p[10], p[11]].filter((q) => q > 0), depth: Math.round(p[2]), rating: Math.round(p[3]), par: Math.round(p[25]), jobs: e.sim.jobs() });
+    setPlan({ quirks: [p[10], p[11]].filter((q) => q > 0), depth: Math.round(1.5 - p[14]), rating: Math.round(p[3]), par: Math.round(p[25]), jobs: e.sim.jobs() });
     setBriefing(true);
     sfx.current?.select();
     recordAchievementEvent(SLUG, "played");
@@ -416,7 +416,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
   const lossTip = (r: Extract<Result, { kind: "lost" }>) => r.idle ? c.idleTip : r.reason === "flat" ? c.flatTip : r.cause === "heat" ? c.heatTip : r.cause === "deep" ? c.deepTip : c.rockTip;
 
   return (
-    <div ref={containerRef} data-game={SLUG} data-juice="off" className={isImmersive ? "arcade-shell fixed inset-0 z-50 flex h-dvh w-screen flex-col gap-2 overscroll-none bg-abyss-night p-2" : "mx-auto flex w-full max-w-6xl scroll-mt-16 flex-col gap-2"}>
+    <div ref={containerRef} data-game={SLUG} data-juice="off" className={isImmersive ? "arcade-shell fixed inset-0 z-50 flex h-dvh w-screen flex-col gap-2 overscroll-none bg-abyss-night p-2" : "mx-auto flex w-full max-w-6xl scroll-mt-18 flex-col gap-2"}>
       <div className={`abyss-stage relative w-full select-none overflow-hidden rounded-2xl border border-abyss-rim bg-abyss-night text-abyss-ink ${isImmersive ? "abyss-stage-full" : ""}`}>
         <canvas ref={canvasRef} className={`absolute inset-0 size-full ${view === "play" ? "touch-none" : ""}`} role="img" aria-label={c.help} onPointerDown={(e) => { if (e.pointerType === "touch") setTouch(true); }} />
 
@@ -440,9 +440,11 @@ export default function DeepProbe({ locale }: { locale: string }) {
           ) : null}
           {view === "play" && dive && hud && !briefing && !result ? (
             <div className={`order-last min-w-0 basis-full px-3 py-1.5 sm:order-none sm:max-w-md sm:flex-1 sm:basis-0 ${chip}`}>
-              <p className="flex gap-1.5 text-xs font-semibold text-abyss-dim"><span className="truncate">{label(dive)}</span><span className="ml-auto shrink-0 tabular-nums text-abyss-ink">{fill(c.sec, { n: secs(hud.seconds) })}</span></p>
+              <p className="flex gap-1.5 text-xs font-semibold text-abyss-dim"><span className="truncate">{label(dive)}</span>{hud.jobs.length >= 4 && hud.jobs.some((j) => j.done) ? <span className="flex shrink-0 items-center gap-0.5 text-abyss-leaf"><Check className="size-3.5" aria-hidden="true" />{hud.jobs.filter((j) => j.done).length}/{hud.jobs.length}</span> : null}<span className="ml-auto shrink-0 tabular-nums text-abyss-ink">{fill(c.sec, { n: secs(hud.seconds) })}</span></p>
               <ul className="mt-0.5 grid gap-0.5 text-sm">
                 {hud.jobs.map((j, i) => {
+                  // With many jobs, finished ones fold into the count line so the card stays short.
+                  if (j.done && hud.jobs.length >= 4) return null;
                   const Icon = JOB_ICON[j.kind];
                   const hidden = j.kind === "beacon" && j.count === 0 && !j.done;
                   return (
@@ -516,12 +518,12 @@ export default function DeepProbe({ locale }: { locale: string }) {
 
         {/* Briefing before the descent */}
         {view === "play" && dive && plan && briefing && !result ? (
-          <div className="absolute inset-0 z-10 flex overflow-y-auto p-3" role="dialog" aria-label={c.briefing}>
-            <div className="mx-auto mt-auto flex w-full max-w-sm flex-col gap-2 rounded-2xl border border-abyss-rim bg-abyss-glass/90 p-3 shadow-lg backdrop-blur sm:my-auto sm:p-4">
+          <div className={`absolute inset-0 z-10 flex overflow-y-auto ${short ? "px-3 pb-2 pt-14" : "p-3"}`} role="dialog" aria-label={c.briefing}>
+            <div className={`mx-auto mt-auto flex w-full flex-col rounded-2xl border border-abyss-rim bg-abyss-glass/90 shadow-lg backdrop-blur sm:my-auto ${short ? "max-w-xl gap-1.5 p-2.5" : "max-w-sm gap-2 p-3 sm:p-4"}`}>
               <p className="text-center text-xs font-semibold text-abyss-dim">{label(dive)}</p>
               <p className="text-center text-2xl font-black tabular-nums">{fill(c.meters, { d: plan.depth.toLocaleString(locale) })}</p>
               <p className="text-center text-xs text-abyss-dim">{c.rating} {fill(c.meters, { d: plan.rating.toLocaleString(locale) })}</p>
-              <ul className="grid gap-1 rounded-xl border border-abyss-rim px-3 py-2 text-sm">
+              <ul className={`grid gap-1 rounded-xl border border-abyss-rim px-3 py-2 text-sm ${short ? "grid-cols-2 py-1.5" : ""}`}>
                 {plan.jobs.map((j, i) => { const Icon = JOB_ICON[j.kind]; return <li key={i} className="flex items-center gap-2"><Icon className="size-4 shrink-0 text-abyss-glow" aria-hidden="true" /><span>{jobText(j, plan.jobs)}</span></li>; })}
                 <li className="flex items-center gap-2 text-abyss-dim"><ArrowUp className="size-4 shrink-0" aria-hidden="true" /><span>{c.jobs.home}</span></li>
               </ul>
@@ -533,7 +535,7 @@ export default function DeepProbe({ locale }: { locale: string }) {
               <ul className="flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-xs font-semibold text-abyss-lamp" aria-label={c.three}>
                 {[fill(c.condDone, { t: fill(c.sec, { n: secs(plan.par) }) }), c.condHull, c.condBattery].map((t) => <li key={t} className="flex items-center gap-1 whitespace-nowrap"><Star className="size-3 fill-current" aria-hidden="true" />{t}</li>)}
               </ul>
-              <p className="text-center text-xs text-abyss-dim">{touch ? c.touch : c.keys}</p>
+              {short ? null : <p className="text-center text-xs text-abyss-dim">{touch ? c.touch : c.keys}</p>}
               <button type="button" data-primary className={primaryButton} onClick={go}><ArrowDown className="size-5" aria-hidden="true" /><span>{c.go}</span></button>
             </div>
           </div>

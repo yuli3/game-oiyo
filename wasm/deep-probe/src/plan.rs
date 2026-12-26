@@ -214,7 +214,9 @@ pub fn make(index: usize, seed: u32) -> Plan {
     for kind in kinds {
         match kind {
             Kind::Sample | Kind::Beacon => {
-                let (x, z) = spot(&mut d, near, far, rating, &taken);
+                // A lost instrument lies beyond the first ping from the lift, so the sonar job is a real search.
+                let (lo, hi) = if kind == Kind::Beacon { let n = near.max(sonar + 8.0); (n, far.max(n + 20.0)) } else { (near, far) };
+                let (x, z) = spot(&mut d, lo, hi, rating, &taken);
                 let at = [x, abyss::floor(x, z) + 0.6, z];
                 taken.push(at);
                 tasks.push(Task { kind, at, extra: 0.0 });
