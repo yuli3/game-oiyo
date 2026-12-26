@@ -1,6 +1,7 @@
 // Swell Rescue: the loop, the controls and the camera. React (SwellRescue.tsx) draws the panels and calls the methods here.
-import { DT, FLOATER_STRIDE, loadSim, S, SOUL_STRIDE, type SimEvent, type SwellSim, type Weather } from '../../../lib/games/swell-rescue/sim';
-import { SEAS, gateYaw, setUp, stages, type SeaId, type Stage } from '../../../lib/games/swell-rescue/stages';
+import type { KeptRun } from '../../../lib/games/swell-rescue/save';
+import { DT, FLOATER_STRIDE, loadSim, S, SOUL_STRIDE, type Gear, type SimEvent, type SwellSim, type Weather } from '../../../lib/games/swell-rescue/sim';
+import { SEAS, gateYaw, lateCall, setUp, stages, type SeaId, type Stage } from '../../../lib/games/swell-rescue/stages';
 import { compose, mat4, type Vec3 } from './gl';
 import { LOOKS, labLook, stageLook, type Look } from './looks';
 import { grab } from './picture';
@@ -39,6 +40,8 @@ export interface EngineOptions {
   onArrow(a: Arrow): void;
   onSound(s: Sound): void;
   onThunder(): void;
+  /** Another person has been reported, in the middle of a call. */
+  onLate(): void;
   onSurge(): void;
   onLost(): void;
 }
@@ -46,6 +49,8 @@ export interface EngineOptions {
 const ISLANDS: Marks['islands'] = [[-900, 2600, 330, 1], [1500, 3300, 520, 0], [-2700, 1500, 480, 0]];
 /** Seconds the bearing of a whistle stays on screen. */
 const EAR_SHOWS = 3.2;
+/** What deserves a lean-in of the lens. */
+const CHEERS: ReadonlySet<string> = new Set(['gate', 'pickup', 'hooked', 'doused', 'closed', 'found', 'won']);
 const NO_ISLANDS: Marks['islands'] = [];
 /** Metres ahead of the lens and to its side. */
 const LENS = [[0, 0], [3, 0], [6, -3], [6, 3], [10, 0]] as const;
@@ -151,22 +156,35 @@ export class Engine {
     this.showTime = 0;
   }
 
-  start(stage: Stage) {
+  /** `boat` is the hull and fittings brought from the call before, in the endless watch. */
+  start(stage: Stage, boat?: { hull: number; gear: Gear }) {
     this.stage = stage;
     this.mode = 'play';
     this.auto = false;
     setUp(this.sim, stage);
+    if (boat) this.sim.gear(boat.hull, boat.gear);
+    this.late = false;
     this.went = 0;
     this.scene.setMarks(this.marks(stage, stage.sea === 'bay' || stage.sea === 'swell'));
     this.open(stageLook(stage));
   }
 
   /** The run under way, to be taken up again later. Null when there is none. */
-  keep(): { id: string; run: number[] } | null { return this.mode === 'play' && this.stage && !this.stage.daily && !this.auto ? { id: this.stage.id, run: this.sim.save() } : null; }
+  keep(): KeptRun | null {
+    const s = this.stage;
+    return this.mode === 'play' && s && !s.daily && !this.auto ? { id: s.id, run: this.sim.save(), ...(s.drawn ? { from: [s.drawn, s.bot] as const } : {}) } : null;
+  }
   /** Start a stage from a kept run. False if it does not fit, and then the stage starts fresh. */
-  resume(stage: Stage, run: number[]): boolean {
-    this.start(stage);
-    if (!this.sim.load(run, stage.weather)) { this.start(stage); return false; }
+  resume(stage: Stage, run: number[], boat?: { hull: number; gear: Gear }): boolean {
+    this.start(stage, boat);
+    let fits = this.sim.load(run, stage.weather);
+    if (!fits && stage.late) {
+      // Kept after the second report came in: one more person than the stage starts with.
+      this.sim.soul(stage.late[0], stage.late[1], false, stage.warmth);
+      fits = this.late = this.sim.load(run, stage.weather);
+    }
+    if (!fits) { this.start(stage, boat); return false; }
+    this.went = Math.hypot(this.sim.state[S.pos], this.sim.state[S.pos + 2]);
     this.open(stageLook(stage));
     return true;
   }
@@ -297,6 +315,7 @@ export class Engine {
       else { this.readInput(); this.sim.step(this.throttle, this.rudder, 1); this.went = Math.max(this.went, Math.hypot(this.sim.state[S.pos], this.sim.state[S.pos + 2])); }
       this.scene.leaveWake(this.sim.state);
       for (const e of this.sim.events()) this.react(e);
+      if (this.mode === 'play' && !this.late && this.stage && lateCall(this.sim, this.stage)) { this.late = true; this.o.onLate(); }
       this.acc -= DT; steps += 1;
     }
     if (steps === 7) this.acc = 0;
@@ -306,6 +325,10 @@ export class Engine {
   /** A copy of the sea as it looks this moment. */
   /** Farthest the player has taken the boat from where it started, m. */
   went = 0;
+  /** Whether the second report of this call has come in. */
+  private late = false;
+  /** A short lean-in of the lens when something goes well, 1..0. */
+  private cheer = 0;
   photograph(): HTMLCanvasElement | null { this.draw(0); return grab(this.o.canvas); }
 
   stop() { cancelAnimationFrame(this.raf); this.raf = 0; }
@@ -319,6 +342,7 @@ export class Engine {
     if (e.type === 'breaker' && !calm) { this.shake = Math.max(this.shake, 0.4 + e.value * 0.6); this.hitStop = 0.05; }
     if (e.type === 'ran' && !calm) this.shake = Math.max(this.shake, 0.4);
     if (e.type === 'snapped' && !calm) { this.shake = 0.7; this.hitStop = 0.05; }
+    if (!calm && CHEERS.has(e.type)) this.cheer = 1;
     this.o.onEvent(e);
     if (e.type === 'won' || e.type === 'wrecked' || e.type === 'capsized' || e.type === 'cold' || e.type === 'late' || e.type === 'lost' || e.type === 'burnt') { this.mode = 'ended'; this.auto = false; }
   }
@@ -456,7 +480,8 @@ export class Engine {
     const rough = Math.min(1, this.significant / 9);
     // In big seas the camera follows late, so the boat is seen to climb and drop.
     c.h += (y - c.h) * (1 - Math.exp(-dt * (calm ? 1.4 : 3.2 - rough * 1.5)));
-    let fov = (tall ? 62 : 48) * (Math.PI / 180);
+    this.cheer = Math.max(0, this.cheer - dt * 1.7);
+    let fov = (tall ? 62 : 48) * (1 - 0.075 * Math.sin(this.cheer * this.cheer * Math.PI)) * (Math.PI / 180);
     let eye: Vec3, at: Vec3;
     if (this.mode === 'title') {
       this.showTime += dt;

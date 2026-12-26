@@ -15,6 +15,9 @@ export interface Weather {
   seed: number;
 }
 
+/** Hull lost to a given blow, engine thrust, speed at which hands and lines still reach, water on a fire, tow rope. 1 = the plain boat. */
+export interface Gear { harm: number; thrust: number; hands: number; hose: number; rope: number }
+
 export const EVENT = {
   gate: 1, pickup: 2, hooked: 3, snapped: 4, slam: 5, bump: 6, home: 7, won: 8, wrecked: 9, capsized: 10, cold: 11, late: 12, lost: 13, nearCold: 14, breaker: 15, ran: 16, dodged: 17,
   doused: 18, fast: 19, closed: 20, missed: 21, torn: 22, short: 23, heard: 24, found: 25, burnt: 26, relit: 27,
@@ -72,6 +75,7 @@ interface Core {
   world_search(): void;
   oil_ptr: Ptr; boom_ptr: Ptr;
   world_home(x: number, z: number, r: number): void;
+  world_gear(health: number, harm: number, thrust: number, hands: number, hose: number, rope: number): void;
   world_rules(limit: number, on: number): void;
   world_floater(x: number, z: number, yaw: number, height: number): void;
   world_clear_floaters(): void;
@@ -145,6 +149,8 @@ export class SwellSim {
   spill(x: number, z: number) { this.core.world_oil(x, z); }
   search() { this.core.world_search(); }
   home(x: number, z: number, r: number) { this.core.world_home(x, z, r); }
+  /** The hull left over from the last call, and what the boat is fitted with, as shares of the plain boat. */
+  gear(health: number, g: Gear) { this.core.world_gear(health, g.harm, g.thrust, g.hands, g.hose, g.rope); }
   rules(limit: number, on: boolean) { this.core.world_rules(limit, on ? 1 : 0); }
   floater(x: number, z: number, yaw: number, height: number) { this.core.world_floater(x, z, yaw, height); }
   clearFloaters() { this.core.world_clear_floaters(); }

@@ -35,7 +35,16 @@ pub enum Event { Gate = 1, Pickup = 2, Hooked = 3, Snapped = 4, Slam = 5, Bump =
 #[derive(Clone, Copy, PartialEq)]
 pub enum Over { No, Won, Lost }
 
+/// What the boat has been fitted with, as shares of the plain boat. Only the endless watch changes them.
+#[derive(Clone, Copy)]
+pub struct Gear {
+    /// Hull lost to a given blow, speed at which hands and lines still reach, water on a fire, strength of the tow rope.
+    pub harm: f32, pub hands: f32, pub hose: f32, pub rope: f32,
+}
+impl Default for Gear { fn default() -> Gear { Gear { harm: 1.0, hands: 1.0, hose: 1.0, rope: 1.0 } } }
+
 pub struct World {
+    pub gear: Gear,
     pub start: f32,
     pub steps: u32,
     pub wind: f32,
@@ -121,6 +130,7 @@ const BERTH: f32 = 5.0;
 impl World {
     pub fn new(start: f32, wind: f32, wind_dir: f32) -> World {
         World {
+            gear: Gear::default(),
             start, steps: 0, wind, wind_dir,
             boat: Boat::new(LIFEBOAT, 0.0, 0.0, 0.0, start),
             tow: None,
@@ -247,7 +257,7 @@ impl World {
         if self.over != Over::No { return }
         if let (Some(f), Some(t)) = (&mut self.fire, &self.tow) {
             let was = f.hit;
-            let what = f.step(DT, &self.boat, t, wind);
+            let what = f.step(DT, &self.boat, t, wind, self.gear.hose);
             let (heat, on, jet) = (f.heat, f.on, f.jet);
             if on && self.steps % 5 == 0 && (was >= 0 || self.steps % 15 == 0) {
                 let v = [(self.dice.unit() - 0.5) * 3.2, 1.0 + self.dice.unit() * 2.6, (self.dice.unit() - 0.5) * 3.2];
@@ -314,6 +324,7 @@ impl World {
 
     fn hurt(&mut self, by: usize, amount: f32) {
         if self.over != Over::No { return }
+        let amount = amount * self.gear.harm;
         self.toll[by] += amount;
         self.health = (self.health - amount).max(0.0)
     }
@@ -430,7 +441,7 @@ impl World {
         let dir = mul(line, 1.0 / d.max(0.1));
         let rate = dot(sub(tow.velocity_at(sub(pb, tow.p)), self.boat.velocity_at(sub(pa, self.boat.p))), dir);
         self.tension = if d > ROPE { ((d - ROPE) * 11_000.0 + rate * 9_000.0).max(0.0) } else { 0.0 };
-        if self.tension > ROPE_LIMIT {
+        if self.tension > ROPE_LIMIT * self.gear.rope {
             self.hooked = false;
             self.tension = 0.0;
             self.emit(Event::Snapped, 0.0);
@@ -612,12 +623,12 @@ impl World {
         if self.gate < self.gates.len() || self.burning() || self.spilling() { return None }
         let (bx, bz) = (self.boat.p[0], self.boat.p[2]);
         let nearest = self.souls.iter().filter(|s| s.at == At::Water && (s.seen || !self.ear.on)).map(|s| ((bx - s.x).hypot(bz - s.z), s)).min_by(|a, b| a.0.total_cmp(&b.0));
-        if let Some((d, s)) = nearest { return Some((d, self.closing(s.x, s.z), LIFT)) }
+        if let Some((d, s)) = nearest { return Some((d, self.closing(s.x, s.z), LIFT * self.gear.hands)) }
         if self.unseen() > 0 { return None }
         if let (true, Some(t)) = (self.towing(), &self.tow) {
             if self.hooked { return None }
             let bow = t.world([0.0, 0.0, t.hull.length * 0.5]);
-            return Some((len(sub(bow, self.boat.world([0.0, 0.0, -6.0]))), self.closing(bow[0], bow[2]), PASS));
+            return Some((len(sub(bow, self.boat.world([0.0, 0.0, -6.0]))), self.closing(bow[0], bow[2]), PASS * self.gear.hands));
         }
         self.home.map(|(x, z, r)| (((bx - x).hypot(bz - z) - r).max(0.0), len(self.boat.v), BERTH))
     }
@@ -655,7 +666,7 @@ impl World {
         for (i, s) in self.souls.iter().enumerate() {
             if s.at != At::Water { continue }
             let reach = if s.kind == Kind::Raft { 10.0 } else { 8.5 };
-            if (bx - s.x).hypot(bz - s.z) < reach && self.closing(s.x, s.z) < LIFT {
+            if (bx - s.x).hypot(bz - s.z) < reach && self.closing(s.x, s.z) < LIFT * self.gear.hands {
                 holding = true;
                 let need = if s.kind == Kind::Raft { 2.6 } else { 1.4 };
                 self.hold += DT / need;
@@ -675,7 +686,7 @@ impl World {
             if !self.hooked {
                 let bow = t.world([0.0, 0.0, t.hull.length * 0.5]);
                 let stern = self.boat.world([0.0, 0.0, -6.0]);
-                if len(sub(bow, stern)) < 24.0 && self.closing(bow[0], bow[2]) < PASS {
+                if len(sub(bow, stern)) < 24.0 && self.closing(bow[0], bow[2]) < PASS * self.gear.hands {
                     holding = true;
                     self.hold += DT / 2.0;
                     if self.hold >= 1.0 { self.hold = 0.0; self.hooked = true; self.emit(Event::Hooked, 0.0) }
