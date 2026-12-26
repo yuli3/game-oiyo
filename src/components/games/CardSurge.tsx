@@ -522,13 +522,13 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
         <div className="flex items-center gap-3">
           <div className="flex flex-col">
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-              {activeLang === "ko" ? "안테" : "Ante"}
+              {pickText(activeLang, { ko: "안테", en: "Ante", ja: "アンティ", zh: "底注", fr: "Mise", es: "Apuesta" })}
             </span>
             <span className="text-xl font-black text-foreground">{state.ante} / 8</span>
           </div>
           <div className="flex flex-col">
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-              {activeLang === "ko" ? "블라인드" : "Blind"}
+              {pickText(activeLang, { ko: "블라인드", en: "Blind", ja: "ブラインド", zh: "盲注", fr: "Blind", es: "Ciega" })}
             </span>
             <span className="text-sm font-extrabold capitalize text-primary">
               {state.blindType}
@@ -539,7 +539,7 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
         {/* Target and Round Score */}
         <div className="flex flex-col items-center">
           <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-            {activeLang === "ko" ? "목표 점수" : "Target Score"}
+            {pickText(activeLang, { ko: "목표 점수", en: "Target Score", ja: "目標スコア", zh: "目标分数", fr: "Score cible", es: "Puntuación objetivo" })}
           </span>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-black text-foreground">
@@ -576,7 +576,7 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
               size="sm"
               onClick={() => setShowQuests(true)}
             >
-              📜 {activeLang === "ko" ? "지령" : "Quests"}
+              📜 {pickText(activeLang, { ko: "지령", en: "Quests", ja: "クエスト", zh: "任务", fr: "Quêtes", es: "Misiones" })}
             </Button>
             <Button
               type="button"
@@ -584,7 +584,7 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
               size="sm"
               onClick={() => setShowVouchers(true)}
             >
-              🎟️ {activeLang === "ko" ? "바우처" : "Vouchers"}
+              🎟️ {pickText(activeLang, { ko: "바우처", en: "Vouchers", ja: "バウチャー", zh: "优惠券", fr: "Bons", es: "Vales" })}
             </Button>
           </div>
         </div>
@@ -598,7 +598,7 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
         </div>
         {state.jokers.length === 0 ? (
           <span className="text-xs italic text-muted-foreground ml-2">
-            {activeLang === "ko" ? "장착된 조커가 없습니다. 상점에서 영입하세요!" : "No Jokers equipped. Visit shop to draft synergy!"}
+            {pickText(activeLang, { ko: "장착된 조커가 없습니다. 상점에서 영입하세요!", en: "No Jokers equipped. Visit shop to draft synergy!", ja: "ジョーカーがいません。ショップで仲間にしよう！", zh: "还没有小丑牌。去商店招募吧！", fr: "Aucun joker équipé. Passez à la boutique pour en recruter !", es: "No tienes comodines. ¡Visita la tienda para reclutar!" })}
           </span>
         ) : (
           state.jokers.map((joker, idx) => (
@@ -656,7 +656,7 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
           </div>
         ) : (
           <span className="text-xs font-semibold text-muted-foreground">
-            {activeLang === "ko" ? "카드를 최대 5장까지 선택하여 핸드를 제출하세요." : "Select up to 5 cards to play or discard."}
+            {pickText(activeLang, { ko: "카드를 최대 5장까지 선택하여 핸드를 제출하세요.", en: "Select up to 5 cards to play or discard.", ja: "最大5枚まで選んで、出すか捨てるかしよう。", zh: "最多选 5 张牌出牌或弃牌。", fr: "Sélectionnez jusqu’à 5 cartes à jouer ou à défausser.", es: "Elige hasta 5 cartas para jugar o descartar." })}
           </span>
         )}
       </div>
@@ -700,7 +700,7 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
             disabled={isScoringAnim || state.phase !== "play" || state.discardsRemaining <= 0 || state.selectedCardIds.length === 0}
             onClick={handleDiscard}
           >
-            {activeLang === "ko" ? `버리기 (${state.discardsRemaining})` : `Discard (${state.discardsRemaining})`}
+            {pickText(activeLang, { ko: `버리기 (${state.discardsRemaining})`, en: `Discard (${state.discardsRemaining})`, ja: `捨てる（${state.discardsRemaining}）`, zh: `弃牌（${state.discardsRemaining}）`, fr: `Défausser (${state.discardsRemaining})`, es: `Descartar (${state.discardsRemaining})` })}
           </Button>
 
           <Button
@@ -710,7 +710,7 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
             disabled={isScoringAnim || state.phase !== "play" || state.selectedCardIds.length === 0}
             onClick={handlePlayHand}
           >
-            {activeLang === "ko" ? "핸드 제출" : "Play Hand"}
+            {pickText(activeLang, { ko: "핸드 제출", en: "Play Hand", ja: "手を出す", zh: "出牌", fr: "Jouer la main", es: "Jugar mano" })}
           </Button>
         </div>
       </div>
@@ -719,17 +719,17 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
       {state.phase === "round-cleared" && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-3xl bg-background/90 p-6 backdrop-blur-xs animate-in fade-in">
           <h2 className="text-2xl font-black text-primary">
-            {activeLang === "ko" ? "블라인드 격파 성공!" : "Blind Conquered!"}
+            {pickText(activeLang, { ko: "블라인드 격파 성공!", en: "Blind Conquered!", ja: "ブラインド撃破！", zh: "击破盲注！", fr: "Blind vaincue !", es: "¡Ciega superada!" })}
           </h2>
           <p className="mt-1 text-sm font-semibold text-muted-foreground">
-            {activeLang === "ko" ? `라운드 달성 점수: ${state.currentRoundScore.toLocaleString()}점` : `Round Score: ${state.currentRoundScore.toLocaleString()}`}
+            {pickText(activeLang, { ko: `라운드 달성 점수: ${state.currentRoundScore.toLocaleString()}점`, en: `Round Score: ${state.currentRoundScore.toLocaleString()}`, ja: `ラウンドスコア: ${state.currentRoundScore.toLocaleString()}`, zh: `本轮得分：${state.currentRoundScore.toLocaleString()}`, fr: `Score de la manche : ${state.currentRoundScore.toLocaleString()}`, es: `Puntos de la ronda: ${state.currentRoundScore.toLocaleString()}` })}
           </p>
           <div className="mt-2 text-xs font-bold text-chart-3">
             +{50 + state.ante * 20} ✨ Neon Chips
           </div>
           <div className="mt-6 flex gap-3">
             <Button type="button" variant="default" size="lg" onClick={handleOpenShop}>
-              {activeLang === "ko" ? "상점 방문" : "Visit Shop"}
+              {pickText(activeLang, { ko: "상점 방문", en: "Visit Shop", ja: "ショップへ", zh: "进入商店", fr: "Aller à la boutique", es: "Ir a la tienda" })}
             </Button>
           </div>
         </div>
@@ -741,7 +741,7 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
           <div className="flex w-full items-center justify-between border-b border-border/60 pb-3">
             <div className="flex items-center gap-2">
               <span className="text-xl font-black text-foreground">
-                {activeLang === "ko" ? "암시장 상점" : "Black Market Shop"}
+                {pickText(activeLang, { ko: "암시장 상점", en: "Black Market Shop", ja: "闇市のショップ", zh: "黑市商店", fr: "Marché noir", es: "Mercado negro" })}
               </span>
               <span className="text-sm font-bold text-warning">${state.money}</span>
             </div>
@@ -756,7 +756,7 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
                 Reroll (${state.shopRerollCost})
               </Button>
               <Button type="button" variant="default" size="sm" onClick={handleNextBlind}>
-                {activeLang === "ko" ? "다음 블라인드" : "Next Blind"}
+                {pickText(activeLang, { ko: "다음 블라인드", en: "Next Blind", ja: "次のブラインド", zh: "下一个盲注", fr: "Blind suivante", es: "Siguiente ciega" })}
               </Button>
             </div>
           </div>
@@ -794,7 +794,7 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
           </div>
 
           <div className="text-xs text-muted-foreground">
-            {activeLang === "ko" ? "조커는 최대 5개까지 보유 가능합니다." : "You can hold up to 5 Jokers in your active slot."}
+            {pickText(activeLang, { ko: "조커는 최대 5개까지 보유 가능합니다.", en: "You can hold up to 5 Jokers in your active slot.", ja: "ジョーカーは最大5枚まで持てます。", zh: "最多可持有 5 张小丑牌。", fr: "Vous pouvez garder jusqu’à 5 jokers actifs.", es: "Puedes tener hasta 5 comodines activos." })}
           </div>
         </div>
       )}
@@ -804,13 +804,13 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-3xl bg-background/95 p-6 backdrop-blur-xs">
           <img src={CARD_SURGE_UI_SPRITES.surge} alt="Surge Energy" className="size-16 object-contain mb-2 animate-pulse drop-shadow" />
           <h2 className="mt-2 text-2xl font-black text-destructive">
-            {activeLang === "ko" ? "게임 오버" : "Game Over"}
+            {pickText(activeLang, { ko: "게임 오버", en: "Game Over", ja: "ゲームオーバー", zh: "游戏结束", fr: "Partie terminée", es: "Fin de la partida" })}
           </h2>
           <p className="mt-1 text-sm font-semibold text-muted-foreground">
-            {activeLang === "ko" ? `안테 ${state.ante}에서 도전을 마쳤습니다.` : `Fell at Ante ${state.ante}.`}
+            {pickText(activeLang, { ko: `안테 ${state.ante}에서 도전을 마쳤습니다.`, en: `Fell at Ante ${state.ante}.`, ja: `アンティ ${state.ante} で力尽きました。`, zh: `止步于第 ${state.ante} 注。`, fr: `Éliminé à la mise ${state.ante}.`, es: `Caíste en la apuesta ${state.ante}.` })}
           </p>
           <div className="mt-4 flex flex-col items-center gap-1">
-            <span className="text-xs font-bold text-muted-foreground">{activeLang === "ko" ? "달성 점수" : "Final Round Score"}</span>
+            <span className="text-xs font-bold text-muted-foreground">{pickText(activeLang, { ko: "달성 점수", en: "Final Round Score", ja: "最終ラウンドのスコア", zh: "最终回合得分", fr: "Score final de la manche", es: "Puntuación final de la ronda" })}</span>
             <span className="text-3xl font-black text-foreground">
               {state.currentRoundScore.toLocaleString()}점
             </span>
@@ -818,10 +818,10 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
 
           <div className="mt-6 flex gap-3">
             <Button type="button" variant="default" size="lg" onClick={handleRestart}>
-              {activeLang === "ko" ? "다시 도전" : "Try Again"}
+              {pickText(activeLang, { ko: "다시 도전", en: "Try Again", ja: "もう一度", zh: "再试一次", fr: "Réessayer", es: "Intentar de nuevo" })}
             </Button>
             <Button type="button" variant="outline" size="lg" onClick={handleShareResult}>
-              {copySuccess ? (activeLang === "ko" ? "복사 완료!" : "Copied!") : (activeLang === "ko" ? "결과 공유" : "Share Result")}
+              {copySuccess ? (pickText(activeLang, { ko: "복사 완료!", en: "Copied!", ja: "コピーしました！", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" })) : (pickText(activeLang, { ko: "결과 공유", en: "Share Result", ja: "結果をシェア", zh: "分享结果", fr: "Partager le résultat", es: "Compartir resultado" }))}
             </Button>
           </div>
         </div>
@@ -837,17 +837,17 @@ export function CardSurge({ locale = "ko", lang }: CardSurgeProps) {
             draggable={false}
           />
           <h2 className="mt-2 text-3xl font-black text-primary">
-            {activeLang === "ko" ? "서지 마스터 등극!" : "Surge Master Victory!"}
+            {pickText(activeLang, { ko: "서지 마스터 등극!", en: "Surge Master Victory!", ja: "サージマスターの勝利！", zh: "浪潮大师胜利！", fr: "Victoire du maître de la vague !", es: "¡Victoria del maestro de la oleada!" })}
           </h2>
           <p className="mt-1 text-sm font-semibold text-muted-foreground">
-            {activeLang === "ko" ? "안테 8 보스 블라인드를 모두 격파하고 정상에 올랐습니다!" : "You conquered all 8 Ante Boss Blinds and reached the pinnacle!"}
+            {pickText(activeLang, { ko: "안테 8 보스 블라인드를 모두 격파하고 정상에 올랐습니다!", en: "You conquered all 8 Ante Boss Blinds and reached the pinnacle!", ja: "アンティ8までのボスブラインドをすべて倒し、頂点に立ちました！", zh: "你击败了全部 8 注的首领盲注，登上了巅峰！", fr: "Vous avez vaincu les 8 blinds boss et atteint le sommet !", es: "¡Derrotaste las 8 ciegas jefe y llegaste a la cima!" })}
           </p>
           <div className="mt-6 flex gap-3">
             <Button type="button" variant="default" size="lg" onClick={handleRestart}>
-              {activeLang === "ko" ? "새로운 여정 시작" : "New Run"}
+              {pickText(activeLang, { ko: "새로운 여정 시작", en: "New Run", ja: "新しいラン", zh: "新一轮", fr: "Nouvelle partie", es: "Nueva partida" })}
             </Button>
             <Button type="button" variant="outline" size="lg" onClick={handleShareResult}>
-              {copySuccess ? (activeLang === "ko" ? "복사 완료!" : "Copied!") : (activeLang === "ko" ? "우승 기록 복사" : "Share Victory")}
+              {copySuccess ? (pickText(activeLang, { ko: "복사 완료!", en: "Copied!", ja: "コピーしました！", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" })) : (pickText(activeLang, { ko: "우승 기록 복사", en: "Share Victory", ja: "勝利をシェア", zh: "分享胜利", fr: "Partager la victoire", es: "Compartir victoria" }))}
             </Button>
           </div>
         </div>

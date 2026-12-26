@@ -30,6 +30,7 @@ import type { Locale } from '../../lib/i18n';
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
 import { pickLocaleText } from "../../lib/games/game-text";
 import { pickText } from "../../lib/games/pick-text";
+import { localName } from "../../lib/games/local-name";
 interface Props {
   locale?: Locale;
 }
@@ -362,7 +363,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
                   </div>
                   <div className="mt-1.5 text-lg">{hero.emoji}</div>
                   <div className="mt-1 text-xs font-black text-foreground">
-                    {isKo ? hero.nameKo : hero.nameEn}
+                    {localName(locale, hero.nameKo, hero.nameEn)}
                   </div>
                 </div>
 
@@ -491,7 +492,7 @@ export default function DarkestTorch({ locale = 'en' }: Props) {
                       <div>
                         <div className="text-xs font-black text-foreground">
                           [Rank {enemy.rank}]{' '}
-                          {isKo ? enemy.nameKo : enemy.nameEn}
+                          {localName(locale, enemy.nameKo, enemy.nameEn)}
                         </div>
                         <div className="mt-0.5 text-xs text-muted-foreground">
                           ATK {enemy.atk} · Stress +{enemy.stressAtk}

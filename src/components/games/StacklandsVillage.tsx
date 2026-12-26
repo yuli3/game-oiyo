@@ -36,6 +36,7 @@ import { Maximize2, Minimize2, Share2, Check } from "lucide-react";
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
 import { useSnapshotRestore, useSnapshotSaver } from "../../lib/games/game-snapshot";
 import { pickText } from "../../lib/games/pick-text";
+import { localName } from "../../lib/games/local-name";
 
 function isVillageSnapshot(d: unknown): d is StacklandsVillageState {
   const s = d as StacklandsVillageState | null;
@@ -383,7 +384,7 @@ export default function StacklandsVillage({ locale = "en" }: Props) {
                           {sprite ? (
                             <img
                               src={sprite}
-                              alt={isKo ? meta.nameKo : meta.nameEn}
+                              alt={localName(locale, meta.nameKo, meta.nameEn)}
                               className="size-full object-contain filter drop-shadow-xs select-none pointer-events-none"
                               draggable={false}
                             />
@@ -394,7 +395,7 @@ export default function StacklandsVillage({ locale = "en" }: Props) {
                           )}
                         </div>
                         <div className="mt-1 text-xs font-black truncate text-foreground">
-                          {isKo ? meta.nameKo : meta.nameEn}
+                          {localName(locale, meta.nameKo, meta.nameEn)}
                         </div>
                         {card.maxHp > 1 && (
                           <div className="mt-0.5 text-xs text-muted-foreground font-semibold">
@@ -433,11 +434,11 @@ export default function StacklandsVillage({ locale = "en" }: Props) {
             {VILLAGE_RECIPES.map((recipe) => (
               <div key={recipe.id} className="rounded-xl border border-border bg-card p-2">
                 <div className="font-bold text-foreground">
-                  {isKo ? recipe.nameKo : recipe.nameEn}
+                  {localName(locale, recipe.nameKo, recipe.nameEn)}
                 </div>
                 <div className="mt-0.5 text-xs text-muted-foreground">
-                  {recipe.requires.map((r) => (isKo ? CARD_META[r].nameKo : CARD_META[r].nameEn)).join(" + ")} ➔{" "}
-                  {recipe.produces.map((p) => (isKo ? CARD_META[p].nameKo : CARD_META[p].nameEn)).join(", ")}
+                  {recipe.requires.map((r) => (localName(locale, CARD_META[r].nameKo, CARD_META[r].nameEn))).join(" + ")} ➔{" "}
+                  {recipe.produces.map((p) => (localName(locale, CARD_META[p].nameKo, CARD_META[p].nameEn))).join(", ")}
                 </div>
               </div>
             ))}

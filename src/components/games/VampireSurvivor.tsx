@@ -755,7 +755,7 @@ export default function VampireSurvivor({ locale = 'ko' }: VampireSurvivorProps)
                 className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg border border-border bg-muted/40 text-xs font-bold text-foreground hover:bg-muted/80 transition-colors"
               >
                 {isCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
-                <span>{locale === 'ko' ? (isCopied ? '복사됨!' : '기록 공유') : (isCopied ? 'Copied!' : 'Share')}</span>
+                <span>{isCopied ? pickText(locale, { ko: '복사됨!', en: 'Copied!', ja: 'コピーしました！', zh: '已复制！', fr: 'Copié !', es: '¡Copiado!' }) : pickText(locale, { ko: '기록 공유', en: 'Share', ja: 'シェア', zh: '分享', fr: 'Partager', es: 'Compartir' })}</span>
               </TiltSurvivorButton>
 
               <TiltSurvivorButton

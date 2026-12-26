@@ -11,6 +11,7 @@ import { useCardTiltPro, MobileHapticsPro, useGameJuicePro, RetroChiptuneSynth }
 import { recordResult } from '../../lib/games/records';
 import { FROSTPUNK_RING_SPRITES } from '../../lib/games/sprites';
 import { pickText } from "../../lib/games/pick-text";
+import { localName } from "../../lib/games/local-name";
 
 function TiltFrostButton({
   children,
@@ -617,7 +618,7 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
                     className="rounded-lg border border-border bg-background px-2.5 py-2 text-xs font-bold text-foreground hover:border-primary disabled:opacity-50"
                   >
                     {enacted ? '✓ ' : '⚖️ '}
-                    {isKo ? law.ko : law.en}
+                    {localName(locale, law.ko, law.en)}
                   </TiltFrostButton>
                 );
               })}

@@ -24,6 +24,7 @@ import {
   saveArcadePassProgress,
 } from '@/lib/games/arcade-pass';
 import { pickText } from "../../lib/games/pick-text";
+import { localName } from "../../lib/games/local-name";
 
 interface BabaRuleShifterProps {
   locale?: string;
@@ -61,11 +62,11 @@ function TiltDirButton({
   );
 }
 
-// Level names are stored as "한국어 (English)"; non-Korean pages show the English part.
+// Level names are stored as "한국어 (English)"; other pages look the English part up in GAME_NAME_TEXT.
 function levelTitle(name: string, locale: string): string {
   const m = /^(.*?)\s*\((.+)\)$/.exec(name);
   if (!m) return name;
-  return locale === 'ko' ? m[1] : m[2];
+  return localName(locale, m[1], m[2]);
 }
 
 // The hero noun shows as PUFF on its text tile; the engine id stays "baba".

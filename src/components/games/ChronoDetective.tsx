@@ -21,6 +21,7 @@ import {
 } from '../../lib/games/chrono-detective';
 import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-unified';
 import { pickText } from "../../lib/games/pick-text";
+import { localName } from "../../lib/games/local-name";
 
 interface Props {
   locale: string;
@@ -282,10 +283,10 @@ export default function ChronoDetective({ locale }: Props) {
             </div>
 
             <h3 className="mt-3 text-base font-extrabold text-foreground">
-              {isKo ? activeScene.titleKo : activeScene.titleEn}
+              {localName(locale, activeScene.titleKo, activeScene.titleEn)}
             </h3>
             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-              {isKo ? activeScene.summaryKo : activeScene.summaryEn}
+              {localName(locale, activeScene.summaryKo, activeScene.summaryEn)}
             </p>
 
             {/* Interactive Evidence Hotspots */}
@@ -308,7 +309,7 @@ export default function ChronoDetective({ locale }: Props) {
                       inspected ? '' : 'game-btn-live'
                     }`}
                   >
-                    <span>{isKo ? clue.labelKo : clue.labelEn}</span>
+                    <span>{localName(locale, clue.labelKo, clue.labelEn)}</span>
                     <span>
                       {inspected
                         ? pickText(locale, { ko: '✓ 단서 확보됨', en: '✓ Inspected', ja: "✓ 調査済み", zh: "✓ 已调查", fr: "✓ Examiné", es: "✓ Examinado" })
@@ -325,7 +326,7 @@ export default function ChronoDetective({ locale }: Props) {
             <strong className="text-primary">
               {pickText(locale, { ko: '📜 현장 검시 기록:', en: '📜 Coroner Note:', ja: "📜 検死メモ:", zh: "📜 验尸笔记：", fr: "📜 Note du légiste :", es: "📜 Nota del forense:" })}
             </strong>{' '}
-            {isKo ? state.feedbackKo : state.feedbackEn}
+            {localName(locale, state.feedbackKo, state.feedbackEn)}
           </div>
         </div>
 
@@ -355,7 +356,7 @@ export default function ChronoDetective({ locale }: Props) {
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-xs font-extrabold text-foreground">
                       {spec.portraitIcon}{' '}
-                      {isKo ? spec.silhouetteTitleKo : spec.silhouetteTitleEn}
+                      {localName(locale, spec.silhouetteTitleKo, spec.silhouetteTitleEn)}
                     </span>
                     {draft.lockedCorrect && (
                       <span className="rounded bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
@@ -383,7 +384,7 @@ export default function ChronoDetective({ locale }: Props) {
                         </option>
                         {IDENTITY_OPTIONS.map((opt) => (
                           <option key={opt.id} value={opt.id}>
-                            {isKo ? opt.ko : opt.en}
+                            {localName(locale, opt.ko, opt.en)}
                           </option>
                         ))}
                       </select>
@@ -407,7 +408,7 @@ export default function ChronoDetective({ locale }: Props) {
                         </option>
                         {CAUSE_OPTIONS.map((opt) => (
                           <option key={opt.id} value={opt.id}>
-                            {isKo ? opt.ko : opt.en}
+                            {localName(locale, opt.ko, opt.en)}
                           </option>
                         ))}
                       </select>
@@ -431,7 +432,7 @@ export default function ChronoDetective({ locale }: Props) {
                         </option>
                         {CULPRIT_OPTIONS.map((opt) => (
                           <option key={opt.id} value={opt.id}>
-                            {isKo ? opt.ko : opt.en}
+                            {localName(locale, opt.ko, opt.en)}
                           </option>
                         ))}
                       </select>
