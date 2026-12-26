@@ -56,6 +56,7 @@ import {
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
 import { shareCardLabel } from "../../lib/games/share-labels";
+import { pickText } from "../../lib/games/pick-text";
 interface Props {
   locale?: Locale;
 }
@@ -1241,9 +1242,7 @@ export default function NeonSurvivor({ locale = 'ko' }: Props) {
                 {t.title}
               </h2>
               <p className="mt-4 max-w-xl text-xs sm:text-sm leading-relaxed text-muted-foreground">
-                {locale === 'ko'
-                  ? '빛나는 사이버 탄막 속을 돌파하세요. 적 기체를 격추해 네온 크리스탈을 흡수하고, 무기를 진화시켜 섹터 0의 수호자를 격파하세요.'
-                  : 'Weave through hyper-dense cybernetic bullet swarms. Absorb neon crystals, evolve legendary weapon recipes, and conquer Sector 0.'}
+                {pickText(locale, { ko: '빛나는 사이버 탄막 속을 돌파하세요. 적 기체를 격추해 네온 크리스탈을 흡수하고, 무기를 진화시켜 섹터 0의 수호자를 격파하세요.', en: 'Weave through hyper-dense cybernetic bullet swarms. Absorb neon crystals, evolve legendary weapon recipes, and conquer Sector 0.', ja: "超高密度のサイバー弾幕をかいくぐり、ネオンクリスタルを吸収して伝説の武器レシピを進化させ、セクター0を制圧しよう。", zh: "穿梭于密集的赛博弹幕，吸收霓虹水晶，进化传奇武器配方，征服零号区。", fr: "Faufilez-vous entre des essaims de projectiles cybernétiques, absorbez des cristaux néon, faites évoluer des armes légendaires et conquérez le Secteur 0.", es: "Esquiva enjambres de proyectiles cibernéticos, absorbe cristales de neón, evoluciona armas legendarias y conquista el Sector 0." })}
               </p>
 
               {/* Status Badges */}
@@ -1310,12 +1309,10 @@ export default function NeonSurvivor({ locale = 'ko' }: Props) {
                 <Rocket className="size-5 shrink-0 text-primary mt-0.5" />
                 <div>
                   <h3 className="text-xs font-black uppercase tracking-wider text-foreground">
-                    {locale === 'ko' ? '3대 전설 무기 진화' : '3 Legendary Evolutions'}
+                    {pickText(locale, { ko: '3대 전설 무기 진화', en: '3 Legendary Evolutions', ja: "3つの伝説進化", zh: "3种传奇进化", fr: "3 évolutions légendaires", es: "3 evoluciones legendarias" })}
                   </h3>
                   <p className="mt-0.5 text-xs text-muted-foreground leading-normal">
-                    {locale === 'ko'
-                      ? '하이퍼 블래스터, 이지스 쉴드, 슈퍼노바 볼텍스를 조합하여 전장을 정복하세요.'
-                      : 'Combine Hyper Blaster, Aegis Shield, and Supernova Vortex to conquer the swarm.'}
+                    {pickText(locale, { ko: '하이퍼 블래스터, 이지스 쉴드, 슈퍼노바 볼텍스를 조합하여 전장을 정복하세요.', en: 'Combine Hyper Blaster, Aegis Shield, and Supernova Vortex to conquer the swarm.', ja: "ハイパーブラスター、イージスシールド、スーパーノヴァ・ボルテックスを組み合わせて大群を制圧しよう。", zh: "组合超级爆能枪、神盾护罩与超新星漩涡，征服怪群。", fr: "Combinez Hyper Blaster, Bouclier Égide et Vortex Supernova pour vaincre l’essaim.", es: "Combina Hiperblaster, Escudo Égida y Vórtice Supernova para vencer al enjambre." })}
                   </p>
                 </div>
               </div>
@@ -1324,12 +1321,10 @@ export default function NeonSurvivor({ locale = 'ko' }: Props) {
                 <Shield className="size-5 shrink-0 text-secondary-foreground mt-0.5" />
                 <div>
                   <h3 className="text-xs font-black uppercase tracking-wider text-foreground">
-                    {locale === 'ko' ? '영구 강화 연구 격납고' : 'Hangar Meta Upgrades'}
+                    {pickText(locale, { ko: '영구 강화 연구 격납고', en: 'Hangar Meta Upgrades', ja: "格納庫の永続強化", zh: "机库永久升级", fr: "Améliorations permanentes du hangar", es: "Mejoras permanentes del hangar" })}
                   </h3>
                   <p className="mt-0.5 text-xs text-muted-foreground leading-normal">
-                    {locale === 'ko'
-                      ? '수집한 네온 크리스탈로 기체 내구도, 공격력, 이동 속도를 영구히 강화하세요.'
-                      : 'Permanently boost Max HP, Firepower, and Move Speed with crystals.'}
+                    {pickText(locale, { ko: '수집한 네온 크리스탈로 기체 내구도, 공격력, 이동 속도를 영구히 강화하세요.', en: 'Permanently boost Max HP, Firepower, and Move Speed with crystals.', ja: "クリスタルで最大HP・火力・移動速度を永続強化。", zh: "用水晶永久提升最大生命、火力和移动速度。", fr: "Augmentez durablement PV max, puissance de feu et vitesse avec des cristaux.", es: "Aumenta para siempre la vida máxima, la potencia de fuego y la velocidad con cristales." })}
                   </p>
                 </div>
               </div>
@@ -1338,12 +1333,10 @@ export default function NeonSurvivor({ locale = 'ko' }: Props) {
                 <Sparkles className="size-5 shrink-0 text-warning mt-0.5" />
                 <div>
                   <h3 className="text-xs font-black uppercase tracking-wider text-foreground">
-                    {locale === 'ko' ? '정밀 Taptic CoreHaptics' : 'CoreHaptics Taptic Engine'}
+                    {pickText(locale, { ko: '정밀 Taptic CoreHaptics', en: 'CoreHaptics Taptic Engine', ja: "CoreHaptics 触覚フィードバック", zh: "CoreHaptics 触感反馈", fr: "Retour haptique CoreHaptics", es: "Respuesta háptica CoreHaptics" })}
                   </h3>
                   <p className="mt-0.5 text-xs text-muted-foreground leading-normal">
-                    {locale === 'ko'
-                      ? '피격, 보스 등장, 레벨업, 초진화마다 손끝에 전해지는 물리적 진동 체감.'
-                      : 'Physical haptic vibrations on every hit, evolution, and boss encounter.'}
+                    {pickText(locale, { ko: '피격, 보스 등장, 레벨업, 초진화마다 손끝에 전해지는 물리적 진동 체감.', en: 'Physical haptic vibrations on every hit, evolution, and boss encounter.', ja: "命中・進化・ボス戦のたびに本体が振動します。", zh: "每次命中、进化和遭遇首领时都会震动。", fr: "Vibrations à chaque coup, évolution et rencontre de boss.", es: "Vibración en cada impacto, evolución y jefe." })}
                   </p>
                 </div>
               </div>
@@ -1357,7 +1350,7 @@ export default function NeonSurvivor({ locale = 'ko' }: Props) {
                 🕹️ DESKTOP CONTROLS
               </strong>
               <span className="text-muted-foreground">
-                {locale === 'ko' ? 'WASD / 방향키 이동 · 자동 조준 발사 · 스페이스바 부스트' : 'WASD / Arrow keys to move · Auto-aim · Space to dash'}
+                {pickText(locale, { ko: 'WASD / 방향키 이동 · 자동 조준 발사 · 스페이스바 부스트', en: 'WASD / Arrow keys to move · Auto-aim · Space to dash', ja: "WASD / 矢印キーで移動 · 自動照準 · スペースでダッシュ", zh: "WASD / 方向键移动 · 自动瞄准 · 空格冲刺", fr: "ZQSD/WASD ou flèches pour bouger · visée auto · Espace pour esquiver", es: "WASD / flechas para moverte · apuntado automático · Espacio para esprintar" })}
               </span>
             </div>
             <div>
@@ -1365,7 +1358,7 @@ export default function NeonSurvivor({ locale = 'ko' }: Props) {
                 📱 MOBILE & TOUCH
               </strong>
               <span className="text-muted-foreground">
-                {locale === 'ko' ? '터치 D-패드 이동 · DASH 회피 · 화면 어디든 직접 드래그 이동' : 'Touch D-Pad · DASH pill · Fluid 360° screen drag'}
+                {pickText(locale, { ko: '터치 D-패드 이동 · DASH 회피 · 화면 어디든 직접 드래그 이동', en: 'Touch D-Pad · DASH pill · Fluid 360° screen drag', ja: "タッチ十字キー · DASHボタン · 画面ドラッグで360°移動", zh: "触屏方向键 · 冲刺按钮 · 360° 拖动屏幕", fr: "Croix tactile · bouton DASH · glisser à 360°", es: "Cruceta táctil · botón DASH · arrastre de 360°" })}
               </span>
             </div>
           </div>
@@ -1692,7 +1685,7 @@ export default function NeonSurvivor({ locale = 'ko' }: Props) {
                 onClick={() => setPhase('briefing')}
                 className="w-full py-3 rounded-xl border border-border bg-muted/60 text-foreground font-bold text-xs hover:bg-muted transition-colors"
               >
-                {locale === 'ko' ? '격납고 로비 복귀' : 'RETURN TO BRIEFING'}
+                {pickText(locale, { ko: '격납고 로비 복귀', en: 'RETURN TO BRIEFING', ja: "ブリーフィングに戻る", zh: "返回简报", fr: "RETOUR AU BRIEFING", es: "VOLVER A LA SESIÓN INFORMATIVA" })}
               </button>
             </div>
           </div>

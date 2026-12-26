@@ -20,6 +20,7 @@ import {
   type ChronoDetectiveState,
 } from '../../lib/games/chrono-detective';
 import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-unified';
+import { pickText } from "../../lib/games/pick-text";
 
 interface Props {
   locale: string;
@@ -193,26 +194,22 @@ export default function ChronoDetective({ locale }: Props) {
           />
           <div className="rounded-xl border border-border bg-secondary px-3.5 py-2 text-secondary-foreground">
             <div className="text-xs text-muted-foreground">
-              {isKo ? '⏱️ 3인의 법칙 검증 (Rule of Three)' : '⏱️ Rule of Three Validation'}
+              {pickText(locale, { ko: '⏱️ 3인의 법칙 검증 (Rule of Three)', en: '⏱️ Rule of Three Validation', ja: "⏱️ 3つそろいの確認", zh: "⏱️ 三连核对规则", fr: "⏱️ Vérification par trois", es: "⏱️ Comprobación de tres en tres" })}
             </div>
             <div className="flex items-center gap-1.5 text-xl font-extrabold text-primary">
               <img src={CHRONO_DETECTIVE_SPRITES.ledger} alt="" width={20} height={20} className="size-5 object-contain" />
               {state.confirmedTriadsCount} / 3{' '}
               <span className="text-xs font-semibold text-foreground">
                 {state.status === 'case-solved'
-                  ? isKo
-                    ? '· 장부 봉인 완료!'
-                    : '· Ledger Sealed!'
-                  : isKo
-                    ? '· 3인 모두 정답 시 확정'
-                    : '· Locks when all 3 match'}
+                  ? pickText(locale, { ko: '· 장부 봉인 완료!', en: '· Ledger Sealed!', ja: "· 記録を確定！", zh: "· 已封存记录！", fr: "· Registre scellé !", es: "· ¡Registro sellado!" })
+                  : pickText(locale, { ko: '· 3인 모두 정답 시 확정', en: '· Locks when all 3 match', ja: "· 3つすべて合うと確定", zh: "· 三项全对时锁定", fr: "· Se verrouille quand les 3 concordent", es: "· Se bloquea cuando coinciden las 3" })}
               </span>
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-secondary px-3.5 py-2 text-secondary-foreground">
             <div className="text-xs text-muted-foreground">
-              {isKo ? '단서 조사 현황' : 'Inspected Clues'}
+              {pickText(locale, { ko: '단서 조사 현황', en: 'Inspected Clues', ja: "調べた手がかり", zh: "已调查线索", fr: "Indices examinés", es: "Pistas examinadas" })}
             </div>
             <div className="flex items-center gap-1.5 text-lg font-bold text-foreground">
               <img src={CHRONO_DETECTIVE_SPRITES.lens} alt="" width={18} height={18} className="size-4.5 object-contain" />
@@ -227,14 +224,14 @@ export default function ChronoDetective({ locale }: Props) {
             onClick={handleAutoSolve}
             className="game-btn game-btn-live px-3 py-2 text-xs"
           >
-            {isKo ? '⚡ 회중시계 진실 계시 (자동 추리)' : '⚡ Reveal True Fates (Auto-Deduce)'}
+            {pickText(locale, { ko: '⚡ 회중시계 진실 계시 (자동 추리)', en: '⚡ Reveal True Fates (Auto-Deduce)', ja: "⚡ 真相を明かす（自動推理）", zh: "⚡ 揭示真相（自动推理）", fr: "⚡ Révéler les destins (déduction auto)", es: "⚡ Revelar los destinos (deducción automática)" })}
           </button>
           <button
             type="button"
             onClick={() => setState(createChronoDetectiveState())}
             className="game-btn px-3 py-2 text-xs"
           >
-            {isKo ? '초기화' : 'Reset'}
+            {pickText(locale, { ko: '초기화', en: 'Reset', ja: "リセット", zh: "重置", fr: "Recommencer", es: "Reiniciar" })}
           </button>
         </div>
       </div>
@@ -250,9 +247,7 @@ export default function ChronoDetective({ locale }: Props) {
             className="size-14 object-contain animate-bounce drop-shadow-md"
           />
           <h3 className="text-lg font-extrabold text-primary">
-            {isKo
-              ? '[3인의 법칙 달성!] 상선 메멘토 호의 3대 비극과 진범이 장부에 영구 기록되었습니다!'
-              : '[Rule of Three Complete!] All 3 Maritime Fates Have Been Permanently Sealed in the Ledger!'}
+            {pickText(locale, { ko: '[3인의 법칙 달성!] 상선 메멘토 호의 3대 비극과 진범이 장부에 영구 기록되었습니다!', en: '[Rule of Three Complete!] All 3 Maritime Fates Have Been Permanently Sealed in the Ledger!', ja: "[3つそろい完了！] 3人の船員の運命が記録に確定しました！", zh: "[三连完成！] 三名船员的命运已永久写入记录！", fr: "[Série de trois réussie !] Le destin de 3 marins est définitivement scellé dans le registre !", es: "[¡Trío completado!] ¡El destino de 3 marineros queda sellado en el registro!" })}
           </h3>
         </div>
       )}
@@ -266,7 +261,7 @@ export default function ChronoDetective({ locale }: Props) {
               <TiltMemoryTabButton
                 key={scene.id}
                 isSelected={state.activeSceneIndex === idx}
-                label={`⏱️ ${isKo ? `기억 #${idx + 1}` : `Memory #${idx + 1}`}`}
+                label={`⏱️ ${pickText(locale, { ko: `기억 #${idx + 1}`, en: `Memory #${idx + 1}`, ja: `記憶 #${idx + 1}`, zh: `记忆 #${idx + 1}`, fr: `Souvenir n° ${idx + 1}`, es: `Recuerdo n.º ${idx + 1}` })}`}
                 onClick={() => {
                   playChronoAudio('tick');
                   setState((prev) => ({ ...prev, activeSceneIndex: idx }));
@@ -296,9 +291,7 @@ export default function ChronoDetective({ locale }: Props) {
             {/* Interactive Evidence Hotspots */}
             <div className="mt-4 space-y-2">
               <div className="text-xs font-bold text-foreground">
-                {isKo
-                  ? '현장 정밀 조사 포인트 (클릭하여 단서 해금):'
-                  : 'Interactive Evidence Hotspots (Click to Inspect):'}
+                {pickText(locale, { ko: '현장 정밀 조사 포인트 (클릭하여 단서 해금):', en: 'Interactive Evidence Hotspots (Click to Inspect):', ja: "証拠のポイント（クリックで調べる）:", zh: "证据热点（点击调查）：", fr: "Indices à examiner (cliquez) :", es: "Puntos de prueba (haz clic para examinar):" })}
               </div>
               {activeScene.clues.map((clue) => {
                 const inspected = state.inspectedClueIds.includes(clue.id);
@@ -318,12 +311,8 @@ export default function ChronoDetective({ locale }: Props) {
                     <span>{isKo ? clue.labelKo : clue.labelEn}</span>
                     <span>
                       {inspected
-                        ? isKo
-                          ? '✓ 단서 확보됨'
-                          : '✓ Inspected'
-                        : isKo
-                          ? '조사하기 →'
-                          : 'Inspect →'}
+                        ? pickText(locale, { ko: '✓ 단서 확보됨', en: '✓ Inspected', ja: "✓ 調査済み", zh: "✓ 已调查", fr: "✓ Examiné", es: "✓ Examinado" })
+                        : pickText(locale, { ko: '조사하기 →', en: 'Inspect →', ja: "調べる →", zh: "调查 →", fr: "Examiner →", es: "Examinar →" })}
                     </span>
                   </button>
                 );
@@ -334,7 +323,7 @@ export default function ChronoDetective({ locale }: Props) {
           {/* Pocket Watch Investigation Note */}
           <div className="rounded-xl border border-border bg-secondary p-3 text-xs leading-relaxed text-secondary-foreground">
             <strong className="text-primary">
-              {isKo ? '📜 현장 검시 기록:' : '📜 Coroner Note:'}
+              {pickText(locale, { ko: '📜 현장 검시 기록:', en: '📜 Coroner Note:', ja: "📜 検死メモ:", zh: "📜 验尸笔记：", fr: "📜 Note du légiste :", es: "📜 Nota del forense:" })}
             </strong>{' '}
             {isKo ? state.feedbackKo : state.feedbackEn}
           </div>
@@ -344,10 +333,10 @@ export default function ChronoDetective({ locale }: Props) {
         <div className="lg:col-span-6 flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-foreground">
-              📖 {isKo ? '선원 운명 추리 장부 (The Fate Ledger)' : 'The Crew Fate Ledger'}
+              📖 {pickText(locale, { ko: '선원 운명 추리 장부 (The Fate Ledger)', en: 'The Crew Fate Ledger', ja: "船員の運命の記録", zh: "船员命运记录", fr: "Registre du destin de l’équipage", es: "Registro del destino de la tripulación" })}
             </h3>
             <span className="text-xs text-muted-foreground">
-              {isKo ? '신원 · 사인 · 가해자 3요소 기입' : 'Fill Identity · Cause · Culprit'}
+              {pickText(locale, { ko: '신원 · 사인 · 가해자 3요소 기입', en: 'Fill Identity · Cause · Culprit', ja: "身元 · 死因 · 犯人を埋める", zh: "填写身份 · 死因 · 凶手", fr: "Remplir identité · cause · coupable", es: "Completa identidad · causa · culpable" })}
             </span>
           </div>
 
@@ -370,7 +359,7 @@ export default function ChronoDetective({ locale }: Props) {
                     </span>
                     {draft.lockedCorrect && (
                       <span className="rounded bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
-                        {isKo ? '✓ 진실 봉인됨' : '✓ Fate Sealed'}
+                        {pickText(locale, { ko: '✓ 진실 봉인됨', en: '✓ Fate Sealed', ja: "✓ 運命確定", zh: "✓ 命运已定", fr: "✓ Destin scellé", es: "✓ Destino sellado" })}
                       </span>
                     )}
                   </div>
@@ -379,7 +368,7 @@ export default function ChronoDetective({ locale }: Props) {
                     {/* 1. Identity */}
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-muted-foreground">
-                        {isKo ? '1. 신원 (Identity)' : '1. Identity'}
+                        {pickText(locale, { ko: '1. 신원 (Identity)', en: '1. Identity', ja: "1. 身元", zh: "1. 身份", fr: "1. Identité", es: "1. Identidad" })}
                       </label>
                       <select
                         disabled={draft.lockedCorrect}
@@ -390,7 +379,7 @@ export default function ChronoDetective({ locale }: Props) {
                         className="w-full rounded-lg border border-border bg-card px-2 py-1.5 text-xs font-semibold text-foreground"
                       >
                         <option value="">
-                          {isKo ? '-- 신원 선택 --' : '-- Select Identity --'}
+                          {pickText(locale, { ko: '-- 신원 선택 --', en: '-- Select Identity --', ja: "-- 身元を選ぶ --", zh: "-- 选择身份 --", fr: "-- Choisir l’identité --", es: "-- Elige identidad --" })}
                         </option>
                         {IDENTITY_OPTIONS.map((opt) => (
                           <option key={opt.id} value={opt.id}>
@@ -403,7 +392,7 @@ export default function ChronoDetective({ locale }: Props) {
                     {/* 2. Cause of Fate */}
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-muted-foreground">
-                        {isKo ? '2. 사인 (Cause)' : '2. Cause of Fate'}
+                        {pickText(locale, { ko: '2. 사인 (Cause)', en: '2. Cause of Fate', ja: "2. 運命の原因", zh: "2. 命运原因", fr: "2. Cause du destin", es: "2. Causa del destino" })}
                       </label>
                       <select
                         disabled={draft.lockedCorrect}
@@ -414,7 +403,7 @@ export default function ChronoDetective({ locale }: Props) {
                         className="w-full rounded-lg border border-border bg-card px-2 py-1.5 text-xs font-semibold text-foreground"
                       >
                         <option value="">
-                          {isKo ? '-- 사인 선택 --' : '-- Select Cause --'}
+                          {pickText(locale, { ko: '-- 사인 선택 --', en: '-- Select Cause --', ja: "-- 原因を選ぶ --", zh: "-- 选择原因 --", fr: "-- Choisir la cause --", es: "-- Elige causa --" })}
                         </option>
                         {CAUSE_OPTIONS.map((opt) => (
                           <option key={opt.id} value={opt.id}>
@@ -427,7 +416,7 @@ export default function ChronoDetective({ locale }: Props) {
                     {/* 3. Culprit / Source */}
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-muted-foreground">
-                        {isKo ? '3. 가해자/원인 (Source)' : '3. Culprit / Source'}
+                        {pickText(locale, { ko: '3. 가해자/원인 (Source)', en: '3. Culprit / Source', ja: "3. 犯人 / 原因", zh: "3. 凶手 / 来源", fr: "3. Coupable / origine", es: "3. Culpable / origen" })}
                       </label>
                       <select
                         disabled={draft.lockedCorrect}
@@ -438,7 +427,7 @@ export default function ChronoDetective({ locale }: Props) {
                         className="w-full rounded-lg border border-border bg-card px-2 py-1.5 text-xs font-semibold text-foreground"
                       >
                         <option value="">
-                          {isKo ? '-- 가해자 선택 --' : '-- Select Culprit --'}
+                          {pickText(locale, { ko: '-- 가해자 선택 --', en: '-- Select Culprit --', ja: "-- 犯人を選ぶ --", zh: "-- 选择凶手 --", fr: "-- Choisir le coupable --", es: "-- Elige culpable --" })}
                         </option>
                         {CULPRIT_OPTIONS.map((opt) => (
                           <option key={opt.id} value={opt.id}>

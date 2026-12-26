@@ -23,6 +23,7 @@ import { getSpriteUrl, PEGLIN_ROGUE_SPRITES } from "@/lib/games/sprites";
 import { Maximize2, Minimize2, Share2, Check, RotateCcw, Target, Volume2, VolumeX } from "lucide-react";
 
 import UnityEditionLabel, { UnityEditionBlurb } from "../ui/game/UnityEditionLabel";
+import { pickText } from "../../lib/games/pick-text";
 function TiltPeglinButton({
   children,
   onClick,
@@ -311,7 +312,7 @@ export default function PeglinRogue({ locale = "ko" }: PeglinRogueProps) {
         {/* Player Status */}
         <div className="flex flex-col gap-1 w-28 sm:w-32">
           <div className="flex justify-between text-xs font-bold">
-            <span>🛡️ {locale === "ko" ? "용사" : "Hero"}</span>
+            <span>🛡️ {pickText(locale, { ko: "용사", en: "Hero", ja: "勇者", zh: "英雄", fr: "Héros", es: "Héroe" })}</span>
             <span className="text-primary font-black">
               {playerHp}/{maxPlayerHp}
             </span>
@@ -331,7 +332,7 @@ export default function PeglinRogue({ locale = "ko" }: PeglinRogueProps) {
         {/* Turn Damage Counter */}
         <div className="flex flex-col items-center">
           <span className="text-xs font-semibold text-muted-foreground">
-            {locale === "ko" ? "누적 대미지" : "Turn Damage"}
+            {pickText(locale, { ko: "누적 대미지", en: "Turn Damage", ja: "ターンのダメージ", zh: "本回合伤害", fr: "Dégâts du tour", es: "Daño del turno" })}
           </span>
           <span className="text-2xl font-black text-foreground">
             {isCritActive ? Math.round(currentTurnDamage * 1.6) : currentTurnDamage}
@@ -362,7 +363,7 @@ export default function PeglinRogue({ locale = "ko" }: PeglinRogueProps) {
             />
           </div>
           <span className="text-xs text-muted-foreground">
-            ⚔️ {locale === "ko" ? `공격 예고: ${enemy.attack}` : `Intent: ${enemy.attack}`}
+            ⚔️ {pickText(locale, { ko: `공격 예고: ${enemy.attack}`, en: `Intent: ${enemy.attack}`, ja: `予告: ${enemy.attack}`, zh: `意图：${enemy.attack}`, fr: `Intention : ${enemy.attack}`, es: `Intención: ${enemy.attack}` })}
           </span>
         </div>
 
@@ -370,7 +371,7 @@ export default function PeglinRogue({ locale = "ko" }: PeglinRogueProps) {
           <TiltPeglinButton
             onClick={() => setSoundEnabled((prev) => !prev)}
             className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground"
-            ariaLabel={soundEnabled ? (locale === "ko" ? "사운드 끄기" : "Mute Sound") : (locale === "ko" ? "사운드 켜기" : "Unmute Sound")}
+            ariaLabel={soundEnabled ? (pickText(locale, { ko: "사운드 끄기", en: "Mute Sound", ja: "サウンドをオフ", zh: "关闭声音", fr: "Couper le son", es: "Silenciar" })) : (pickText(locale, { ko: "사운드 켜기", en: "Unmute Sound", ja: "サウンドをオン", zh: "开启声音", fr: "Activer le son", es: "Activar sonido" }))}
           >
             {soundEnabled ? <Volume2 className="size-4 text-primary" /> : <VolumeX className="size-4 text-muted-foreground" />}
           </TiltPeglinButton>
@@ -458,7 +459,7 @@ export default function PeglinRogue({ locale = "ko" }: PeglinRogueProps) {
               onClick={handleFire}
               className="px-4 py-2 rounded-full bg-primary font-bold text-xs text-primary-foreground shadow-lg flex items-center gap-1.5"
             >
-              <Target className="size-4" /> {locale === "ko" ? "구슬 발사!" : "Drop Orb!"}
+              <Target className="size-4" /> {pickText(locale, { ko: "구슬 발사!", en: "Drop Orb!", ja: "オーブを落とす！", zh: "投下法球！", fr: "Lâcher l’orbe !", es: "¡Suelta el orbe!" })}
             </TiltPeglinButton>
           </div>
         )}
@@ -475,31 +476,29 @@ export default function PeglinRogue({ locale = "ko" }: PeglinRogueProps) {
               draggable={false}
             />
             <h3 className="mb-1 text-2xl font-black tracking-tight text-primary">
-              {locale === "ko" ? "몬스터 격퇴 완료!" : "Monster Defeated!"}
+              {pickText(locale, { ko: "몬스터 격퇴 완료!", en: "Monster Defeated!", ja: "モンスターを倒した！", zh: "击败了怪物！", fr: "Monstre vaincu !", es: "¡Monstruo derrotado!" })}
             </h3>
             <p className="mb-6 text-sm text-muted-foreground">
-              {locale === "ko"
-                ? `${game.stage}/${ENDLESS_STAGE_CAP} 스테이지 승리! 다음 몬스터에게 도전하세요.`
-                : `Stage ${game.stage}/${ENDLESS_STAGE_CAP} Cleared! Face the next enemy.`}
+              {pickText(locale, { ko: `${game.stage}/${ENDLESS_STAGE_CAP} 스테이지 승리! 다음 몬스터에게 도전하세요.`, en: `Stage ${game.stage}/${ENDLESS_STAGE_CAP} Cleared! Face the next enemy.`, ja: `ステージ ${game.stage}/${ENDLESS_STAGE_CAP} クリア！次の敵へ。`, zh: `第 ${game.stage}/${ENDLESS_STAGE_CAP} 关通过！迎战下一个敌人。`, fr: `Étape ${game.stage}/${ENDLESS_STAGE_CAP} réussie ! Place à l’ennemi suivant.`, es: `¡Fase ${game.stage}/${ENDLESS_STAGE_CAP} superada! Al siguiente enemigo.` })}
             </p>
             <div className="flex gap-3">
               <TiltPeglinButton
                 onClick={handleRestart}
                 className="px-4 py-2 rounded-xl border border-border bg-card text-xs font-semibold hover:bg-muted"
               >
-                {locale === "ko" ? "처음부터" : "Restart"}
+                {pickText(locale, { ko: "처음부터", en: "Restart", ja: "やり直す", zh: "重新开始", fr: "Recommencer", es: "Reiniciar" })}
               </TiltPeglinButton>
               <TiltPeglinButton
                 onClick={handleShare}
                 className="px-4 py-2 rounded-xl border border-border bg-card text-xs font-semibold hover:bg-muted flex items-center gap-1.5"
               >
-                {copied ? <Check className="size-4 text-primary" /> : <Share2 className="size-4" />} {locale === "ko" ? "기록 공유" : "Share"}
+                {copied ? <Check className="size-4 text-primary" /> : <Share2 className="size-4" />} {pickText(locale, { ko: "기록 공유", en: "Share", ja: "シェア", zh: "分享", fr: "Partager", es: "Compartir" })}
               </TiltPeglinButton>
               <TiltPeglinButton
                 onClick={handleNextStage}
                 className="px-4 py-2 rounded-xl bg-primary text-xs font-bold text-primary-foreground shadow"
               >
-                {isFinalStage(game.stage) ? finaleLabel(locale) : locale === "ko" ? "다음 스테이지" : "Next Stage"}
+                {isFinalStage(game.stage) ? finaleLabel(locale) : pickText(locale, { ko: "다음 스테이지", en: "Next Stage", ja: "次のステージ", zh: "下一关", fr: "Étape suivante", es: "Siguiente fase" })}
               </TiltPeglinButton>
             </div>
           </div>
@@ -516,25 +515,23 @@ export default function PeglinRogue({ locale = "ko" }: PeglinRogueProps) {
               className="size-12 object-contain drop-shadow-md mb-2 opacity-80"
             />
             <h3 className="mb-1 text-2xl font-black tracking-tight text-destructive">
-              {locale === "ko" ? "용사가 쓰러졌습니다!" : "Hero Defeated!"}
+              {pickText(locale, { ko: "용사가 쓰러졌습니다!", en: "Hero Defeated!", ja: "勇者は倒れた！", zh: "英雄倒下了！", fr: "Le héros est tombé !", es: "¡El héroe ha caído!" })}
             </h3>
             <p className="mb-6 text-sm text-muted-foreground">
-              {locale === "ko"
-                ? `도달한 스테이지: ${game.stage}층`
-                : `Reached Stage: ${game.stage}`}
+              {pickText(locale, { ko: `도달한 스테이지: ${game.stage}층`, en: `Reached Stage: ${game.stage}`, ja: `到達ステージ: ${game.stage}`, zh: `到达关卡：${game.stage}`, fr: `Étape atteinte : ${game.stage}`, es: `Fase alcanzada: ${game.stage}` })}
             </p>
             <div className="flex items-center gap-3">
               <TiltPeglinButton
                 onClick={handleRestart}
                 className="px-5 py-2.5 rounded-xl bg-primary text-xs font-bold text-primary-foreground shadow flex items-center gap-1.5"
               >
-                <RotateCcw className="size-4" /> {locale === "ko" ? "다시 도전" : "Try Again"}
+                <RotateCcw className="size-4" /> {pickText(locale, { ko: "다시 도전", en: "Try Again", ja: "もう一度", zh: "再试一次", fr: "Réessayer", es: "Intentar de nuevo" })}
               </TiltPeglinButton>
               <TiltPeglinButton
                 onClick={handleShare}
                 className="px-4 py-2.5 rounded-xl border border-border bg-card text-xs font-semibold hover:bg-muted flex items-center gap-1.5"
               >
-                {copied ? <Check className="size-4 text-primary" /> : <Share2 className="size-4" />} {locale === "ko" ? "기록 공유" : "Share"}
+                {copied ? <Check className="size-4 text-primary" /> : <Share2 className="size-4" />} {pickText(locale, { ko: "기록 공유", en: "Share", ja: "シェア", zh: "分享", fr: "Partager", es: "Compartir" })}
               </TiltPeglinButton>
             </div>
           </div>

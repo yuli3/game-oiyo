@@ -23,6 +23,7 @@ import {
   copyShareCardToClipboard,
   downloadShareCard,
 } from '../../lib/games/share-card';
+import { pickText } from "../../lib/games/pick-text";
 
 interface FallingPiece extends CutPiece {
   vy: number;
@@ -357,9 +358,7 @@ export default function StackTower({ locale = 'ko' }: { locale?: string }) {
             )}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {isKo
-              ? '화면을 탭하거나 스페이스바를 눌러 블록을 정확히 쌓으세요'
-              : 'Tap screen or press Spacebar to stack blocks perfectly'}
+            {pickText(locale, { ko: '화면을 탭하거나 스페이스바를 눌러 블록을 정확히 쌓으세요', en: 'Tap screen or press Spacebar to stack blocks perfectly', ja: "画面をタップかスペースキーでぴったり積もう", zh: "点击屏幕或按空格键，把方块叠整齐", fr: "Touchez l’écran ou appuyez sur Espace pour empiler parfaitement", es: "Toca la pantalla o pulsa Espacio para apilar a la perfección" })}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -441,9 +440,7 @@ export default function StackTower({ locale = 'ko' }: { locale?: string }) {
           <div className="absolute inset-0 bg-black/50 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center text-white">
             <div className="text-3xl font-black mb-2">3D STACK TOWER</div>
             <p className="text-sm text-white/80 max-w-xs mb-6">
-              {isKo
-                ? '움직이는 블록을 아래 타워에 오차 없이 맞추세요. 연속 퍼펙트 시 콤보 보너스!'
-                : 'Stack the sliding blocks without missing. Consecutive perfect drops unleash combo bonuses!'}
+              {pickText(locale, { ko: '움직이는 블록을 아래 타워에 오차 없이 맞추세요. 연속 퍼펙트 시 콤보 보너스!', en: 'Stack the sliding blocks without missing. Consecutive perfect drops unleash combo bonuses!', ja: "動くブロックをずらさずに積もう。ぴったりが続くとコンボボーナス！", zh: "把滑动的方块叠稳不要偏。连续完美落下会触发连击奖励！", fr: "Empilez les blocs sans les décaler. Les poses parfaites d’affilée donnent des bonus de combo !", es: "Apila los bloques sin fallar. ¡Los aciertos perfectos seguidos dan bonus de combo!" })}
             </p>
             <button
               onClick={(e) => {
@@ -452,7 +449,7 @@ export default function StackTower({ locale = 'ko' }: { locale?: string }) {
               }}
               className="px-6 py-3 rounded-xl bg-primary text-primary-foreground font-bold shadow-lg hover:scale-105 transition-transform"
             >
-              {isKo ? '게임 시작 (스페이스 / 탭)' : 'START GAME (Space / Tap)'}
+              {pickText(locale, { ko: '게임 시작 (스페이스 / 탭)', en: 'START GAME (Space / Tap)', ja: "ゲーム開始（スペース / タップ）", zh: "开始游戏（空格 / 点击）", fr: "JOUER (Espace / toucher)", es: "EMPEZAR (Espacio / tocar)" })}
             </button>
           </div>
         )}
@@ -466,8 +463,8 @@ export default function StackTower({ locale = 'ko' }: { locale?: string }) {
             <div className="text-4xl font-black mb-2">{score} FLOORS</div>
             <p className="text-xs text-white/70 mb-6">
               {score >= highScore && score > 0
-                ? (isKo ? '🎉 최고 기록 갱신!' : '🎉 New High Score!')
-                : (isKo ? `최고 기록: ${highScore}층` : `Personal Best: ${highScore}`)}
+                ? (pickText(locale, { ko: '🎉 최고 기록 갱신!', en: '🎉 New High Score!', ja: "🎉 ハイスコア更新！", zh: "🎉 新纪录！", fr: "🎉 Nouveau record !", es: "🎉 ¡Nuevo récord!" }))
+                : (pickText(locale, { ko: `최고 기록: ${highScore}층`, en: `Personal Best: ${highScore}`, ja: `自己ベスト: ${highScore}`, zh: `个人最佳：${highScore}`, fr: `Record personnel : ${highScore}`, es: `Mejor marca: ${highScore}` }))}
             </p>
             <div className="flex flex-wrap justify-center gap-2">
               <button
@@ -489,7 +486,7 @@ export default function StackTower({ locale = 'ko' }: { locale?: string }) {
                 className="px-6 py-3 rounded-xl bg-primary text-primary-foreground font-bold shadow-lg hover:scale-105 transition-transform flex items-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />
-                {isKo ? '다시 도전하기' : 'PLAY AGAIN'}
+                {pickText(locale, { ko: '다시 도전하기', en: 'PLAY AGAIN', ja: "もう一度遊ぶ", zh: "再玩一次", fr: "REJOUER", es: "JUGAR DE NUEVO" })}
               </button>
             </div>
           </div>

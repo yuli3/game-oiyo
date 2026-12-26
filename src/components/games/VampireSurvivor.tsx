@@ -30,6 +30,7 @@ import {
   downloadShareCard,
 } from '@/lib/games/share-card';
 import { Maximize2, Minimize2, Share2, Check, Volume2, VolumeX } from 'lucide-react';
+import { pickText } from "../../lib/games/pick-text";
 
 function TiltSurvivorButton({
   children,
@@ -102,10 +103,10 @@ export default function VampireSurvivor({ locale = 'ko' }: VampireSurvivorProps)
       const secs = hud.survivalTime % 60;
       const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
       const canvas = await createShareCardCanvas({
-        title: locale === 'ko' ? '나이트 호드' : 'Night Horde',
+        title: pickText(locale, { ko: '나이트 호드', en: 'Night Horde', ja: "ナイトホード", zh: "夜行魔群", fr: "Horde nocturne", es: "Horda nocturna" }),
         slug: 'night-horde',
         score: `${timeStr} (${hud.kills} Kills)`,
-        subtitle: locale === 'ko' ? `생존 레벨 Lv.${hud.level} 달성!` : `Reached Level ${hud.level}!`,
+        subtitle: pickText(locale, { ko: `생존 레벨 Lv.${hud.level} 달성!`, en: `Reached Level ${hud.level}!`, ja: `レベル${hud.level}に到達！`, zh: `达到 ${hud.level} 级！`, fr: `Niveau ${hud.level} atteint !`, es: `¡Nivel ${hud.level} alcanzado!` }),
       });
       const copied = await copyShareCardToClipboard(canvas);
       if (copied) {
@@ -599,7 +600,7 @@ export default function VampireSurvivor({ locale = 'ko' }: VampireSurvivorProps)
 
           <TiltSurvivorButton
             onClick={() => setSoundEnabled((prev) => !prev)}
-            title={soundEnabled ? (locale === 'ko' ? '사운드 끄기' : 'Mute Sound') : (locale === 'ko' ? '사운드 켜기' : 'Unmute Sound')}
+            title={soundEnabled ? (pickText(locale, { ko: '사운드 끄기', en: 'Mute Sound', ja: "サウンドをオフ", zh: "关闭声音", fr: "Couper le son", es: "Silenciar" })) : (pickText(locale, { ko: '사운드 켜기', en: 'Unmute Sound', ja: "サウンドをオン", zh: "开启声音", fr: "Activer le son", es: "Activar sonido" }))}
             className="p-2 rounded-lg bg-card/85 backdrop-blur-sm border border-border text-foreground hover:text-primary hover:border-primary transition-colors"
           >
             {soundEnabled ? <Volume2 className="w-4 h-4 text-primary" /> : <VolumeX className="w-4 h-4" />}
@@ -607,7 +608,7 @@ export default function VampireSurvivor({ locale = 'ko' }: VampireSurvivorProps)
 
           <TiltSurvivorButton
             onClick={handleShareScore}
-            title={locale === 'ko' ? '기록 공유' : 'Share Score'}
+            title={pickText(locale, { ko: '기록 공유', en: 'Share Score', ja: "スコアをシェア", zh: "分享成绩", fr: "Partager le score", es: "Compartir puntuación" })}
             className="p-2 rounded-lg bg-card/85 backdrop-blur-sm border border-border text-foreground hover:text-primary hover:border-primary transition-colors"
           >
             {isCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
@@ -649,7 +650,7 @@ export default function VampireSurvivor({ locale = 'ko' }: VampireSurvivorProps)
 
       {/* Controls Hint */}
       <div className="absolute bottom-3 left-4 text-xs text-muted-foreground pointer-events-none bg-card/60 backdrop-blur-xs px-2 py-1 rounded">
-        {locale === 'ko' ? '드래그 / WASD 키로 360° 이동 (자동 발사)' : 'Drag / WASD keys to move (Auto-aim)'}
+        {pickText(locale, { ko: '드래그 / WASD 키로 360° 이동 (자동 발사)', en: 'Drag / WASD keys to move (Auto-aim)', ja: "ドラッグ / WASDで移動（自動照準）", zh: "拖动或用 WASD 移动（自动瞄准）", fr: "Glissez ou utilisez ZQSD/WASD pour bouger (visée auto)", es: "Arrastra o usa WASD para moverte (apuntado automático)" })}
       </div>
 
       {/* Level Up Upgrade Selection Modal */}
@@ -659,10 +660,10 @@ export default function VampireSurvivor({ locale = 'ko' }: VampireSurvivorProps)
             <div className="text-center space-y-1">
               <span className="text-xs font-mono text-primary uppercase tracking-wider">Level Up!</span>
               <h2 className="text-lg font-bold text-foreground">
-                {locale === 'ko' ? '무기 및 패시브 강화 선택' : 'Select an Upgrade'}
+                {pickText(locale, { ko: '무기 및 패시브 강화 선택', en: 'Select an Upgrade', ja: "強化を選ぶ", zh: "选择强化", fr: "Choisissez une amélioration", es: "Elige una mejora" })}
               </h2>
               <p className="text-xs text-muted-foreground">
-                {locale === 'ko' ? '다음 강화 항목 중 하나를 선택하여 생존력을 높이세요.' : 'Choose one power to enhance your build.'}
+                {pickText(locale, { ko: '다음 강화 항목 중 하나를 선택하여 생존력을 높이세요.', en: 'Choose one power to enhance your build.', ja: "強化をひとつ選んでビルドを伸ばしましょう。", zh: "选择一项能力来强化你的配置。", fr: "Choisissez un pouvoir pour renforcer votre build.", es: "Elige un poder para mejorar tu build." })}
               </p>
             </div>
 
@@ -730,10 +731,10 @@ export default function VampireSurvivor({ locale = 'ko' }: VampireSurvivorProps)
             </div>
             <div className="space-y-1">
               <h2 className="text-xl font-bold text-primary">
-                {locale === 'ko' ? '원정 기록 정산' : 'Expedition Summary'}
+                {pickText(locale, { ko: '원정 기록 정산', en: 'Expedition Summary', ja: "遠征の結果", zh: "远征总结", fr: "Bilan de l’expédition", es: "Resumen de la expedición" })}
               </h2>
               <p className="text-xs text-muted-foreground">
-                {locale === 'ko' ? '마물들의 거대한 파도에 맞서 용맹하게 싸웠습니다.' : 'You fought valiantly against the horde.'}
+                {pickText(locale, { ko: '마물들의 거대한 파도에 맞서 용맹하게 싸웠습니다.', en: 'You fought valiantly against the horde.', ja: "魔物の大群を相手に勇敢に戦いました。", zh: "你英勇地对抗了怪物大军。", fr: "Vous avez combattu la horde avec bravoure.", es: "Luchaste con valentía contra la horda." })}
               </p>
             </div>
 
@@ -761,7 +762,7 @@ export default function VampireSurvivor({ locale = 'ko' }: VampireSurvivorProps)
                 onClick={handleRestart}
                 className="flex-1 py-2.5 rounded-lg bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-colors"
               >
-                {locale === 'ko' ? '다시 도전하기' : 'Try Again'}
+                {pickText(locale, { ko: '다시 도전하기', en: 'Try Again', ja: "もう一度", zh: "再试一次", fr: "Réessayer", es: "Reintentar" })}
               </TiltSurvivorButton>
             </div>
           </div>

@@ -10,6 +10,7 @@ import { celebrate } from '../../lib/games/celebration';
 import { useCardTiltPro, MobileHapticsPro, useGameJuicePro, RetroChiptuneSynth } from '../../lib/games/engine-suite-unified';
 import { recordResult } from '../../lib/games/records';
 import { FROSTPUNK_RING_SPRITES } from '../../lib/games/sprites';
+import { pickText } from "../../lib/games/pick-text";
 
 function TiltFrostButton({
   children,
@@ -327,7 +328,7 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
   };
 
   const handleShare = async () => {
-    const text = `❄️ ${isKo ? '히트 링 시티' : 'Heat Ring City'}\nDay ${state.day}/${state.maxDays} (${state.ambientTempC}°C) | Coal: ${state.coal} | Hope: ${state.hope}% | Score: ${state.score}\nhttps://game.oiyo.net/${locale === 'en' ? '' : `${locale}/`}frostpunk-ring`;
+    const text = `❄️ ${pickText(locale, { ko: '히트 링 시티', en: 'Heat Ring City', ja: "熱の環の街", zh: "热环之城", fr: "Cité des anneaux de chaleur", es: "Ciudad de los anillos de calor" })}\nDay ${state.day}/${state.maxDays} (${state.ambientTempC}°C) | Coal: ${state.coal} | Hope: ${state.hope}% | Score: ${state.score}\nhttps://game.oiyo.net/${locale === 'en' ? '' : `${locale}/`}frostpunk-ring`;
     if (typeof navigator === 'undefined' || !navigator.clipboard) return;
     const ok = await navigator.clipboard.writeText(text).then(() => true, () => false);
     if (!ok) return;
@@ -353,14 +354,10 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div>
           <h1 className="text-xl font-black tracking-tight md:text-2xl">
-            {isKo
-              ? '❄️ 히트 링 시티 (Heat Ring City)'
-              : '❄️ Heat Ring City'}
+            {pickText(locale, { ko: '❄️ 히트 링 시티 (Heat Ring City)', en: '❄️ Heat Ring City', ja: "❄️ 熱の環の街", zh: "❄️ 热环之城", fr: "❄️ Cité des anneaux de chaleur", es: "❄️ Ciudad de los anillos de calor" })}
           </h1>
           <p className="mt-1 text-xs text-muted-foreground md:text-sm">
-            {isKo
-              ? '중앙 증기 발전기의 동심원 열기 구역(Ring 1~4)을 설계하고 -70°C 대폭설 화이트아웃까지 10일을 생존하세요.'
-              : 'Manage 4 concentric Steam Generator heat rings, coal supply, and laws to survive the -70°C Day 10 Whiteout.'}
+            {pickText(locale, { ko: '중앙 증기 발전기의 동심원 열기 구역(Ring 1~4)을 설계하고 -70°C 대폭설 화이트아웃까지 10일을 생존하세요.', en: 'Manage 4 concentric Steam Generator heat rings, coal supply, and laws to survive the -70°C Day 10 Whiteout.', ja: "4つの同心円状の熱の環、石炭の供給、法律を管理し、10日目の-70°Cの猛吹雪を生き延びよう。", zh: "管理四圈同心热环、煤炭供应和法令，熬过第 10 天零下 70°C 的暴风雪。", fr: "Gérez 4 anneaux de chaleur concentriques, le charbon et les lois pour survivre au blizzard de −70 °C du 10e jour.", es: "Gestiona 4 anillos de calor concéntricos, el carbón y las leyes para sobrevivir a la ventisca de −70 °C del día 10." })}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -374,19 +371,19 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
             onClick={onQuickAutoSetup}
             className="rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground shadow hover:opacity-90"
           >
-            {isKo ? '⚡ 발전기 & 탄광 급속 증설' : '⚡ Quick Coal & Gen Setup'}
+            {pickText(locale, { ko: '⚡ 발전기 & 탄광 급속 증설', en: '⚡ Quick Coal & Gen Setup', ja: "⚡ 石炭と発電機をすぐ配置", zh: "⚡ 快速布置煤炭和发电机", fr: "⚡ Installation rapide charbon et générateur", es: "⚡ Preparar carbón y generador" })}
           </TiltFrostButton>
           <TiltFrostButton
             onClick={onAdvanceShift}
             className="rounded-xl border border-border bg-secondary px-3 py-1.5 text-xs font-bold text-secondary-foreground hover:opacity-90"
           >
-            {isKo ? '⏱️ +4시간 교대 근무 진행' : '⏱️ Advance +4 Hours'}
+            {pickText(locale, { ko: '⏱️ +4시간 교대 근무 진행', en: '⏱️ Advance +4 Hours', ja: "⏱️ 4時間進める", zh: "⏱️ 前进 4 小时", fr: "⏱️ Avancer de 4 heures", es: "⏱️ Avanzar 4 horas" })}
           </TiltFrostButton>
           <TiltFrostButton
             onClick={() => setState(createInitialFrostpunkRingState(Date.now()))}
             className="rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-bold text-foreground hover:bg-muted"
           >
-            {isKo ? '새 도시' : 'New City'}
+            {pickText(locale, { ko: '새 도시', en: 'New City', ja: "新しい街", zh: "新城市", fr: "Nouvelle cité", es: "Nueva ciudad" })}
           </TiltFrostButton>
           <TiltFrostButton
             onClick={togglePortal}
@@ -404,7 +401,7 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
       <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-6">
         <div className="rounded-2xl border border-border bg-background p-2.5">
           <div className="text-xs font-semibold text-muted-foreground">
-            {isKo ? '생존 일차 / 기온' : 'Day / Temp'}
+            {pickText(locale, { ko: '생존 일차 / 기온', en: 'Day / Temp', ja: "日数 / 気温", zh: "天数 / 气温", fr: "Jour / température", es: "Día / temperatura" })}
           </div>
           <div className="mt-1 text-sm font-black text-foreground">
             D{state.day}/{state.maxDays} · {state.ambientTempC}°C
@@ -412,7 +409,7 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
         </div>
         <div className="rounded-2xl border border-border bg-background p-2.5">
           <div className="text-xs font-semibold text-muted-foreground">
-            {isKo ? '석탄 비축량' : 'Coal Reserve'}
+            {pickText(locale, { ko: '석탄 비축량', en: 'Coal Reserve', ja: "石炭の備蓄", zh: "煤炭储备", fr: "Réserve de charbon", es: "Reserva de carbón" })}
           </div>
           <div className="mt-1 text-sm font-black text-foreground">
             🪨 {state.coal}
@@ -420,7 +417,7 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
         </div>
         <div className="rounded-2xl border border-border bg-background p-2.5">
           <div className="text-xs font-semibold text-muted-foreground">
-            {isKo ? '목재 / 강철' : 'Wood / Steel'}
+            {pickText(locale, { ko: '목재 / 강철', en: 'Wood / Steel', ja: "木材 / 鋼材", zh: "木材 / 钢材", fr: "Bois / acier", es: "Madera / acero" })}
           </div>
           <div className="mt-1 text-sm font-black text-foreground">
             🪵 {state.wood} · ⚙️ {state.steel}
@@ -428,7 +425,7 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
         </div>
         <div className="rounded-2xl border border-border bg-background p-2.5">
           <div className="text-xs font-semibold text-muted-foreground">
-            {isKo ? '시민 / 동상 환자' : 'Citizens / Sick'}
+            {pickText(locale, { ko: '시민 / 동상 환자', en: 'Citizens / Sick', ja: "市民 / 病人", zh: "市民 / 病人", fr: "Habitants / malades", es: "Habitantes / enfermos" })}
           </div>
           <div className="mt-1 text-sm font-black text-foreground">
             👥 {state.citizens} / 🤒 {state.sickCitizens}
@@ -436,7 +433,7 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
         </div>
         <div className="rounded-2xl border border-border bg-background p-2.5">
           <div className="text-xs font-semibold text-muted-foreground">
-            {isKo ? '희망 / 불만' : 'Hope / Discontent'}
+            {pickText(locale, { ko: '희망 / 불만', en: 'Hope / Discontent', ja: "希望 / 不満", zh: "希望 / 不满", fr: "Espoir / mécontentement", es: "Esperanza / descontento" })}
           </div>
           <div className="mt-1 text-sm font-black text-primary">
             🔥 {state.hope}% / 💢 {state.discontent}%
@@ -444,7 +441,7 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
         </div>
         <div className="rounded-2xl border border-border bg-background p-2.5">
           <div className="text-xs font-semibold text-muted-foreground">
-            {isKo ? '과부하 압력' : 'Generator Stress'}
+            {pickText(locale, { ko: '과부하 압력', en: 'Generator Stress', ja: "発電機の負荷", zh: "发电机负荷", fr: "Tension du générateur", es: "Presión del generador" })}
           </div>
           <div className="mt-1 text-sm font-black text-foreground">
             ⚠️ {state.generatorStress}%
@@ -457,22 +454,14 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
         <div className="flex flex-col items-center rounded-2xl border border-border bg-background p-4 lg:col-span-6">
           <div className="mb-2 flex w-full items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              {isKo
-                ? '동심원 증기 열기 구역 레이더 (Ring 1~4)'
-                : 'Concentric Heat Ring Radar (Ring 1~4)'}
+              {pickText(locale, { ko: '동심원 증기 열기 구역 레이더 (Ring 1~4)', en: 'Concentric Heat Ring Radar (Ring 1~4)', ja: "同心円の熱レーダー（環1〜4）", zh: "同心热环雷达（第 1~4 环）", fr: "Radar des anneaux de chaleur (anneaux 1 à 4)", es: "Radar de anillos de calor (anillos 1 a 4)" })}
             </span>
             <span className="text-xs font-semibold text-primary">
               {state.generatorOn
                 ? state.overdriveActive
-                  ? isKo
-                    ? '🔥 오버드라이브 가동 중'
-                    : '🔥 OVERDRIVE ACTIVE'
-                  : isKo
-                    ? `정상 가동 (Lv.${state.generatorLevel})`
-                    : `Generator Lv.${state.generatorLevel}`
-                : isKo
-                  ? '❄️ 발전기 꺼짐 (석탄 고갈)'
-                  : '❄️ Generator Offline'}
+                  ? pickText(locale, { ko: '🔥 오버드라이브 가동 중', en: '🔥 OVERDRIVE ACTIVE', ja: "🔥 オーバードライブ中", zh: "🔥 超载运行中", fr: "🔥 SURRÉGIME ACTIF", es: "🔥 SOBRECARGA ACTIVA" })
+                  : pickText(locale, { ko: `정상 가동 (Lv.${state.generatorLevel})`, en: `Generator Lv.${state.generatorLevel}`, ja: `発電機 Lv.${state.generatorLevel}`, zh: `发电机 Lv.${state.generatorLevel}`, fr: `Générateur niv. ${state.generatorLevel}`, es: `Generador nv. ${state.generatorLevel}` })
+                : pickText(locale, { ko: '❄️ 발전기 꺼짐 (석탄 고갈)', en: '❄️ Generator Offline', ja: "❄️ 発電機停止", zh: "❄️ 发电机停机", fr: "❄️ Générateur à l’arrêt", es: "❄️ Generador apagado" })}
             </span>
           </div>
           <canvas
@@ -486,9 +475,7 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
           {/* Quick Ring Slot Selector */}
           <div className="mt-3 w-full">
             <div className="mb-1.5 text-xs font-bold text-muted-foreground">
-              {isKo
-                ? '구획 선택 (클릭하여 건물 건설/점검):'
-                : 'Select Radial District Slot:'}
+              {pickText(locale, { ko: '구획 선택 (클릭하여 건물 건설/점검):', en: 'Select Radial District Slot:', ja: "区画を選ぶ:", zh: "选择地块：", fr: "Choisissez un emplacement :", es: "Elige una parcela:" })}
             </div>
             <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
               {state.slots.slice(0, 16).map((slot) => {
@@ -520,19 +507,13 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
           <div>
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-black uppercase tracking-wider text-foreground">
-                {isKo
-                  ? `선택 구획 [${selectedSlot?.id.toUpperCase()}] — ${BUILDING_LABELS[selectedSlot?.building ?? 'empty'].ko}`
-                  : `Slot [${selectedSlot?.id.toUpperCase()}] — ${BUILDING_LABELS[selectedSlot?.building ?? 'empty'].en}`}
+                {pickText(locale, { ko: `선택 구획 [${selectedSlot?.id.toUpperCase()}] — ${BUILDING_LABELS[selectedSlot?.building ?? 'empty'].ko}`, en: `Slot [${selectedSlot?.id.toUpperCase()}] — ${BUILDING_LABELS[selectedSlot?.building ?? 'empty'].en}`, ja: `区画 [${selectedSlot?.id.toUpperCase()}] — ${BUILDING_LABELS[selectedSlot?.building ?? 'empty'].en}`, zh: `地块 [${selectedSlot?.id.toUpperCase()}] — ${BUILDING_LABELS[selectedSlot?.building ?? 'empty'].en}`, fr: `Emplacement [${selectedSlot?.id.toUpperCase()}] — ${BUILDING_LABELS[selectedSlot?.building ?? 'empty'].en}`, es: `Parcela [${selectedSlot?.id.toUpperCase()}] — ${BUILDING_LABELS[selectedSlot?.building ?? 'empty'].en}` })}
               </h2>
               <span className="rounded-lg bg-secondary px-2 py-0.5 text-xs font-bold text-secondary-foreground">
                 {selectedSlot?.heatedTempC}°C{' '}
                 {selectedSlot?.frozen
-                  ? isKo
-                    ? '(결빙 위험)'
-                    : '(Freezing)'
-                  : isKo
-                    ? '(보온 안정)'
-                    : '(Heated)'}
+                  ? pickText(locale, { ko: '(결빙 위험)', en: '(Freezing)', ja: "（凍結）", zh: "（冰冻）", fr: "(gelé)", es: "(helado)" })
+                  : pickText(locale, { ko: '(보온 안정)', en: '(Heated)', ja: "（暖房中）", zh: "（供暖中）", fr: "(chauffé)", es: "(calentado)" })}
               </span>
             </div>
 
@@ -570,7 +551,7 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
                       </div>
                     </div>
                     <span className="rounded-lg bg-primary px-2 py-1 font-bold text-primary-foreground">
-                      {isKo ? '건설' : 'Build'}
+                      {pickText(locale, { ko: '건설', en: 'Build', ja: "建てる", zh: "建造", fr: "Construire", es: "Construir" })}
                     </span>
                   </TiltFrostButton>
                 );
@@ -581,9 +562,7 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
           {/* Central Steam Generator Controls */}
           <div className="rounded-xl border border-border bg-card p-3">
             <div className="text-xs font-black uppercase tracking-wider text-foreground">
-              {isKo
-                ? '🔥 중앙 증기 발전기 제어실 (Central Steam Generator)'
-                : '🔥 Central Steam Generator Controls'}
+              {pickText(locale, { ko: '🔥 중앙 증기 발전기 제어실 (Central Steam Generator)', en: '🔥 Central Steam Generator Controls', ja: "🔥 中央蒸気発電機の操作", zh: "🔥 中央蒸汽发电机控制", fr: "🔥 Commandes du générateur central", es: "🔥 Controles del generador central" })}
             </div>
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <TiltFrostButton
@@ -591,21 +570,15 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
                 disabled={state.generatorLevel >= 4}
                 className="rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground shadow hover:opacity-90 disabled:opacity-45"
               >
-                {isKo
-                  ? `증기 코어 증폭 Lv.${state.generatorLevel} → Lv.${Math.min(4, state.generatorLevel + 1)} (🪵${state.generatorLevel * 30}/⚙️${state.generatorLevel * 20})`
-                  : `Upgrade Core Lv.${state.generatorLevel} → Lv.${Math.min(4, state.generatorLevel + 1)}`}
+                {pickText(locale, { ko: `증기 코어 증폭 Lv.${state.generatorLevel} → Lv.${Math.min(4, state.generatorLevel + 1)} (🪵${state.generatorLevel * 30}/⚙️${state.generatorLevel * 20})`, en: `Upgrade Core Lv.${state.generatorLevel} → Lv.${Math.min(4, state.generatorLevel + 1)}`, ja: `コアを強化 Lv.${state.generatorLevel} → Lv.${Math.min(4, state.generatorLevel + 1)}`, zh: `升级核心 Lv.${state.generatorLevel} → Lv.${Math.min(4, state.generatorLevel + 1)}`, fr: `Améliorer le cœur niv. ${state.generatorLevel} → niv. ${Math.min(4, state.generatorLevel + 1)}`, es: `Mejorar núcleo nv. ${state.generatorLevel} → nv. ${Math.min(4, state.generatorLevel + 1)}` })}
               </TiltFrostButton>
               <TiltFrostButton
                 onClick={onToggleOverdrive}
                 className="rounded-xl border border-border bg-secondary px-3 py-2 text-xs font-bold text-secondary-foreground hover:opacity-90"
               >
                 {state.overdriveActive
-                  ? isKo
-                    ? '🛑 오버드라이브 해제 (압력 냉각)'
-                    : '🛑 Disengage Overdrive'
-                  : isKo
-                    ? '🔥 오버드라이브 가동 (전 구역 +15°C)'
-                    : '🔥 Engage Overdrive (+15°C)'}
+                  ? pickText(locale, { ko: '🛑 오버드라이브 해제 (압력 냉각)', en: '🛑 Disengage Overdrive', ja: "🛑 オーバードライブ解除", zh: "🛑 解除超载", fr: "🛑 Couper le surrégime", es: "🛑 Desactivar sobrecarga" })
+                  : pickText(locale, { ko: '🔥 오버드라이브 가동 (전 구역 +15°C)', en: '🔥 Engage Overdrive (+15°C)', ja: "🔥 オーバードライブ（+15°C）", zh: "🔥 启动超载（+15°C）", fr: "🔥 Activer le surrégime (+15 °C)", es: "🔥 Activar sobrecarga (+15 °C)" })}
               </TiltFrostButton>
             </div>
           </div>
@@ -613,7 +586,7 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
           {/* Book of Laws */}
           <div className="rounded-xl border border-border bg-card p-3">
             <div className="text-xs font-black uppercase tracking-wider text-foreground">
-              {isKo ? '📜 혹한기 비상 법령집 (Book of Laws)' : '📜 Book of Laws'}
+              {pickText(locale, { ko: '📜 혹한기 비상 법령집 (Book of Laws)', en: '📜 Book of Laws', ja: "📜 法律の書", zh: "📜 法典", fr: "📜 Livre des lois", es: "📜 Libro de leyes" })}
             </div>
             <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
               {(
@@ -671,12 +644,8 @@ export default function FrostpunkRing({ locale = 'en' }: Props) {
             <div>
               <div className="text-sm font-black text-foreground">
                 {state.status === 'won'
-                  ? isKo
-                    ? '🏆 -70°C 대폭설 화이트아웃 생존 성공! 뉴 런던이 살아남았습니다!'
-                    : '🏆 Survived the -70°C Great Whiteout! The City Survived!'
-                  : isKo
-                    ? '💥 증기 발전기 폭발 또는 추방으로 도시가 무너졌습니다.'
-                    : '💥 The City Fell — Generator Exploded or Hope Reached Zero.'}
+                  ? pickText(locale, { ko: '🏆 -70°C 대폭설 화이트아웃 생존 성공! 뉴 런던이 살아남았습니다!', en: '🏆 Survived the -70°C Great Whiteout! The City Survived!', ja: "🏆 -70°Cの大吹雪を乗り切った！街は生き残った！", zh: "🏆 熬过了零下 70°C 的大暴风雪！城市幸存了！", fr: "🏆 La cité a survécu au grand blizzard de −70 °C !", es: "🏆 ¡La ciudad sobrevivió a la gran ventisca de −70 °C!" })
+                  : pickText(locale, { ko: '💥 증기 발전기 폭발 또는 추방으로 도시가 무너졌습니다.', en: '💥 The City Fell — Generator Exploded or Hope Reached Zero.', ja: "💥 街は滅んだ — 発電機が爆発したか、希望が尽きた。", zh: "💥 城市陷落——发电机爆炸或希望耗尽。", fr: "💥 La cité est tombée : le générateur a explosé ou l’espoir est tombé à zéro.", es: "💥 La ciudad cayó: el generador explotó o la esperanza llegó a cero." })}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
                 Score: {state.score} · Day {state.day}/{state.maxDays} · Hope{' '}

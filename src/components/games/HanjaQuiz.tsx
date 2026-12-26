@@ -6,6 +6,7 @@ import { useArcadePortal } from '../../lib/games/arcade-portal'
 import { celebrate } from '../../lib/games/celebration'
 import { useCardTiltPro, MobileHapticsPro, useGameJuicePro, getSharedAudioContext, playComboSfx } from '../../lib/games/engine-suite-unified'
 import { HANJA_QUIZ_UI_SPRITES } from '../../lib/games/sprites'
+import { pickText } from "../../lib/games/pick-text";
 
 type Locale = 'ko' | 'en' | 'ja' | 'fr' | 'es' | 'zh'
 
@@ -458,7 +459,7 @@ export default function HanjaQuiz({ locale }: Props) {
           <span className="text-xs font-semibold text-muted-foreground">맞힌 개수: {score} / {current + (selected ? 1 : 0)}</span>
         </div>
         <div className="rounded-2xl bg-muted p-5 text-center space-y-2">
-          <p className="text-sm text-muted-foreground">{locale === 'ko' ? '뜻' : 'Meaning'}</p>
+          <p className="text-sm text-muted-foreground">{pickText(locale, { ko: '뜻', en: 'Meaning', ja: "意味", zh: "释义", fr: "Sens", es: "Significado" })}</p>
           <p className="text-base font-medium leading-relaxed">{q.meaning}</p>
         </div>
         <QuizBalloonArena

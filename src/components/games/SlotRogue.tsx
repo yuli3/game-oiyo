@@ -25,6 +25,7 @@ import {
 } from '../../lib/games/slot-rogue';
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
+import { pickText } from "../../lib/games/pick-text";
 interface Props {
   locale: string;
 }
@@ -55,10 +56,12 @@ function getSlotSymbolSprite(symKey: SymbolKey | null): string | null {
 function TiltDraftChoiceButton({
   symKey,
   isKo,
+  locale,
   onSelect,
 }: {
   symKey: SymbolKey;
   isKo: boolean;
+  locale: string;
   onSelect: () => void;
 }) {
   const spec = SYMBOL_CATALOG[symKey];
@@ -98,7 +101,7 @@ function TiltDraftChoiceButton({
             {isKo ? spec.nameKo : spec.nameEn}
           </span>
           <span className="rounded bg-secondary px-2 py-0.5 text-xs font-semibold text-primary">
-            {isKo ? `기본 +$${spec.baseCoins}` : `Base +$${spec.baseCoins}`}
+            {pickText(locale, { ko: `기본 +$${spec.baseCoins}`, en: `Base +$${spec.baseCoins}`, ja: `基本 +$${spec.baseCoins}`, zh: `基础 +$${spec.baseCoins}`, fr: `Base +${spec.baseCoins} $`, es: `Base +${spec.baseCoins} $` })}
           </span>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -216,7 +219,7 @@ export default function SlotRogue({ locale }: Props) {
           <div className="rounded-xl border border-border bg-secondary px-3.5 py-2 text-secondary-foreground">
             <div className="text-xs text-muted-foreground flex items-center gap-1">
               <img src={getSpriteUrl("coin", 64)} alt="Coins" className="size-3.5 inline-block" />
-              <span>{isKo ? '보유 코인 (이번 스핀 수익)' : 'Coins (Last Spin)'}</span>
+              <span>{pickText(locale, { ko: '보유 코인 (이번 스핀 수익)', en: 'Coins (Last Spin)', ja: "コイン（前回のスピン）", zh: "金币（上次旋转）", fr: "Pièces (dernier tour)", es: "Monedas (última tirada)" })}</span>
             </div>
             <div className="text-xl font-bold text-primary">
               ${state.coins}{' '}
@@ -228,24 +231,22 @@ export default function SlotRogue({ locale }: Props) {
 
           <div className="rounded-xl border border-border bg-secondary px-3.5 py-2 text-secondary-foreground">
             <div className="text-xs text-muted-foreground">
-              {isKo
-                ? `임대료 납부 #${state.rentCycle + 1} / ${state.rentTargets.length}`
-                : `Rent Cycle #${state.rentCycle + 1} / ${state.rentTargets.length}`}
+              {pickText(locale, { ko: `임대료 납부 #${state.rentCycle + 1} / ${state.rentTargets.length}`, en: `Rent Cycle #${state.rentCycle + 1} / ${state.rentTargets.length}`, ja: `家賃 ${state.rentCycle + 1}回目 / ${state.rentTargets.length}`, zh: `第 ${state.rentCycle + 1} / ${state.rentTargets.length} 期房租`, fr: `Loyer n° ${state.rentCycle + 1} / ${state.rentTargets.length}`, es: `Alquiler n.º ${state.rentCycle + 1} / ${state.rentTargets.length}` })}
             </div>
             <div className="text-xl font-bold text-destructive">
               ${currentRentTarget}{' '}
               <span className="text-xs font-normal text-muted-foreground">
-                ({isKo ? `남은 스핀 ${state.spinsLeftInCycle}회` : `${state.spinsLeftInCycle} spins left`})
+                ({pickText(locale, { ko: `남은 스핀 ${state.spinsLeftInCycle}회`, en: `${state.spinsLeftInCycle} spins left`, ja: `残り ${state.spinsLeftInCycle} 回`, zh: `还剩 ${state.spinsLeftInCycle} 次`, fr: `${state.spinsLeftInCycle} tours restants`, es: `Quedan ${state.spinsLeftInCycle} tiradas` })})
               </span>
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-background px-3.5 py-2">
             <div className="text-xs text-muted-foreground">
-              {isKo ? '덱 심볼 / 리롤 토큰' : 'Deck Symbols / Rerolls'}
+              {pickText(locale, { ko: '덱 심볼 / 리롤 토큰', en: 'Deck Symbols / Rerolls', ja: "デッキのシンボル / 振り直し", zh: "牌组符号 / 重抽", fr: "Symboles du deck / relances", es: "Símbolos del mazo / rerolls" })}
             </div>
             <div className="text-lg font-bold text-foreground">
-              {state.inventory.length} {isKo ? '개' : 'syms'} · 🎲 {state.rerollTokens}
+              {state.inventory.length} {pickText(locale, { ko: '개', en: 'syms', ja: "個", zh: "个", fr: "symb.", es: "símb." })} · 🎲 {state.rerollTokens}
             </div>
           </div>
         </div>
@@ -263,7 +264,7 @@ export default function SlotRogue({ locale }: Props) {
             className="flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground hover:bg-accent"
           >
             {shareCardCopied ? <Check className="size-3.5 text-primary" /> : <Share2 className="size-3.5" />}
-            <span>{shareCardCopied ? (isKo ? '복사됨!' : 'Copied!') : (isKo ? '기록 공유' : 'Share')}</span>
+            <span>{shareCardCopied ? (pickText(locale, { ko: '복사됨!', en: 'Copied!', ja: "コピーしました！", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" })) : (pickText(locale, { ko: '기록 공유', en: 'Share', ja: "シェア", zh: "分享", fr: "Partager", es: "Compartir" }))}</span>
           </button>
           <button
             type="button"
@@ -278,14 +279,14 @@ export default function SlotRogue({ locale }: Props) {
             onClick={handleInjectCombo}
             className="rounded-xl border border-border bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground hover:bg-accent"
           >
-            {isKo ? '⚡ 시너지 콤보 세트' : '⚡ Combo Deck'}
+            {pickText(locale, { ko: '⚡ 시너지 콤보 세트', en: '⚡ Combo Deck', ja: "⚡ コンボデッキ", zh: "⚡ 连击牌组", fr: "⚡ Deck combo", es: "⚡ Mazo combo" })}
           </button>
           <button
             type="button"
             onClick={handleReset}
             className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent"
           >
-            {isKo ? '새 게임' : 'New Run'}
+            {pickText(locale, { ko: '새 게임', en: 'New Run', ja: "新しいラン", zh: "新一轮", fr: "Nouvelle partie", es: "Nueva partida" })}
           </button>
         </div>
       </div>
@@ -295,10 +296,10 @@ export default function SlotRogue({ locale }: Props) {
         <div className="lg:col-span-7 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-bold uppercase tracking-wider text-primary">
-              {isKo ? '5×4 시너지 릴 보드' : '5×4 Synergy Reel Matrix'}
+              {pickText(locale, { ko: '5×4 시너지 릴 보드', en: '5×4 Synergy Reel Matrix', ja: "5×4 シナジーリール", zh: "5×4 协同转轴", fr: "Rouleaux à synergies 5×4", es: "Rodillos de sinergia 5×4" })}
             </h2>
             <span className="text-xs text-muted-foreground">
-              {isKo ? `누적 스핀: ${state.totalSpins}회` : `Total Spins: ${state.totalSpins}`}
+              {pickText(locale, { ko: `누적 스핀: ${state.totalSpins}회`, en: `Total Spins: ${state.totalSpins}`, ja: `総スピン数: ${state.totalSpins}`, zh: `总旋转次数：${state.totalSpins}`, fr: `Tours au total : ${state.totalSpins}`, es: `Tiradas totales: ${state.totalSpins}` })}
             </span>
           </div>
 
@@ -333,7 +334,7 @@ export default function SlotRogue({ locale }: Props) {
                       )}
                     </div>
                     <div className="mt-1.5 max-w-full truncate text-center text-xs font-semibold text-foreground">
-                      {spec ? (isKo ? spec.nameKo : spec.nameEn) : isKo ? '빈 칸' : 'Empty'}
+                      {spec ? (isKo ? spec.nameKo : spec.nameEn) : pickText(locale, { ko: '빈 칸', en: 'Empty', ja: "空", zh: "空", fr: "Vide", es: "Vacío" })}
                     </div>
                     {cell.lastPayout > 0 && (
                       <span
@@ -348,7 +349,7 @@ export default function SlotRogue({ locale }: Props) {
                     )}
                     {cell.consumedThisSpin && (
                       <span className="absolute right-1 top-1 rounded bg-destructive px-1 text-xs font-bold text-destructive-foreground">
-                        {isKo ? '소비됨' : 'USED'}
+                        {pickText(locale, { ko: '소비됨', en: 'USED', ja: "使用済み", zh: "已用", fr: "UTILISÉ", es: "USADO" })}
                       </span>
                     )}
                   </div>
@@ -365,7 +366,7 @@ export default function SlotRogue({ locale }: Props) {
               disabled={state.status === 'victory' || state.status === 'evicted'}
               className="flex-1 rounded-xl bg-primary py-3.5 text-base font-extrabold text-primary-foreground shadow-sm hover:opacity-90 disabled:opacity-40"
             >
-              {isKo ? '🎰 레버 당기기 (SPIN REELS)' : '🎰 PULL SLOT LEVER (SPIN)'}
+              {pickText(locale, { ko: '🎰 레버 당기기 (SPIN REELS)', en: '🎰 PULL SLOT LEVER (SPIN)', ja: "🎰 レバーを引く（スピン）", zh: "🎰 拉动拉杆（旋转）", fr: "🎰 TIRER LE LEVIER", es: "🎰 TIRAR DE LA PALANCA" })}
             </button>
           </div>
 
@@ -373,7 +374,7 @@ export default function SlotRogue({ locale }: Props) {
           {state.synergyEvents.length > 0 && (
             <div className="mt-3 rounded-xl border border-border bg-secondary p-3 text-secondary-foreground">
               <div className="mb-1 text-xs font-bold text-primary">
-                {isKo ? '발동한 인접 시너지 로그' : 'Triggered Adjacency Synergies'}
+                {pickText(locale, { ko: '발동한 인접 시너지 로그', en: 'Triggered Adjacency Synergies', ja: "発動した隣接シナジー", zh: "触发的相邻协同", fr: "Synergies de voisinage déclenchées", es: "Sinergias de adyacencia activadas" })}
               </div>
               <ul className="space-y-1 text-xs">
                 {state.synergyEvents.map((ev, idx) => {
@@ -385,14 +386,10 @@ export default function SlotRogue({ locale }: Props) {
                       {SYMBOL_ICONS[ev.targetSymbol]} {isKo ? tgt.nameKo : tgt.nameEn} →{' '}
                       <strong className="text-primary">+${ev.bonusCoins}</strong>
                       {ev.destroyedTarget
-                        ? isKo
-                          ? ' (대상 심볼 소비·제거)'
-                          : ' (Target consumed)'
+                        ? pickText(locale, { ko: ' (대상 심볼 소비·제거)', en: ' (Target consumed)', ja: "（対象を消費）", zh: "（目标已消耗）", fr: " (cible consommée)", es: " (objetivo consumido)" })
                         : ''}
                       {ev.SpawnedSymbol
-                        ? isKo
-                          ? ' + 💎 사파이어 보석 생성!'
-                          : ' + 💎 Sapphire Gem spawned!'
+                        ? pickText(locale, { ko: ' + 💎 사파이어 보석 생성!', en: ' + 💎 Sapphire Gem spawned!', ja: " + 💎 サファイアが出た！", zh: " + 💎 生成了蓝宝石！", fr: " + 💎 Un saphir apparaît !", es: " + 💎 ¡Aparece un zafiro!" })
                         : ''}
                     </li>
                   );
@@ -413,12 +410,10 @@ export default function SlotRogue({ locale }: Props) {
                 className="size-16 animate-bounce drop-shadow-xl mb-1 select-none pointer-events-none"
               />
               <h3 className="text-lg font-extrabold text-primary">
-                {isKo ? '🏆 4차 임대료 완납! 악덕 집주인 격파!' : '🏆 All 4 Rent Cycles Paid! Landlord Defeated!'}
+                {pickText(locale, { ko: '🏆 4차 임대료 완납! 악덕 집주인 격파!', en: '🏆 All 4 Rent Cycles Paid! Landlord Defeated!', ja: "🏆 家賃を4回とも払った！大家に勝った！", zh: "🏆 4 期房租全部付清！击败了房东！", fr: "🏆 Les 4 loyers sont payés ! Le propriétaire est vaincu !", es: "🏆 ¡Pagados los 4 alquileres! ¡Casero derrotado!" })}
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                {isKo
-                  ? `최종 보유 코인 $${state.coins}로 모든 집세를 정복했습니다.`
-                  : `Cleared all rent milestones with $${state.coins} in the bank.`}
+                {pickText(locale, { ko: `최종 보유 코인 $${state.coins}로 모든 집세를 정복했습니다.`, en: `Cleared all rent milestones with $${state.coins} in the bank.`, ja: `手元に $${state.coins} 残して家賃の目標をすべて達成。`, zh: `账上还剩 $${state.coins}，完成全部房租目标。`, fr: `Tous les loyers sont payés, avec ${state.coins} $ en banque.`, es: `Todos los alquileres pagados, con ${state.coins} $ en el banco.` })}
               </p>
             </div>
           )}
@@ -426,12 +421,10 @@ export default function SlotRogue({ locale }: Props) {
           {state.status === 'evicted' && (
             <div className="rounded-2xl border border-destructive bg-destructive/10 p-4 text-center">
               <h3 className="text-lg font-extrabold text-destructive">
-                {isKo ? '💸 임대료 부족으로 퇴거당했습니다' : '💸 Evicted! Short on Rent'}
+                {pickText(locale, { ko: '💸 임대료 부족으로 퇴거당했습니다', en: '💸 Evicted! Short on Rent', ja: "💸 追い出された！家賃が足りない", zh: "💸 被赶出去了！房租不够", fr: "💸 Expulsé ! Loyer insuffisant", es: "💸 ¡Desahuciado! No llegas al alquiler" })}
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                {isKo
-                  ? '시너지 콤보 세트를 장착하거나 파괴형 심볼(고양이+우유, 괴도+금고)을 조합해 보세요.'
-                  : 'Try combining destructive multipliers like Cat+Milk or Thief+Safe.'}
+                {pickText(locale, { ko: '시너지 콤보 세트를 장착하거나 파괴형 심볼(고양이+우유, 괴도+금고)을 조합해 보세요.', en: 'Try combining destructive multipliers like Cat+Milk or Thief+Safe.', ja: "ネコ+ミルク、泥棒+金庫のような消費型の倍率を組み合わせてみよう。", zh: "试试猫+牛奶、小偷+保险箱这类消耗型倍率组合。", fr: "Essayez les multiplicateurs destructeurs comme Chat + Lait ou Voleur + Coffre.", es: "Prueba multiplicadores destructivos como Gato + Leche o Ladrón + Caja fuerte." })}
               </p>
             </div>
           )}
@@ -440,7 +433,7 @@ export default function SlotRogue({ locale }: Props) {
           <div className="rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm">
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-sm font-bold text-foreground">
-                {isKo ? '🃏 스핀 후 심볼 드래프트 (3택 1)' : '🃏 Post-Spin Symbol Draft (Pick 1)'}
+                {pickText(locale, { ko: '🃏 스핀 후 심볼 드래프트 (3택 1)', en: '🃏 Post-Spin Symbol Draft (Pick 1)', ja: "🃏 スピン後のシンボル選択（1つ選ぶ）", zh: "🃏 旋转后选符号（选 1 个）", fr: "🃏 Choix de symbole après le tour (1 au choix)", es: "🃏 Elige un símbolo tras la tirada (1)" })}
               </h3>
               <button
                 type="button"
@@ -448,7 +441,7 @@ export default function SlotRogue({ locale }: Props) {
                 disabled={state.rerollTokens <= 0}
                 className="rounded-lg border border-border bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground hover:bg-accent disabled:opacity-40"
               >
-                🎲 {isKo ? `리롤 (${state.rerollTokens})` : `Reroll (${state.rerollTokens})`}
+                🎲 {pickText(locale, { ko: `리롤 (${state.rerollTokens})`, en: `Reroll (${state.rerollTokens})`, ja: `振り直し（${state.rerollTokens}）`, zh: `重抽（${state.rerollTokens}）`, fr: `Relancer (${state.rerollTokens})`, es: `Reroll (${state.rerollTokens})` })}
               </button>
             </div>
 
@@ -458,6 +451,7 @@ export default function SlotRogue({ locale }: Props) {
                   key={symKey}
                   symKey={symKey}
                   isKo={isKo}
+                  locale={locale}
                   onSelect={() => handleDraft(symKey)}
                 />
               ))}
@@ -467,7 +461,7 @@ export default function SlotRogue({ locale }: Props) {
                 onClick={() => handleDraft('skip')}
                 className="w-full rounded-xl border border-border bg-secondary py-2 text-xs font-semibold text-secondary-foreground hover:bg-accent"
               >
-                {isKo ? '⏭️ 심볼 추가 건너뛰기 (덱 압축 유지)' : '⏭️ Skip Draft (Keep Deck Lean)'}
+                {pickText(locale, { ko: '⏭️ 심볼 추가 건너뛰기 (덱 압축 유지)', en: '⏭️ Skip Draft (Keep Deck Lean)', ja: "⏭️ 選ばない（デッキを軽く保つ）", zh: "⏭️ 跳过（保持牌组精简）", fr: "⏭️ Passer (garder un deck léger)", es: "⏭️ Saltar (mazo ligero)" })}
               </button>
             </div>
           </div>
@@ -475,9 +469,7 @@ export default function SlotRogue({ locale }: Props) {
           {/* Current Inventory Bag */}
           <div className="rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm">
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              {isKo
-                ? `보유 덱 심볼 목록 (${state.inventory.length}개)`
-                : `Current Deck Inventory (${state.inventory.length})`}
+              {pickText(locale, { ko: `보유 덱 심볼 목록 (${state.inventory.length}개)`, en: `Current Deck Inventory (${state.inventory.length})`, ja: `今のデッキ（${state.inventory.length}）`, zh: `当前牌组（${state.inventory.length}）`, fr: `Deck actuel (${state.inventory.length})`, es: `Mazo actual (${state.inventory.length})` })}
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {state.inventory.map((sym, i) => {

@@ -20,6 +20,7 @@ import {
   type HoldemStage,
 } from "../../lib/games/texas-holdem";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
+import { pickText } from "../../lib/games/pick-text";
 
 type UILocale = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 type Stage = "idle" | "preflop" | "flop" | "turn" | "river" | "showdown";
@@ -803,12 +804,12 @@ const TexasHoldem: React.FC<{ locale?: UILocale }> = ({ locale = "ko" }) => {
                   {shareStatus === "copied" ? (
                     <>
                       <Check className="size-4 text-primary" />
-                      <span>{locale === "ko" ? "복사됨!" : "Copied!"}</span>
+                      <span>{pickText(locale, { ko: "복사됨!", en: "Copied!", ja: "コピーしました！", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" })}</span>
                     </>
                   ) : (
                     <>
                       <Camera className="size-4" />
-                      <span>{locale === "ko" ? "성과 카드" : "Share"}</span>
+                      <span>{pickText(locale, { ko: "성과 카드", en: "Share", ja: "シェア", zh: "分享", fr: "Partager", es: "Compartir" })}</span>
                     </>
                   )}
                 </button>

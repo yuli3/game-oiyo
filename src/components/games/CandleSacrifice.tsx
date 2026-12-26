@@ -24,6 +24,7 @@ import {
   type BeastCard,
   type CandleSacrificeState,
 } from '../../lib/games/candle-sacrifice';
+import { pickText } from "../../lib/games/pick-text";
 
 interface Props {
   locale: string;
@@ -130,7 +131,7 @@ function TiltBellButton({
   );
 }
 
-function renderCostBadge(card: BeastCard, isKo: boolean) {
+function renderCostBadge(card: BeastCard, isKo: boolean, locale: string) {
   if (card.bloodCost > 0) {
     return (
       <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-xs font-bold text-destructive">
@@ -147,7 +148,7 @@ function renderCostBadge(card: BeastCard, isKo: boolean) {
   }
   return (
     <span className="rounded bg-primary/15 px-1.5 py-0.5 text-xs font-bold text-primary">
-      {isKo ? '무료' : 'FREE'}
+      {pickText(locale, { ko: '무료', en: 'FREE', ja: "無料", zh: "免费", fr: "GRATUIT", es: "GRATIS" })}
     </span>
   );
 }
@@ -156,11 +157,13 @@ function TiltHandCardButton({
   card,
   isSelected,
   isKo,
+  locale,
   onSelect,
 }: {
   card: BeastCard;
   isSelected: boolean;
   isKo: boolean;
+  locale: string;
   onSelect: () => void;
 }) {
   const { transformCss, onPointerMove, onPointerLeave, triggerPop } = useCardTiltPro();
@@ -187,7 +190,7 @@ function TiltHandCardButton({
           <span className="text-xs font-bold text-foreground">
             {isKo ? card.nameKo : card.nameEn} (⚔️{card.attack}/❤️{card.hp})
           </span>
-          {renderCostBadge(card, isKo)}
+          {renderCostBadge(card, isKo, locale)}
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {isKo ? card.sigilDescKo : card.sigilDescEn}
@@ -254,7 +257,7 @@ export default function CandleSacrifice({ locale }: Props) {
       playCabinAudio('sacrifice');
       MobileHapticsPro.heavy();
       addTrauma(0.28);
-      const newPop = { id: Date.now() + Math.random(), lane: idx, text: isKo ? '🩸 희생! +1 피' : '🩸 Sacrificed! +1 Blood' };
+      const newPop = { id: Date.now() + Math.random(), lane: idx, text: pickText(locale, { ko: '🩸 희생! +1 피', en: '🩸 Sacrificed! +1 Blood', ja: "🩸 いけにえ！+1 血", zh: "🩸 已献祭！+1 血", fr: "🩸 Sacrifié ! +1 sang", es: "🩸 ¡Sacrificado! +1 sangre" }) };
       setBloodPops((prev) => [...prev, newPop]);
       setTimeout(() => {
         setBloodPops((prev) => prev.filter((p) => p.id !== newPop.id));
@@ -296,7 +299,7 @@ export default function CandleSacrifice({ locale }: Props) {
             <img src={CANDLE_SACRIFICE_SPRITES.scale} alt="" className="size-8 object-contain" />
             <div>
               <div className="text-xs text-muted-foreground">
-                {isKo ? '⚖️ 이빨 천칭 (-5 패배 ~ +5 승리)' : '⚖️ Teeth Scale (-5 to +5)'}
+                {pickText(locale, { ko: '⚖️ 이빨 천칭 (-5 패배 ~ +5 승리)', en: '⚖️ Teeth Scale (-5 to +5)', ja: "⚖️ 歯の天秤（-5〜+5）", zh: "⚖️ 牙齿天平（-5 到 +5）", fr: "⚖️ Balance des dents (−5 à +5)", es: "⚖️ Balanza de dientes (−5 a +5)" })}
               </div>
               <div className="text-xl font-extrabold text-primary">
                 {state.scaleBalance > 0
@@ -311,7 +314,7 @@ export default function CandleSacrifice({ locale }: Props) {
             <img src={CANDLE_SACRIFICE_SPRITES.candle} alt="" className="size-8 object-contain" />
             <div>
               <div className="text-xs text-muted-foreground">
-                {isKo ? '생명 촛불 / 뼈 토큰' : 'Life Candles / Bone Tokens'}
+                {pickText(locale, { ko: '생명 촛불 / 뼈 토큰', en: 'Life Candles / Bone Tokens', ja: "命のろうそく / 骨トークン", zh: "生命蜡烛 / 骨头代币", fr: "Bougies de vie / jetons d’os", es: "Velas de vida / fichas de hueso" })}
               </div>
               <div className="text-lg font-bold text-foreground">
                 {'🕯️'.repeat(state.candlesRemaining)}{' '}
@@ -327,14 +330,14 @@ export default function CandleSacrifice({ locale }: Props) {
             onClick={() => setState(applyWinningFormationPreset(state))}
             className="rounded-xl border border-border bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground hover:bg-accent"
           >
-            {isKo ? '⚡ 필승 야수 진형 장착' : '⚡ Load Lethal Beast Formation'}
+            {pickText(locale, { ko: '⚡ 필승 야수 진형 장착', en: '⚡ Load Lethal Beast Formation', ja: "⚡ 強い獣の陣形を読み込む", zh: "⚡ 载入致命兽阵", fr: "⚡ Charger une formation de bêtes mortelles", es: "⚡ Cargar formación de bestias letales" })}
           </button>
           <button
             type="button"
             onClick={() => setState(createCandleSacrificeState())}
             className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold hover:bg-accent"
           >
-            {isKo ? '새 결투' : 'New Duel'}
+            {pickText(locale, { ko: '새 결투', en: 'New Duel', ja: "新しい対決", zh: "新的对决", fr: "Nouveau duel", es: "Nuevo duelo" })}
           </button>
         </div>
       </div>
@@ -344,9 +347,7 @@ export default function CandleSacrifice({ locale }: Props) {
         <div className="mb-4 flex flex-col items-center gap-2 rounded-2xl border border-primary bg-primary/10 p-4 text-center">
           <img src={CANDLE_SACRIFICE_SPRITES.trophy} alt="" className="size-14 object-contain animate-bounce drop-shadow-md" />
           <h3 className="text-lg font-extrabold text-primary">
-            {isKo
-              ? '🏆 천칭이 +5까지 기울었습니다! 오두막 그림자 지배자 격파!'
-              : '🏆 The Scale Tipped to +5! Cabin Shadow Master Defeated!'}
+            {pickText(locale, { ko: '🏆 천칭이 +5까지 기울었습니다! 오두막 그림자 지배자 격파!', en: '🏆 The Scale Tipped to +5! Cabin Shadow Master Defeated!', ja: "🏆 天秤が+5に傾いた！小屋の影の主に勝った！", zh: "🏆 天平倾向 +5！击败了小屋暗影之主！", fr: "🏆 La balance penche à +5 ! Le maître de l’ombre est vaincu !", es: "🏆 ¡La balanza llega a +5! ¡Derrotaste al amo de las sombras!" })}
           </h3>
         </div>
       )}
@@ -354,9 +355,7 @@ export default function CandleSacrifice({ locale }: Props) {
       {state.status === 'defeat' && (
         <div className="mb-4 rounded-2xl border border-destructive bg-destructive/10 p-4 text-center">
           <h3 className="text-lg font-extrabold text-destructive">
-            {isKo
-              ? '🕯️ 두 개의 촛불이 모두 꺼졌습니다. 다시 도전하세요!'
-              : '🕯️ Both Candles Extinguished! Try Again!'}
+            {pickText(locale, { ko: '🕯️ 두 개의 촛불이 모두 꺼졌습니다. 다시 도전하세요!', en: '🕯️ Both Candles Extinguished! Try Again!', ja: "🕯️ ろうそくが両方消えた！もう一度！", zh: "🕯️ 两支蜡烛都熄灭了！再试一次！", fr: "🕯️ Les deux bougies sont éteintes ! Réessayez !", es: "🕯️ ¡Se apagaron las dos velas! ¡Inténtalo otra vez!" })}
           </h3>
         </div>
       )}
@@ -367,7 +366,7 @@ export default function CandleSacrifice({ locale }: Props) {
           {/* Enemy Queue Row */}
           <div>
             <div className="mb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              {isKo ? '👁️ 적 예고 열 (다음 턴 전진)' : '👁️ Enemy Queue (Advances Next Turn)'}
+              {pickText(locale, { ko: '👁️ 적 예고 열 (다음 턴 전진)', en: '👁️ Enemy Queue (Advances Next Turn)', ja: "👁️ 敵の待機列（次のターンに前進）", zh: "👁️ 敌方队列（下回合前进）", fr: "👁️ File ennemie (avance au prochain tour)", es: "👁️ Cola enemiga (avanza el próximo turno)" })}
             </div>
             <div className="grid grid-cols-4 gap-2.5">
               {state.enemyQueue.map((card, idx) => (
@@ -387,7 +386,7 @@ export default function CandleSacrifice({ locale }: Props) {
                     </>
                   ) : (
                     <span className="text-xs text-muted-foreground">
-                      {isKo ? '대기 없음' : 'Empty'}
+                      {pickText(locale, { ko: '대기 없음', en: 'Empty', ja: "空", zh: "空", fr: "Vide", es: "Vacío" })}
                     </span>
                   )}
                 </div>
@@ -398,7 +397,7 @@ export default function CandleSacrifice({ locale }: Props) {
           {/* Enemy Active Row */}
           <div>
             <div className="mb-1 text-xs font-bold uppercase tracking-wider text-destructive">
-              {isKo ? '🐺 적 전선 열 (현재 교전 중)' : '🐺 Enemy Combat Row'}
+              {pickText(locale, { ko: '🐺 적 전선 열 (현재 교전 중)', en: '🐺 Enemy Combat Row', ja: "🐺 敵の戦闘列", zh: "🐺 敌方战斗排", fr: "🐺 Rangée ennemie", es: "🐺 Fila enemiga" })}
             </div>
             <div className="grid grid-cols-4 gap-2.5">
               {state.enemyRow.map((card, idx) => (
@@ -418,7 +417,7 @@ export default function CandleSacrifice({ locale }: Props) {
                     </>
                   ) : (
                     <span className="text-xs text-muted-foreground">
-                      {isKo ? '빈 전선' : 'Open Lane'}
+                      {pickText(locale, { ko: '빈 전선', en: 'Open Lane', ja: "空きレーン", zh: "空位", fr: "Voie libre", es: "Carril libre" })}
                     </span>
                   )}
                 </div>
@@ -430,15 +429,11 @@ export default function CandleSacrifice({ locale }: Props) {
           <div>
             <div className="mb-1 flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-primary">
-                {isKo
-                  ? '🕯️ 아군 전선 열 (클릭하여 소환 또는 피의 공양)'
-                  : '🕯️ Player Row (Click to Summon or Sacrifice Blood)'}
+                {pickText(locale, { ko: '🕯️ 아군 전선 열 (클릭하여 소환 또는 피의 공양)', en: '🕯️ Player Row (Click to Summon or Sacrifice Blood)', ja: "🕯️ 自分の列（クリックで召喚・いけにえ）", zh: "🕯️ 我方排（点击召唤或献祭）", fr: "🕯️ Votre rangée (cliquez pour invoquer ou sacrifier)", es: "🕯️ Tu fila (haz clic para invocar o sacrificar)" })}
               </span>
               {selectedCard && selectedCard.bloodCost > 0 && (
                 <span className="text-xs font-bold text-destructive">
-                  {isKo
-                    ? `🩸 제물 선택: ${state.sacrificedLanes.length} / ${selectedCard.bloodCost}`
-                    : `🩸 Sacrifices: ${state.sacrificedLanes.length} / ${selectedCard.bloodCost}`}
+                  {pickText(locale, { ko: `🩸 제물 선택: ${state.sacrificedLanes.length} / ${selectedCard.bloodCost}`, en: `🩸 Sacrifices: ${state.sacrificedLanes.length} / ${selectedCard.bloodCost}`, ja: `🩸 いけにえ: ${state.sacrificedLanes.length} / ${selectedCard.bloodCost}`, zh: `🩸 献祭：${state.sacrificedLanes.length} / ${selectedCard.bloodCost}`, fr: `🩸 Sacrifices : ${state.sacrificedLanes.length} / ${selectedCard.bloodCost}`, es: `🩸 Sacrificios: ${state.sacrificedLanes.length} / ${selectedCard.bloodCost}` })}
                 </span>
               )}
             </div>
@@ -479,13 +474,13 @@ export default function CandleSacrifice({ locale }: Props) {
                         </span>
                         {isSacrificed && (
                           <span className="mt-1 text-xs font-bold text-destructive">
-                            {isKo ? '🩸 제물 지정됨' : '🩸 Marked'}
+                            {pickText(locale, { ko: '🩸 제물 지정됨', en: '🩸 Marked', ja: "🩸 選択済み", zh: "🩸 已标记", fr: "🩸 Marqué", es: "🩸 Marcado" })}
                           </span>
                         )}
                       </>
                     ) : (
                       <span className="text-xs font-semibold text-muted-foreground">
-                        {isKo ? `+ ${idx + 1}번 레인 배치` : `+ Place Lane ${idx + 1}`}
+                        {pickText(locale, { ko: `+ ${idx + 1}번 레인 배치`, en: `+ Place Lane ${idx + 1}`, ja: `+ レーン ${idx + 1} に置く`, zh: `+ 放到第 ${idx + 1} 道`, fr: `+ Poser voie ${idx + 1}`, es: `+ Colocar carril ${idx + 1}` })}
                       </span>
                     )}
                   </TiltPlayerLaneButton>
@@ -503,7 +498,7 @@ export default function CandleSacrifice({ locale }: Props) {
                 disabled={state.squirrelsLeft <= 0}
                 className="game-btn px-3 py-2 text-xs"
               >
-                🐿️ {isKo ? `다람쥐 뽑기 (${state.squirrelsLeft})` : `Draw Squirrel (${state.squirrelsLeft})`}
+                🐿️ {pickText(locale, { ko: `다람쥐 뽑기 (${state.squirrelsLeft})`, en: `Draw Squirrel (${state.squirrelsLeft})`, ja: `リスを引く（${state.squirrelsLeft}）`, zh: `抽松鼠（${state.squirrelsLeft}）`, fr: `Piocher un écureuil (${state.squirrelsLeft})`, es: `Robar ardilla (${state.squirrelsLeft})` })}
               </button>
               <button
                 type="button"
@@ -511,7 +506,7 @@ export default function CandleSacrifice({ locale }: Props) {
                 disabled={state.mainDeck.length <= 0}
                 className="game-btn px-3 py-2 text-xs"
               >
-                🐺 {isKo ? `야수 덱 뽑기 (${state.mainDeck.length})` : `Draw Beast (${state.mainDeck.length})`}
+                🐺 {pickText(locale, { ko: `야수 덱 뽑기 (${state.mainDeck.length})`, en: `Draw Beast (${state.mainDeck.length})`, ja: `獣を引く（${state.mainDeck.length}）`, zh: `抽野兽（${state.mainDeck.length}）`, fr: `Piocher une bête (${state.mainDeck.length})`, es: `Robar bestia (${state.mainDeck.length})` })}
               </button>
             </div>
 
@@ -520,7 +515,7 @@ export default function CandleSacrifice({ locale }: Props) {
               disabled={state.status !== 'player-turn'}
               className="game-btn game-btn-live px-5 py-2.5 text-sm"
             >
-              🔔 {isKo ? '전투 종 울리기 (END TURN)' : 'RING COMBAT BELL (STRIKE)'}
+              🔔 {pickText(locale, { ko: '전투 종 울리기 (END TURN)', en: 'RING COMBAT BELL (STRIKE)', ja: "戦闘の鐘を鳴らす（攻撃）", zh: "敲响战斗铃（攻击）", fr: "SONNER LA CLOCHE (ATTAQUE)", es: "TOCAR LA CAMPANA (ATAQUE)" })}
             </TiltBellButton>
           </div>
         </div>
@@ -529,7 +524,7 @@ export default function CandleSacrifice({ locale }: Props) {
         <div className="lg:col-span-4 flex flex-col gap-4">
           <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
             <h3 className="mb-2 text-sm font-bold text-foreground">
-              {isKo ? `✋ 보유 손패 (${state.hand.length}장)` : `✋ Your Hand (${state.hand.length})`}
+              {pickText(locale, { ko: `✋ 보유 손패 (${state.hand.length}장)`, en: `✋ Your Hand (${state.hand.length})`, ja: `✋ 手札（${state.hand.length}）`, zh: `✋ 手牌（${state.hand.length}）`, fr: `✋ Votre main (${state.hand.length})`, es: `✋ Tu mano (${state.hand.length})` })}
             </h3>
             <div className="space-y-2">
               {state.hand.map((card) => (
@@ -538,6 +533,7 @@ export default function CandleSacrifice({ locale }: Props) {
                   card={card}
                   isSelected={card.id === state.selectedHandCardId}
                   isKo={isKo}
+                  locale={locale}
                   onSelect={() => setState(selectHandCard(state, card.id))}
                 />
               ))}
@@ -546,7 +542,7 @@ export default function CandleSacrifice({ locale }: Props) {
 
           <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              {isKo ? '📜 오두막 결투 기록' : '📜 Cabin Combat Log'}
+              {pickText(locale, { ko: '📜 오두막 결투 기록', en: '📜 Cabin Combat Log', ja: "📜 小屋の戦闘記録", zh: "📜 小屋战斗日志", fr: "📜 Journal de combat", es: "📜 Registro de combate" })}
             </h3>
             <ul className="space-y-1.5 text-xs text-muted-foreground">
               {(isKo ? state.combatLogKo : state.combatLogEn).map((line, i) => (
