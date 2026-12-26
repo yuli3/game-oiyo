@@ -87,8 +87,7 @@ export function buildLevel(stage: number, variant = 0): SliceLevel {
 
 export const LEVELS: SliceLevel[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildLevel(i));
 
-export function newSlice(stage: number): SliceState {
-  const level = LEVELS[stage];
+export function newSlice(stage: number, level: SliceLevel = LEVELS[stage]): SliceState {
   return { level, time: 0, fed: 0, left: level.length, hearts: HEARTS, good: 0, perfect: 0, streak: 0, slices: [], over: false, won: false, cutAt: -1 };
 }
 

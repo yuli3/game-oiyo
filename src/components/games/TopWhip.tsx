@@ -11,8 +11,9 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { FIELD_H, FIELD_W, LEVELS, STAGE_COUNT, TOP_R, WHIP_SLUG, aimPoint, newWhip, parTime, sledX, starsFor, stepWhip, whip, type WhipState } from "../../lib/games/top-whip";
+import { FIELD_H, FIELD_W, LEVELS, buildLevel, STAGE_COUNT, TOP_R, WHIP_SLUG, aimPoint, newWhip, parTime, sledX, starsFor, stepWhip, whip, type WhipState } from "../../lib/games/top-whip";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -106,7 +107,8 @@ export default function TopWhip({ locale: pageLocale }: { locale?: string }) {
   const pops = useRef<Pop[]>([]);
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
-  const level = LEVELS[stage];
+  const [board, setBoard] = useState<(typeof LEVELS)[number]>(LEVELS[0]);
+  const level = board;
   const par = useMemo(() => parTime(stage), [stage]);
 
   useRunRecord(WHIP_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
@@ -118,8 +120,10 @@ export default function TopWhip({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildLevel, s);
+    setBoard(fresh);
     setStage(s);
-    sRef.current = newWhip(s);
+    sRef.current = newWhip(s, fresh);
     live.current = false;
     swipe.current = null;
     trail.current = [];

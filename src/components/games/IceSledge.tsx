@@ -11,8 +11,9 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { FIELD_H, FIELD_W, LEVELS, SLEDGE_SLUG, SLED_SCREEN_Y, STAGE_COUNT, centerX, lineX, newSledge, push, rivalD, starsFor, stepSledge, type Side, type Sledge, type SledgeEvents } from "../../lib/games/ice-sledge";
+import { FIELD_H, FIELD_W, LEVELS, buildLevel, SLEDGE_SLUG, SLED_SCREEN_Y, STAGE_COUNT, centerX, lineX, newSledge, push, rivalD, starsFor, stepSledge, type Side, type Sledge, type SledgeEvents } from "../../lib/games/ice-sledge";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -100,7 +101,8 @@ export default function IceSledge({ locale: pageLocale }: { locale?: string }) {
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const level = LEVELS[stage];
+  const [board, setBoard] = useState<(typeof LEVELS)[number]>(LEVELS[0]);
+  const level = board;
 
   useRunRecord(SLEDGE_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -111,8 +113,10 @@ export default function IceSledge({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((st: number) => {
+    const fresh = rollStage(buildLevel, st);
+    setBoard(fresh);
     setStage(st);
-    sRef.current = newSledge(st);
+    sRef.current = newSledge(st, fresh);
     started.current = false;
     queued.current = [];
     parts.current = [];

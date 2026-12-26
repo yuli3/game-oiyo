@@ -115,8 +115,8 @@ export const LEVELS: Level[] = Array.from({ length: STAGE_COUNT }, (_, i) => bui
 
 export const DUO_LEVEL: Level = { stage: -1, stones: 4, need: 0, reds: [], rocks: [], snow: [] };
 
-export function newPond(stage: number, mode: Mode = "solo"): Pond {
-  const level = mode === "duo" ? DUO_LEVEL : LEVELS[stage];
+export function newPond(stage: number, mode: Mode = "solo", picked: Level = LEVELS[stage]): Pond {
+  const level = mode === "duo" ? DUO_LEVEL : picked;
   const stones: Stone[] = level.reds.map((r) => ({ x: r.x, y: r.y, vx: 0, vy: 0, team: 1, spin: 0, alive: true }));
   return { level, mode, stones, thrown: [0, 0], turn: 0, active: -1, sweeping: false, time: 0, over: false, won: false };
 }

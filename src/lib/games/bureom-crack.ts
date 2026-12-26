@@ -73,8 +73,8 @@ export function buildLevel(stage: number, variant = 0): BureomLevel {
 
 export const LEVELS: BureomLevel[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildLevel(i));
 
-export function newBureom(stage: number): BureomState {
-  return { level: LEVELS[stage], index: 0, pressure: 0, biting: false, hearts: HEARTS, cracked: 0, perfect: 0, over: false, won: false, time: 0 };
+export function newBureom(stage: number, level: BureomLevel = LEVELS[stage]): BureomState {
+  return { level, index: 0, pressure: 0, biting: false, hearts: HEARTS, cracked: 0, perfect: 0, over: false, won: false, time: 0 };
 }
 
 export function current(s: BureomState): Nut | null {

@@ -12,10 +12,11 @@ import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from 
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawBackdrop, drawParticles, drawSprite, spawnBurst, stepParticles, type BackdropSpec, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
 import {
-  BODY_PAD, EAR_W, FIELD_H, FIELD_W, GROUND, HAND, LEVELS, NECK_H, PULL_MAX, STAGE_COUNT, TUHO_SLUG, earsAt, launchVelocity, newThrowing, potXAt, starsFor, stepThrowing, throwArrow,
+  BODY_PAD, EAR_W, FIELD_H, FIELD_W, GROUND, HAND, LEVELS, buildLevel, NECK_H, PULL_MAX, STAGE_COUNT, TUHO_SLUG, earsAt, launchVelocity, newThrowing, potXAt, starsFor, stepThrowing, throwArrow,
   type Throwing,
 } from "../../lib/games/tuho-toss";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -110,7 +111,8 @@ export default function TuhoToss({ locale: pageLocale }: { locale?: string }) {
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
 
-  const level = LEVELS[stage];
+  const [board, setBoard] = useState<(typeof LEVELS)[number]>(LEVELS[0]);
+  const level = board;
   useRunRecord(TUHO_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
@@ -120,8 +122,10 @@ export default function TuhoToss({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildLevel, s);
+    setBoard(fresh);
     setStage(s);
-    sRef.current = newThrowing(s);
+    sRef.current = newThrowing(s, fresh);
     pull.current = null;
     parts.current = [];
     pops.current = [];

@@ -88,8 +88,8 @@ export function buildLevel(stage: number, variant = 0): TuhoLevel {
 
 export const LEVELS: TuhoLevel[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildLevel(i));
 
-export function newThrowing(stage: number): Throwing {
-  return { level: LEVELS[stage], time: 0, arrows: [], thrown: 0, points: 0, over: false, won: false };
+export function newThrowing(stage: number, picked: TuhoLevel = LEVELS[stage]): Throwing {
+  return { level: picked, time: 0, arrows: [], thrown: 0, points: 0, over: false, won: false };
 }
 
 /** Pot centre at a moment in time (it slides on a cart in later stages). */

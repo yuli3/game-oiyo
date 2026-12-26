@@ -11,8 +11,9 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BUREOM_SLUG, HEARTS, LEVELS, PEBBLE, STAGE_COUNT, bite, current, newBureom, release, starsFor, stepBureom, toss, type BiteResult, type BureomState } from "../../lib/games/bureom-crack";
+import { BUREOM_SLUG, HEARTS, LEVELS, buildLevel, PEBBLE, STAGE_COUNT, bite, current, newBureom, release, starsFor, stepBureom, toss, type BiteResult, type BureomState } from "../../lib/games/bureom-crack";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -115,7 +116,8 @@ export default function BureomCrack({ locale: pageLocale }: { locale?: string })
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const level = LEVELS[stage];
+  const [board, setBoard] = useState<(typeof LEVELS)[number]>(LEVELS[0]);
+  const level = board;
 
   useRunRecord(BUREOM_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -126,8 +128,10 @@ export default function BureomCrack({ locale: pageLocale }: { locale?: string })
   }, []);
 
   const start = useCallback((st: number) => {
+    const fresh = rollStage(buildLevel, st);
+    setBoard(fresh);
     setStage(st);
-    sRef.current = newBureom(st);
+    sRef.current = newBureom(st, fresh);
     press.current = null;
     parts.current = [];
     pops.current = [];

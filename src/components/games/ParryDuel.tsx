@@ -11,8 +11,9 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { FOCUS_MAX, PARRY_SLUG, PARRY_STAGES, PLAYER_HP, STAGE_COUNT, choose, combo, focusCost, hitTime, newDuel, starsFor, stepDuel, tap, type Duel, type Move } from "../../lib/games/parry-duel";
+import { FOCUS_MAX, PARRY_SLUG, PARRY_STAGES, buildStage, PLAYER_HP, STAGE_COUNT, choose, combo, focusCost, hitTime, newDuel, starsFor, stepDuel, tap, type Duel, type Move } from "../../lib/games/parry-duel";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -112,9 +113,12 @@ export default function ParryDuel({ locale: pageLocale }: { locale?: string }) {
     haptics.current?.fire(h[cue]);
   }, []);
 
+  const [board, setBoard] = useState<(typeof PARRY_STAGES)[number]>(PARRY_STAGES[0]);
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    dRef.current = newDuel(PARRY_STAGES[s]);
+    dRef.current = newDuel(fresh);
     input.current = [];
     parts.current = [];
     pops.current = [];
@@ -317,7 +321,7 @@ export default function ParryDuel({ locale: pageLocale }: { locale?: string }) {
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge variant="secondary">{fill(c.stage, stage + 1)}</Badge>
-        <Badge variant="outline">{`${c.rival} ${PARRY_STAGES[stage].hp}`}</Badge>
+        <Badge variant="outline">{`${c.rival} ${board.hp}`}</Badge>
         <div className="ml-auto flex gap-1">
           <Button variant="ghost" size="icon" className="size-11" onClick={() => start(stage)} aria-label={c.again}>
             <RotateCcw className="size-5" />

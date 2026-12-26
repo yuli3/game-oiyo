@@ -155,8 +155,7 @@ export function buildLevel(stage: number, variant = 0): WhipLevel {
 
 export const LEVELS: WhipLevel[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildLevel(i));
 
-export function newWhip(stage: number): WhipState {
-  const level = LEVELS[stage];
+export function newWhip(stage: number, level: WhipLevel = LEVELS[stage]): WhipState {
   return { level, top: { x: level.start.x, y: level.start.y, vx: 0, vy: 0, spin: 0.8, angle: 0 }, next: 0, time: 0, whips: 0, cool: 0, end: null, lastHit: -1 };
 }
 

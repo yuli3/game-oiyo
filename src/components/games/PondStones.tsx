@@ -12,10 +12,11 @@ import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from 
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawBackdrop, drawParticles, drawSprite, spawnBurst, stepParticles, type BackdropSpec, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
 import {
-  DUO_LEVEL, FIELD_H, FIELD_W, HOG_Y, HOUSE, LEVELS, POND_SLUG, STAGE_COUNT, START, STONE_R, canThrow, duoWinner, newPond, scoreFor, setSweep, starsFor, stepPond,
+  DUO_LEVEL, FIELD_H, FIELD_W, HOG_Y, HOUSE, LEVELS, buildLevel, POND_SLUG, STAGE_COUNT, START, STONE_R, canThrow, duoWinner, newPond, scoreFor, setSweep, starsFor, stepPond,
   stonesLeft, straightStop, throwStone, type Mode, type Pond, type Spin,
 } from "../../lib/games/pond-stones";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -115,8 +116,9 @@ export default function PondStones({ locale: pageLocale }: { locale?: string }) 
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
 
-  const level = mode === "duo" ? DUO_LEVEL : LEVELS[stage];
-  useRunRecord(POND_SLUG, Boolean(over?.won && mode === "solo"), over ? starsFor(over.used, LEVELS[stage]) : 0, "score", `stage-${stage + 1}`);
+  const [board, setBoard] = useState<(typeof LEVELS)[number]>(LEVELS[0]);
+  const level = mode === "duo" ? DUO_LEVEL : board;
+  useRunRecord(POND_SLUG, Boolean(over?.won && mode === "solo"), over ? starsFor(over.used, board) : 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
     cues.current?.play(cue);
@@ -130,9 +132,11 @@ export default function PondStones({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number, m: Mode) => {
+    const fresh = rollStage(buildLevel, s);
+    setBoard(fresh);
     setStage(s);
     setMode(m);
-    pondRef.current = newPond(s, m);
+    pondRef.current = newPond(s, m, fresh);
     aim.current = null;
     rub.current = null;
     parts.current = [];
@@ -362,7 +366,7 @@ export default function PondStones({ locale: pageLocale }: { locale?: string }) 
 
   const team = hud.turn === 0 ? c.p1 : c.p2;
   const tags = mode === "duo" ? [] : ([level.reds.some((r) => r.y > HOUSE.y + 80) ? c.guard : null, level.rocks.length ? c.rock : null, level.snow.length ? c.snow : null].filter(Boolean) as string[]);
-  const stars = over && mode === "solo" && over.won ? starsFor(over.used, LEVELS[stage]) : 0;
+  const stars = over && mode === "solo" && over.won ? starsFor(over.used, board) : 0;
 
   return (
     <div

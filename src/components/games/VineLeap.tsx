@@ -11,9 +11,10 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { DT, HEARTS, STAGE_COUNT, VINE_SLUG, VINE_STAGES, hold, letGo, newLeap, starsFor, step, swingAngle, type Leap } from "../../lib/games/vine-leap";
+import { DT, HEARTS, STAGE_COUNT, VINE_SLUG, VINE_STAGES, buildStage, hold, letGo, newLeap, starsFor, step, swingAngle, type Leap } from "../../lib/games/vine-leap";
 import { BANANA_ART, KNOT_ART, MONKEY_ART } from "../../lib/games/vine-leap-art";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -161,8 +162,9 @@ export default function VineLeap({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
     setStage(s);
-    leapRef.current = newLeap(VINE_STAGES[s]);
+    leapRef.current = newLeap(fresh);
     started.current = false;
     down.current = false;
     acc.current = 0;

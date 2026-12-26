@@ -97,8 +97,7 @@ export function buildLevel(stage: number, variant = 0): NeolLevel {
 
 export const LEVELS: NeolLevel[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildLevel(i));
 
-export function newNeol(stage: number): Neol {
-  const level = LEVELS[stage];
+export function newNeol(stage: number, level: NeolLevel = LEVELS[stage]): Neol {
   return {
     level,
     time: 0,
