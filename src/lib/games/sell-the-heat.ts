@@ -10,6 +10,7 @@
  *
  * Pure and deterministic: each stage's morning is seeded.
  */
+import { mixSeed } from "./stage-variety";
 
 export const HEAT_SLUG = "sell-the-heat";
 export const STAGE_COUNT = 30;
@@ -178,9 +179,9 @@ function shape(stage: number) {
   };
 }
 
-export function buildStage(stage: number): HeatStage {
+export function buildStage(stage: number, variant = 0): HeatStage {
   const sh = shape(stage);
-  const rng = mulberry(8100 + stage * 37);
+  const rng = mulberry(mixSeed(8100 + stage * 37, variant));
   const turns: Turn[] = [];
   let t = 1;
   const busyUntil = new Array(WINDOWS).fill(0);

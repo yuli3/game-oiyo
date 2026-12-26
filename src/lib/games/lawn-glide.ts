@@ -8,6 +8,7 @@
  * Pure and deterministic: every lawn is checked by a breadth-first search over (mower square, squares mowed) for its
  * fewest glides (its par), and against human-like and random players.
  */
+import { mixSeed, rollFair } from "./stage-variety";
 
 export const LAWN_SLUG = "lawn-glide";
 export const STAGE_COUNT = 30;
@@ -276,11 +277,11 @@ function carve(w: number, h: number, segs: number, rng: () => number): { walls: 
   return { walls: carved.map((c) => (c ? 0 : 1)), start };
 }
 
-export function buildStage(stage: number): LawnStage {
+function rollStage(stage: number, variant: number): LawnStage {
   const sh = shape(stage);
   const { w, h } = sh;
   for (let attempt = 0; attempt < 3000; attempt++) {
-    const rng = mulberry(512000 + stage * 6151 + attempt * 104729);
+    const rng = mulberry(mixSeed(512000 + stage * 6151 + attempt * 104729, variant));
     const c = carve(w, h, sh.segs[0] + Math.floor(rng() * (sh.segs[1] - sh.segs[0] + 1)), rng);
     if (!c) continue;
     const grass = c.walls.filter((v) => !v).length;
@@ -295,6 +296,11 @@ export function buildStage(stage: number): LawnStage {
     return st;
   }
   throw new Error(`lawn-glide stage ${stage + 1}: no fair lawn`);
+}
+
+/** A fresh layout per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): LawnStage {
+  return rollFair(variant, (v) => rollStage(stage, v), (st) => [11, 12, 13, 14].every((seed) => pilot(st, { ...HUMAN_MOWERS[0], slip: 0.25, seed }).won) && [1, 2, 3, 4, 5, 6, 21, 22, 23, 24].every((seed) => !pilot(st, { mode: "random", seed }).won));
 }
 
 export const LAWN_STAGES: LawnStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));

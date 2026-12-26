@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,9 +11,10 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { HIT_R, MISSES, PANEL_H, PANEL_W, STAGE_COUNT, TWIN_SLUG, TWIN_STAGES, bottomThings, diffAt, newSearch, starsFor, tap, type Search, type Thing } from "../../lib/games/twin-rooms";
+import { HIT_R, MISSES, PANEL_H, PANEL_W, STAGE_COUNT, TWIN_SLUG, TWIN_STAGES, buildStage, bottomThings, diffAt, newSearch, starsFor, tap, type Search, type Thing } from "../../lib/games/twin-rooms";
 import { itemArt } from "../../lib/games/twin-rooms-art";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -178,8 +180,8 @@ export default function TwinRooms({ locale: pageLocale }: { locale?: string }) {
   const bottom = useRef<Thing[]>([]);
   const crosses = useRef<Array<{ x: number; y: number; t: number }>>([]);
   const marker = useRef<{ x: number; y: number; shown: boolean }>({ x: PANEL_W / 2, y: PANEL_H / 2, shown: false });
-  const st = TWIN_STAGES[stage];
-
+  const [board, setBoard] = useState<(typeof TWIN_STAGES)[number]>(TWIN_STAGES[0]);
+  const st = board;
   useRunRecord(TWIN_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
@@ -189,9 +191,11 @@ export default function TwinRooms({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    searchRef.current = newSearch(TWIN_STAGES[s]);
-    bottom.current = bottomThings(TWIN_STAGES[s]);
+    searchRef.current = newSearch(fresh);
+    bottom.current = bottomThings(fresh);
     crosses.current = [];
     marker.current = { x: PANEL_W / 2, y: PANEL_H / 2, shown: false };
     setFound(0);
@@ -389,7 +393,7 @@ export default function TwinRooms({ locale: pageLocale }: { locale?: string }) {
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

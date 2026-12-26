@@ -7,6 +7,7 @@
  *
  * Pure and deterministic: every board's pins and spin are seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const CORK_SLUG = "cork-spin";
 export const STAGE_COUNT = 30;
@@ -205,10 +206,10 @@ function shape(stage: number) {
 /** Human-like throwers: a quarter second to react, taps off by up to a twentieth either way. */
 export const HUMAN_THROWERS: ThrowerOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ react: 0.28, jitter: 0.05, margin: 0.1, seed }));
 
-export function buildStage(stage: number): CorkStage {
+export function buildStage(stage: number, variant = 0): CorkStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 300; attempt++) {
-    const rng = mulberry(431000 + stage * 277 + attempt * 7919);
+    const rng = mulberry(mixSeed(431000 + stage * 277 + attempt * 7919, variant));
     const fixed: number[] = [];
     const spots = shuffle(Array.from({ length: 24 }, (_, k) => (k / 24) * TAU), rng);
     for (const a of spots) if (fixed.length < sh.fixed && fixed.every((f) => dist(f, a) >= TAU / 9)) fixed.push(a);

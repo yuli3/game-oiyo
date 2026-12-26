@@ -10,6 +10,7 @@
  *
  * Pure and deterministic: lines and deliveries are seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const YEONTAN_SLUG = "yeontan-relay";
 export const STAGE_COUNT = 30;
@@ -205,9 +206,9 @@ export const HUMAN_LEADERS: PilotOpts[] = [
   { gap: 0.35, lag: 0.12 },
 ];
 
-export function buildStage(stage: number): YeontanStage {
+export function buildStage(stage: number, variant = 0): YeontanStage {
   const sh = shape(stage);
-  const rng = mulberry(101900 + stage * 73);
+  const rng = mulberry(mixSeed(101900 + stage * 73, variant));
   const line: Volunteer[] = Array.from({ length: sh.people }, () => ({
     turn: sh.turn * (0.7 + rng() * 0.7),
     reset: sh.reset * (0.7 + rng() * 0.7),

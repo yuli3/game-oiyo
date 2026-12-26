@@ -7,6 +7,7 @@
  *
  * Pure and deterministic: every stage's posts are seeded per stage. Field px, y pointing down; the far end is at the top.
  */
+import { mixSeed, rollFair } from "./stage-variety";
 
 export const SLIDE_SLUG = "coin-slide";
 export const STAGE_COUNT = 30;
@@ -232,10 +233,10 @@ function shape(stage: number) {
 /** Human-like sliders: off by about a degree in direction and 1.5% in speed. */
 export const HUMAN_SLIDERS: SliderOpts[] = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({ aimSpread: 1, powerSpread: 0.015, seed }));
 
-export function buildStage(stage: number): SlideStage {
+function rollStage(stage: number, variant: number): SlideStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 200; attempt++) {
-    const rng = mulberry(501000 + stage * 331 + attempt * 7919);
+    const rng = mulberry(mixSeed(501000 + stage * 331 + attempt * 7919, variant));
     const posts: Post[] = [];
     for (let k = 0; k < 60 && posts.length < sh.posts; k++) {
       const p = { x: 70 + Math.floor(rng() * 220), y: 120 + Math.floor(rng() * 260) };
@@ -255,6 +256,11 @@ export function buildStage(stage: number): SlideStage {
     return st;
   }
   throw new Error(`coin-slide stage ${stage + 1}: no fair table`);
+}
+
+/** A fresh layout per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): SlideStage {
+  return rollFair(variant, (v) => rollStage(stage, v), (st) => [11, 12, 13, 14].every((seed) => pilot(st, { aimSpread: 1.1, powerSpread: 0.017, seed }).won));
 }
 
 export const SLIDE_STAGES: SlideStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));

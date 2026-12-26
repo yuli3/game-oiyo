@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,8 +11,9 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { PIP_SLUG, PIP_STAGES, ROCK, STAGE_COUNT, newTray, place, starsFor, type Tray } from "../../lib/games/pip-merge";
+import { PIP_SLUG, PIP_STAGES, buildStage, ROCK, STAGE_COUNT, newTray, place, starsFor, type Tray } from "../../lib/games/pip-merge";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -178,8 +180,8 @@ export default function PipMerge({ locale: pageLocale }: { locale?: string }) {
   const keyed = useRef(false);
   const flash = useRef<Array<{ i: number; t: number }>>([]);
   const pop = useRef<{ text: string; t: number; i: number } | null>(null);
-  const st = PIP_STAGES[stage];
-
+  const [board, setBoard] = useState<(typeof PIP_STAGES)[number]>(PIP_STAGES[0]);
+  const st = board;
   useRunRecord(PIP_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
@@ -189,15 +191,17 @@ export default function PipMerge({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    trayRef.current = newTray(PIP_STAGES[s]);
+    trayRef.current = newTray(fresh);
     presses.current = [];
     cursor.current = 12;
     keyed.current = false;
     flash.current = [];
     pop.current = null;
     setScore(0);
-    setLeft(PIP_STAGES[s].dice.length);
+    setLeft(fresh.dice.length);
     parts.current = [];
     setOver(null);
     setTouched(false);
@@ -414,7 +418,7 @@ export default function PipMerge({ locale: pageLocale }: { locale?: string }) {
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

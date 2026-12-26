@@ -9,6 +9,7 @@
  *
  * Pure and deterministic: every island and its boatload of pieces are seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const VILLAGE_SLUG = "palm-village";
 export const STAGE_COUNT = 30;
@@ -207,9 +208,9 @@ function shape(stage: number) {
 /** Human-like builders used to set two stars: they go for good spots but not always the best one. */
 export const HUMAN_BUILDERS: BuilderOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ spread: 3, seed }));
 
-export function buildStage(stage: number): VillageStage {
+export function buildStage(stage: number, variant = 0): VillageStage {
   const sh = shape(stage);
-  const rng = mulberry(221000 + stage * 151);
+  const rng = mulberry(mixSeed(221000 + stage * 151, variant));
   const cols = sh.size;
   const rows = sh.size;
   // an island: water creeping in from the edges, a few rocks

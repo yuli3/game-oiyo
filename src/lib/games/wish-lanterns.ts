@@ -7,6 +7,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const LANTERN_SLUG = "wish-lanterns";
 export const STAGE_COUNT = 30;
@@ -58,8 +59,8 @@ function wireRow(y: number, gapX: number, gap: number, sag = 8): Seg[] {
   return out;
 }
 
-export function buildLevel(stage: number): LanternLevel {
-  const rng = mulberry(7300 + stage * 59);
+export function buildLevel(stage: number, variant = 0): LanternLevel {
+  const rng = mulberry(mixSeed(7300 + stage * 59, variant));
   const band = Math.floor(stage / 5);
   const k = stage % 5;
   const segs: Seg[] = [];
@@ -129,8 +130,8 @@ export function buildLevel(stage: number): LanternLevel {
 
 export const LEVELS: LanternLevel[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildLevel(i));
 
-export function newSky(stage: number): Sky {
-  return { level: LEVELS[stage], time: 0, launched: 0, lanterns: [], home: 0, over: false, won: false };
+export function newSky(stage: number, level: LanternLevel = LEVELS[stage]): Sky {
+  return { level, time: 0, launched: 0, lanterns: [], home: 0, over: false, won: false };
 }
 
 export function windAt(l: LanternLevel, y: number, t: number): number {

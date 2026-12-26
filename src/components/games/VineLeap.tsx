@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,9 +11,10 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { DT, HEARTS, STAGE_COUNT, VINE_SLUG, VINE_STAGES, hold, letGo, newLeap, starsFor, step, swingAngle, type Leap } from "../../lib/games/vine-leap";
+import { DT, HEARTS, STAGE_COUNT, VINE_SLUG, VINE_STAGES, buildStage, hold, letGo, newLeap, starsFor, step, swingAngle, type Leap } from "../../lib/games/vine-leap";
 import { BANANA_ART, KNOT_ART, MONKEY_ART } from "../../lib/games/vine-leap-art";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -160,8 +162,9 @@ export default function VineLeap({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
     setStage(s);
-    leapRef.current = newLeap(VINE_STAGES[s]);
+    leapRef.current = newLeap(fresh);
     started.current = false;
     down.current = false;
     acc.current = 0;
@@ -384,7 +387,7 @@ export default function VineLeap({ locale: pageLocale }: { locale?: string }) {
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

@@ -9,6 +9,7 @@
  * Pure and deterministic: fixed 1/120 s ticks. Every gap's plan (press and let-go ticks) is found by search on the same
  * ticks a player gets, and every stage is checked against human-like and random players.
  */
+import { mixSeed } from "./stage-variety";
 
 export const STRETCH_SLUG = "stretch-bridge";
 export const STAGE_COUNT = 30;
@@ -214,10 +215,10 @@ function shape(stage: number) {
   };
 }
 
-export function buildStage(stage: number): StretchStage {
+export function buildStage(stage: number, variant = 0): StretchStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 400; attempt++) {
-    const rng = mulberry(441000 + stage * 2903 + attempt * 6151);
+    const rng = mulberry(mixSeed(441000 + stage * 2903 + attempt * 6151, variant));
     const gaps: Gap[] = [];
     for (let k = 0; k < sh.gaps; k++) {
       const moving = rng() < sh.sway;

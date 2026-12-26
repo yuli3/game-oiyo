@@ -10,6 +10,7 @@
  *
  * Pure and deterministic: cabbages are seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const KIMJANG_SLUG = "kimjang-salt";
 export const STAGE_COUNT = 30;
@@ -247,9 +248,9 @@ function shape(stage: number) {
 /** Human-like salters used to set the mark: a bit slow to decide and to lift, and not quite on target. */
 export const HUMAN_SALTERS: PilotOpts[] = [1, 2, 3, 4].map((seed) => ({ think: 0.25, speed: 700, aim: 9, lift: 0.12, seed }));
 
-export function buildStage(stage: number): KimjangStage {
+export function buildStage(stage: number, variant = 0): KimjangStage {
   const sh = shape(stage);
-  const rng = mulberry(61300 + stage * 41);
+  const rng = mulberry(mixSeed(61300 + stage * 41, variant));
   const cabbages: Cabbage[] = Array.from({ length: sh.cabbages }, () => {
     const target: number[] = [];
     for (let r = 0; r < ROWS; r++) {

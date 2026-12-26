@@ -8,6 +8,7 @@
  * Pure and deterministic: fixed 1/120 s steps, every stage built from a planned run of snips (seeded per stage), so
  * each stage can always be done. Field px, y pointing down.
  */
+import { mixSeed } from "./stage-variety";
 
 export const SNACK_SLUG = "snack-swing";
 export const STAGE_COUNT = 30;
@@ -189,10 +190,10 @@ function trace(st: SnackStage, plan: Array<{ t: number; rope: number }>): Array<
   return path;
 }
 
-export function buildStage(stage: number): SnackStage {
+export function buildStage(stage: number, variant = 0): SnackStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 400; attempt++) {
-    const rng = mulberry(651000 + stage * 433 + attempt * 7919);
+    const rng = mulberry(mixSeed(651000 + stage * 433 + attempt * 7919, variant));
     const start: [number, number] = [Math.round(110 + rng() * 140), Math.round(170 + rng() * 60)];
     const ropes: Rope[] = [];
     for (let k = 0; k < sh.ropes; k++) {

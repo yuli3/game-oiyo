@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,9 +11,10 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { CX, CY, HEARTS, SLICE_SLUG, SLICE_STAGES, STAGE_COUNT, cut, newBoard, pieces, points, splitShare, starsFor, type Board, type Pt } from "../../lib/games/fair-slice";
+import { CX, CY, HEARTS, SLICE_SLUG, SLICE_STAGES, buildStage, STAGE_COUNT, cut, newBoard, pieces, points, splitShare, starsFor, type Board, type Pt } from "../../lib/games/fair-slice";
 import { CHERRY_ART, FOOD_COLORS, KNIFE_ART } from "../../lib/games/fair-slice-art";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -180,8 +182,8 @@ export default function FairSlice({ locale: pageLocale }: { locale?: string }) {
   const drag = useRef<{ a: Pt; b: Pt; id: number } | null>(null);
   // keyboard: a guide line through the board's middle, moved and turned
   const guide = useRef<{ off: number; th: number; on: boolean }>({ off: 0, th: Math.PI / 2, on: false });
-  const st = SLICE_STAGES[stage];
-
+  const [board, setBoard] = useState<(typeof SLICE_STAGES)[number]>(SLICE_STAGES[0]);
+  const st = board;
   useRunRecord(SLICE_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
@@ -191,8 +193,10 @@ export default function FairSlice({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    boardRef.current = newBoard(SLICE_STAGES[s]);
+    boardRef.current = newBoard(fresh);
     shown.current = null;
     guide.current = { off: 0, th: Math.PI / 2, on: false };
     setHud({ round: 0, hearts: HEARTS, note: "" });
@@ -445,7 +449,7 @@ export default function FairSlice({ locale: pageLocale }: { locale?: string }) {
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

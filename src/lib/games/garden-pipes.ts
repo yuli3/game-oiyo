@@ -8,6 +8,7 @@
  * Pure and deterministic: every stage's garden is a random spanning tree of the grid, seeded per stage, so it always
  * has an answer; the tiles start turned at random.
  */
+import { mixSeed } from "./stage-variety";
 
 export const PIPES_SLUG = "garden-pipes";
 export const STAGE_COUNT = 30;
@@ -198,10 +199,10 @@ function shape(stage: number) {
 /** Human-like gardeners: work out from the tap, but one tap in eight goes astray. */
 export const HUMAN_GARDENERS: GardenerOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ slip: 0.125, seed }));
 
-export function buildStage(stage: number): PipeStage {
+export function buildStage(stage: number, variant = 0): PipeStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 300; attempt++) {
-    const rng = mulberry(611000 + stage * 401 + attempt * 7919);
+    const rng = mulberry(mixSeed(611000 + stage * 401 + attempt * 7919, variant));
     const { cols, rows } = sh;
     const n = cols * rows;
     // the tap sits on the top edge; a random spanning tree grows from it

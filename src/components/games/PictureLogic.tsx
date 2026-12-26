@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Lightbulb, Maximize2, Minimize2, PaintBucket, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -335,7 +336,7 @@ export default function PictureLogic({ locale: pageLocale }: { locale?: string }
       )}
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.pics}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.pics}<StageCount count={PICTURE_COUNT} current={index} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={PICTURE_COUNT} current={index} cleared={cleared} locale={locale} onSelect={load} />
         </div>

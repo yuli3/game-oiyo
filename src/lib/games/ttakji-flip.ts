@@ -8,6 +8,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const TTAKJI_SLUG = "ttakji-flip";
 export const STAGE_COUNT = 30;
@@ -50,8 +51,8 @@ export interface TtakjiState {
   history: Array<{ x: number; y: number; power: number; result: SlamResult }>;
 }
 
-export function buildLevel(stage: number): TtakjiLevel {
-  const rng = mulberry(8800 + stage * 41);
+export function buildLevel(stage: number, variant = 0): TtakjiLevel {
+  const rng = mulberry(mixSeed(8800 + stage * 41, variant));
   const band = Math.floor(stage / 5);
   const count = Math.min(4, 1 + Math.floor(stage / 6));
   const tiles: Tile[] = [];
@@ -76,8 +77,7 @@ export function buildLevel(stage: number): TtakjiLevel {
 
 export const LEVELS: TtakjiLevel[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildLevel(i));
 
-export function newTtakji(stage: number): TtakjiState {
-  const level = LEVELS[stage];
+export function newTtakji(stage: number, level: TtakjiLevel = LEVELS[stage]): TtakjiState {
   return { level, index: 0, hitsLeft: level.tiles[0].hits, slamsLeft: level.slams, time: 0, flips: 0, over: false, won: false, history: [] };
 }
 

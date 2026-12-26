@@ -9,6 +9,7 @@
  * Pure and deterministic: every mobile is built from a balanced hanging that is then taken down into the tray, and is
  * checked against a search that never sees that answer, human-like players and random players.
  */
+import { mixSeed } from "./stage-variety";
 
 export const MOBILE_SLUG = "candy-mobile";
 export const STAGE_COUNT = 30;
@@ -254,10 +255,10 @@ function shape(stage: number) {
 
 const spread = (r: number) => [...Array.from({ length: r }, (_, i) => -(r - i)), ...Array.from({ length: r }, (_, i) => i + 1)];
 
-export function buildStage(stage: number): MobileStage {
+export function buildStage(stage: number, variant = 0): MobileStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 20000; attempt++) {
-    const rng = mulberry(270000 + stage * 4231 + attempt * 9001);
+    const rng = mulberry(mixSeed(270000 + stage * 4231 + attempt * 9001, variant));
     const sticks: Stick[] = [{ hooks: spread(sh.reach), parent: -1, at: 0 }];
     // sub-sticks hang from hooks on opposite sides of the main stick
     const sides = [-1, 1].sort(() => rng() - 0.5);

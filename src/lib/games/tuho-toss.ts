@@ -7,6 +7,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const TUHO_SLUG = "tuho-toss";
 export const STAGE_COUNT = 30;
@@ -64,8 +65,8 @@ export interface Throwing {
   won: boolean;
 }
 
-export function buildLevel(stage: number): TuhoLevel {
-  const rng = mulberry(4100 + stage * 37);
+export function buildLevel(stage: number, variant = 0): TuhoLevel {
+  const rng = mulberry(mixSeed(4100 + stage * 37, variant));
   const band = Math.floor(stage / 5);
   const k = stage % 5;
   const potX = Math.round(Math.min(290, 200 + stage * 3 + rng() * 18));
@@ -87,8 +88,8 @@ export function buildLevel(stage: number): TuhoLevel {
 
 export const LEVELS: TuhoLevel[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildLevel(i));
 
-export function newThrowing(stage: number): Throwing {
-  return { level: LEVELS[stage], time: 0, arrows: [], thrown: 0, points: 0, over: false, won: false };
+export function newThrowing(stage: number, picked: TuhoLevel = LEVELS[stage]): Throwing {
+  return { level: picked, time: 0, arrows: [], thrown: 0, points: 0, over: false, won: false };
 }
 
 /** Pot centre at a moment in time (it slides on a cart in later stages). */

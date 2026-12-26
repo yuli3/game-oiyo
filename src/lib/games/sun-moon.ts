@@ -8,6 +8,7 @@
  * Pure and deterministic: every stage's grid is a random valid filling, seeded per stage, with clues kept only while
  * the grid can still be worked out square by square, so it always has exactly one answer.
  */
+import { mixSeed } from "./stage-variety";
 
 export const SUNMOON_SLUG = "sun-moon";
 export const STAGE_COUNT = 30;
@@ -239,10 +240,10 @@ function randomFill(n: number, rng: () => number): number[] | null {
   return go(0) ? cells : null;
 }
 
-export function buildStage(stage: number): MoonStage {
+export function buildStage(stage: number, variant = 0): MoonStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 300; attempt++) {
-    const rng = mulberry(641000 + stage * 431 + attempt * 7919);
+    const rng = mulberry(mixSeed(641000 + stage * 431 + attempt * 7919, variant));
     const { n } = sh;
     const answer = randomFill(n, rng);
     if (!answer) continue;
