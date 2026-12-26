@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { STAGE_COUNT, TRAY_SIZE, TRAY_SLUG, TRAY_STAGES, freeTiles, isFree, newPicnic, pick, starsFor, type Picnic } from "../../lib/games/trio-tray";
+import { STAGE_COUNT, TRAY_SIZE, TRAY_SLUG, TRAY_STAGES, buildStage, freeTiles, isFree, newPicnic, pick, starsFor, type Picnic } from "../../lib/games/trio-tray";
+import { rollStage } from "../../lib/games/stage-variety";
 import { SNACKS } from "../../lib/games/trio-tray-art";
 import type { Locale } from "../../lib/i18n";
 
@@ -89,7 +90,8 @@ export default function TrioTray({ locale: pageLocale }: { locale?: string }) {
   const parts = useRef<PixelParticle[]>([]);
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
-  const st = TRAY_STAGES[stage];
+  const [board, setBoard] = useState<(typeof TRAY_STAGES)[number]>(TRAY_STAGES[0]);
+  const st = board;
 
   useRunRecord(TRAY_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -100,8 +102,10 @@ export default function TrioTray({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    picnicRef.current = newPicnic(TRAY_STAGES[s]);
+    picnicRef.current = newPicnic(fresh);
     taps.current = [];
     cursor.current = -1;
     parts.current = [];

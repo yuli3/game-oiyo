@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { FLOOD_SLUG, FLOOD_STAGES, STAGE_COUNT, newCanvas, paint, starsFor, type Canvas } from "../../lib/games/paint-flood";
+import { FLOOD_SLUG, FLOOD_STAGES, buildStage, STAGE_COUNT, newCanvas, paint, starsFor, type Canvas } from "../../lib/games/paint-flood";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -89,7 +90,8 @@ export default function PaintFlood({ locale: pageLocale }: { locale?: string }) 
   const parts = useRef<PixelParticle[]>([]);
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
-  const st = FLOOD_STAGES[stage];
+  const [board, setBoard] = useState<(typeof FLOOD_STAGES)[number]>(FLOOD_STAGES[0]);
+  const st = board;
 
   useRunRecord(FLOOD_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -100,8 +102,10 @@ export default function PaintFlood({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    canvasStateRef.current = newCanvas(FLOOD_STAGES[s]);
+    canvasStateRef.current = newCanvas(fresh);
     picks.current = [];
     parts.current = [];
     wave.current = 0;

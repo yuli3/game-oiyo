@@ -11,6 +11,8 @@
  * Pure and deterministic: the weather is seeded per stage.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const HWANGTAE_SLUG = "hwangtae-dry";
 export const STAGE_COUNT = 30;
 export const HOURS_PER_SEC = 6; // game time
@@ -212,9 +214,9 @@ export const HUMAN_KEEPERS: PilotOpts[] = [
   { every: 3, ahead: 8, slack: 1 },
 ];
 
-function weather(stage: number, attempt: number) {
+function weather(stage: number, attempt: number, variant = 0) {
   const sh = shape(stage);
-  const rng = mulberry(71900 + stage * 59 + attempt * 7907);
+  const rng = mulberry(mixSeed(71900 + stage * 59 + attempt * 7907, variant));
   const mean: number[] = [];
   const amp: number[] = [];
   let spell = 0;
@@ -239,10 +241,10 @@ function weather(stage: number, attempt: number) {
  * Lays the winter out and sets the count from the human-like keepers; re-rolls a winter that the careful
  * keeper can't finish or that never covering or always covering would get through.
  */
-export function buildStage(stage: number): HwangtaeStage {
+export function buildStage(stage: number, variant = 0): HwangtaeStage {
   let st: HwangtaeStage | null = null;
   for (let attempt = 0; attempt < 80; attempt++) {
-    const w = weather(stage, attempt);
+    const w = weather(stage, attempt, variant);
     const trial: HwangtaeStage = { stage, ...w, need: 99, par: 0 };
     // how many cycles a human-like keeper gets on the slowest rack by the season's end
     const counts = HUMAN_KEEPERS.map((o) => {

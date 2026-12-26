@@ -10,7 +10,8 @@ import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games
 import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
-import { COMMUTE_SLUG, COMMUTE_STAGES, PALETTE, STAGE_COUNT, carWith, current, decide, newRide, starsFor, type Ride, type Thing } from "../../lib/games/odd-commute";
+import { COMMUTE_SLUG, COMMUTE_STAGES, buildStage, PALETTE, STAGE_COUNT, carWith, current, decide, newRide, starsFor, type Ride, type Thing } from "../../lib/games/odd-commute";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -179,7 +180,8 @@ export default function OddCommute({ locale: pageLocale }: { locale?: string }) 
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const st = COMMUTE_STAGES[stage];
+  const [board, setBoard] = useState<(typeof COMMUTE_STAGES)[number]>(COMMUTE_STAGES[0]);
+  const st = board;
 
   useRunRecord(COMMUTE_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -190,8 +192,10 @@ export default function OddCommute({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    rRef.current = newRide(COMMUTE_STAGES[s]);
+    rRef.current = newRide(fresh);
     calls.current = [];
     slide.current = 0;
     reveal.current = null;

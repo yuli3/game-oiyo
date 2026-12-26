@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BOUNCE_SLUG, BOUNCE_STAGES, HEARTS, PERIOD, SLICES, STAGE_COUNT, hold, isGap, newTower, starsFor, step, twist, type Tower } from "../../lib/games/bounce-down";
+import { BOUNCE_SLUG, BOUNCE_STAGES, buildStage, HEARTS, PERIOD, SLICES, STAGE_COUNT, hold, isGap, newTower, starsFor, step, twist, type Tower } from "../../lib/games/bounce-down";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -93,7 +94,8 @@ export default function BounceDown({ locale: pageLocale }: { locale?: string }) 
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const st = BOUNCE_STAGES[stage];
+  const [board, setBoard] = useState<(typeof BOUNCE_STAGES)[number]>(BOUNCE_STAGES[0]);
+  const st = board;
 
   useRunRecord(BOUNCE_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -104,8 +106,10 @@ export default function BounceDown({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    towerRef.current = newTower(BOUNCE_STAGES[s]);
+    towerRef.current = newTower(fresh);
     pending.current = { twist: 0, hold: null };
     drag.current = null;
     started.current = false;

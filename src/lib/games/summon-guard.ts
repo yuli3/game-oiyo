@@ -11,6 +11,8 @@
  * always give the same guards.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const GUARD_SLUG = "summon-guard";
 export const STAGE_COUNT = 30;
 export const COLS = 4;
@@ -269,9 +271,9 @@ function shape(stage: number) {
 /** Human-like commanders used to check a stage: a move every two-thirds of a second, pairs merged as they show up. */
 export const HUMAN_COMMANDERS: CommanderOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ react: 0.7, seed }));
 
-function layout(stage: number, attempt: number, hp: number): GuardStage {
+function layout(stage: number, attempt: number, hp: number, variant = 0): GuardStage {
   const sh = shape(stage);
-  const seed = 301000 + stage * 197 + attempt * 7919;
+  const seed = mixSeed(301000 + stage * 197 + attempt * 7919, variant);
   const lastHp = hp * Math.pow(sh.growth, sh.waves - 1);
   return { stage, waves: sh.waves, perWave: sh.perWave, hp, growth: sh.growth, speed: sh.speed, bossHp: Math.round(lastHp * 6), coins: 40, seed, peakPar: 0 };
 }
@@ -280,7 +282,7 @@ function layout(stage: number, attempt: number, hp: number): GuardStage {
 const HP_STEPS = Array.from({ length: 34 }, (_, k) => Math.round(320 * Math.pow(0.93, k)));
 
 /** Finds the toughest monsters that human-like commanders hold, a never-merging summoner can't, and random pokes can't. */
-export function buildStage(stage: number): GuardStage {
+export function buildStage(stage: number, variant = 0): GuardStage {
   const fair = (st: GuardStage) => {
     if (HUMAN_COMMANDERS.map((o) => pilot(st, o)).filter((r) => r.won).length < 5) return "hard";
     if (stage >= 4 && pilot(st, { mode: "summon", react: 0.5 }).won) return "easy";
@@ -289,13 +291,13 @@ export function buildStage(stage: number): GuardStage {
   };
   for (let attempt = 0; attempt < 30; attempt++) {
     for (let k = 0; k < HP_STEPS.length; k++) {
-      const verdict = fair(layout(stage, attempt, HP_STEPS[k]));
+      const verdict = fair(layout(stage, attempt, HP_STEPS[k], variant));
       if (verdict === "hard") continue;
       if (verdict === "easy") break;
       // the toughest fair hp found: ease off up to two steps while random play still can't hold
       let pick = k;
-      for (const j of [k + 2, k + 1]) if (j < HP_STEPS.length && fair(layout(stage, attempt, HP_STEPS[j])) === "ok") { pick = j; break; }
-      const st = layout(stage, attempt, HP_STEPS[pick]);
+      for (const j of [k + 2, k + 1]) if (j < HP_STEPS.length && fair(layout(stage, attempt, HP_STEPS[j], variant)) === "ok") { pick = j; break; }
+      const st = layout(stage, attempt, HP_STEPS[pick], variant);
       st.peakPar = Math.max(3, pilot(st, { react: 0.35, seed: 1 }).peak + 1);
       return st;
     }

@@ -12,9 +12,10 @@ import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from 
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
 import {
-  CHECKOUT_SLUG, CHECKOUT_STAGES, DENOMS, MAX_COMPLAINTS, STAGE_COUNT, allScanned, changeDue, clearChange, count, customer, newShift, pay, scan, starsFor, stepShift, totalOf,
+  CHECKOUT_SLUG, CHECKOUT_STAGES, buildStage, DENOMS, MAX_COMPLAINTS, STAGE_COUNT, allScanned, changeDue, clearChange, count, customer, newShift, pay, scan, starsFor, stepShift, totalOf,
   type Shift,
 } from "../../lib/games/night-checkout";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -119,8 +120,9 @@ export default function NightCheckout({ locale: pageLocale }: { locale?: string 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
     setStage(s);
-    sRef.current = newShift(CHECKOUT_STAGES[s]);
+    sRef.current = newShift(fresh);
     input.current = [];
     started.current = false;
     overShown.current = false;

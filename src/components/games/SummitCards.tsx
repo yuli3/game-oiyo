@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { COVERED_BY, PEAK_CARDS, STAGE_COUNT, SUMMIT_SLUG, SUMMIT_STAGES, draw, isFree, newClimb, play, playable, rankOf, starsFor, suitOf, type Climb } from "../../lib/games/summit-cards";
+import { COVERED_BY, PEAK_CARDS, STAGE_COUNT, SUMMIT_SLUG, SUMMIT_STAGES, buildStage, draw, isFree, newClimb, play, playable, rankOf, starsFor, suitOf, type Climb } from "../../lib/games/summit-cards";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -200,7 +201,8 @@ export default function SummitCards({ locale: pageLocale }: { locale?: string })
   const climbRef = useRef<Climb | null>(null);
   const moves = useRef<number[]>([]); // slots to play, or -1 to turn the stock
   const cursor = useRef(-1);
-  const st = SUMMIT_STAGES[stage];
+  const [board, setBoard] = useState<(typeof SUMMIT_STAGES)[number]>(SUMMIT_STAGES[0]);
+  const st = board;
 
   useRunRecord(SUMMIT_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -211,11 +213,13 @@ export default function SummitCards({ locale: pageLocale }: { locale?: string })
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    climbRef.current = newClimb(SUMMIT_STAGES[s]);
+    climbRef.current = newClimb(fresh);
     moves.current = [];
     cursor.current = -1;
-    setStockLeft(SUMMIT_STAGES[s].stock.length);
+    setStockLeft(fresh.stock.length);
     parts.current = [];
     setOver(null);
     setTouched(false);

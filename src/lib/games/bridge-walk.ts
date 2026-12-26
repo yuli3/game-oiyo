@@ -11,6 +11,8 @@
  * Pure and deterministic: the wind is seeded per stage.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const BRIDGE_SLUG = "bridge-walk";
 export const STAGE_COUNT = 30;
 export const FALL = 0.62; // radians of lean that tips the walker off
@@ -162,9 +164,9 @@ function shape(stage: number) {
   };
 }
 
-function layout(stage: number, gustScale: number): BridgeStage {
+function layout(stage: number, gustScale: number, variant = 0): BridgeStage {
   const sh = shape(stage);
-  const rng = mulberry(7100 + stage * 29);
+  const rng = mulberry(mixSeed(7100 + stage * 29, variant));
   const gusts: Gust[] = [];
   const total = sh.length / SPEED;
   let t = 1.5;
@@ -183,18 +185,18 @@ function layout(stage: number, gustScale: number): BridgeStage {
 
 const humanWins = (st: BridgeStage) => [3, 7, 11, 19, 23, 29].every((seed) => pilot(st, { lag: 0.18, wobble: 0.3, seed }).won);
 
-export function buildStage(stage: number): BridgeStage {
+export function buildStage(stage: number, variant = 0): BridgeStage {
   // the wind is as strong as the stage asks for, but never so strong that a human balancing 0.18 s
   // late (and ±30 % off on each correction) falls in; then 10 % gentler than that edge for room
-  if (humanWins(layout(stage, 1))) return layout(stage, 1);
+  if (humanWins(layout(stage, 1, variant))) return layout(stage, 1, variant);
   let lo = 0;
   let hi = 1;
   for (let i = 0; i < 14; i++) {
     const mid = (lo + hi) / 2;
-    if (humanWins(layout(stage, mid))) lo = mid;
+    if (humanWins(layout(stage, mid, variant))) lo = mid;
     else hi = mid;
   }
-  return layout(stage, lo * 0.9);
+  return layout(stage, lo * 0.9, variant);
 }
 
 export const BRIDGE_STAGES: BridgeStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));

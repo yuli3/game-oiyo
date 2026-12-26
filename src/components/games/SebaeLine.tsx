@@ -10,7 +10,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawSprite, type PixelArt } from "../../lib/games/pixel-kit";
-import { SEBAE_SLUG, STAGE_COUNT, clueStatus, hint, isSolved, positions, puzzle, starsFor, type Clue } from "../../lib/games/sebae-line";
+import { SEBAE_SLUG, STAGE_COUNT, buildPuzzle, clueStatus, hint, isSolved, positions, puzzle, starsFor, type Clue, type Puzzle } from "../../lib/games/sebae-line";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 const W = 360;
@@ -176,7 +177,7 @@ export default function SebaeLine({ locale: pageLocale }: { locale?: string }) {
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
 
-  const pz = useMemo(() => puzzle(stage), [stage]);
+  const [pz, setPz] = useState<Puzzle>(() => puzzle(0));
   const size = pz.size;
   const slotW = W / size;
   const placed = useMemo(() => positions(slots), [slots]);
@@ -192,8 +193,10 @@ export default function SebaeLine({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildPuzzle, s);
+    setPz(fresh);
     setStage(s);
-    setSlots(new Array(puzzle(s).size).fill(null));
+    setSlots(new Array(fresh.size).fill(null));
     setMoves(0);
     setHinted(false);
     setSolved(false);

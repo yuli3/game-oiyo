@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { CELL, COLS, LIVES, ROLLER_SLUG, ROLLER_STAGES, ROWS, STAGE_COUNT, TOP, newGround, share, starsFor, steer, step, type Ground } from "../../lib/games/roller-claim";
+import { CELL, COLS, LIVES, ROLLER_SLUG, ROLLER_STAGES, buildStage, ROWS, STAGE_COUNT, TOP, newGround, share, starsFor, steer, step, type Ground } from "../../lib/games/roller-claim";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -88,7 +89,8 @@ export default function RollerClaim({ locale: pageLocale }: { locale?: string })
   const copyRef = useRef(c);
   copyRef.current = c;
   const overShown = useRef(false);
-  const st = ROLLER_STAGES[stage];
+  const [board, setBoard] = useState<(typeof ROLLER_STAGES)[number]>(ROLLER_STAGES[0]);
+  const st = board;
 
   useRunRecord(ROLLER_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -99,8 +101,10 @@ export default function RollerClaim({ locale: pageLocale }: { locale?: string })
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    gRef.current = newGround(ROLLER_STAGES[s]);
+    gRef.current = newGround(fresh);
     input.current = [];
     started.current = false;
     drag.current = null;

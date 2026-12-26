@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { CABLE_SLUG, CABLE_STAGES, STAGE_COUNT, crossCount, emptySockets, move, newDesk, starsFor, tangled, type Desk } from "../../lib/games/cable-knot";
+import { CABLE_SLUG, CABLE_STAGES, buildStage, STAGE_COUNT, crossCount, emptySockets, move, newDesk, starsFor, tangled, type Desk } from "../../lib/games/cable-knot";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -99,8 +100,9 @@ export default function CableKnot({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
     setStage(s);
-    dRef.current = newDesk(CABLE_STAGES[s]);
+    dRef.current = newDesk(fresh);
     input.current = [];
     picked.current = -1;
     target.current = -1;

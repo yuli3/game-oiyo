@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { FREEZE, HARD, HWANGTAE_SLUG, HWANGTAE_STAGES, STAGE_COUNT, THAW, WARM, air, felt, newYard, starsFor, stepYard, toggle, type Yard } from "../../lib/games/hwangtae-dry";
+import { FREEZE, HARD, HWANGTAE_SLUG, HWANGTAE_STAGES, buildStage, STAGE_COUNT, THAW, WARM, air, felt, newYard, starsFor, stepYard, toggle, type Yard } from "../../lib/games/hwangtae-dry";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -101,7 +102,8 @@ export default function HwangtaeDry({ locale: pageLocale }: { locale?: string })
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const st = HWANGTAE_STAGES[stage];
+  const [board, setBoard] = useState<(typeof HWANGTAE_STAGES)[number]>(HWANGTAE_STAGES[0]);
+  const st = board;
 
   useRunRecord(HWANGTAE_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -112,8 +114,10 @@ export default function HwangtaeDry({ locale: pageLocale }: { locale?: string })
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    yRef.current = newYard(HWANGTAE_STAGES[s]);
+    yRef.current = newYard(fresh);
     started.current = false;
     input.current = [];
     parts.current = [];

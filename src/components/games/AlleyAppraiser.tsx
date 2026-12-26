@@ -29,6 +29,7 @@ import {
   type Category,
   type Deal,
 } from "../../lib/games/alley-appraiser";
+import { freshVariant, rollStage } from "../../lib/games/stage-variety";
 import { drawItem, type ViewMode } from "../../lib/games/alley-appraiser-draw";
 import { ALLEY_APPRAISER_SPRITES } from "../../lib/games/sprites";
 import type { Locale } from "../../lib/i18n";
@@ -149,7 +150,9 @@ export default function AlleyAppraiser({ locale: pageLocale }: { locale?: string
   const [day, setDay] = useState(1);
   const [cleared, setCleared] = useState<number[]>([]);
   const [bests, setBests] = useState<Record<number, number>>({});
-  const plan = useMemo(() => buildDay(day), [day]);
+  // A fresh set of customers each time a day starts (stage-variety); 0 = the day's original set. 2026-12-26
+  const [roll, setRoll] = useState(0);
+  const plan = useMemo(() => (roll ? rollStage(buildDay, day, roll) : buildDay(day)), [day, roll]);
   const [idx, setIdx] = useState(0);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [phase, setPhase] = useState<Phase>("intro");
@@ -247,6 +250,7 @@ export default function AlleyAppraiser({ locale: pageLocale }: { locale?: string
   };
 
   const resetDay = useCallback((d: number) => {
+    setRoll(freshVariant());
     setDay(d);
     setIdx(0);
     setDeals([]);
