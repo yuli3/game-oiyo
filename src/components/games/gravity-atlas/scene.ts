@@ -9,6 +9,7 @@ import { BODY_STRIDE, type GravitySim } from '../../../lib/games/gravity-atlas/s
 import { isSoftwareRenderer } from '../../../lib/games/gravity-atlas/backend';
 import { OrbitalCameraRig } from '../../../lib/games/gravity-atlas/camera';
 import { FrameBudgetGovernor, type FrameBudgetMetrics } from '../../../lib/games/gravity-atlas/frame-governor';
+import { createParticlePass, packParticleUniforms, UNIFORM_FLOATS, type ParticlePass } from '../../../lib/games/engine/webgpu-particles';
 import type { BodyKind } from '../../../lib/games/gravity-atlas/systems';
 import {
   ATMO_FRAG, BODY_VERT, CORONA_FRAG, CORONA_VERT, DUST_FRAG, DUST_VERT, HOLE_FRAG, PLANET_FRAG, PLUME_FRAG, RIBBON_FRAG,
@@ -182,6 +183,11 @@ export class AtlasScene {
   private readonly quad = new THREE.PlaneGeometry(1, 1);
   private dust: THREE.Points | null = null;
   private dustAttribute: THREE.InterleavedBuffer | null = null;
+  private particlePass: ParticlePass | null = null;
+  private dustSim: GravitySim | null = null;
+  private dustCount = 0;
+  private readonly viewProjMat = new THREE.Matrix4();
+  private readonly particleUniforms = new Float32Array(UNIFORM_FLOATS);
   private readonly ship = new THREE.Group();
   private readonly shipMarker: THREE.Sprite;
   private readonly plume: THREE.ShaderMaterial;
@@ -473,7 +479,22 @@ export class AtlasScene {
     return this.bodies.get(id)?.group.position ?? null;
   }
 
+  async attachParticleOverlay(canvas: HTMLCanvasElement, maxParticles: number): Promise<void> {
+    const pass = await createParticlePass(canvas, maxParticles);
+    if (!pass) return;
+    this.particlePass?.dispose();
+    this.particlePass = pass;
+    this.resize();
+    if (this.dustSim && this.dustCount > 0) this.setDust(this.dustSim, this.dustCount);
+  }
+
+  get particleBackend(): 'webgpu' | 'webgl2' | 'three' {
+    return this.particlePass ? this.particlePass.backend : 'three';
+  }
+
   setDust(sim: GravitySim | null, count: number, cold = 0xff7a3a, hot = 0xbfd8ff, speedRef = 20, thickness = 0.25) {
+    this.dustSim = sim;
+    this.dustCount = sim && count > 0 ? count : 0;
     if (this.dust) {
       this.scene.remove(this.dust);
       this.dust.geometry.dispose();
@@ -481,7 +502,7 @@ export class AtlasScene {
       this.dust = null;
       this.dustAttribute = null;
     }
-    if (!sim || count <= 0) return;
+    if (!sim || count <= 0 || this.particlePass) return;
     const geometry = new THREE.BufferGeometry();
     this.dustAttribute = new THREE.InterleavedBuffer(sim.particles.subarray(0, count * 4), 4);
     this.dustAttribute.setUsage(THREE.DynamicDrawUsage);
@@ -636,6 +657,7 @@ export class AtlasScene {
     // Portrait phones: widen the view so a system still fits across the narrow side.
     this.camera.fov = w < h ? 58 : 42;
     this.camera.updateProjectionMatrix();
+    if (this.particlePass) this.particlePass.resize(w * ratio, h * ratio);
     if (this.dust) (this.dust.material as THREE.ShaderMaterial).uniforms.uPixel.value = (h * ratio) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
   }
 
@@ -679,6 +701,17 @@ export class AtlasScene {
 
     this.composer.render(dt);
 
+    if (this.particlePass) {
+      const cap = this.quality === 'high' ? 2 : 1.5;
+      const ratio = Math.min(window.devicePixelRatio || 1, cap) * this.frameGovernor.scale;
+      this.camera.updateMatrixWorld();
+      this.viewProjMat.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+      const count = this.dustSim && this.dustCount > 0 ? this.particlePass.upload(this.dustSim.particles, this.dustCount) : 0;
+      const pointSize = Math.max(2, Math.min(8, (220 / Math.max(12, pose.distance)) * ratio));
+      packParticleUniforms(this.viewProjMat.elements, this.width * ratio, this.height * ratio, pointSize, this.time.value, this.particleUniforms);
+      this.particlePass.render(this.particleUniforms, count);
+    }
+
     // Hold the frame rate: shed pixels when frames run long, give them back when there is room.
     if (this.frameGovernor.recordFrame(dt)) this.resize();
   }
@@ -693,6 +726,8 @@ export class AtlasScene {
   dispose() {
     this.clearBodies();
     this.setDust(null, 0);
+    this.particlePass?.dispose();
+    this.particlePass = null;
     for (const r of [this.path, this.trail, this.aim, ...this.zones]) r.dispose();
     this.skyTarget.dispose();
     this.skyBakeMaterial.dispose();
