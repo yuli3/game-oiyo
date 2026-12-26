@@ -45,7 +45,10 @@ import {
   shotIntervalMs,
   spreadFor,
   type WeaponId,
+  urbanStrikeSquad,
+  type UrbanStrikeSquad,
 } from "../../lib/games/urban-strike";
+import { freshVariant } from "../../lib/games/stage-variety";
 
 export interface UrbanStrikeSceneCopy {
   blue: string;
@@ -564,7 +567,9 @@ const PLAYER_SPAWNS = [[0, 18], [-8, 20], [9, 18]] as const;
 function CombatScene({ controls, active, coarse, copy, setHud, onFinish, muted, op }: CombatSceneProps) {
   const opStats = urbanStrikeOpStats(op);
   const { camera, gl } = useThree();
-  const bots = useRef<BotState[]>(createBots());
+  // stage-variety: a new squad line-up each match
+  const squad = useRef<UrbanStrikeSquad>(urbanStrikeSquad(freshVariant()));
+  const bots = useRef<BotState[]>(createBots(squad.current));
   const botGroups = useRef<Array<Group | null>>([]);
   const player = useRef(new Vector3(0, 1.72, 18));
   const yaw = useRef(0);
@@ -935,7 +940,7 @@ function CombatScene({ controls, active, coarse, copy, setHud, onFinish, muted, 
         continue;
       }
       if (bot.health <= 0) {
-        const spawn = ENEMY_SPAWNS[(index + Math.floor(elapsed.current)) % ENEMY_SPAWNS.length];
+        const spawn = ENEMY_SPAWNS[(squad.current.spawn[index] + Math.floor(elapsed.current)) % ENEMY_SPAWNS.length];
         bot.position.set(spawn[0], 0, spawn[1]);
         bot.health = 100;
         if (group) group.visible = true;
@@ -945,9 +950,9 @@ function CombatScene({ controls, active, coarse, copy, setHud, onFinish, muted, 
       const dx = player.current.x - bot.position.x;
       const dz = player.current.z - bot.position.z;
       const targetAngle = Math.atan2(dx, dz);
-      const desiredRange = 10 + index * 1.5;
+      const desiredRange = 10 + squad.current.range[index] * 1.5;
       const move = distanceToPlayer > desiredRange ? 1 : distanceToPlayer < 5 ? -0.6 : 0;
-      const botSpeed = (1.45 + (index % 3) * 0.15) * opStats.speedScale;
+      const botSpeed = (1.45 + squad.current.pace[index] * 0.15) * opStats.speedScale;
       const botDx = (Math.sin(targetAngle) * move + Math.cos(targetAngle) * bot.strafe * 0.36) * botSpeed * delta;
       const botDz = (Math.cos(targetAngle) * move - Math.sin(targetAngle) * bot.strafe * 0.36) * botSpeed * delta;
       moveWithCollision(bot.position, botDx, botDz, 0.36);
@@ -961,7 +966,7 @@ function CombatScene({ controls, active, coarse, copy, setHud, onFinish, muted, 
         bot.nextShot = now + (0.52 + ((index * 0.17 + elapsed.current * 0.13) % 0.5)) * opStats.fireIntervalScale;
         audio.current?.enemyShot(bot.position);
         const accuracyChance = Math.max(0.12, 0.40 - distanceToPlayer * 0.0075 - (input.sprint ? 0.1 : 0)) * opStats.accuracyScale;
-        const roll = (Math.sin(now * 17.73 + index * 8.12) + 1) / 2;
+        const roll = (Math.sin(now * 17.73 + index * 8.12 + squad.current.aimPhase) + 1) / 2;
         if (roll < accuracyChance) {
           let damage = 5 + (index % 3) + opStats.damageBonus;
           const absorbed = Math.min(armor.current, Math.ceil(damage * 0.58));
@@ -1118,17 +1123,20 @@ function CombatScene({ controls, active, coarse, copy, setHud, onFinish, muted, 
   );
 }
 
-function createBots(): BotState[] {
-  return ENEMY_SPAWNS.map(([x, z], index) => ({
-    id: String(index),
-    name: ENEMY_NAMES[index],
-    position: new Vector3(x, 0, z),
-    health: 100,
-    deadUntil: 0,
-    nextShot: 1.8 + index * 0.35,
-    strafe: index % 2 ? 1 : -1,
-    phase: index * 1.37,
-  }));
+function createBots(squad: UrbanStrikeSquad): BotState[] {
+  return ENEMY_NAMES.map((_, index) => {
+    const [x, z] = ENEMY_SPAWNS[squad.spawn[index]];
+    return {
+      id: String(index),
+      name: ENEMY_NAMES[squad.name[index]],
+      position: new Vector3(x, 0, z),
+      health: 100,
+      deadUntil: 0,
+      nextShot: 1.8 + squad.range[index] * 0.35,
+      strafe: squad.strafe[index],
+      phase: index * 1.37,
+    };
+  });
 }
 
 function createTracerPool(): TracerState[] {
