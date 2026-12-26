@@ -187,6 +187,37 @@ export function* tune(core: Core, m: FlightMission, from: Burn[]): Generator<{ b
 /** The helper on the way: only the burns from `free` on can still be changed. The last plan given is its answer, met or not. */
 export function* mend(core: Core, m: FlightMission, from: Burn[], free: number): Generator<{ burns: Burn[]; result: PlanResult }> {
   let best = { burns: from, result: planFlight(core, m, from) };
+  if (free === 1 && m.burns.length === 3 && m.goals[0].kind === 'flyby') yield* intercept();
+  /** On the way to a moon: the push that brings the craft past it, then the brake there. */
+  function* intercept(): Generator<{ burns: Burn[]; result: PlanResult }> {
+    const pass: FlightMission = { ...m, goals: [m.goals[0]] };
+    const [push, brake] = [m.burns[1], m.burns[2]];
+    let way = { b: from[1], result: planFlight(core, pass, [from[0], from[1]]) };
+    const consider = (b: Burn) => {
+      if (b[0] < from[0][0] + 60) return;
+      const result = planFlight(core, pass, [from[0], b]);
+      if (result.cost < way.result.cost || (result.met && !way.result.met)) way = { b, result };
+    };
+    const start = Math.max(push.t[0], from[0][0] + 600);
+    for (const share of [0, 0.03, 0.1, 0.25]) {
+      const t = start + (push.t[1] - start) * share;
+      for (let i = 0; i <= 24; i++) consider([t, push.fwd[0] + ((push.fwd[1] - push.fwd[0]) * i) / 24, 0, 0]);
+      yield best;
+    }
+    for (let h = (push.fwd[1] - push.fwd[0]) / 48; h > 0.04 && !way.result.met; h /= 2) {
+      const b = way.b;
+      for (const k of [-1, 1]) consider([b[0], b[1] + k * h, 0, 0]);
+    }
+    if (!way.result.met) return;
+    // Slow down where it comes nearest: as hard as the goal asks for.
+    const there = way.result.goals[0].t - startTime(m);
+    for (let i = 0; i <= 40 && !best.result.met; i++) {
+      const burns: Burn[] = [from[0], way.b, [there, brake.fwd[0] + ((brake.fwd[1] - brake.fwd[0]) * i) / 40, 0, 0]];
+      const result = planFlight(core, m, burns);
+      if (result.cost < best.result.cost || result.met) best = { burns, result };
+    }
+    yield best;
+  }
   const d = m.burns[free];
   const [long, wide] = [d.t[1] - d.t[0], d.fwd[1] - d.fwd[0]];
   for (let k = 0; k < 40 && !best.result.met; k++) {

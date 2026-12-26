@@ -34,7 +34,7 @@ export interface DeckProps {
 const FACES: BodyId[] = ["callisto", "earth", "europa", "ganymede", "io", "jupiter", "mars", "mercury", "moon", "neptune", "pluto", "saturn", "titan", "triton", "uranus", "venus"];
 function Face({ body }: { body: BodyId }) {
   const i = FACES.indexOf(body);
-  return i < 0 ? null : <span className="true-orbit-face size-20 shrink-0" style={{ "--col": i % 8, "--row": Math.floor(i / 8) } as CSSProperties} aria-hidden="true" />;
+  return i < 0 ? null : <span className="true-orbit-face size-14 sm:size-20 shrink-0" style={{ "--col": i % 8, "--row": Math.floor(i / 8) } as CSSProperties} aria-hidden="true" />;
 }
 
 /** Thirty stops in a row; a tall one is a station. */
@@ -55,7 +55,6 @@ export function Deck({ run, cards, note, c, v, f, onPick, onRedraw, onFit, onAga
   const left = [
     { sign: Rocket, name: v.craft, n: run.craft },
     { sign: LifeBuoy, name: v.helps, n: run.helps },
-    { sign: Shuffle, name: v.rolls, n: run.rolls },
   ];
   return (
     <div className="true-orbit-deck absolute inset-0 flex flex-col gap-4 overflow-y-auto overscroll-contain bg-orbit-void/80 p-3 pt-16 touch-pan-y sm:p-6 sm:pt-16">
@@ -114,7 +113,10 @@ export function Deck({ run, cards, note, c, v, f, onPick, onRedraw, onFit, onAga
           </div>
         ) : cards ? (
           <div className="flex flex-col gap-3">
-            <p className="true-orbit-word text-lg font-black">{v.pick}</p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-lg font-black leading-tight">{v.pick}</p>
+              <button type="button" className={`${side} shrink-0`} disabled={!run.rolls} onClick={onRedraw}><Shuffle className="size-4" aria-hidden="true" /><span>{v.redraw}</span><span className="tabular-nums text-orbit-dim">{run.rolls}</span></button>
+            </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {cards.map((m, i) => (
                 <button key={i} type="button" data-offer={m.voyage?.family} className={choice} onClick={() => onPick(m)}>
@@ -134,7 +136,6 @@ export function Deck({ run, cards, note, c, v, f, onPick, onRedraw, onFit, onAga
                 </button>
               ))}
             </div>
-            <button type="button" className={`${side} self-start`} disabled={!run.rolls} onClick={onRedraw}><Shuffle className="size-4" aria-hidden="true" /><span>{v.redraw}</span><span className="tabular-nums text-orbit-dim">{run.rolls}</span></button>
           </div>
         ) : <p className="flex items-center gap-2 py-10 text-base font-bold" role="status"><Compass className="size-5 animate-spin text-orbit-amber motion-reduce:animate-none" aria-hidden="true" />{v.drawing}</p>}
       </div>

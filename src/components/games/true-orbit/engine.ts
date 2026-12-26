@@ -158,6 +158,8 @@ export class Engine {
   private planDirty = false;
   private tuner: { it: Generator<{ burns: Burn[]; result: PlanResult }>; since: number; from?: Burn[]; to?: Burn[]; k: number } | null = null;
   private helped = false;
+  /** Burns that would mend a flight gone wrong. */
+  private cure: Burn[] | null = null;
   private pathFrame: number = BODY.earth;
   private shots: Shot[] = [];
   private shot = 0;
@@ -330,7 +332,8 @@ export class Engine {
     const m = this.flight;
     this.tuner = { it: this.done < 0 ? tune(this.core, m, this.burns) : mend(this.core, m, this.burns, this.done + 1), since: this.clock, k: 0 };
     // A made-up mission comes with a plan that works.
-    if (this.done < 0 && m.answer) Object.assign(this.tuner, { from: this.burns, to: m.answer });
+    const known = this.done < 0 ? m.answer : this.cure;
+    if (known) Object.assign(this.tuner, { from: this.burns, to: known });
   }
   get wasHelped() {
     return this.helped;
@@ -357,7 +360,7 @@ export class Engine {
     type Stop = { t: number; kind: 'burn' | 'pass' | 'meet'; i: number };
     const stops: Stop[] = [];
     this.made.forEach((b, i) => i > done && Math.hypot(b[1], b[2], b[3]) > 0.04 && stops.push({ t: t0 + b[0], kind: 'burn', i }));
-    m.goals.forEach((g, i) => (g.kind === 'flyby' || g.kind === 'meet') && !this.passed[i] && stops.push({ t: r.goals[i].t, kind: g.kind === 'meet' ? 'meet' : 'pass', i }));
+    m.goals.forEach((g, i) => ((g.kind === 'flyby' && !m.goals.some((o) => o.kind === 'orbit' && o.body === g.body)) || g.kind === 'meet') && !this.passed[i] && stops.push({ t: r.goals[i].t, kind: g.kind === 'meet' ? 'meet' : 'pass', i }));
     stops.sort((a, b) => a.t - b.t);
     const orbit = m.goals.some((g) => g.kind === 'orbit' || g.kind === 'tilt');
     const shots: Shot[] = [];
@@ -413,11 +416,11 @@ export class Engine {
       this.plan = planFlight(this.core, m, this.made);
       s.t1 = Math.max(startTime(m) + b[0] + 0.5, Math.min(s.t1, this.plan.end));
       this.shots = [...this.shots.slice(0, this.shot + 1), ...this.schedule(s.t1, i)];
-      if (!this.plan.met && i + 1 < m.burns.length && this.plan.end > s.t1 + 60) this.fix = { burn: i, dv: dv * error, leak: !slip };
+      if (!this.plan.met && i + 1 < m.burns.length && this.plan.end > s.t1 + 60) this.fix = { burn: i, dv: dv * (slip || error), leak: !slip };
     }
     this.o.onEvent({ type: 'cut', error: slip });
   }
-  /** Back to the sliders on the way, with what has been burnt left as it is. */
+  /** Back to the sliders on the way, with what has been burnt left as it is. If nothing can mend it any more, the flight is over. */
   private replan() {
     const f = this.fix!;
     const m = this.flight!;
@@ -425,6 +428,13 @@ export class Engine {
     this.done = f.burn;
     this.mode = 'plan';
     this.burns = this.made.map((b, i) => (i > f.burn && startTime(m) + b[0] < this.t + 60 ? ([this.t + 60 - startTime(m), b[1], b[2], b[3]] as Burn) : ([...b] as Burn)));
+    this.cure = null;
+    const until = performance.now() + 900;
+    for (const s of mend(this.core, m, this.burns, f.burn + 1)) {
+      if (s.result.met) this.cure = s.burns;
+      if (s.result.met || performance.now() > until) break;
+    }
+    if (!this.cure && !f.leak) return this.finishFlight();
     this.core.setCraft(16, 0);
     this.planDirty = true;
     this.o.onEvent({ type: 'replan', ...f });

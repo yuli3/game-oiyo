@@ -26,7 +26,7 @@ import { createOrbitSfx, type OrbitSfx } from "./true-orbit/sfx";
 import { FACT_SOURCES, STORY_SOURCES } from "./true-orbit/sources";
 import { burnt, GAUGE_END, startTime, stepOf, totalDv, type Burn, type PlanResult, type Score } from "./true-orbit/sim";
 import { VOYAGE } from "./true-orbit/voyage-copy";
-import { briefOf, nameOf, nearOf, truthOf } from "./true-orbit/words";
+import { briefOf, nameOf, nearOf, truthOf, worldOf } from "./true-orbit/words";
 
 const SLUG = "true-orbit";
 const MUTE_KEY = "oiyo:true-orbit:muted";
@@ -91,6 +91,8 @@ export default function TrueOrbit({ locale }: { locale: string }) {
   const [spots, setSpots] = useState(false);
   const [gauge, setGauge] = useState<Gauge | null>(null);
   const [shown, setShown] = useState(false);
+  /** Why the plan has to be mended on the way. */
+  const [news, setNews] = useState<string | null>(null);
   const [cards, setCards] = useState<Mission[] | null>(null);
 
   const canvas = useRef<HTMLCanvasElement | null>(null);
@@ -108,6 +110,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
   const spot = useRef(0);
   const noteTimer = useRef(0);
   const draftTimer = useRef(0);
+  const strayed = useRef(false);
   /** The voyage mission a help has been spent on. */
   const paid = useRef<Mission | null>(null);
   const live = useRef({ c, v, f, save, mission, view, burns, outcome, gauge });
@@ -149,7 +152,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
       setLook("whole");
       setView("plan");
       s?.miss();
-      flash(fill(e.leak ? now.v.leaked : now.v.slipped, { v: now.f.dv(e.dv, true) }), 9000);
+      setNews(fill(e.leak ? now.v.leaked : now.v.slipped, { v: now.f.dv(e.dv, true) }));
     } else if (e.type === "moved") { s?.near(); buzz.current?.fire("fail"); flash(now.v.moved, 4500); }
     else if (e.type === "shown") setShown(true);
     else if (e.type === "ready") setGauge({ burn: e.burn, dv: e.dv, zone: e.zone, lit: false, error: null, back: e.back, dark: e.dark });
@@ -173,7 +176,12 @@ export default function TrueOrbit({ locale }: { locale: string }) {
     }
     else if (e.type === "pass") { if (e.met) s?.pass(); else s?.miss(); }
     else if (e.type === "fly") setFly(e.hud);
-    else if (e.type === "land") { setLand(e.hud); s?.setEngine(e.hud.throttle); }
+    else if (e.type === "land") {
+      setLand(e.hud);
+      s?.setEngine(e.hud.throttle);
+      const run = now.save.voyage;
+      if (m?.voyage && run && !run.out && !e.hud.waiting && !e.hud.over) persist({ ...now.save, voyage: { ...run, out: true } });
+    }
     else if (e.type === "near") { s?.near(); flash(now.c.contact); }
     else if (e.type === "touch") { s?.setEngine(0); if (e.ok) s?.contact(); else s?.crash(); buzz.current?.fire(e.ok ? "success" : "fail"); }
     else if (e.type === "time") setTime(e.t);
@@ -250,7 +258,13 @@ export default function TrueOrbit({ locale }: { locale: string }) {
     sfx.current = createOrbitSfx();
     sfx.current.setMuted(quiet);
     buzz.current = createHaptics({ enabled: readHapticsEnabled() });
-    const kept = loadSave();
+    let kept = loadSave();
+    if (kept.voyage?.out) {
+      // The page was closed on the way.
+      kept = { ...kept, voyage: lost(kept.voyage) };
+      writeSave(kept);
+      strayed.current = true;
+    }
     setSave(kept);
     live.current.save = kept;
     let dead = false;
@@ -324,6 +338,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
     if (!e) return setBusy(false);
     setOutcome(null);
     setNote(null);
+    setNews(null);
     // Settled below, for a landing made up for the voyage.
     let flown = m;
     setMission(m);
@@ -387,8 +402,10 @@ export default function TrueOrbit({ locale }: { locale: string }) {
     const kept = live.current.save;
     if (run || !kept.voyage) persist({ ...kept, voyage: run ?? newRun(Math.floor(Math.random() * 2 ** 32)) });
     leave("deck");
+    if (strayed.current) flash(live.current.v.left, 6000);
+    strayed.current = false;
     requestAnimationFrame(() => stage.current?.scrollIntoView({ block: "start" }));
-  }, [leave, persist]);
+  }, [flash, leave, persist]);
   const restart = useCallback(() => {
     const run = live.current.save.voyage;
     if (run) sail(again(run, Math.floor(Math.random() * 2 ** 32)));
@@ -488,23 +505,31 @@ export default function TrueOrbit({ locale }: { locale: string }) {
     sfx.current?.tick();
   }, []);
 
+  /** From here on there is no turning back for free, not even by closing the page. */
+  const depart = useCallback(() => {
+    const { mission: m, save: kept } = live.current;
+    if (m?.voyage && kept.voyage && !kept.voyage.out) persist({ ...kept, voyage: { ...kept.voyage, out: true } });
+  }, [persist]);
+
   const go = useCallback(() => {
     if (view !== "plan") return;
     sfx.current?.beep();
     setView("fly");
     setNote(null);
+    depart();
     engine.current?.fly();
-  }, [view]);
+  }, [depart, view]);
 
   /** The plan was right and only the cut was off: straight back into the air. */
   const refly = useCallback(async (m: Mission, from: { burns: Burn[]; helped: boolean }) => {
     await begin(m, from);
     if (live.current.mission !== m || engine.current?.mode !== "plan") return;
     setView("fly");
+    depart();
     engine.current.fly();
     // The way to the burn has been seen.
     engine.current.skip();
-  }, [begin]);
+  }, [begin, depart]);
 
   const toggleMute = useCallback(() => {
     setMuted((was) => {
@@ -572,7 +597,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
   const goalLines = (m: FlightMission, r: PlanResult) => m.goals.map((g, i) => {
     const v = r.goals[i];
     if (g.kind === "orbit") return { met: v.met, name: `${c.low} · ${c.high}`, now: `${f.km(v.a)} · ${Number.isFinite(v.b) ? f.km(v.b) : c.away}`, want: `${f.range(g.pe)} · ${f.range(g.ap)}` };
-    if (g.kind === "flyby") return { met: v.met, name: fill(c.closest, { body: c.bodies[g.body] }), now: v.a < 0 ? f.km(0) : f.km(v.a), want: f.range(g.height) };
+    if (g.kind === "flyby") return { met: v.met, name: fill(c.closest, { body: c.bodies[g.body] }), now: v.a < 0 ? f.km(0) : f.km(v.a), want: g.height[0] ? f.range(g.height) : `< ${f.km(g.height[1])}` };
     if (g.kind === "tilt") return { met: v.met, name: tiltName, now: f.deg(v.a), want: `${f.deg(g.inc[0])}–${f.deg(g.inc[1])}` };
     return { met: v.met, name: c.gap, now: f.km(v.a), want: `< ${f.km(g.within)}` };
   });
@@ -660,7 +685,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
             {mission && !outcome && (view === "plan" || view === "fly") ? (
               <div ref={head} className={`w-fit max-w-full px-3 py-1.5 ${plate}`}>
                 <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-black"><span>{nameOf(c, v, mission)}</span><span className="text-xs font-semibold text-orbit-dim">{view === "fly" && fly ? f.stamp(fly.t) : trip ? fill(v.stage, { n: trip.stage }) : f.day(mission.date)}</span></p>
-                {view === "plan" ? <p className={`text-xs font-medium leading-snug text-orbit-dim sm:block sm:text-sm ${untouched ? "" : "hidden"}`}>{briefOf(c, v, mission)}</p> : <p className="text-xs font-bold text-orbit-amber" role="status">{gauge && !gauge.lit ? c.ready : shotText}</p>}
+                {view === "plan" ? news ? <p className="text-xs font-bold leading-snug text-orbit-amber sm:text-sm" role="status">{news}</p> : <p className={`text-xs font-medium leading-snug text-orbit-dim sm:block sm:text-sm ${untouched ? "" : "hidden"}`}>{briefOf(c, v, mission)}</p> : <p className="text-xs font-bold text-orbit-amber" role="status">{gauge && !gauge.lit ? c.ready : shotText}</p>}
               </div>
             ) : null}
           </div>
@@ -823,7 +848,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
                   ))}
                 </ul>
               )}
-              {outcome.score.done && mission ? <p className="border-l-2 border-orbit-amber pl-3 text-sm font-medium leading-relaxed text-orbit-ink"><b className="text-orbit-amber">{trip ? v.real : c.real}</b> {truthOf(c, v, f, mission)}</p> : null}
+              {outcome.score.done && mission ? <p className="border-l-2 border-orbit-amber pl-3 text-sm font-medium leading-relaxed text-orbit-ink"><b className="text-orbit-amber">{trip ? v.real : c.real}</b> {truthOf(c, v, f, mission, trip ? engine.current?.facts(worldOf(mission)) : undefined)}</p> : null}
               {trip && mission && run ? (
                 <div className="grid grid-cols-2 gap-2">
                   {outcome.score.done ? (
@@ -833,7 +858,7 @@ export default function TrueOrbit({ locale }: { locale: string }) {
                     </>
                   ) : run.craft ? (
                     <>
-                      <button type="button" className={`col-span-2 ${main}`} onClick={() => void (outcome.kind === "flight" ? (outcome.spoiled ? refly : begin)(mission, { burns: outcome.burns, helped: engine.current?.wasHelped ?? false }) : begin(mission))}><RotateCcw className="size-5" aria-hidden="true" /><span>{outcome.kind === "landing" ? c.retry : outcome.spoiled ? c.refly : c.adjust}</span></button>
+                      <button type="button" className={`col-span-2 ${main}`} onClick={() => void (outcome.kind === "flight" ? (outcome.spoiled ? refly : begin)(mission, { burns: outcome.burns, helped: engine.current?.wasHelped ?? false }) : begin(mission))}><RotateCcw className="size-5" aria-hidden="true" /><span>{outcome.kind === "landing" ? v.relanding : outcome.spoiled ? c.refly : c.adjust}</span></button>
                       {outcome.kind === "flight" && outcome.spoiled ? <button type="button" className={side} onClick={() => void begin(mission, { burns: outcome.burns, helped: engine.current?.wasHelped ?? false })}>{c.adjust}</button> : null}
                       <button type="button" className={`${outcome.kind === "flight" && outcome.spoiled ? "" : "col-span-2"} ${side}`} onClick={() => leave("deck")}>{v.other}</button>
                     </>
@@ -962,7 +987,7 @@ function Landing({ hud, c, v, f, engine, note, mission, teach, aid, helps, onAut
           </div>
           <span className="true-orbit-word text-xs font-bold drop-shadow">{c.lean}</span>
         </div>
-        {hud.alone ? null : <button type="button" aria-pressed={hud.auto} className={`pointer-events-auto mb-6 ${hud.auto ? main : side}`} disabled={!aid} onClick={() => onAuto(!hud.auto)}><LifeBuoy className="size-4" aria-hidden="true" /><span>{hud.auto ? c.autoOn : c.auto}</span>{helps !== undefined ? <span className="tabular-nums opacity-70">{helps}</span> : null}</button>}
+        {hud.alone ? null : <button type="button" aria-pressed={hud.auto} className={`pointer-events-auto mb-6 ${hud.auto ? main : side}`} disabled={!aid} onClick={() => onAuto(!hud.auto)}><LifeBuoy className="size-4" aria-hidden="true" /><span>{hud.auto ? c.autoOn : c.auto}</span>{helps !== undefined && !hud.auto ? <span className="tabular-nums opacity-70">{helps}</span> : null}</button>}
         <div className="pointer-events-auto flex flex-col items-center gap-1">
           <span className="true-orbit-word text-xs font-bold drop-shadow">{c.slower}</span>
           <div role="slider" tabIndex={0} aria-label={c.rate} aria-orientation="vertical" aria-valuemin={0} aria-valuemax={Math.round(top.current)} aria-valuenow={Math.round(hud.wanted * 10) / 10} className="true-orbit-throttle relative h-40 w-16 touch-none rounded-xl border-2 border-orbit-line bg-orbit-panel/60"

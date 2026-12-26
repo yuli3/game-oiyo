@@ -35,7 +35,7 @@ export function rulesAt(stage: number): Rules {
 
 function twistsFor(d: Dice, family: Family, count: number, burns: number): Twist[] {
   const engine: Twist[] = ['fast', 'rough', 'dark'];
-  const pool: Twist[] = isLanding(family) ? ['tank', 'push', 'slow', 'blind', 'move', 'alone', 'pad'] : ['tank', ...engine, 'alone', ...(burns > 1 ? (['leak', 'leak'] as Twist[]) : [])];
+  const pool: Twist[] = isLanding(family) ? ['tank', 'push', 'slow', 'blind', 'move', 'alone', 'pad'] : ['tank', ...engine, ...(family === 'moonorbit' ? [] : (['alone'] as Twist[])), ...(burns > 1 ? (['leak', 'leak'] as Twist[]) : [])];
   const out: Twist[] = [];
   while (out.length < count && pool.length) {
     const t = pool.splice(Math.floor(d() * pool.length), 1)[0];
@@ -298,10 +298,18 @@ class Maker {
     const q = this.toMoon(1.2);
     const near = this.refine(q.m, [q.start], 0, 240, 6);
     if (!near) return null;
-    // The first burn has to sit on its notches before the second is worked out from it.
-    q.m.burns[0].step = [1, 0.1];
-    const one = [notch(q.m.burns[0], near[0])];
     const c = this.core;
+    // The first burn has to sit on its notches before the brake is worked out from it, with the moon in reach a notch to either side.
+    const pass: GoalDef = { kind: 'flyby', body: q.moon, height: [0, tidy(this.r(q.moon) * 1.5)] };
+    const trial: FlightMission = { ...q.m, goals: [pass] };
+    let one: Burn[] | null = null;
+    for (const step of [[10, 1], [5, 0.5], [2, 0.2], [1, 0.1]] as [number, number][]) {
+      trial.burns[0].step = step;
+      const b = notch(trial.burns[0], near[0]);
+      const fine = ([[0, 0], [step[0], 0], [-step[0], 0], [0, step[1]], [0, -step[1]]] as const).every(([t, v]) => planFlight(c, trial, [[b[0] + t, b[1] + v, 0, 0]]).met);
+      if (fine) { one = [b]; break; }
+    }
+    if (!one) return null;
     const there = planFlight(c, q.m, one).goals[0];
     c.x.craft_at(there.t);
     if (c.craft(6) !== BODY[q.moon]) return null;
@@ -312,12 +320,14 @@ class Maker {
     const t = there.t - startTime(q.m);
     const P = this.turn(q.moon, R + (h + ap) / 2);
     const room = P * 0.8;
+    const most = ceil(Math.max(150, Math.abs(one[0][1]) * 0.06));
     const m: FlightMission = {
-      ...q.m, goals: [this.goal(q.moon, h, ap, Math.max(ap - h, R * 0.5) * 1.8)],
-      burns: [q.m.burns[0], { t: [Math.floor((t - room) / 600) * 600, Math.ceil((t + room) / 600) * 600, Math.round((t - room * 0.6) / 600) * 600], fwd: this.push(brake) }],
+      ...q.m, goals: [pass, this.goal(q.moon, h, ap, Math.max(ap - h, R * 0.5) * 1.8)],
+      // A push on the way, to mend the first with.
+      burns: [q.m.burns[0], { t: [600, Math.floor((t * 0.85) / 600) * 600, Math.round((t * 0.3) / 600) * 600], fwd: [-most, most], step: [60, 0.1] }, { t: [Math.floor((t - room) / 600) * 600, Math.ceil((t + room) / 600) * 600, Math.round((t - room * 0.6) / 600) * 600], fwd: this.push(brake) }],
       span: t + P * 2.6,
     };
-    return { m, answer: [one[0], [t, brake, 0, 0]], firm: [1] };
+    return { m, answer: [one[0], [m.burns[1].t[2], 0, 0, 0], [t, brake, 0, 0]], firm: [2] };
   }
   /** Falling past a world: brake at the closest point and stay. */
   capture(): Made {

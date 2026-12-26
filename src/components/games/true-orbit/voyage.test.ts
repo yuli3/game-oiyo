@@ -130,6 +130,8 @@ describe('true orbit: a run', () => {
   });
   it('is kept in the save, and thrown out when it is broken', () => {
     const run = won(newRun(9), m, 2);
+    expect(lost({ ...run, out: true })).toEqual({ ...run, craft: 2 });
+    expect(readRun({ ...run, out: true })?.out).toBe(true);
     const kept = { stars: { raise: 3 }, best: { raise: 200 }, voyage: run, deep: 4 };
     expect(parseSave(JSON.stringify(kept))).toEqual(kept);
     expect(parseSave(JSON.stringify({ ...kept, deep: 99 })).deep).toBeUndefined();

@@ -58,6 +58,8 @@ export interface Run {
   stars: number[];
   /** A part is waiting to be chosen. */
   camp: boolean;
+  /** A craft is out on a mission: turning back now, or closing the page, loses it. */
+  out?: true;
 }
 export const supplies = (p: Perks) => ({ craft: 3 + p.hull, helps: 2 + p.crew, rolls: 2 + p.maps });
 export const newRun = (seed: number): Run => ({ seed: seed >>> 0, stage: 1, roll: 0, ...supplies(NO_PERKS), perks: { ...NO_PERKS }, last: null, stars: [], camp: false });
@@ -69,18 +71,19 @@ export function parts(run: Run): Perk[] {
   while (bag.length > 3) bag.splice(Math.floor(d() * bag.length), 1);
   return bag;
 }
+const home = ({ out: _, ...run }: Run): Run => run;
 export function won(run: Run, m: Mission, stars: number): Run {
   const stage = run.stage + 1;
   const camp = run.stage % CAMP === 0 && stage <= STAGES;
   // A flawless one earns a help back.
   const helps = Math.min(supplies(run.perks).helps, run.helps + (stars === 3 ? 1 : 0));
-  return { ...run, stage, roll: 0, helps, last: m.voyage?.family ?? null, stars: Object.assign([...run.stars], { [run.stage - 1]: stars }), camp };
+  return { ...home(run), stage, roll: 0, helps, ...(camp ? supplies(run.perks) : {}), last: m.voyage?.family ?? null, stars: Object.assign([...run.stars], { [run.stage - 1]: stars }), camp };
 }
 export const fitted = (run: Run, perk: Perk): Run => {
   const perks = { ...run.perks, [perk]: run.perks[perk] + 1 };
   return { ...run, perks, ...supplies(perks), camp: false };
 };
-export const lost = (run: Run): Run => ({ ...run, craft: Math.max(0, run.craft - 1) });
+export const lost = (run: Run): Run => ({ ...home(run), craft: Math.max(0, run.craft - 1) });
 export const redrawn = (run: Run): Run => (run.rolls > 0 ? { ...run, rolls: run.rolls - 1, roll: run.roll + 1 } : run);
 /** The stage a lost run can be taken up again from: the last camp it passed. */
 export const lastCamp = (stage: number) => Math.floor((Math.min(stage, STAGES) - 1) / CAMP) * CAMP + 1;
@@ -97,5 +100,5 @@ export function readRun(v: unknown): Run | undefined {
     PERKS.every((p) => whole(r.perks[p], 0, 6)) && (r.last === null || FAMILIES.includes(r.last)) && r.stars.length === r.stage - 1 && r.stars.every((n) => whole(n, 0, 3));
   if (!fine) return undefined;
   const { hull, crew, tank, guide, maps } = r.perks;
-  return { seed: r.seed, stage: r.stage, roll: r.roll, craft: r.craft, helps: r.helps, rolls: r.rolls, perks: { hull, crew, tank, guide, maps }, last: r.last, stars: r.stars, camp: r.camp === true };
+  return { seed: r.seed, stage: r.stage, roll: r.roll, craft: r.craft, helps: r.helps, rolls: r.rolls, perks: { hull, crew, tank, guide, maps }, last: r.last, stars: r.stars, camp: r.camp === true, ...(r.out === true ? { out: true as const } : {}) };
 }

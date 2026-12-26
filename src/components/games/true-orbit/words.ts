@@ -23,5 +23,12 @@ export const briefOf = (c: Copy, v: VoyageCopy, m: Mission) => (m.voyage ? v.fam
 export const nearOf = (v: VoyageCopy, f: ReturnType<typeof formats>, m: Mission) =>
   m.voyage?.near ? fill(v.near, { who: v.place[m.voyage.near], d: f.km(m.voyage.km ?? 0) }) : '';
 /** What really happened there, or what the world is like. */
-export const truthOf = (c: Copy, v: VoyageCopy, f: ReturnType<typeof formats>, m: Mission) =>
-  m.voyage ? [nearOf(v, f, m), `${c.bodies[worldOf(m)]}: ${c.facts[worldOf(m)]}`].filter(Boolean).join(' · ') : c.mission[m.id].real;
+export function truthOf(c: Copy, v: VoyageCopy, f: ReturnType<typeof formats>, m: Mission, at?: { radius: number; gravity: number; sun: number; earth: number }): string {
+  if (!m.voyage) return c.mission[m.id].real;
+  const body = worldOf(m);
+  const said = [
+    c.facts[body],
+    ...(at ? [`${c.gravity} ${f.g(at.gravity)}, ${c.radius} ${f.km(at.radius)}`, `${c.fromSun} ${f.km(at.sun)}`] : []),
+  ];
+  return [nearOf(v, f, m), `${c.bodies[body]}: ${said[m.voyage.stage % said.length]}`].filter(Boolean).join(' · ');
+}
