@@ -10,6 +10,8 @@
  * Pure and deterministic: drafts are seeded per stage.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const MUNGPUNGJI_SLUG = "mungpungji-seal";
 export const STAGE_COUNT = 30;
 export const COLS = 6;
@@ -227,9 +229,9 @@ function shape(stage: number) {
 /** Human-like sealers used to check a room is fair: they take a moment to read the frost between patches. */
 export const HUMAN_SEALERS: PilotOpts[] = [1, 2, 3, 4].map((seed) => ({ think: 1.3, misread: 0.12, seed }));
 
-function layout(stage: number, attempt: number): MungStage {
+function layout(stage: number, attempt: number, variant = 0): MungStage {
   const sh = shape(stage);
-  const rng = mulberry(81700 + stage * 61 + attempt * 7919);
+  const rng = mulberry(mixSeed(81700 + stage * 61 + attempt * 7919, variant));
   const cells: number[] = [];
   while (cells.length < sh.drafts) {
     const i = Math.floor(rng() * COLS * ROWS);
@@ -245,9 +247,9 @@ function layout(stage: number, attempt: number): MungStage {
 }
 
 /** Lays drafts out until the frost can be read: human-like sealers reading the shades must all win. */
-export function buildStage(stage: number): MungStage {
+export function buildStage(stage: number, variant = 0): MungStage {
   for (let attempt = 0; attempt < 120; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     if (HUMAN_SEALERS.filter((o) => pilot(st, o).won).length < 3) continue;
     const best = pilot(st, { mode: "true" });
     st.par = Math.ceil(best.t);

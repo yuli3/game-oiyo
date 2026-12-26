@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BALL, BAND, HEARTS, PRISM_SLUG, PRISM_STAGES, SEG, STAGE_COUNT, newHop, starsFor, step, tap, type Hop } from "../../lib/games/prism-hop";
+import { BALL, BAND, HEARTS, PRISM_SLUG, PRISM_STAGES, buildStage, SEG, STAGE_COUNT, newHop, starsFor, step, tap, type Hop } from "../../lib/games/prism-hop";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -89,7 +90,8 @@ export default function PrismHop({ locale: pageLocale }: { locale?: string }) {
   const parts = useRef<PixelParticle[]>([]);
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
-  const st = PRISM_STAGES[stage];
+  const [board, setBoard] = useState<(typeof PRISM_STAGES)[number]>(PRISM_STAGES[0]);
+  const st = board;
 
   useRunRecord(PRISM_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -100,8 +102,10 @@ export default function PrismHop({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    hopRef.current = newHop(PRISM_STAGES[s]);
+    hopRef.current = newHop(fresh);
     taps.current = 0;
     started.current = false;
     cam.current = 0;

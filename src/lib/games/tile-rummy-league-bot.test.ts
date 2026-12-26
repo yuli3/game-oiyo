@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { chooseRummyAction } from "./ai/rummy";
 import { applyRummy, createTileRummy, humanOutcome, type RummyAction, type RummyState } from "./tile-rummy";
-import { TILE_RUMMY_LEAGUE, leagueCleared, type LeagueStage } from "./tile-rummy-league";
+import { TILE_RUMMY_DEALS_PER_STAGE, TILE_RUMMY_LEAGUE, leagueCleared, leagueDeal, type LeagueStage } from "./tile-rummy-league";
 
 type Player = (state: RummyState) => RummyAction;
 
@@ -31,4 +31,29 @@ describe("tile rummy league is beatable, and asks something of the player", () =
     const cleared = TILE_RUMMY_LEAGUE.filter((stage) => playStage(stage, careless)).length;
     expect(cleared).toBeLessThan(TILE_RUMMY_LEAGUE.length / 2);
   }, 60_000);
+});
+
+describe("tile rummy league alternate deals", () => {
+  it("every alternate deal passes the same check: master clears it, and from stage 6 a careless player mostly loses", () => {
+    let seed = 7;
+    const random = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const careless: Player = (state) => (random() < 0.5 ? chooseRummyAction(state, 1) : { type: "draw" });
+    let carelessWins = 0;
+    let deals = 0;
+    for (let index = 0; index < TILE_RUMMY_LEAGUE.length; index += 1) {
+      const seeds = new Set<number>();
+      for (let v = 1; v < TILE_RUMMY_DEALS_PER_STAGE; v += 1) {
+        const stage = leagueDeal(index, v);
+        expect(stage).not.toBeNull();
+        if (!stage) continue;
+        seeds.add(stage.seed);
+        expect(stage.seed).not.toBe(TILE_RUMMY_LEAGUE[index].seed);
+        expect(playStage(stage, (state) => chooseRummyAction(state, 3)), `stage ${index + 1} deal ${v}`).toBe(true);
+        if (playStage(stage, careless)) carelessWins += 1;
+        deals += 1;
+      }
+      expect(seeds.size).toBe(TILE_RUMMY_DEALS_PER_STAGE - 1);
+    }
+    expect(carelessWins).toBeLessThan(deals / 2);
+  }, 300_000);
 });

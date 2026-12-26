@@ -6,6 +6,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const SLED_SLUG = "snow-sled";
 export const FIELD_W = 360;
@@ -62,9 +63,9 @@ function overlaps(a: { x: number; y: number; w: number; h: number }, b: { x: num
   return Math.abs(a.x - b.x) * 2 < a.w + b.w + pad * 2 && Math.abs(a.y - b.y) * 2 < a.h + b.h + pad * 2;
 }
 
-export function buildCourse(index: number): Course {
+export function buildCourse(index: number, variant = 0): Course {
   const sp = SPECS[index];
-  const rand = mulberry(9001 + index * 131);
+  const rand = mulberry(mixSeed(9001 + index * 131, variant));
   const gates: Gate[] = [];
   const step = (sp.length - 500) / sp.gates;
   let lastX = FIELD_W / 2;

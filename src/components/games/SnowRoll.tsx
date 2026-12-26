@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { CELL, COLS, FIELD_H, FIELD_W, ROLL_SLUG, ROWS, SPOT_R, STAGE_COUNT, ballR, levelFor, newRoll, starsFor, steer, stepRoll, type Roll, type RollEvents } from "../../lib/games/snow-roll";
+import { CELL, COLS, FIELD_H, FIELD_W, ROLL_SLUG, ROWS, SPOT_R, STAGE_COUNT, ballR, buildLevel, newRoll, starsFor, steer, stepRoll, type Roll, type RollEvents } from "../../lib/games/snow-roll";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -107,7 +108,7 @@ export default function SnowRoll({ locale: pageLocale }: { locale?: string }) {
 
   const start = useCallback((st: number) => {
     setStage(st);
-    const s = newRoll(levelFor(st));
+    const s = newRoll(rollStage(buildLevel, st));
     sRef.current = s;
     live.current = false;
     finger.current = null;

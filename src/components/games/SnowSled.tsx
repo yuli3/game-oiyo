@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, mulberry, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { COURSES, COURSE_COUNT, FIELD_H, FIELD_W, SLED_SCREEN_Y, SLED_SLUG, finalTime, newRun, starsFor, steer, stepRun, type Run } from "../../lib/games/snow-sled";
+import { COURSES, COURSE_COUNT, buildCourse, FIELD_H, FIELD_W, SLED_SCREEN_Y, SLED_SLUG, finalTime, newRun, starsFor, steer, stepRun, type Run } from "../../lib/games/snow-sled";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -179,6 +180,7 @@ export default function SnowSled({ locale: pageLocale }: { locale?: string }) {
   const [best, setBest] = useState<Record<number, number>>({});
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const runRef = useRef<Run>(newRun(COURSES[0]));
+  const [board, setBoard] = useState<(typeof COURSES)[number]>(COURSES[0]);
   const phaseRef = useRef<"ready" | "ride" | "done">("ready");
   const trail = useRef<Array<[number, number]>>([]);
   const parts = useRef<PixelParticle[]>([]);
@@ -195,8 +197,10 @@ export default function SnowSled({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const load = useCallback((i: number) => {
+    const fresh = rollStage(buildCourse, i);
+    setBoard(fresh);
     setCourse(i);
-    runRef.current = newRun(COURSES[i]);
+    runRef.current = newRun(fresh);
     trail.current = [];
     parts.current = [];
     pops.current = [];
@@ -405,7 +409,7 @@ export default function SnowSled({ locale: pageLocale }: { locale?: string }) {
     writeMutedPref(MUTE_KEY, next);
   };
 
-  const co = COURSES[course];
+  const co = board;
   const myBest = best[course];
 
   return (

@@ -9,6 +9,8 @@
  * Pure and deterministic: every scene and every cat is seeded per stage.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const CATS_SLUG = "rooftop-cats";
 export const STAGE_COUNT = 30;
 export const SCENE_TOP = 100;
@@ -257,9 +259,9 @@ function shape(stage: number) {
 /** Human-like finders used to set the clock: a couple of seconds a cat, more for well-hidden ones, the odd misplaced tap. */
 export const HUMAN_FINDERS: FinderOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ base: 1.6, hidden: 1.6, slip: 0.08, seed }));
 
-function layout(stage: number, attempt: number): CatStage | null {
+function layout(stage: number, attempt: number, variant = 0): CatStage | null {
   const sh = shape(stage);
-  const rng = mulberry(311000 + stage * 199 + attempt * 7919);
+  const rng = mulberry(mixSeed(311000 + stage * 199 + attempt * 7919, variant));
   const { props, time, sky, spots } = scene(stage, rng);
   const cats: Cat[] = [];
   for (const s of shuffle(spots, rng)) {
@@ -285,9 +287,9 @@ function layout(stage: number, attempt: number): CatStage | null {
 }
 
 /** Builds a scene, then sets the clock from how long human-like finders take: most make it, random tapping can't. */
-export function buildStage(stage: number): CatStage {
+export function buildStage(stage: number, variant = 0): CatStage {
   for (let attempt = 0; attempt < 200; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     if (!st) continue;
     st.limit = 10000;
     const times = HUMAN_FINDERS.map((o) => {

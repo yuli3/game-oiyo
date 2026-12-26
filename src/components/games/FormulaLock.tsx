@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { LOCK_SLUG, LOCK_STAGES, STAGE_COUNT, TRIES, guess, newSafe, starsFor, type Safe } from "../../lib/games/formula-lock";
+import { LOCK_SLUG, LOCK_STAGES, buildStage, STAGE_COUNT, TRIES, guess, newSafe, starsFor, type Safe } from "../../lib/games/formula-lock";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -101,7 +102,8 @@ export default function FormulaLock({ locale: pageLocale }: { locale?: string })
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const st = LOCK_STAGES[stage];
+  const [board, setBoard] = useState<(typeof LOCK_STAGES)[number]>(LOCK_STAGES[0]);
+  const st = board;
 
   useRunRecord(LOCK_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -112,8 +114,10 @@ export default function FormulaLock({ locale: pageLocale }: { locale?: string })
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    safeRef.current = newSafe(LOCK_STAGES[s]);
+    safeRef.current = newSafe(fresh);
     typed.current = "";
     input.current = [];
     flash.current = null;

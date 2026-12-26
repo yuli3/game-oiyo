@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { DUCK_SLUG, DUCK_STAGES, STAGE_COUNT, finishAt, newParade, rowAt, starsFor, steer, step, type Gate, type Parade } from "../../lib/games/duck-parade";
+import { DUCK_SLUG, DUCK_STAGES, buildStage, STAGE_COUNT, finishAt, newParade, rowAt, starsFor, steer, step, type Gate, type Parade } from "../../lib/games/duck-parade";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -95,7 +96,8 @@ export default function DuckParade({ locale: pageLocale }: { locale?: string }) 
   const copyRef = useRef(c);
   copyRef.current = c;
   const overShown = useRef(false);
-  const st = DUCK_STAGES[stage];
+  const [board, setBoard] = useState<(typeof DUCK_STAGES)[number]>(DUCK_STAGES[0]);
+  const st = board;
 
   useRunRecord(DUCK_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -106,8 +108,10 @@ export default function DuckParade({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    pRef.current = newParade(DUCK_STAGES[s]);
+    pRef.current = newParade(fresh);
     input.current = [];
     started.current = false;
     xNow.current = laneX(0);

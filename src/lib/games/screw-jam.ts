@@ -10,6 +10,8 @@
  * Pure and deterministic: every board and its line of boxes are seeded per stage.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const SCREW_SLUG = "screw-jam";
 export const STAGE_COUNT = 30;
 export const BOX_SIZE = 3;
@@ -225,9 +227,9 @@ function shape(stage: number) {
 /** Human-like fixers used to check a board: they go for the obvious screw but slip now and then. */
 export const HUMAN_FIXERS: FixerOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ slip: 0.1, seed }));
 
-export function layout(stage: number, attempt: number): ScrewStage | null {
+export function layout(stage: number, attempt: number, variant = 0): ScrewStage | null {
   const sh = shape(stage);
-  const rng = mulberry(271000 + stage * 179 + attempt * 7919);
+  const rng = mulberry(mixSeed(271000 + stage * 179 + attempt * 7919, variant));
   // plates scattered over the board, each one above the last
   const plates: Plate[] = [];
   for (let k = 0; k < sh.plates; k++) {
@@ -263,9 +265,9 @@ export function layout(stage: number, attempt: number): ScrewStage | null {
 }
 
 /** Lays boards out until human-like fixers can empty them and random unscrewing jams the tray. */
-export function buildStage(stage: number): ScrewStage {
+export function buildStage(stage: number, variant = 0): ScrewStage {
   for (let attempt = 0; attempt < 2000; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     if (!st) continue;
     // the fewest tray places that still let the board be emptied
     let best = -1;

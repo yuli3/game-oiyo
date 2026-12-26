@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BOX_SIZE, SCREW_SLUG, SCREW_STAGES, STAGE_COUNT, blocked, newBench, starsFor, unscrew, type Bench } from "../../lib/games/screw-jam";
+import { BOX_SIZE, SCREW_SLUG, SCREW_STAGES, buildStage, STAGE_COUNT, blocked, newBench, starsFor, unscrew, type Bench } from "../../lib/games/screw-jam";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -91,7 +92,8 @@ export default function ScrewJam({ locale: pageLocale }: { locale?: string }) {
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const st = SCREW_STAGES[stage];
+  const [board, setBoard] = useState<(typeof SCREW_STAGES)[number]>(SCREW_STAGES[0]);
+  const st = board;
 
   useRunRecord(SCREW_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -102,8 +104,10 @@ export default function ScrewJam({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    bRef.current = newBench(SCREW_STAGES[s]);
+    bRef.current = newBench(fresh);
     input.current = [];
     shake.current = new Map();
     cursor.current = -1;

@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { PER_ROW, STAGE_COUNT, TICKET_SLUG, TICKET_STAGES, book, newBooking, pick, seatCol, seatRow, starsFor, stepBooking, taken, type Booking } from "../../lib/games/holiday-ticket";
+import { PER_ROW, STAGE_COUNT, TICKET_SLUG, TICKET_STAGES, buildStage, book, newBooking, pick, seatCol, seatRow, starsFor, stepBooking, taken, type Booking } from "../../lib/games/holiday-ticket";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -102,7 +103,8 @@ export default function HolidayTicket({ locale: pageLocale }: { locale?: string 
   // the rush starts with the first touch
   const touchedRef = useRef(false);
   touchedRef.current = touched;
-  const st = TICKET_STAGES[stage];
+  const [board, setBoard] = useState<(typeof TICKET_STAGES)[number]>(TICKET_STAGES[0]);
+  const st = board;
 
   useRunRecord(TICKET_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -113,8 +115,10 @@ export default function HolidayTicket({ locale: pageLocale }: { locale?: string 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    bRef.current = newBooking(TICKET_STAGES[s]);
+    bRef.current = newBooking(fresh);
     taps.current = [];
     cursor.current = 0;
     flash.current = new Map();

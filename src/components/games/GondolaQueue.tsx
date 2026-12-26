@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, tint, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BENCH, COLS, GONDOLA_SLUG, GONDOLA_STAGES, ROCK, SEATS, STAGE_COUNT, canLeave, current, newStation, starsFor, tap, type Station } from "../../lib/games/gondola-queue";
+import { BENCH, COLS, GONDOLA_SLUG, GONDOLA_STAGES, buildStage, ROCK, SEATS, STAGE_COUNT, canLeave, current, newStation, starsFor, tap, type Station } from "../../lib/games/gondola-queue";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -92,7 +93,8 @@ export default function GondolaQueue({ locale: pageLocale }: { locale?: string }
   const parts = useRef<PixelParticle[]>([]);
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
-  const st = GONDOLA_STAGES[stage];
+  const [board, setBoard] = useState<(typeof GONDOLA_STAGES)[number]>(GONDOLA_STAGES[0]);
+  const st = board;
 
   useRunRecord(GONDOLA_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -103,8 +105,10 @@ export default function GondolaQueue({ locale: pageLocale }: { locale?: string }
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    stationRef.current = newStation(GONDOLA_STAGES[s]);
+    stationRef.current = newStation(fresh);
     taps.current = [];
     cursor.current = 0;
     ride.current = 0;

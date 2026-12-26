@@ -26,6 +26,7 @@ import {
   type Level,
   type TrapState,
 } from "../../lib/games/trap-stairs";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -124,7 +125,7 @@ export default function TrapStairs({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const loadStage = useCallback((s: number) => {
-    levelRef.current = buildLevel(s);
+    levelRef.current = rollStage(buildLevel, s);
     stRef.current = startAttempt(levelRef.current);
     deathsRef.current = 0;
     setDeaths(0);

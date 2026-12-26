@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { COLS, LANES_SLUG, LANE_STAGES, PLANTS, ROWS, STAGE_COUNT, canPlant, newGarden, plant, starsFor, step, type Garden, type PlantKind } from "../../lib/games/veggie-lanes";
+import { COLS, LANES_SLUG, LANE_STAGES, buildStage, PLANTS, ROWS, STAGE_COUNT, canPlant, newGarden, plant, starsFor, step, type Garden, type PlantKind } from "../../lib/games/veggie-lanes";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -157,8 +158,9 @@ export default function VeggieLanes({ locale: pageLocale }: { locale?: string })
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
     setStage(s);
-    const g = newGarden(LANE_STAGES[s]);
+    const g = newGarden(fresh);
     gardenRef.current = g;
     pick.current = g.stage.locked.includes(0) ? 1 : 0;
     taps.current = [];

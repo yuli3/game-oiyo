@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { EMPTY, LILY_SLUG, LILY_STAGES, STAGE_COUNT, choices, newPond, send, starsFor, tick, type LilyStage, type Pond } from "../../lib/games/lily-loop";
+import { EMPTY, LILY_SLUG, LILY_STAGES, buildStage, STAGE_COUNT, choices, newPond, send, starsFor, tick, type LilyStage, type Pond } from "../../lib/games/lily-loop";
+import { rollStage } from "../../lib/games/stage-variety";
 import { PAD_ART, frogArt } from "../../lib/games/lily-loop-art";
 import type { Locale } from "../../lib/i18n";
 
@@ -197,8 +198,9 @@ export default function LilyLoop({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
     setStage(s);
-    pondRef.current = newPond(LILY_STAGES[s]);
+    pondRef.current = newPond(fresh);
     acc.current = 0;
     pick.current = { i: 0, shown: false };
     setSends(0);

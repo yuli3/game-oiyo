@@ -9,6 +9,8 @@
  * Pure and deterministic: every day's pests, their rows and their timing are seeded per stage.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const LANES_SLUG = "veggie-lanes";
 export const STAGE_COUNT = 30;
 export const ROWS = 5;
@@ -279,9 +281,9 @@ function shape(stage: number) {
 /** Human-like gardeners: a decision every 0.6–0.9 s, four to five dewflowers before building up. */
 export const HUMAN_GARDENERS: GardenerOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ react: 0.75, flowers: seed % 2 ? 4 : 5, seed }));
 
-function layout(stage: number, attempt: number, hpScale: number): LaneStage {
+function layout(stage: number, attempt: number, hpScale: number, variant = 0): LaneStage {
   const sh = shape(stage);
-  const rng = mulberry(401000 + stage * 257 + attempt * 7919);
+  const rng = mulberry(mixSeed(401000 + stage * 257 + attempt * 7919, variant));
   const spawns: Spawn[] = [];
   // a trickle, then thicker, then the last wave all at once
   for (let k = 0; k < sh.count; k++) {
@@ -299,12 +301,12 @@ function layout(stage: number, attempt: number, hpScale: number): LaneStage {
 }
 
 /** Finds the toughest pests human-like gardeners all hold, then eases them off; random planting must lose. */
-export function buildStage(stage: number): LaneStage {
+export function buildStage(stage: number, variant = 0): LaneStage {
   const scales = [2.2, 1.9, 1.65, 1.45, 1.3, 1.15, 1.0, 0.9, 0.8, 0.7];
   const ease = stage < 5 ? 0.7 : stage < 15 ? 0.8 : 0.85;
   for (let attempt = 0; attempt < 20; attempt++) {
     for (const s of scales) {
-      const st = layout(stage, attempt, s);
+      const st = layout(stage, attempt, s, variant);
       if (HUMAN_GARDENERS.some((o) => !pilot(st, o).won)) continue;
       const easy = layout(stage, attempt, Math.round(s * ease * 100) / 100);
       if ([1, 2, 3].some((seed) => pilot(easy, { mode: "random", seed }).won)) break;
