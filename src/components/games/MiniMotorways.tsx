@@ -26,6 +26,7 @@ import { Share2, Check, Maximize2, Minimize2 } from 'lucide-react';
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
 import { shareCardLabels } from "../../lib/games/share-labels";
 import { pickText } from "../../lib/games/pick-text";
+import { localName } from "../../lib/games/local-name";
 function TiltMotorButton({
   children,
   onClick,
@@ -383,7 +384,7 @@ export default function MiniMotorways({ locale }: Props) {
             <TiltMotorwayToolButton
               key={tool.id}
               isSelected={state.selectedTool === tool.id}
-              label={isKo ? tool.labelKo : tool.labelEn}
+              label={localName(locale, tool.labelKo, tool.labelEn)}
               onClick={() =>
                 setState((prev) => ({
                   ...prev,
@@ -506,7 +507,7 @@ export default function MiniMotorways({ locale }: Props) {
         </div>
 
         <p className="mt-3 rounded-xl border border-border bg-secondary p-3 text-xs text-secondary-foreground">
-          {isKo ? state.logKo : state.logEn}
+          {localName(locale, state.logKo, state.logEn)}
         </p>
       </div>
     </div>

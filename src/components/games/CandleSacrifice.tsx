@@ -25,6 +25,7 @@ import {
   type CandleSacrificeState,
 } from '../../lib/games/candle-sacrifice';
 import { pickText } from "../../lib/games/pick-text";
+import { localName } from "../../lib/games/local-name";
 
 interface Props {
   locale: string;
@@ -188,12 +189,12 @@ function TiltHandCardButton({
       <div className="flex-1">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-foreground">
-            {isKo ? card.nameKo : card.nameEn} (⚔️{card.attack}/❤️{card.hp})
+            {localName(locale, card.nameKo, card.nameEn)} (⚔️{card.attack}/❤️{card.hp})
           </span>
           {renderCostBadge(card, isKo, locale)}
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {isKo ? card.sigilDescKo : card.sigilDescEn}
+          {localName(locale, card.sigilDescKo, card.sigilDescEn)}
         </p>
       </div>
     </button>
@@ -378,7 +379,7 @@ export default function CandleSacrifice({ locale }: Props) {
                     <>
                       <span className="text-2xl">{card.icon}</span>
                       <span className="mt-1 text-xs font-bold text-foreground">
-                        {isKo ? card.nameKo : card.nameEn}
+                        {localName(locale, card.nameKo, card.nameEn)}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         ⚔️{card.attack} · ❤️{card.hp}
@@ -409,7 +410,7 @@ export default function CandleSacrifice({ locale }: Props) {
                     <>
                       <span className="text-3xl">{card.icon}</span>
                       <span className="mt-1 text-xs font-bold text-foreground">
-                        {isKo ? card.nameKo : card.nameEn}
+                        {localName(locale, card.nameKo, card.nameEn)}
                       </span>
                       <span className="mt-0.5 rounded bg-background px-2 py-0.5 text-xs font-extrabold text-destructive">
                         ⚔️{card.attack} / ❤️{card.hp}
@@ -467,7 +468,7 @@ export default function CandleSacrifice({ locale }: Props) {
                       <>
                         <span className="text-3xl">{card.icon}</span>
                         <span className="mt-1 text-xs font-bold text-foreground">
-                          {isKo ? card.nameKo : card.nameEn}
+                          {localName(locale, card.nameKo, card.nameEn)}
                         </span>
                         <span className="mt-0.5 rounded bg-card px-2 py-0.5 text-xs font-extrabold text-primary">
                           ⚔️{card.attack} / ❤️{card.hp}
@@ -545,7 +546,7 @@ export default function CandleSacrifice({ locale }: Props) {
               {pickText(locale, { ko: '📜 오두막 결투 기록', en: '📜 Cabin Combat Log', ja: "📜 小屋の戦闘記録", zh: "📜 小屋战斗日志", fr: "📜 Journal de combat", es: "📜 Registro de combate" })}
             </h3>
             <ul className="space-y-1.5 text-xs text-muted-foreground">
-              {(isKo ? state.combatLogKo : state.combatLogEn).map((line, i) => (
+              {(locale === "ko" ? state.combatLogKo : state.combatLogEn).map((line, i) => (
                 <li key={i} className="leading-relaxed">
                   {line}
                 </li>

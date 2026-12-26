@@ -21,6 +21,7 @@ import {
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
 import { pickText } from "../../lib/games/pick-text";
+import { localName } from "../../lib/games/local-name";
 interface Props {
   locale: string;
 }
@@ -295,7 +296,7 @@ export default function TownscaperIsland({ locale }: Props) {
             🏝️ {pickText(locale, { ko: '하버 블록 빌더', en: 'Harbor Blocks', ja: "港のブロック", zh: "港口积木", fr: "Blocs du port", es: "Bloques del puerto" })}
           </h2>
           <p className="text-xs text-muted-foreground">
-            {isKo ? state.lastActionNoteKo : state.lastActionNoteEn}
+            {localName(locale, state.lastActionNoteKo, state.lastActionNoteEn)}
           </p>
         </div>
 
@@ -341,7 +342,7 @@ export default function TownscaperIsland({ locale }: Props) {
               <TiltPaletteButton
                 key={key}
                 isSelected={isSelected}
-                name={isKo ? spec.nameKo : spec.nameEn}
+                name={localName(locale, spec.nameKo, spec.nameEn)}
                 onSelect={() =>
                   setState((prev) => ({
                     ...prev,
@@ -410,10 +411,10 @@ export default function TownscaperIsland({ locale }: Props) {
                 >
                   <div className="font-bold text-foreground">
                     {done ? '✅ ' : '⬜ '}
-                    {isKo ? ch.titleKo : ch.titleEn}
+                    {localName(locale, ch.titleKo, ch.titleEn)}
                   </div>
                   <p className="mt-1 text-muted-foreground">
-                    {isKo ? ch.descKo : ch.descEn}
+                    {localName(locale, ch.descKo, ch.descEn)}
                   </p>
                 </div>
               );
@@ -445,7 +446,7 @@ export default function TownscaperIsland({ locale }: Props) {
                       e.preventDefault();
                       handleCellClick(cell.row, cell.col, 'demolish');
                     }}
-                    title={`${isKo ? badge.labelKo : badge.labelEn} (${cell.height}F)`}
+                    title={`${localName(locale, badge.labelKo, badge.labelEn)} (${cell.height}F)`}
                     className={`flex aspect-square flex-col items-center justify-center rounded-lg border text-xs font-bold transition ${
                       cell.height > 0
                         ? 'border-primary bg-primary/15 text-foreground hover:bg-primary/25'

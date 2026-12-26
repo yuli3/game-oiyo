@@ -26,6 +26,7 @@ import {
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
 import { pickText } from "../../lib/games/pick-text";
+import { localName } from "../../lib/games/local-name";
 interface Props {
   locale: string;
 }
@@ -98,14 +99,14 @@ function TiltDraftChoiceButton({
       <div className="flex-1">
         <div className="flex items-center justify-between">
           <span className="text-sm font-bold text-foreground">
-            {isKo ? spec.nameKo : spec.nameEn}
+            {localName(locale, spec.nameKo, spec.nameEn)}
           </span>
           <span className="rounded bg-secondary px-2 py-0.5 text-xs font-semibold text-primary">
             {pickText(locale, { ko: `기본 +$${spec.baseCoins}`, en: `Base +$${spec.baseCoins}`, ja: `基本 +$${spec.baseCoins}`, zh: `基础 +$${spec.baseCoins}`, fr: `Base +${spec.baseCoins} $`, es: `Base +${spec.baseCoins} $` })}
           </span>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          {isKo ? spec.descKo : spec.descEn}
+          {localName(locale, spec.descKo, spec.descEn)}
         </p>
       </div>
     </button>
@@ -334,7 +335,7 @@ export default function SlotRogue({ locale }: Props) {
                       )}
                     </div>
                     <div className="mt-1.5 max-w-full truncate text-center text-xs font-semibold text-foreground">
-                      {spec ? (isKo ? spec.nameKo : spec.nameEn) : pickText(locale, { ko: '빈 칸', en: 'Empty', ja: "空", zh: "空", fr: "Vide", es: "Vacío" })}
+                      {spec ? (localName(locale, spec.nameKo, spec.nameEn)) : pickText(locale, { ko: '빈 칸', en: 'Empty', ja: "空", zh: "空", fr: "Vide", es: "Vacío" })}
                     </div>
                     {cell.lastPayout > 0 && (
                       <span
@@ -382,8 +383,8 @@ export default function SlotRogue({ locale }: Props) {
                   const tgt = SYMBOL_CATALOG[ev.targetSymbol];
                   return (
                     <li key={idx}>
-                      ✨ {SYMBOL_ICONS[ev.sourceSymbol]} {isKo ? src.nameKo : src.nameEn} ×{' '}
-                      {SYMBOL_ICONS[ev.targetSymbol]} {isKo ? tgt.nameKo : tgt.nameEn} →{' '}
+                      ✨ {SYMBOL_ICONS[ev.sourceSymbol]} {localName(locale, src.nameKo, src.nameEn)} ×{' '}
+                      {SYMBOL_ICONS[ev.targetSymbol]} {localName(locale, tgt.nameKo, tgt.nameEn)} →{' '}
                       <strong className="text-primary">+${ev.bonusCoins}</strong>
                       {ev.destroyedTarget
                         ? pickText(locale, { ko: ' (대상 심볼 소비·제거)', en: ' (Target consumed)', ja: "（対象を消費）", zh: "（目标已消耗）", fr: " (cible consommée)", es: " (objetivo consumido)" })
@@ -479,7 +480,7 @@ export default function SlotRogue({ locale }: Props) {
                     key={`${sym}-${i}`}
                     className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground"
                   >
-                    {SYMBOL_ICONS[sym]} {isKo ? spec.nameKo : spec.nameEn} (+${spec.baseCoins})
+                    {SYMBOL_ICONS[sym]} {localName(locale, spec.nameKo, spec.nameEn)} (+${spec.baseCoins})
                   </span>
                 );
               })}

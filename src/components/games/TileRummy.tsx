@@ -105,6 +105,7 @@ import StageBar from "./StageBar";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { TILE_RUMMY_LEAGUE, TILE_RUMMY_LEAGUE_COUNT, TILE_RUMMY_LEAGUE_SLUG, leagueCleared as isLeagueCleared, ownTurns } from "../../lib/games/tile-rummy-league";
 import { LEAGUE_CHAPTERS, LEAGUE_STAGE_NAMES, LEAGUE_UI, pick6 } from "../../lib/games/text/tile-rummy-league";
+import { pickText } from "../../lib/games/pick-text";
 
 const GAME_ID = "tile-rummy";
 /** dailyBestConditions is one cohort: one opponent, adept search, no hint or undo. */
@@ -1583,7 +1584,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
             {roomCode ? (
               <>
                 <span className="rounded border border-border bg-muted px-2 py-1 font-mono text-foreground">
-                  {loc === "ko" ? `방 #${roomCode}` : `Room #${roomCode}`}
+                  {pickText(loc, { ko: `방 #${roomCode}`, en: `Room #${roomCode}`, ja: `ルーム #${roomCode}`, zh: `房间 #${roomCode}`, fr: `Salon n° ${roomCode}`, es: `Sala n.º ${roomCode}` })}
                   {liveStatus === "connected"
                     ? ` · ${liveConnectedPlayers}/2${liveSeatId ? ` (${liveSeatId})` : ""}`
                     : liveStatus === "connecting"
@@ -1596,13 +1597,13 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
                   className="rounded border border-border bg-background px-2.5 py-1 font-medium text-foreground transition hover:bg-muted"
                 >
                   {inviteCopied
-                    ? (loc === "ko" ? "초대 링크 복사됨" : "Copied!")
-                    : (loc === "ko" ? "초대 링크 복사" : "Copy invite")}
+                    ? (pickText(loc, { ko: "초대 링크 복사됨", en: "Copied!", ja: "コピーしました！", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" }))
+                    : (pickText(loc, { ko: "초대 링크 복사", en: "Copy invite", ja: "招待リンクをコピー", zh: "复制邀请链接", fr: "Copier l’invitation", es: "Copiar invitación" }))}
                 </button>
                 <button
                   type="button"
                   onClick={handleLeaveRoom}
-                  aria-label={loc === "ko" ? "친구 방 나가기" : "Leave room"}
+                  aria-label={pickText(loc, { ko: "친구 방 나가기", en: "Leave room", ja: "ルームを出る", zh: "离开房间", fr: "Quitter le salon", es: "Salir de la sala" })}
                   className="rounded border border-border bg-background px-2 py-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
                 >
                   ✕
@@ -1615,7 +1616,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
                   onClick={handleCreateRoom}
                   className="rounded bg-primary px-2.5 py-1 font-medium text-primary-foreground transition hover:opacity-90"
                 >
-                  {loc === "ko" ? "친구 방 만들기" : "Create room"}
+                  {pickText(loc, { ko: "친구 방 만들기", en: "Create room", ja: "ルームを作る", zh: "创建房间", fr: "Créer un salon", es: "Crear sala" })}
                 </button>
                 <input
                   type="text"
@@ -1623,8 +1624,8 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
                   maxLength={4}
                   value={roomInput}
                   onChange={(e) => setRoomInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                  placeholder={loc === "ko" ? "4자리" : "4-digit"}
-                  aria-label={loc === "ko" ? "친구 방 코드 4자리" : "4-digit room code"}
+                  placeholder={pickText(loc, { ko: "4자리", en: "4-digit", ja: "4桁", zh: "4 位数", fr: "4 chiffres", es: "4 dígitos" })}
+                  aria-label={pickText(loc, { ko: "친구 방 코드 4자리", en: "4-digit room code", ja: "4桁のルームコード", zh: "4 位房间码", fr: "Code du salon à 4 chiffres", es: "Código de sala de 4 dígitos" })}
                   className="w-16 rounded border border-border bg-background px-2 py-1 text-center font-mono text-foreground"
                 />
                 <button
@@ -1633,7 +1634,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
                   disabled={!isValidTileRummyRoomCode(roomInput)}
                   className="rounded border border-border bg-background px-2.5 py-1 font-medium text-foreground transition hover:bg-muted disabled:opacity-40"
                 >
-                  {loc === "ko" ? "입장" : "Join"}
+                  {pickText(loc, { ko: "입장", en: "Join", ja: "参加", zh: "加入", fr: "Rejoindre", es: "Unirse" })}
                 </button>
               </>
             )}
@@ -1646,16 +1647,16 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
                 <span className="rounded bg-primary/15 px-2 py-0.5 text-primary">
                   {liveState.winner
                     ? liveState.winner === "draw"
-                      ? (loc === "ko" ? "무승부" : "Draw")
+                      ? (pickText(loc, { ko: "무승부", en: "Draw", ja: "引き分け", zh: "平局", fr: "Égalité", es: "Empate" }))
                       : liveState.winner === liveSeatId
-                        ? (loc === "ko" ? "승리!" : "You Win!")
-                        : (loc === "ko" ? `${liveState.winner} 승리` : `${liveState.winner} Wins`)
+                        ? (pickText(loc, { ko: "승리!", en: "You Win!", ja: "勝ち！", zh: "你赢了！", fr: "Victoire !", es: "¡Ganaste!" }))
+                        : (pickText(loc, { ko: `${liveState.winner} 승리`, en: `${liveState.winner} Wins`, ja: `${liveState.winner} の勝ち`, zh: `${liveState.winner} 获胜`, fr: `${liveState.winner} gagne`, es: `Gana ${liveState.winner}` }))
                     : isMyLiveTurn(liveState, liveSeatId)
-                      ? (loc === "ko" ? "내 차례" : "Your turn")
-                      : (loc === "ko" ? `상대 차례 (${activeLiveSeat(liveState) ?? ""})` : `Turn: ${activeLiveSeat(liveState) ?? ""}`)}
+                      ? (pickText(loc, { ko: "내 차례", en: "Your turn", ja: "あなたの番", zh: "轮到你了", fr: "À vous de jouer", es: "Tu turno" }))
+                      : (pickText(loc, { ko: `상대 차례 (${activeLiveSeat(liveState) ?? ""})`, en: `Turn: ${activeLiveSeat(liveState) ?? ""}`, ja: `相手の番: ${activeLiveSeat(liveState) ?? ""}`, zh: `对方回合：${activeLiveSeat(liveState) ?? ""}`, fr: `Au tour de : ${activeLiveSeat(liveState) ?? ""}`, es: `Turno de: ${activeLiveSeat(liveState) ?? ""}` }))}
                 </span>
                 <span className="text-muted-foreground">
-                  {loc === "ko" ? `주머니 ${liveState.bag.length}장` : `Bag ${liveState.bag.length}`}
+                  {pickText(loc, { ko: `주머니 ${liveState.bag.length}장`, en: `Bag ${liveState.bag.length}`, ja: `袋 ${liveState.bag.length}`, zh: `牌袋 ${liveState.bag.length}`, fr: `Sac : ${liveState.bag.length}`, es: `Bolsa: ${liveState.bag.length}` })}
                 </span>
                 {liveState.seats
                   .filter((seat) => seat !== liveSeatId)
@@ -1672,7 +1673,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
                   disabled={!isMyLiveTurn(liveState, liveSeatId) || liveSelectedIds.length < 3}
                   className="rounded bg-primary px-2.5 py-1 font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-40"
                 >
-                  {loc === "ko" ? `멜드 내기 (${liveSelectedIds.length})` : `Play (${liveSelectedIds.length})`}
+                  {pickText(loc, { ko: `멜드 내기 (${liveSelectedIds.length})`, en: `Play (${liveSelectedIds.length})`, ja: `出す（${liveSelectedIds.length}）`, zh: `出牌（${liveSelectedIds.length}）`, fr: `Poser (${liveSelectedIds.length})`, es: `Jugar (${liveSelectedIds.length})` })}
                 </button>
                 <button
                   type="button"
@@ -1680,26 +1681,24 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
                   disabled={!isMyLiveTurn(liveState, liveSeatId)}
                   className="rounded border border-border bg-background px-2.5 py-1 font-medium text-foreground transition hover:bg-muted disabled:opacity-40"
                 >
-                  {loc === "ko" ? "타일 뽑기" : "Draw"}
+                  {pickText(loc, { ko: "타일 뽑기", en: "Draw", ja: "タイルを引く", zh: "摸牌", fr: "Piocher", es: "Robar ficha" })}
                 </button>
               </div>
             </div>
 
             {liveError && (
               <p className="font-medium text-destructive" role="alert">
-                {loc === "ko"
-                  ? "유효한 3장 이상 멜드(첫 등록은 합계 30점 이상)만 낼 수 있어요."
-                  : "Play a valid 3+ tile meld (30+ pts to open)."}
+                {pickText(loc, { ko: "유효한 3장 이상 멜드(첫 등록은 합계 30점 이상)만 낼 수 있어요.", en: "Play a valid 3+ tile meld (30+ pts to open).", ja: "3枚以上の正しい組を出そう（最初は合計30点以上）。", zh: "打出 3 张以上的有效牌组（首次出牌合计需 30 分以上）。", fr: "Posez une combinaison valide de 3 tuiles ou plus (30 points minimum pour ouvrir).", es: "Juega una combinación válida de 3 fichas o más (30 puntos para abrir)." })}
               </p>
             )}
 
             <div className="rounded border border-border bg-muted/40 p-2">
               <p className="mb-1 font-medium text-muted-foreground">
-                {loc === "ko" ? `공유 테이블 (${liveState.table.length} 멜드)` : `Shared Table (${liveState.table.length} melds)`}
+                {pickText(loc, { ko: `공유 테이블 (${liveState.table.length} 멜드)`, en: `Shared Table (${liveState.table.length} melds)`, ja: `共有テーブル（${liveState.table.length} 組）`, zh: `公共牌桌（${liveState.table.length} 组）`, fr: `Table commune (${liveState.table.length} combinaisons)`, es: `Mesa común (${liveState.table.length} combinaciones)` })}
               </p>
               {liveState.table.length === 0 ? (
                 <p className="text-muted-foreground">
-                  {loc === "ko" ? "아직 놓인 멜드가 없어요. 첫 등록은 합계 30점 이상으로 시작해요." : "No melds yet. Open with 30+ points."}
+                  {pickText(loc, { ko: "아직 놓인 멜드가 없어요. 첫 등록은 합계 30점 이상으로 시작해요.", en: "No melds yet. Open with 30+ points.", ja: "まだ組がありません。最初は合計30点以上で出そう。", zh: "还没有牌组。首次出牌需合计 30 分以上。", fr: "Aucune combinaison pour l’instant. Ouvrez avec 30 points ou plus.", es: "Aún no hay combinaciones. Abre con 30 puntos o más." })}
                 </p>
               ) : (
                 <div className="flex flex-wrap gap-2">
@@ -1718,9 +1717,7 @@ export default function TileRummy({ locale = "ko" }: { locale?: string }) {
 
             <div>
               <p className="mb-1 font-medium text-muted-foreground">
-                {loc === "ko"
-                  ? `내 패 (${liveState.racks[liveSeatId]?.length ?? 0}장${liveState.opened[liveSeatId] ? " · 등록 완료" : " · 첫 등록 30점 필요"})`
-                  : `Your Rack (${liveState.racks[liveSeatId]?.length ?? 0})`}
+                {pickText(loc, { ko: `내 패 (${liveState.racks[liveSeatId]?.length ?? 0}장${liveState.opened[liveSeatId] ? " · 등록 완료" : " · 첫 등록 30점 필요"})`, en: `Your Rack (${liveState.racks[liveSeatId]?.length ?? 0})`, ja: `手持ち（${liveState.racks[liveSeatId]?.length ?? 0}）`, zh: `我的牌架（${liveState.racks[liveSeatId]?.length ?? 0}）`, fr: `Votre chevalet (${liveState.racks[liveSeatId]?.length ?? 0})`, es: `Tu atril (${liveState.racks[liveSeatId]?.length ?? 0})` })}
               </p>
               <div className="flex flex-wrap gap-1">
                 {sortLiveRack(liveState.racks[liveSeatId] ?? []).map((tile) => {

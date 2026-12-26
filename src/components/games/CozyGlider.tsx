@@ -22,6 +22,7 @@ import {
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
 import { pickText } from "../../lib/games/pick-text";
+import { localName } from "../../lib/games/local-name";
 interface Props {
   locale: string;
 }
@@ -168,7 +169,7 @@ export default function CozyGlider({ locale }: Props) {
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(
-        isKo ? node.nameKo.split(' ')[0] : node.nameEn.split(' ')[0],
+        localName(locale, node.nameKo, node.nameEn).split(' ')[0],
         node.x,
         node.y - 20
       );
@@ -304,7 +305,7 @@ export default function CozyGlider({ locale }: Props) {
           </div>
 
           <p className="rounded-xl border border-border bg-secondary p-3 text-xs text-secondary-foreground">
-            {isKo ? state.logKo : state.logEn}
+            {localName(locale, state.logKo, state.logEn)}
           </p>
         </div>
 
@@ -328,7 +329,7 @@ export default function CozyGlider({ locale }: Props) {
                     <div>
                       <div className="text-xs font-bold text-foreground">
                         {LANDMARK_ICONS[target.type]}{' '}
-                        {isKo ? target.nameKo : target.nameEn}
+                        {localName(locale, target.nameKo, target.nameEn)}
                       </div>
                       <div className="mt-0.5 text-xs text-muted-foreground">
                         {climbingUp
@@ -363,7 +364,7 @@ export default function CozyGlider({ locale }: Props) {
                       className="flex w-full items-center justify-between rounded-xl border border-border bg-secondary p-2.5 text-left transition hover:bg-accent"
                     >
                       <span className="text-xs font-bold text-secondary-foreground">
-                        🪂 {isKo ? target.nameKo : target.nameEn}
+                        🪂 {localName(locale, target.nameKo, target.nameEn)}
                       </span>
                       <span className="text-xs font-semibold text-primary">
                         {pickText(locale, { ko: '활공 착륙 → 🪶완충', en: 'Glide & Recharge', ja: "滑空して着地 → 🪶全回復", zh: "滑翔着陆 → 🪶回满", fr: "Planer et recharger", es: "Planear y recargar" })}
