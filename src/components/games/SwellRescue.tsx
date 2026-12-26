@@ -317,6 +317,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
     setStage(null);
     stageRef.current = null;
     setView("map");
+    requestAnimationFrame(() => containerRef.current?.scrollIntoView({ block: "start" }));
     engine.current?.showcase(SEAS[ch].id);
     sfx.current?.select();
     sfx.current?.setAmbience(false);
@@ -497,7 +498,7 @@ export default function SwellRescue({ locale }: { locale: string }) {
                 {hud.surge === "left" ? <ArrowBigLeft className="size-7 shrink-0 fill-current" aria-hidden="true" /> : <ArrowBigRight className="size-7 shrink-0 fill-current" aria-hidden="true" />}<span>{c.surge}</span>
               </p>
             ) : null}
-            {note ? <p className={`pointer-events-none absolute inset-x-2 top-28 sm:top-20 mx-auto w-fit px-3 py-1.5 text-center text-sm font-bold ${chip}`} role="status">{note}</p>
+            {note && !hud.surge ? <p className={`pointer-events-none absolute inset-x-2 top-28 sm:top-20 mx-auto w-fit px-3 py-1.5 text-center text-sm font-bold ${chip}`} role="status">{note}</p>
               : view === "play" && stage && hud.seconds < 5 ? <p className={`pointer-events-none absolute inset-x-2 top-28 sm:top-20 mx-auto w-fit max-w-md px-3 py-1.5 text-center text-sm font-semibold ${chip}`}>{brief}<br /><span className="text-xs text-swell-dim">{touch ? c.touch : c.keys}</span></p> : null}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2 sm:p-3">
               <div className={`grid w-36 gap-1 px-2.5 py-1.5 sm:w-48 ${chip}`}>
@@ -530,8 +531,8 @@ export default function SwellRescue({ locale }: { locale: string }) {
 
         {/* Result */}
         {view === "play" && stage && result ? (
-          <div className="absolute inset-0 z-10 flex items-end justify-center overflow-y-auto p-3 sm:items-center" role="dialog" aria-label={result.kind === "cleared" ? wonTitle : lossText[result.reason][0]}>
-            <div className={`flex w-full max-w-sm flex-col gap-2 rounded-2xl border p-3 sm:p-4 shadow-lg backdrop-blur ${result.kind === "cleared" ? "border-swell-lamp bg-swell-glass/90" : "border-swell-signal bg-swell-night/90"}`}>
+          <div className="absolute inset-0 z-10 flex overflow-y-auto p-3" role="dialog" aria-label={result.kind === "cleared" ? wonTitle : lossText[result.reason][0]}>
+            <div className={`swell-card mx-auto mt-auto flex w-full max-w-sm flex-col gap-2 rounded-2xl border p-3 sm:my-auto sm:p-4 shadow-lg backdrop-blur ${result.kind === "cleared" ? "border-swell-lamp bg-swell-glass/90" : "border-swell-signal bg-swell-night/90"}`}>
               <p className="text-center text-xs font-semibold text-swell-dim">{stage.index + 1}. {c.stage[stage.id]}</p>
               {result.kind === "cleared" ? (
                 <>
