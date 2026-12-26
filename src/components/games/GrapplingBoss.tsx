@@ -6,6 +6,7 @@ import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
 import { GRAPPLING_BOSS_SPRITES } from "../../lib/games/sprites";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import StageBar from "./StageBar";
+import { freshVariant } from "../../lib/games/stage-variety";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import {
   GRAPPLING_BOSS_TIERS,
@@ -146,7 +147,7 @@ export function GrapplingBoss({ locale = "en" }: { locale?: string }) {
     setClearedTiers(cleared);
     const open = nextOpenStage(cleared, GRAPPLING_BOSS_TIERS) + 1;
     setTier(open);
-    stateRef.current = initializeGrapplingBoss(open);
+    stateRef.current = initializeGrapplingBoss(open, freshVariant());
   }, []);
 
   useEffect(() => {
@@ -787,7 +788,7 @@ export function GrapplingBoss({ locale = "en" }: { locale?: string }) {
 
   const handleReset = (nextTier: number = tier) => {
     setTier(nextTier);
-    stateRef.current = initializeGrapplingBoss(nextTier);
+    stateRef.current = initializeGrapplingBoss(nextTier, freshVariant());
     setModalState({
       status: "playing",
       score: 0,

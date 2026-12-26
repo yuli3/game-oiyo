@@ -12,7 +12,7 @@
 - 접힌 단계 목록 옆에는 `StageCount`(「3 / 30 · ✓5」)를 붙여 단계 수가 늘 보이게 한다.
 - Unity 3D 본편이 있는 게임은 웹(빠른 플레이)만 바뀐다. Unity 쪽은 맥에서 따로.
 
-## 끝난 게임 (157)
+## 끝난 게임 (165)
 
 peak-ski(진짜 산 스키: 코스 3 × 10단계, 탈 때마다 기문 새로 배치), snowy-slide(10 → 30단계: 1~10은 손으로 만든 판을 매번 돌리거나 뒤집고, 11~30은 매번 새로 생성, 최단 3 → 8수), avalanche-rescue, bee-lines, biathlon, bobsleigh, boing-up, candy-mobile, carton-flip, charye-table, cog-clock, coin-slide, cork-spin, dart-drift, dispatch-desk, fair-slice, fizz-fill, garden-pipes, gonggi-toss, gotgam-mobile, hoop-flick, ice-climb, icicle-knock, juice-swipe, kimjang-salt, kite-tangle, lawn-glide, mandu-pleat, ogokbap-sort, ondol-flue, palm-village, pip-merge, rink-resurface, scarf-knit, sebaetdon-split, sell-the-heat, sheep-herd, ski-jump, sleepy-windows, snack-swing, sofa-carry, stretch-bridge, sun-moon, ttakji-flip, tug-of-war, twin-rooms, upside-dash, window-plant, wish-lanterns, yeontan-relay, bureom-crack, crane-count, ice-sledge, neol-jump, top-whip, tteok-slice, tuho-toss, parry-duel, pond-stones, vine-leap
 
@@ -30,19 +30,20 @@ peak-ski(진짜 산 스키: 코스 3 × 10단계, 탈 때마다 기문 새로 �
 
 여덟 번째 묶음 (2026-12-27): urban-strike(판마다 적 분대의 출발 지점·이름·교전 거리·속도·사격 박자를 섞음, 작전 난이도는 그대로), mallow-isle(「새 섬」마다 언덕 자리가 바뀌고 처음 정원이 돌아감, 첫 방문 섬은 원래 그대로).
 
+아홉 번째 묶음 (2026-12-27): grappling-boss(싸울 때마다 고리 자리 흔들기·가끔 좌우 뒤집기). 손 퍼즐은 새 판 생성기 `puzzle-forge.ts`로: ink-ecology·museum-night(무작위 시작판에서 원래 단계와 같은 최단 수·풀이 하나인 판을 찾음, 못 찾으면 박물관은 원래 판을 좌우로 뒤집음), sentence-dungeon·deep-photographer·dream-elevator(판 공간이 작아 같은 최단 수·풀이 하나인 판을 모두 만들어 두고 고름, 문장 던전 4단계처럼 그런 판이 하나뿐이면 원래 판), glass-planet·reverse-dungeon(정육면체 대칭 48가지로 돌리기·뒤집기, 최단 수와 풀이 개수가 그대로).
+
 원래 판마다 무작위라 손댈 것 없음 (확인 2026-12-26): cat-expedition, jegi-kick, tteok-pound, spin-sumo, link-duel, yut-nori, kite-duel, finger-hockey, swarm-sweeper, dot-farm, dot-fishing, shadow-stealth
 
-## 남은 단계식 게임 (9)
+## 남은 단계식 게임 (0)
 
 단계 목록은 있지만 아직 고정 판이거나, 이미 무작위인지 확인이 필요한 게임. 생성기 모양이 제각각이라 한 게임씩 본다.
 
-aim-trainer, deep-photographer, dream-elevator, glass-planet, grappling-boss, ink-ecology, museum-night, reverse-dungeon, sentence-dungeon
+없음
 
-아직 안 한 이유가 정해진 것:
-- 판을 뒤집으면 규칙이 깨지는 손 퍼즐(ink-ecology, sentence-dungeon, deep-photographer, museum-night, dream-elevator)과 3D 큐브 퍼즐(glass-planet, reverse-dungeon): 새 판 생성기부터 필요.
+확인만 한 것:
 - 원래 무작위라 할 일 없음(확인함): animal-pop(새 판마다 암호 난수), sushi-conveyor(손님·주문 난수), neon-survivor(적·강화 카드 난수).
 - 일부러 고정: advent-puzzles(날짜별 같은 퍼즐을 모두가 푸는 달력), season-workshop(절기 날짜 따라 가는 방치형).
-- aim-trainer, grappling-boss: 원래 실시간 무작위(과녁·적 위치)라 판 고정 문제가 아님. 남은 일은 단계별 변주.
+- aim-trainer: 원래 실시간 무작위(과녁 위치·움직임). 30단계는 모드·난이도·목표 등급이 오르는 곡선.
 
 ## 단계 체계가 없는 게임 (154)
 

@@ -16,6 +16,7 @@ import {
 } from "../../lib/games/share-card";
 import StageBar from "./StageBar";
 import { loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
+import { freshVariant } from "../../lib/games/stage-variety";
 import {
   PUZZLE_COUNT,
   puzzleIndexForSeed,
@@ -498,7 +499,7 @@ export default function ReverseDungeon({ locale = "en" }: { locale?: Locale }) {
     setCleared(done);
     const fromUrl = readSeed() || seedForPuzzle(nextOpenStage(done, PUZZLE_COUNT));
     if (fromUrl === 0) return;
-    const next = createReverseDungeon(fromUrl);
+    const next = createReverseDungeon(fromUrl, freshVariant());
     setSeed(fromUrl);
     setDraft(String(fromUrl));
     setState(next);
@@ -591,7 +592,7 @@ export default function ReverseDungeon({ locale = "en" }: { locale?: Locale }) {
   }, [arm, note]);
 
   const load = useCallback((value: number) => {
-    const next = createReverseDungeon(value);
+    const next = createReverseDungeon(value, freshVariant());
     spinSerial.current += 1;
     setSeed(value);
     setDraft(String(value));
