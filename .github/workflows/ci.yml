@@ -21,7 +21,9 @@ jobs:
   validate:
     name: Validate
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 2026-12-26: 20 → 30. Main already took ~18 min (type check 5, unit tests 11+, build); the stage-variety
+    # proofs re-run bot clears on replay boards and pushed it past 20. Nothing is skipped to fit.
+    timeout-minutes: 30
 
     steps:
       - name: Checkout

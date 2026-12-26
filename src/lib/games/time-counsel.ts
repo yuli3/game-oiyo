@@ -1,3 +1,4 @@
+import { mixSeed } from "./stage-variety";
 // Counsel Against Time v2 (2026-11-23). The old version was three pairs of
 // card buttons and a 20-second clock. Now it is a real-time cross-check: the
 // evidence board shows what really happened, witness statements slide across
@@ -70,9 +71,9 @@ export function travelFor(i: number): number {
 
 const pickOne = <T,>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length)]!;
 
-export function makeTrial(index: number): Trial {
+export function makeTrial(index: number, variant = 0): Trial {
   const i = Math.max(0, Math.min(STAGE_COUNT - 1, Math.floor(index)));
-  const r = rng(0x7c0de + i * 6151);
+  const r = rng(mixSeed(0x7c0de + i * 6151, variant));
   const cats = [...CATS].sort(() => r() - 0.5);
   const evCats = cats.slice(0, evidenceCount(i));
   const evidence: Partial<Record<Cat, string>> = {};
@@ -114,8 +115,8 @@ export function isFalse(trial: Pick<Trial, "evidence">, chip: Chip): boolean {
   return e !== undefined && e !== chip.val;
 }
 
-export function newRun(index: number): RunState {
-  return { trial: makeTrial(index), status: "ready", at: 0, t: -GAP_S, hearts: HEARTS, outcomes: [], combo: 0, score: 0 };
+export function newRun(index: number, variant = 0): RunState {
+  return { trial: makeTrial(index, variant), status: "ready", at: 0, t: -GAP_S, hearts: HEARTS, outcomes: [], combo: 0, score: 0 };
 }
 
 export function begin(s: RunState): RunState {

@@ -91,6 +91,23 @@ export function parsePuzzle(stage: number, s: string): TrackPuzzle {
 
 export const PUZZLES: TrackPuzzle[] = DATA.map((s, i) => parsePuzzle(i, s));
 
+/** Mirror (bit 1) and/or flip (bit 2) a "/"-separated grid string. 2026-12-26 */
+function turnGrid(s: string, variant: number): string {
+  let rows = s.split("/");
+  if (variant & 1) rows = rows.map((r) => [...r].reverse().join(""));
+  if (variant & 2) rows = [...rows].reverse();
+  return rows.join("/");
+}
+
+/**
+ * The stage turned for a replay (stage-variety): bit 1 mirrors left-right, bit 2 flips top-bottom. Trails
+ * run the same in every direction, so the turned wood has the same answer. 0 = as drawn.
+ */
+export function puzzleVariant(stage: number, variant = 0): TrackPuzzle {
+  if (!(variant & 3)) return PUZZLES[stage];
+  return parsePuzzle(stage, turnGrid(DATA[stage], variant));
+}
+
 export function neighbours(p: { w: number; h: number }, i: number): number[] {
   const x = i % p.w;
   const y = Math.floor(i / p.w);
@@ -249,8 +266,7 @@ export interface TrackBoard {
   moves: number;
 }
 
-export function newBoard(stage: number): TrackBoard {
-  const p = PUZZLES[stage];
+export function newBoard(stage: number, p: TrackPuzzle = PUZZLES[stage]): TrackBoard {
   return { puzzle: p, trails: Array.from({ length: p.animals }, (_, a) => [p.den[a]]), moves: 0 };
 }
 

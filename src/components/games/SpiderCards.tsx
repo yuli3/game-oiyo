@@ -11,9 +11,10 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import {
-  DEAL_COUNT, SPIDER_SLUG, apply, canDeal, canDrop, canPick, dealFor, hintMove, isWon, legalMoves, score, suitsForDeal,
+  DEAL_COUNT, SPIDER_SLUG, apply, canDeal, canDrop, canPick, dealFor, dealVariant, REVERSIBLE_DEALS, hintMove, isWon, legalMoves, score, suitsForDeal,
   type Move, type SpiderState,
 } from "../../lib/games/spider-cards";
+import { freshVariant } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -188,7 +189,7 @@ export default function SpiderCards({ locale: pageLocale }: { locale?: string })
 
   const load = useCallback((i: number) => {
     setIndex(i);
-    setHistory([dealFor(i)]);
+    setHistory([REVERSIBLE_DEALS.includes(i) ? dealVariant(dealFor(i), freshVariant()) : dealFor(i)]);
     setNote("");
     setHint(null);
     drag.current = null;

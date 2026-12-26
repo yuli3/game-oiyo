@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { EMPTY, SHELF_SLUG, SHELF_STAGES, SLOTS, STAGE_COUNT, freeSpot, move, newBakery, starsFor, type Bakery } from "../../lib/games/bakery-shelf";
+import { EMPTY, SHELF_SLUG, SHELF_STAGES, stageVariant, SHELF_VARIANTS, SLOTS, STAGE_COUNT, freeSpot, move, newBakery, starsFor, type Bakery } from "../../lib/games/bakery-shelf";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import { BREAD_ART } from "../../lib/games/bakery-shelf-art";
 import type { Locale } from "../../lib/i18n";
 
@@ -177,7 +178,8 @@ export default function BakeryShelf({ locale: pageLocale }: { locale?: string })
   const cursor = useRef<{ s: number; i: number; shown: boolean }>({ s: 0, i: 0, shown: false });
   const drag = useRef<{ s: number; i: number } | null>(null);
   const sold = useRef<Array<{ s: number; t: number }>>([]);
-  const st = SHELF_STAGES[stage];
+  const [board, setBoard] = useState<(typeof SHELF_STAGES)[number]>(SHELF_STAGES[0]);
+  const st = board;
 
   useRunRecord(SHELF_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -188,8 +190,10 @@ export default function BakeryShelf({ locale: pageLocale }: { locale?: string })
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage((i, v) => stageVariant(SHELF_STAGES[i], pickVariant(SHELF_VARIANTS[i], v)), s);
+    setBoard(fresh);
     setStage(s);
-    bakeryRef.current = newBakery(SHELF_STAGES[s]);
+    bakeryRef.current = newBakery(fresh);
     held.current = null;
     drag.current = null;
     cursor.current = { s: 0, i: 0, shown: false };

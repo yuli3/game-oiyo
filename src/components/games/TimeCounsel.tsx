@@ -21,6 +21,7 @@ import {
   type Cat, type Outcome, type RunState,
 } from "../../lib/games/time-counsel";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 const MUTE_KEY = "oiyo:time-counsel:muted";
@@ -147,7 +148,7 @@ export default function TimeCounsel({ locale: pageLocale }: { locale?: string })
   const prevStatus = useRef(run.status);
 
   const load = useCallback((i: number) => {
-    const s = newRun(i);
+    const s = rollStage(newRun, i);
     runRef.current = s;
     flash.current = null;
     setRun(s);

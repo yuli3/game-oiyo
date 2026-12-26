@@ -408,3 +408,8 @@ export function dailyStage(dayKey: string): ManorStage {
 }
 
 export const MANOR_STAGES: ManorStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));
+
+/** A fresh manor per play (stage-variety, 2026-12-26): the same builder with a rolled seed base. 0 = the original manor. */
+export function rollManorStage(stage: number, variant = 0): ManorStage {
+  return variant ? buildStage(stage, 171000 + (variant % 1_000_000) * 13) : MANOR_STAGES[stage];
+}

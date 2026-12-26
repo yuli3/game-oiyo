@@ -73,3 +73,12 @@ export function rollStage<T>(build: (stage: number, variant: number) => T, stage
     return build(stage, 0);
   }
 }
+
+/**
+ * For games whose boards are baked ahead: picks the original board (0) or one of the turned boards that were
+ * checked to be as fair as it (`ok`), evenly from a roll.
+ */
+export function pickVariant(ok: readonly number[], roll = freshVariant()): number {
+  const pool = [0, ...ok];
+  return pool[(roll >>> 0) % pool.length];
+}

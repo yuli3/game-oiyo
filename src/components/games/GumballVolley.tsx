@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BALL_R, CELL, COLS, DT, FLOOR, PLUS, ROWS, STAGE_COUNT, VOLLEY_SLUG, VOLLEY_STAGES, X0, Y0, clampAim, newShop, settle, starsFor, volley, type Shop, type VolleyResult } from "../../lib/games/gumball-volley";
+import { BALL_R, CELL, COLS, DT, FLOOR, PLUS, ROWS, STAGE_COUNT, VOLLEY_SLUG, VOLLEY_STAGES, stageVariant, VOLLEY_VARIANTS, X0, Y0, clampAim, newShop, settle, starsFor, volley, type Shop, type VolleyResult } from "../../lib/games/gumball-volley";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -159,7 +160,8 @@ export default function GumballVolley({ locale: pageLocale }: { locale?: string 
   const keyed = useRef(false);
   const anim = useRef<null | { frames: Frame[]; t: number; res: VolleyResult }>(null);
   const shown = useRef<number[]>([]);
-  const st = VOLLEY_STAGES[stage];
+  const [board, setBoard] = useState<(typeof VOLLEY_STAGES)[number]>(VOLLEY_STAGES[0]);
+  const st = board;
 
   useRunRecord(VOLLEY_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -170,8 +172,10 @@ export default function GumballVolley({ locale: pageLocale }: { locale?: string 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage((i, v) => stageVariant(VOLLEY_STAGES[i], pickVariant(VOLLEY_VARIANTS[i], v)), s);
+    setBoard(fresh);
     setStage(s);
-    const sh = newShop(VOLLEY_STAGES[s]);
+    const sh = newShop(fresh);
     shopRef.current = sh;
     aim.current = Math.PI / 2;
     fire.current = false;

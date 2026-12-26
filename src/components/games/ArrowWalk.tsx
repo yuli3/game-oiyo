@@ -8,6 +8,7 @@ import { celebrate } from "../../lib/games/celebration";
 import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
 import { dailySeed } from "../../lib/games/number-trail";
 import { createWalk, hintCell, isSolved, rotate, traceWalk, walkStage, WALK_STAGES, type Dir, type WalkLevel, type WalkPuzzle } from "../../lib/games/arrow-walk";
+import { freshVariant } from "../../lib/games/stage-variety";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import StageBar from "./StageBar";
 import PathOverlay from "./PathOverlay";
@@ -32,7 +33,10 @@ export default function ArrowWalk({ locale = "en" }: { locale?: string }) {
   const [seed, setSeed] = useState<number>(() => dailySeed(new Date()));
   const [stage, setStage] = useState(0);
   const [cleared, setCleared] = useState<number[]>([]);
-  const spec = mode === "stage" ? walkStage(stage) : { level, seed };
+  // Each time a stage opens it gets a freshly rolled board (stage-variety); 0 = the original board. 2026-12-26
+  const [roll, setRoll] = useState(0);
+  useEffect(() => setRoll(freshVariant()), [stage]);
+  const spec = mode === "stage" ? walkStage(stage, roll) : { level, seed };
   const puzzle = useMemo(() => createWalk(spec.level, spec.seed), [spec.level, spec.seed]);
   // Arrows are stored with the puzzle they belong to, so a stage switch never
   // judges the new board with the old board's arrows.

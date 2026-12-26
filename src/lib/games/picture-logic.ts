@@ -51,6 +51,15 @@ export const PICTURES: readonly Picture[] = [
 
 export const PICTURE_COUNT = PICTURES.length;
 
+/**
+ * The picture mirrored left to right (stage-variety, 2026-12-26): the same drawing facing the other way,
+ * so a replay has new clues with exactly the same puzzle underneath. Odd variants mirror.
+ */
+export function pictureVariant(p: Picture, variant: number): Picture {
+  if (!(variant & 1)) return p;
+  return { ...p, rows: p.rows.map((row) => [...row].reverse().join("")) };
+}
+
 export function solutionOf(p: Picture): boolean[][] {
   return p.rows.map((r) => [...r].map((ch) => ch === "#"));
 }

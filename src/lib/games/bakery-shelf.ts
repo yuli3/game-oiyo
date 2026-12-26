@@ -331,3 +331,69 @@ export function buildStage(stage: number): ShelfStage {
 
 /** The 30 deals, built once by scripts/build-bakery-shelf-stages.ts (searching takes a while, too slow for a page). */
 export { SHELF_STAGES } from "./bakery-shelf-stages";
+
+/**
+ * A reshuffled bakery for replays (stage-variety, 2026-12-26): the shelves swap places and the goods swap
+ * kinds. The puzzle underneath is the same, so it is exactly as hard and the planned answer still works.
+ */
+export function stageVariant(st: ShelfStage, variant: number): ShelfStage {
+  if (!variant) return st;
+  let x = (variant >>> 0) || 1;
+  const next = () => {
+    x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0;
+    return x / 4294967296;
+  };
+  const order = st.shelves.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const kinds = Array.from({ length: KINDS }, (_, i) => i);
+  for (let i = kinds.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
+  }
+  const where = order.map((_, i) => order.indexOf(i)); // old shelf -> new shelf
+  return {
+    ...st,
+    shelves: order.map((old) => st.shelves[old].map((tray) => tray.map((v) => (v === EMPTY ? EMPTY : kinds[v])))),
+    plan: st.plan.map(([fs, fp, ts, tp]) => [where[fs], fp, where[ts], tp]),
+  };
+}
+
+/**
+ * Per stage, the turned boards checked offline (2026-12-26) to be as fair as the original: the careful and
+ * human-like bots win at least as often and as well, and no random run that lost on the original wins.
+ */
+export const SHELF_VARIANTS: readonly (readonly number[])[] = [
+  [22, 55],
+  [11, 22, 44, 66, 77],
+  [11, 22, 33, 44, 55, 66, 77],
+  [11, 22, 55, 66, 77],
+  [11, 22, 33, 55, 66, 77],
+  [11, 22, 33, 44, 55, 66, 77],
+  [11, 44, 55, 66],
+  [11, 22, 44, 55],
+  [11, 33, 77],
+  [22, 33, 66],
+  [11, 22, 33, 44, 55, 66, 77],
+  [44],
+  [11, 22, 33, 44, 55],
+  [33, 44, 77],
+  [11, 22, 33, 44, 55, 66],
+  [11, 22, 33],
+  [11, 33, 55, 66, 77],
+  [11, 22, 33, 44, 55, 77],
+  [11, 22, 33, 55, 66, 77],
+  [22, 33, 77],
+  [11, 22, 33, 44, 55, 66, 77],
+  [44],
+  [11, 66, 77],
+  [33, 55, 66],
+  [11, 22, 33, 44, 55, 66, 77],
+  [33, 44, 77],
+  [22, 66, 77],
+  [11, 22, 33, 66],
+  [22, 44, 66],
+  [22, 44, 66, 77],
+];

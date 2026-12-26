@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { PLOW_SLUG, PUZZLES, STAGE_COUNT, isStuck, move, newBoard, solved, starsFor, undo, type PlowBoard } from "../../lib/games/snow-plow";
+import { PLOW_SLUG, PUZZLES, STAGE_COUNT, isStuck, move, newBoard, puzzleVariant, solved, starsFor, undo, type PlowBoard } from "../../lib/games/snow-plow";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -103,7 +104,7 @@ export default function SnowPlow({ locale: pageLocale }: { locale?: string }) {
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
 
-  const puzzle = PUZZLES[stage];
+  const [puzzle, setPuzzle] = useState(PUZZLES[0]);
   useRunRecord(PLOW_SLUG, Boolean(won), won?.stars ?? 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
@@ -123,7 +124,9 @@ export default function SnowPlow({ locale: pageLocale }: { locale?: string }) {
 
   const start = useCallback((s: number) => {
     setStage(s);
-    const b = newBoard(PUZZLES[s]);
+    const rolled = rollStage(puzzleVariant, s);
+    setPuzzle(rolled);
+    const b = newBoard(rolled);
     boardRef.current = b;
     const p = b.puzzle;
     const cs = Math.floor(GRID / Math.max(p.w, p.h));

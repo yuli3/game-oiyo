@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { DX, DY, FLOOR, POTS_SLUG, POTS_STAGES, STAGE_COUNT, WALL, moves, newRoom, starsFor, undo, walk, type PotStage, type Room } from "../../lib/games/sunny-pots";
+import { DX, DY, FLOOR, POTS_SLUG, POTS_STAGES, stageVariant, POTS_VARIANTS, STAGE_COUNT, WALL, moves, newRoom, starsFor, undo, walk, type PotStage, type Room } from "../../lib/games/sunny-pots";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import { BLOOM_ART, GARDENER_ART, POT_ART } from "../../lib/games/sunny-pots-art";
 import type { Locale } from "../../lib/i18n";
 
@@ -201,8 +202,9 @@ export default function SunnyPots({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage((i, v) => stageVariant(POTS_STAGES[i], pickVariant(POTS_VARIANTS[i], v)), s);
     setStage(s);
-    roomRef.current = newRoom(POTS_STAGES[s]);
+    roomRef.current = newRoom(fresh);
     queue.current = [];
     wait.current = 0;
     bloom.current = 0;

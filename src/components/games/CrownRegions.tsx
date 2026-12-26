@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { CROWN_SLUG, CROWN_STAGES, STAGE_COUNT, clashes, dailyStage, newBoard, starsFor, tap, tick, type Board } from "../../lib/games/crown-regions";
+import { CROWN_SLUG, CROWN_STAGES, STAGE_COUNT, clashes, dailyStage, newBoard, rollCrownStage, starsFor, tap, tick, type Board } from "../../lib/games/crown-regions";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -104,7 +105,7 @@ export default function CrownRegions({ locale: pageLocale }: { locale?: string }
   const start = useCallback((s: number, day = false) => {
     setStage(s);
     setDaily(day);
-    bRef.current = newBoard(day ? dailyStage(today()) : CROWN_STAGES[s]);
+    bRef.current = newBoard(day ? dailyStage(today()) : rollStage(rollCrownStage, s));
     input.current = [];
     cursor.current = -1;
     started.current = false;
