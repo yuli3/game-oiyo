@@ -38,6 +38,7 @@
 ## 별과 숫자
 
 - `stars.bin`: d3-celestial(Olaf Frohn, BSD-3-Clause, https://github.com/ofrohn/d3-celestial)의 Hipparcos 기반 별 목록에서 자리·등급·색만 뽑았다.
+- 달 자리: Meeus, *Astronomical Algorithms* 47장(ELP-2000/82)의 큰 항. 다른 행성의 위성은 원 궤도로 보아 JPL Horizons와 견주면 타이탄 5.4도, 엔셀라두스 4.5도, 나머지는 3도 안에서 어긋난다.
 - 트리톤 자리: NASA NAIF `pck00011.tpc`의 IAU 값과 주기 항. 천체 크기와 질량: JPL SSD.
 - 행성 자리: JPL, *Approximate Positions of the Planets* (E. M. Standish), 1800~2050년 표.
 

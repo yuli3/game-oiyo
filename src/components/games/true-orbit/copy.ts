@@ -78,7 +78,7 @@ const ko: Copy = {
     cassini: T('토성의 브레이크', '토성을 스쳐 지나가기 전에 속도를 줄여, 멀리 갔다가 다시 돌아오는 궤도에 드세요.', '카시니호는 2004년 7월 1일 엔진을 96분 켜 초속 626 m를 줄였고, 13년 동안 토성을 돌았어요.'),
     pluto: T('명왕성 옆 12,500 km', '9년을 날아왔어요. 명왕성에서 10,000~15,000 km 사이를 지나도록 마지막으로 고치세요.', '뉴허라이즌스호가 마지막으로 고친 속도는 초속 27 cm였어요. 2015년 7월 14일에 12,500 km 곁을 지났어요.'),
   },
-  credit: '지도: NASA·USGS·JPL 탐사선 자료, 별: Hipparcos(d3-celestial). 행성 자리는 JPL 공식으로 계산하고 큰 위성은 3도쯤 다를 수 있어요. 점화는 한순간에 끝나는 것으로 보고, 지도보다 작은 돌과 구덩이는 만들어 넣었어요.',
+  credit: '지도: NASA·USGS·JPL 탐사선 자료, 별: Hipparcos(d3-celestial). 행성 자리는 JPL 공식으로 계산하고 다른 행성의 위성은 실제 자리와 6도까지 다를 수 있어요. 점화는 한순간에 끝나는 것으로 보고, 지도보다 작은 돌과 구덩이는 만들어 넣었어요.',
   sources: '숫자와 이야기의 출처',
 };
 
@@ -126,7 +126,7 @@ const en: Copy = {
     cassini: T('Brakes at Saturn', 'Slow down before Saturn lets you go, into an orbit that swings far out and comes back.', 'On 1 July 2004 Cassini ran its engine for 96 minutes to lose 626 m/s, and circled Saturn for 13 years.'),
     pluto: T('12,500 km from Pluto', 'Nine years on the road. One last correction to pass between 10,000 and 15,000 km from Pluto.', 'New Horizons’ last correction was 27 cm/s. It passed 12,500 km from Pluto on 14 July 2015.'),
   },
-  credit: 'Maps: NASA, USGS and JPL probe data. Stars: Hipparcos (d3-celestial). Planets follow JPL’s formulas; large moons can be off by about 3°. Burns are treated as instant, and stones and pits smaller than the maps are made up.',
+  credit: 'Maps: NASA, USGS and JPL probe data. Stars: Hipparcos (d3-celestial). Planets follow JPL’s formulas; moons of other planets can be off by up to 6°. Burns are treated as instant, and stones and pits smaller than the maps are made up.',
   sources: 'Where the numbers and stories come from',
 };
 
@@ -174,7 +174,7 @@ const ja: Copy = {
     cassini: T('土星のブレーキ', '土星を通り過ぎる前に速さを落とし、遠くへ出てまた戻る軌道に入りましょう。', 'カッシーニは2004年7月1日にエンジンを96分使って秒速626 mを落とし、13年間土星を回りました。'),
     pluto: T('冥王星まで12,500 km', '9年飛んできました。冥王星から10,000〜15,000 kmを通るよう最後に直しましょう。', 'ニューホライズンズ最後の修正は秒速27 cmでした。2015年7月14日に12,500 kmのそばを通りました。'),
   },
-  credit: '地図: NASA・USGS・JPLの探査機資料、星: Hipparcos(d3-celestial)。惑星の位置はJPLの式で計算し、大きな衛星は3度ほどずれることがあります。噴射は一瞬で終わるものとし、地図より小さな石や穴は作り足しました。',
+  credit: '地図: NASA・USGS・JPLの探査機資料、星: Hipparcos(d3-celestial)。惑星の位置はJPLの式で計算し、ほかの惑星の衛星は最大6度ほどずれることがあります。噴射は一瞬で終わるものとし、地図より小さな石や穴は作り足しました。',
   sources: '数字と話の出典',
 };
 
@@ -222,7 +222,7 @@ const zh: Copy = {
     cassini: T('在土星刹车', '在飞离土星之前减速，进入飞得很远又会回来的轨道。', '2004年7月1日，卡西尼号点火96分钟减速每秒626米，此后绕土星飞行了13年。'),
     pluto: T('距冥王星12,500公里', '已经飞了九年。做最后一次修正，从距冥王星10,000至15,000公里处飞过。', '新视野号最后一次修正只有每秒27厘米。2015年7月14日，它从12,500公里外掠过。'),
   },
-  credit: '地图：NASA、USGS、JPL探测器资料；恒星：Hipparcos（d3-celestial）。行星位置按JPL公式计算，大卫星可能有3度左右的误差。点火按瞬间完成处理，比地图更小的石块和小坑是补上的。',
+  credit: '地图：NASA、USGS、JPL探测器资料；恒星：Hipparcos（d3-celestial）。行星位置按JPL公式计算，其他行星的卫星最多可能偏差6度。点火按瞬间完成处理，比地图更小的石块和小坑是补上的。',
   sources: '数字和故事的出处',
 };
 
@@ -270,7 +270,7 @@ const fr: Copy = {
     cassini: T('Freiner à Saturne', 'Ralentissez avant que Saturne ne vous lâche, pour une orbite qui part loin et revient.', 'Le 1er juillet 2004, Cassini a freiné 96 minutes, perdu 626 m/s, et tourné 13 ans autour de Saturne.'),
     pluto: T('À 12 500 km de Pluton', 'Neuf ans de route. Une dernière correction pour passer entre 10 000 et 15 000 km de Pluton.', 'La dernière correction de New Horizons fut de 27 cm/s. Elle est passée à 12 500 km le 14 juillet 2015.'),
   },
-  credit: 'Cartes : sondes NASA, USGS et JPL. Étoiles : Hipparcos (d3-celestial). Les planètes suivent les formules du JPL ; les grandes lunes peuvent s’écarter d’environ 3°. Les poussées sont instantanées, et les pierres et trous plus petits que les cartes sont inventés.',
+  credit: 'Cartes : sondes NASA, USGS et JPL. Étoiles : Hipparcos (d3-celestial). Les planètes suivent les formules du JPL ; les lunes des autres planètes peuvent s’écarter de 6° au plus. Les poussées sont instantanées, et les pierres et trous plus petits que les cartes sont inventés.',
   sources: 'D’où viennent les chiffres et les récits',
 };
 
@@ -318,7 +318,7 @@ const es: Copy = {
     cassini: T('Frenar en Saturno', 'Frena antes de que Saturno te suelte y entra en una órbita que se aleja mucho y vuelve.', 'El 1 de julio de 2004 Cassini encendió su motor 96 minutos, perdió 626 m/s y dio vueltas a Saturno durante 13 años.'),
     pluto: T('A 12 500 km de Plutón', 'Nueve años de viaje. Una última corrección para pasar entre 10 000 y 15 000 km de Plutón.', 'La última corrección de New Horizons fue de 27 cm/s. Pasó a 12 500 km el 14 de julio de 2015.'),
   },
-  credit: 'Mapas: sondas de NASA, USGS y JPL. Estrellas: Hipparcos (d3-celestial). Los planetas siguen las fórmulas del JPL; las lunas grandes pueden desviarse unos 3°. Los impulsos se toman como instantáneos, y las piedras y hoyos menores que los mapas son inventados.',
+  credit: 'Mapas: sondas de NASA, USGS y JPL. Estrellas: Hipparcos (d3-celestial). Los planetas siguen las fórmulas del JPL; las lunas de otros planetas pueden desviarse hasta 6°. Los impulsos se toman como instantáneos, y las piedras y hoyos menores que los mapas son inventados.',
   sources: 'De dónde salen los números y las historias',
 };
 
