@@ -1,5 +1,5 @@
 /**
- * Fresh boards for the five-plot step puzzles (quiet-hunt, screen-kingdom, subway-conductor).
+ * Fresh boards for the five-plot step puzzles (quiet-hunt, screen-kingdom, subway-conductor, emotion-weather).
  *
  * A seed below FORGE_BASE still names one of the hand-made boards, so old links and tests keep working.
  * A seed at or above it is `FORGE_BASE + run * RUN + round`: `run` is the random part, `round` counts the

@@ -55,6 +55,7 @@ import { celebrate } from '../../lib/games/celebration';
 import { BORDER_INSPECTOR_SPRITES, getSpriteUrl } from '../../lib/games/sprites';
 
 import UnityEditionLabel from "../ui/game/UnityEditionLabel";
+import { freshVariant } from '../../lib/games/stage-variety';
 interface BorderInspectorProps {
   lang?: string;
 }
@@ -67,6 +68,7 @@ const COPY: Record<
     title: string;
     subtitle: string;
     applicantLabel: string;
+    dayLabel: string;
     creditsLabel: string;
     citationsLabel: string;
     todayDateLabel: string;
@@ -104,6 +106,7 @@ const COPY: Record<
     title: '국경 서류 심사',
     subtitle: '여권·입국 허가증·규칙서의 두 항목을 클릭해 위조/만료 불일치를 적발하고 스탬프를 날인하세요',
     applicantLabel: '심사 대상',
+    dayLabel: '근무 {n}일차',
     creditsLabel: '보유 급여',
     citationsLabel: '경고장',
     todayDateLabel: '검문소 기준일 (클릭 대조)',
@@ -153,6 +156,7 @@ const COPY: Record<
     title: 'Border Inspector Desk',
     subtitle: 'Cross-check two fields across Passport, Entry Permit, and Rulebook to spot discrepancies before stamping',
     applicantLabel: 'Applicant',
+    dayLabel: 'Day {n}',
     creditsLabel: 'Credits',
     citationsLabel: 'Citations',
     todayDateLabel: 'Booth Date (Click to Inspect)',
@@ -202,6 +206,7 @@ const COPY: Record<
     title: '国境書類審査',
     subtitle: 'パスポート・入国許可証・規則書の2項目をクリック照合して偽造を見抜き、スタンプを押そう',
     applicantLabel: '審査対象',
+    dayLabel: '勤務{n}日目',
     creditsLabel: '所持金',
     citationsLabel: '警告状',
     todayDateLabel: '検問所日付 (クリック照合)',
@@ -251,6 +256,7 @@ const COPY: Record<
     title: '边境证件审查',
     subtitle: '点击比对护照、入境许可证与规则书中的两项栏目，揪出伪造漏洞并盖下印章',
     applicantLabel: '申请人',
+    dayLabel: '第{n}天',
     creditsLabel: '薪资',
     citationsLabel: '罚单',
     todayDateLabel: '检查站日期 (点击比对)',
@@ -300,6 +306,7 @@ const COPY: Record<
     title: 'Border Inspector Desk',
     subtitle: 'Compara dos campos entre Pasaporte, Permiso y Reglamento para detectar falsificaciones antes de sellar',
     applicantLabel: 'Solicitante',
+    dayLabel: 'Día {n}',
     creditsLabel: 'Créditos',
     citationsLabel: 'Amonestaciones',
     todayDateLabel: 'Fecha Actual (Clic para Inspeccionar)',
@@ -349,6 +356,7 @@ const COPY: Record<
     title: 'Border Inspector Desk',
     subtitle: 'Comparez deux champs entre Passeport, Permis et Règlement pour déceler les fraudes avant de tamponner',
     applicantLabel: 'Demandeur',
+    dayLabel: 'Jour {n}',
     creditsLabel: 'Crédits',
     citationsLabel: 'Blâmes',
     todayDateLabel: 'Date du Poste (Cliquer)',
@@ -406,6 +414,14 @@ export default function BorderInspector({ lang = 'ko' }: BorderInspectorProps) {
   const t = COPY[locale];
 
   const [state, setState] = useState<BorderInspectorState>(() => createInitialBorderState());
+  // the hand-written shift renders first (same on server and client), then a fresh day-1 shift replaces it
+  useEffect(() => {
+    setState(createInitialBorderState(freshVariant(), 1));
+  }, []);
+  /** A finished shift moves to the next, harder day; a firing or a restart deals a new shift for the same day. */
+  const nextShift = useCallback(() => {
+    setState((s) => createInitialBorderState(freshVariant(), s.status === 'shift_complete' ? (s.day ?? 1) + 1 : (s.day ?? 1)));
+  }, []);
   const { shakeCssVars, addTrauma, triggerHitStop } = useGameJuicePro();
   const [stampFeedback, setStampFeedback] = useState<{ decision: 'approved' | 'denied'; rot: number } | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -666,7 +682,7 @@ export default function BorderInspector({ lang = 'ko' }: BorderInspectorProps) {
           </button>
           <span className="flex items-center gap-1.5 rounded-lg bg-secondary px-2.5 py-1 text-secondary-foreground">
             <img src={BORDER_INSPECTOR_SPRITES.seal} alt="Applicant" width={16} height={16} className="size-4 object-contain" />
-            {t.applicantLabel}: {state.currentIndex + 1}/{state.cases.length}
+            {t.dayLabel.replace('{n}', String(state.day ?? 1))} · {t.applicantLabel}: {state.currentIndex + 1}/{state.cases.length}
           </span>
           <span className="flex items-center gap-1.5 rounded-lg bg-secondary px-2.5 py-1 text-secondary-foreground">
             <img src={getSpriteUrl('coin', 64)} alt="Credits" width={16} height={16} className="size-3.5 object-contain" />
@@ -677,7 +693,7 @@ export default function BorderInspector({ lang = 'ko' }: BorderInspectorProps) {
           </span>
           <button
             type="button"
-            onClick={() => setState(createInitialBorderState())}
+            onClick={nextShift}
             className="rounded-lg border border-border bg-background px-3 py-1 text-xs font-semibold hover:bg-accent"
           >
             {t.newShiftBtn}
@@ -901,7 +917,7 @@ export default function BorderInspector({ lang = 'ko' }: BorderInspectorProps) {
           </div>
           <button
             type="button"
-            onClick={() => setState(createInitialBorderState())}
+            onClick={nextShift}
             className="rounded-xl bg-primary px-5 py-2 text-sm font-bold text-primary-foreground shadow-sm"
           >
             {t.newShiftBtn}
