@@ -560,14 +560,25 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
   }
   .true-orbit-side {
     inset: 0 0 0 auto;
-    width: 19rem;
+    width: 21.5rem;
     max-height: none;
+    gap: 0.25rem;
     translate: none;
     border-width: 0 0 0 1px;
     border-radius: 0;
-    padding: 0.5rem;
+    padding: 0.25rem 0.5rem;
   }
-  .true-orbit-beside { padding-right: 19.75rem; }
+  .true-orbit-beside { padding-right: 22.25rem; }
+  .true-orbit-side > div:first-child { gap: 0.25rem; }
+  /* 결과와 목표를 한 줄에 모아 손잡이가 보일 자리를 넓힌다. */
+  .true-orbit-verdict > p:has(> span + span) { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 0.5rem; }
+  .true-orbit-verdict > p > span > span { font-size: 0.75rem; }
+  .true-orbit-verdict > p > span:last-child { gap: 0.25rem; }
+  .true-orbit-verdict > p:last-child { font-size: 0.75rem; margin-top: 0; }
+  .true-orbit-twists { gap: 0; font-size: 0.75rem; }
+  .true-orbit-deck [data-offer] > span:first-child > span:last-child > span:first-child { font-size: 1rem; }
+  .true-orbit-deck [data-offer] { gap: 0.25rem; padding: 0.5rem 0.75rem; }
+  .true-orbit-deck [data-offer] .true-orbit-face { width: 2.5rem; height: 2.5rem; }
   .true-orbit-cockpit { padding: 0.5rem; }
   .true-orbit-gauges { justify-content: flex-start; padding-left: 3.25rem; }
   .true-orbit-gauges svg { width: 4.25rem; height: 4.25rem; }
@@ -576,7 +587,7 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
   .true-orbit-word { display: none; }
   /* 손잡이가 먼저 보이게, 시점 단추는 아래로. */
   .true-orbit-looks { order: 9; }
-  .true-orbit-start { position: absolute; bottom: 0.5rem; left: 50%; width: 20rem; translate: -50% 0; }
+  .true-orbit-start { position: absolute; bottom: 0.5rem; right: 6rem; width: 20rem; }
   .true-orbit-start > p + p { display: none; }
   /* 낮은 화면에서는 사이트 알림이 결과 카드의 단추를 덮는다. */
   body:has(.true-orbit-stage) [data-result-tool] { display: none; }
@@ -584,6 +595,13 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
   .true-orbit-title > [role="heading"] { font-size: 2.25rem; line-height: 1.1; }
   .true-orbit-title > p { font-size: 0.875rem; }
   .true-orbit-roam { max-height: 100%; }
+  /* 항해 화면: 머리글을 단추 사이 한 줄에 넣어 임무 카드를 먼저 보인다. */
+  .true-orbit-deck { padding: 0.5rem 1rem 4rem; }
+  .true-orbit-deck > div { gap: 0.5rem; }
+  .true-orbit-deck > div > div:first-child { min-height: 3rem; align-items: center; padding-inline: 3.5rem 7rem; }
+  .true-orbit-deck [role="heading"] { font-size: 1.75rem; line-height: 1.2; }
+  .true-orbit-deck .true-orbit-route > li { height: 0.375rem; }
+  .true-orbit-deck .true-orbit-route > li[data-camp="true"] { height: 0.75rem; }
   /* 점화 눈금과 단추를 한 줄로 바닥에 붙여 우주선을 가리지 않는다. */
   .true-orbit-burn { max-width: none; flex-direction: row; align-items: center; gap: 1rem; padding: 0.5rem 0.75rem; }
   .true-orbit-burn > div { flex: 1; }
@@ -630,6 +648,19 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
 }
 /* 속도를 줄이는 점화는 반대쪽으로 찬다. */
 .true-orbit-gauge[data-back="true"] { transform: scaleX(-1); }
+/* 눈금이 꺼지는 고장: 바늘과 숫자, 금색 칸이 사라진다. */
+[data-out="true"] > .true-orbit-gauge > * { visibility: hidden; }
+[data-out="true"] output { visibility: hidden; }
+/* 임무 카드의 세계 그림: 게임 화면에서 뽑은 여덟 칸 두 줄. */
+.true-orbit-face {
+  background: url("/games/true-orbit/worlds.webp") calc(var(--col) * 100% / 7) calc(var(--row) * 100%) / 800% 200%;
+}
+/* 서른 단계 길: 긴 칸은 정거장. */
+.true-orbit-route > li { flex: 1 1 0; height: 0.75rem; border-radius: 2px; background: var(--color-orbit-line); }
+.true-orbit-route > li[data-camp="true"] { height: 1.5rem; }
+.true-orbit-route > li[data-at="done"] { background: color-mix(in srgb, var(--color-orbit-gold) 62%, var(--color-orbit-void)); }
+.true-orbit-route > li[data-stars="3"] { background: var(--color-orbit-gold); }
+.true-orbit-route > li[data-at="here"] { background: var(--color-orbit-ink); outline: 2px solid var(--color-orbit-amber); outline-offset: 2px; }
 /* 엔진을 끄는 순간에는 사이트 알림을 띄우지 않는다. */
 body:has(.true-orbit-stage[data-view="fly"], .true-orbit-stage[data-view="land"]) [data-result-tool] { display: none; }
 .true-orbit-stage:lang(ko) { word-break: keep-all; }

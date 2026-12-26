@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { DX, DY, JELLY_SLUG, JELLY_STAGES, STAGE_COUNT, flick, newTray, slide, starsFor, type Dir, type JellyStage, type Tray } from "../../lib/games/jelly-gates";
+import { DX, DY, JELLY_SLUG, JELLY_STAGES, stageVariant, JELLY_VARIANTS, STAGE_COUNT, flick, newTray, slide, starsFor, type Dir, type JellyStage, type Tray } from "../../lib/games/jelly-gates";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -167,7 +168,8 @@ export default function JellyGates({ locale: pageLocale }: { locale?: string }) 
   const down = useRef<{ x: number; y: number; b: number } | null>(null);
   const selected = useRef(0);
   const keyed = useRef(false);
-  const st = JELLY_STAGES[stage];
+  const [board, setBoard] = useState<(typeof JELLY_STAGES)[number]>(JELLY_STAGES[0]);
+  const st = board;
 
   useRunRecord(JELLY_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -178,8 +180,10 @@ export default function JellyGates({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage((i, v) => stageVariant(JELLY_STAGES[i], pickVariant(JELLY_VARIANTS[i], v)), s);
+    setBoard(fresh);
     setStage(s);
-    const t = newTray(JELLY_STAGES[s]);
+    const t = newTray(fresh);
     trayRef.current = t;
     queue.current = [];
     shown.current = t.stage.blocks.map((b) => ({ x: b.x, y: b.y }));

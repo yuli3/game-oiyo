@@ -54,6 +54,10 @@ pub struct Lander {
     /// Touchdown: down speed, sideways speed, lean and slope (deg), metres from the site.
     pub touch: [f64; 5],
     pub clock: f64,
+    /// Faults. A thruster stuck open pushes east and north (m/s2) and swells and fades by `sway` (0-1).
+    pub push: [f64; 3],
+    /// How quickly the craft turns, 1 when all is well.
+    pub agile: f64,
 }
 
 pub struct Local {
@@ -105,6 +109,8 @@ impl Lander {
             site,
             touch: [0.0; 5],
             clock: 0.0,
+            push: [0.0; 3],
+            agile: 1.0,
         }
     }
 
@@ -141,7 +147,7 @@ impl Lander {
         // Turn towards the wanted lean at up to 16 deg/s, softening as it arrives.
         let ang = self.up.dot(want).clamp(-1.0, 1.0).acos();
         if ang > 1e-6 {
-            let k = ((ang * 3.5).min(16f64.to_radians()) * dt / ang).min(1.0);
+            let k = ((ang * 3.5).min(16f64.to_radians()) * self.agile * dt / ang).min(1.0);
             self.up = (self.up * (1.0 - k) + want * k).unit();
         }
         self.fwd = (self.fwd - self.up * self.fwd.dot(self.up)).unit();
@@ -156,6 +162,10 @@ impl Lander {
         let spin = V3(0.0, 0.0, BODIES[self.body].spin[3].to_radians() / DAY);
         let mut a = self.up * (force / mass) - l.up * self.gravity();
         a = a - spin.cross(self.v) * 2.0 - spin.cross(spin.cross(self.p));
+        if self.push[0] != 0.0 || self.push[1] != 0.0 {
+            let swell = 1.0 + self.push[2] * (self.clock * 0.7).sin();
+            a += (l.east * self.push[0] + l.north * self.push[1]) * swell;
+        }
         if self.craft.drag > 0.0 {
             // Mars: about 0.020 kg/m3 at the datum, 11.1 km scale height.
             let h = self.p.len() - BODIES[self.body].radius * 1000.0;
@@ -206,7 +216,8 @@ impl Lander {
         let brake = 0.16 * g;
         let fast = (2.0 * brake * room).sqrt().min(room * 0.25);
         let k = if room > 0.01 { fast / room } else { 0.0 };
-        let (mut ae, mut an) = ((te * k - ve) * 0.55, (tn * k - vn) * 0.55);
+        // Lean against a stuck thruster too: its push shows on the accelerometers.
+        let (mut ae, mut an) = ((te * k - ve) * 0.55 - self.push[0], (tn * k - vn) * 0.55 - self.push[1]);
         let most = 0.5 * g;
         let l2 = (ae * ae + an * an).sqrt();
         if l2 > most {

@@ -21,6 +21,7 @@ import {
   type Board, type PlaceId,
 } from "../../lib/games/omission-detective";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 const MUTE_KEY = "oiyo:omission-detective:muted";
@@ -135,7 +136,7 @@ export default function OmissionDetective({ locale: pageLocale }: { locale?: str
   const prevPhase = useRef(board.phase);
 
   const load = useCallback((i: number) => {
-    const b = createBoard(makeCase(i));
+    const b = createBoard(rollStage(makeCase, i));
     boardRef.current = b;
     winT.current = -1;
     setBoard(b);

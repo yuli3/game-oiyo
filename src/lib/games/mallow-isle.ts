@@ -1,3 +1,5 @@
+import { mixSeed } from "./stage-variety";
+
 export const MALLOW_ISLE_SAVE_KEY = "oiyo:mallow-isle:v1";
 export const TERRAIN_SIZE = 25;
 export const TERRAIN_STEP = 1.2;
@@ -51,7 +53,13 @@ function seededNoise(x: number, z: number): number {
   return value - Math.floor(value);
 }
 
-export function createIslandTerrain(): number[] {
+/**
+ * The island's starting shape. `variant` (stage-variety) slides the rolling hills to new places; 0 is the
+ * original island. The shoreline and the raised middle are the same on every island.
+ */
+export function createIslandTerrain(variant = 0): number[] {
+  const k = variant ? mixSeed(4_421, variant) : 0;
+  const [p1, p2, p3] = variant ? [(k % 628) / 100, (Math.floor(k / 628) % 628) / 100, (Math.floor(k / 394_384) % 628) / 100] : [-0.7, 0.4, 0];
   const heights: number[] = [];
   for (let z = 0; z < TERRAIN_SIZE; z += 1) {
     for (let x = 0; x < TERRAIN_SIZE; x += 1) {
@@ -59,9 +67,9 @@ export function createIslandTerrain(): number[] {
       const distance = Math.hypot(worldX * 0.96, worldZ * 1.04);
       const shore = Math.max(0, 1 - (distance / ISLAND_RADIUS) ** 2.65);
       const broadHills =
-        Math.sin(worldX * 0.24 - 0.7) * 0.28 +
-        Math.cos(worldZ * 0.21 + 0.4) * 0.22 +
-        Math.sin((worldX + worldZ) * 0.14) * 0.18;
+        Math.sin(worldX * 0.24 + p1) * 0.28 +
+        Math.cos(worldZ * 0.21 + p2) * 0.22 +
+        Math.sin((worldX + worldZ) * 0.14 + p3) * 0.18;
       const texture = (seededNoise(x, z) - 0.5) * 0.08;
       heights.push(Number((-0.55 + shore * (2.35 + broadHills) + texture * shore).toFixed(4)));
     }
@@ -200,9 +208,21 @@ function validDecoration(value: unknown): value is Decoration {
     && Math.hypot(item.x ?? 99, item.z ?? 99) <= ISLAND_RADIUS;
 }
 
-export function createDefaultMallowSave(): MallowIsleSave {
-  const decorations = DEFAULT_DECORATIONS.map((item) => ({ ...item }));
-  const base = { version: 1 as const, heights: createIslandTerrain(), decorations, sculpted: 0, cozy: 0 };
+/** A fresh island. `variant` (stage-variety) reshapes the hills and turns the starting trees, flowers and bench; 0 is the original. */
+export function createDefaultMallowSave(variant = 0): MallowIsleSave {
+  const turn = variant ? (mixSeed(8_311, variant) % 628) / 100 : 0;
+  const mirror = variant ? (mixSeed(8_311, variant) >>> 12) % 2 === 1 : false;
+  const decorations = DEFAULT_DECORATIONS.map((item) => {
+    if (!variant) return { ...item };
+    const x = mirror ? -item.x : item.x;
+    return {
+      ...item,
+      x: Number((x * Math.cos(turn) - item.z * Math.sin(turn)).toFixed(3)),
+      z: Number((x * Math.sin(turn) + item.z * Math.cos(turn)).toFixed(3)),
+      rotation: Number((item.rotation + turn).toFixed(3)),
+    };
+  });
+  const base = { version: 1 as const, heights: createIslandTerrain(variant), decorations, sculpted: 0, cozy: 0 };
   return { ...base, cozy: cozyScore(base) };
 }
 

@@ -7,6 +7,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const SNOWBALL_SLUG = "snowball-fight";
 export const FIELD_W = 360;
@@ -108,11 +109,12 @@ function makeKid(x: number, feet: number, side: 0 | 1, hp: number): Kid {
   return { x, feet, w: 20, h: 44, hp, maxHp: hp, up: false, timer: 0, upTime: 2, downTime: 2, throwAt: -1, aim: 30, hitFlash: 0, side };
 }
 
-export function newField(stage: number, seed: number, twoPlayer = false): Field {
+/** `layout` 0 = the stage's shipped hill and forts; other values reshape them for a replay (stage-variety). */
+export function newField(stage: number, seed: number, twoPlayer = false, layout = 0): Field {
   const cols = Math.ceil(FIELD_W / BLOCK);
   const rows = Math.ceil(FIELD_H / BLOCK);
   const rand = mulberry(seed);
-  const layout = mulberry(5000 + stage * 97); // the hill and forts are fixed per stage
+  const shape = mulberry(mixSeed(5000 + stage * 97, layout)); // the hill and forts, per stage and replay
   const f: Field = {
     stage, twoPlayer, time: 0, wind: 0, ground: [], snow: new Uint8Array(cols * rows), cols, rows,
     players: [], enemies: [], balls: [], aiming: [false, false], cooldown: [0, 0], over: false, winner: null, rand,
@@ -136,8 +138,8 @@ export function newField(stage: number, seed: number, twoPlayer = false): Field 
   const steps: Array<{ x0: number; y: number }> = [];
   const rise = 150 + Math.min(130, stage * 6);
   for (let k = 0; k < n; k++) {
-    const x0 = 120 + ((FIELD_W - 120) * k) / n + layout() * 10;
-    const y = 540 - (rise * (k + 1)) / n + (layout() - 0.5) * 20;
+    const x0 = 120 + ((FIELD_W - 120) * k) / n + shape() * 10;
+    const y = 540 - (rise * (k + 1)) / n + (shape() - 0.5) * 20;
     steps.push({ x0, y });
   }
   for (let c = 0; c < cols; c++) {
@@ -150,12 +152,12 @@ export function newField(stage: number, seed: number, twoPlayer = false): Field 
   wall(f, PLAYER_X + 18, PLAYER_X + 46, groundAt(f, PLAYER_X) - 36);
   steps.forEach((s, k) => {
     const nextX = k + 1 < steps.length ? steps[k + 1].x0 : FIELD_W;
-    const ex = Math.min(nextX - 14, s.x0 + 30 + layout() * Math.max(0, nextX - s.x0 - 50));
+    const ex = Math.min(nextX - 14, s.x0 + 30 + shape() * Math.max(0, nextX - s.x0 - 50));
     const feet = groundAt(f, ex);
     const e = makeKid(ex, feet, 1, sp.hp);
-    e.upTime = sp.upTime * (0.8 + layout() * 0.4);
-    e.downTime = sp.downTime * (0.7 + layout() * 0.6);
-    e.timer = layout() * e.downTime;
+    e.upTime = sp.upTime * (0.8 + shape() * 0.4);
+    e.downTime = sp.downTime * (0.7 + shape() * 0.6);
+    e.timer = shape() * e.downTime;
     e.aim = sp.aim;
     f.enemies.push(e);
     // a low wall in front (left) of each enemy: hides it when ducking, clear shot over it when up

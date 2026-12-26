@@ -14,6 +14,7 @@ import {
   GLASS_SLUG, WINDOW_COUNT, WIN_H, WIN_W, archPolygon, clashes, hint, isSolved, makeWindow, paint, paneAt, startPaint, starsFor, type Paint,
 } from "../../lib/games/sunlit-glass";
 import type { Locale } from "../../lib/i18n";
+import { freshVariant } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -76,7 +77,8 @@ export default function SunlitGlass({ locale: pageLocale }: { locale?: string })
   const { isImmersive, containerRef, togglePortal } = useArcadePortal({ locale: locale as Locale });
 
   const [index, setIndex] = useState(0);
-  const win = useMemo(() => makeWindow(index), [index]);
+  const [roll, setRoll] = useState(0);
+  const win = useMemo(() => makeWindow(index, roll), [index, roll]);
   const [paintState, setPaint] = useState<Paint>(() => startPaint(makeWindow(0)));
   const [brush, setBrush] = useState(0);
   const [hints, setHints] = useState(0);
@@ -103,7 +105,9 @@ export default function SunlitGlass({ locale: pageLocale }: { locale?: string })
 
   const load = useCallback((i: number) => {
     setIndex(i);
-    setPaint(startPaint(makeWindow(i)));
+    const v = freshVariant();
+    setRoll(v);
+    setPaint(startPaint(makeWindow(i, v)));
     setBrush(0);
     setHints(0);
     setMistakes(0);

@@ -73,3 +73,57 @@ export function rollStage<T>(build: (stage: number, variant: number) => T, stage
     return build(stage, 0);
   }
 }
+
+/**
+ * For games whose boards are baked ahead: picks the original board (0) or one of the turned boards that were
+ * checked to be as fair as it (`ok`), evenly from a roll.
+ */
+export function pickVariant(ok: readonly number[], roll = freshVariant()): number {
+  const pool = [0, ...ok];
+  return pool[(roll >>> 0) % pool.length];
+}
+
+/**
+ * A hand-drawn grid turned for a replay: bit 1 mirrors left-right, bit 2 flips top-bottom. `swapH` / `swapV`
+ * are pairs of tile letters that trade places under each flip (arrows, diagonal mirrors), e.g. "<>mn".
+ */
+export function flipGrid(rows: readonly string[], variant: number, swapH = "", swapV = ""): string[] {
+  const swap = (ch: string, pairs: string) => {
+    const k = pairs.indexOf(ch);
+    return k < 0 ? ch : pairs[k ^ 1];
+  };
+  let out = [...rows];
+  if (variant & 1) out = out.map((r) => [...r].reverse().map((ch) => swap(ch, swapH)).join(""));
+  if (variant & 2) out = [...out].reverse().map((r) => [...r].map((ch) => swap(ch, swapV)).join(""));
+  return out;
+}
+
+/**
+ * A cell of a square `size`×`size` board (row-major index) turned for a replay: bit 4 swaps the axes, bit 1
+ * mirrors left-right, bit 2 mirrors top-bottom, so the eight values cover every turn and mirror.
+ */
+export function turnCell(cell: number, size: number, variant: number): number {
+  let x = cell % size;
+  let y = Math.floor(cell / size);
+  if (variant & 4) [x, y] = [y, x];
+  if (variant & 1) x = size - 1 - x;
+  if (variant & 2) y = size - 1 - y;
+  return y * size + x;
+}
+
+/** A step (dx, dy) turned the same way as `turnCell`. */
+export function turnStep(dx: number, dy: number, variant: number): [number, number] {
+  if (variant & 4) [dx, dy] = [dy, dx];
+  if (variant & 1) dx = -dx;
+  if (variant & 2) dy = -dy;
+  return [dx, dy];
+}
+
+/**
+ * A gentle per-replay wobble for a tuning number (stage-variety): 1 for variant 0, otherwise a factor in
+ * [1 − pct, 1 + pct], fixed by stage, variant and `key` (so each number wobbles on its own).
+ */
+export function wobble(stage: number, variant: number, key: number, pct: number): number {
+  if (!variant) return 1;
+  return 1 + ((mixSeed(stage * 31 + key, variant) % 2001) / 1000 - 1) * pct;
+}

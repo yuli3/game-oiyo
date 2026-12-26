@@ -5,6 +5,7 @@
  * once both sides are golden, flick it again to toss it onto the plate. Burn a side, land it on its
  * edge so the sugar syrup bursts out, or send it off the griddle, and that one is ruined.
  */
+import { mixSeed } from "./stage-variety";
 
 export const HOTTEOK_SLUG = "hotteok-flip";
 export const STAGE_COUNT = 30;
@@ -58,7 +59,8 @@ export interface Griddle {
   won: boolean;
 }
 
-export function buildLevel(stage: number): HotteokLevel {
+/** `variant` 0 = the stage as shipped; other values move the hot spot to another slot (stage-variety). */
+export function buildLevel(stage: number, variant = 0): HotteokLevel {
   const slotsN = stage < 6 ? 1 : stage < 16 ? 2 : 3;
   const pan: [number, number] = [Math.min(70, 30 + stage * 1.5), Math.max(290, 330 - stage * 1.5)];
   const span = pan[1] - pan[0];
@@ -68,7 +70,7 @@ export function buildLevel(stage: number): HotteokLevel {
     slots,
     count: 3 + Math.floor(stage / 3),
     rate: 0.24 + stage * 0.008,
-    hot: stage >= 20 ? stage % slotsN : -1,
+    hot: stage >= 20 ? (variant ? mixSeed(stage, variant) : stage) % slotsN : -1,
     pan,
     lives: 3,
   };
@@ -82,8 +84,8 @@ function spawn(g: Griddle, slot: number): void {
   g.spawned++;
 }
 
-export function newGriddle(stage: number): Griddle {
-  const g: Griddle = { level: LEVELS[stage], time: 0, cakes: [], spawned: 0, served: 0, ruined: 0, over: false, won: false };
+export function newGriddle(stage: number, level: HotteokLevel = LEVELS[stage]): Griddle {
+  const g: Griddle = { level, time: 0, cakes: [], spawned: 0, served: 0, ruined: 0, over: false, won: false };
   for (let s = 0; s < g.level.slots.length && g.spawned < g.level.count; s++) spawn(g, s);
   return g;
 }

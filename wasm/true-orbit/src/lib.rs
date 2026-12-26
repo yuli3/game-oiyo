@@ -479,6 +479,45 @@ pub extern "C" fn set_fuel(part: f64) {
     lander_out(q.t);
 }
 
+/// Faults for this descent: a stuck thruster's push east and north (m/s2), how much it swells, and how quickly the
+/// craft still turns (1 is healthy).
+#[no_mangle]
+pub extern "C" fn set_faults(east: f64, north: f64, sway: f64, agile: f64) {
+    if let Some(l) = &mut sim().lander {
+        l.push = [east, north, sway];
+        l.agile = agile.clamp(0.2, 1.0);
+    }
+}
+
+/// Move the target `east` and `north` metres.
+#[no_mangle]
+pub extern "C" fn move_site(east: f64, north: f64) {
+    if let Some(l) = &mut sim().lander {
+        let ax = local_axes(l.site);
+        let d = (l.site + ax.east * east + ax.north * north).unit();
+        l.site = d * (BODIES[l.body].radius * 1000.0 + ground(l.body, d));
+    }
+}
+
+/// Steepest slope (deg) within `room` metres of a place: 0 is a table. For choosing where a landing may be set.
+#[no_mangle]
+pub extern "C" fn slope_at(body: usize, lat: f64, lon: f64, room: f64) -> f64 {
+    let d = direction(lat, lon);
+    let r = BODIES[body].radius * 1000.0;
+    let l = local_axes(d);
+    let h = |e: f64, n: f64| ground(body, d * r + l.east * e + l.north * n);
+    let mut most = 0.0f64;
+    for i in -2..=2 {
+        for j in -2..=2 {
+            let (e, n) = (room * i as f64 / 2.0, room * j as f64 / 2.0);
+            let dx = (h(e + 4.0, n) - h(e - 4.0, n)) / 8.0;
+            let dy = (h(e, n + 4.0) - h(e, n - 4.0)) / 8.0;
+            most = most.max((dx * dx + dy * dy).sqrt());
+        }
+    }
+    most.atan().to_degrees()
+}
+
 fn lander_out(t: f64) {
     let q = sim();
     let Some(l) = &q.lander else {

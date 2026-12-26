@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { PUZZLES, STAGE_COUNT, TRACKS_SLUG, extend, grab, isComplete, newBoard, solved, starsFor, type TrackBoard } from "../../lib/games/snow-tracks";
+import { PUZZLES, STAGE_COUNT, TRACKS_SLUG, extend, grab, isComplete, newBoard, puzzleVariant, solved, starsFor, type TrackBoard } from "../../lib/games/snow-tracks";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -111,7 +112,7 @@ export default function SnowTracks({ locale: pageLocale }: { locale?: string }) 
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
 
-  const puzzle = PUZZLES[stage];
+  const [puzzle, setPuzzle] = useState(PUZZLES[0]);
   const cell = Math.floor(GRID / Math.max(puzzle.w, puzzle.h));
   const ox = Math.floor((W - cell * puzzle.w) / 2);
   const oy = 8;
@@ -126,7 +127,9 @@ export default function SnowTracks({ locale: pageLocale }: { locale?: string }) 
 
   const start = useCallback((s: number) => {
     setStage(s);
-    boardRef.current = newBoard(s);
+    const rolled = rollStage(puzzleVariant, s);
+    setPuzzle(rolled);
+    boardRef.current = newBoard(s, rolled);
     drag.current = null;
     parts.current = [];
     setStrokes(0);

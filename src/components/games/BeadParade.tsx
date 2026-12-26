@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BEAD_SLUG, BEAD_STAGES, DT, R, SHOOTER, STAGE_COUNT, newParade, pointAt, shoot, starsFor, step, trackLength, type Parade } from "../../lib/games/bead-parade";
+import { BEAD_SLUG, BEAD_STAGES, stageVariant, BEAD_VARIANTS, DT, R, SHOOTER, STAGE_COUNT, newParade, pointAt, shoot, starsFor, step, trackLength, type Parade } from "../../lib/games/bead-parade";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import { BEAD_COLORS, BURROW_ART, LAUNCHER_ART } from "../../lib/games/bead-parade-art";
 import type { Locale } from "../../lib/i18n";
 
@@ -159,12 +160,13 @@ export default function BeadParade({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage((i, v) => stageVariant(BEAD_STAGES[i], pickVariant(BEAD_VARIANTS[i], v)), s);
     setStage(s);
-    paradeRef.current = newParade(BEAD_STAGES[s]);
+    paradeRef.current = newParade(fresh);
     started.current = false;
     acc.current = 0;
     aim.current = { a: -Math.PI / 2, x: 0, y: 0, on: false };
-    setLeft(BEAD_STAGES[s].beads.length);
+    setLeft(fresh.beads.length);
     parts.current = [];
     setOver(null);
     setTouched(false);

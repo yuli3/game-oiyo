@@ -5,6 +5,7 @@
  * so a cleared pond is a finished drawing. 30 ponds; each ships with one known route
  * (used for hints and checked by the test).
  */
+import { flipGrid } from "./stage-variety";
 
 export const ETCH_SLUG = "ice-etch";
 
@@ -330,3 +331,14 @@ export const LEVELS: readonly Level[] = [
 ];
 
 export const LEVEL_COUNT = LEVELS.length;
+
+/**
+ * Level `index` turned for a replay (stage-variety): bit 1 mirrors left-right, bit 2 flips top-bottom,
+ * with the known route turned the same way. 0 = as drawn.
+ */
+export function levelVariant(index: number, variant = 0): Level {
+  const l = LEVELS[index];
+  if (!(variant & 3)) return l;
+  const route = [...l.route].map((ch) => (variant & 1 && "LR".includes(ch) ? (ch === "L" ? "R" : "L") : variant & 2 && "UD".includes(ch) ? (ch === "U" ? "D" : "U") : ch)).join("");
+  return { ...l, rows: flipGrid(l.rows, variant), route };
+}

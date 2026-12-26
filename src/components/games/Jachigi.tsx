@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BAT_X, CATCH_H, FIELD_H, FIELD_W, GROUND, JA, JACHIGI_SLUG, LEVELS, REACH_HI, REACH_LO, STAGE_COUNT, SWEET, SWINGS, newJachigi, starsFor, stepJachigi, tap, type Jachigi as JachigiState, type JachigiEvents, type Outcome } from "../../lib/games/jachigi";
+import { BAT_X, CATCH_H, FIELD_H, FIELD_W, GROUND, JA, JACHIGI_SLUG, LEVELS, REACH_HI, buildLevel, REACH_LO, STAGE_COUNT, SWEET, SWINGS, newJachigi, starsFor, stepJachigi, tap, type Jachigi as JachigiState, type JachigiEvents, type Outcome } from "../../lib/games/jachigi";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -104,7 +105,7 @@ export default function Jachigi({ locale: pageLocale }: { locale?: string }) {
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const level = LEVELS[stage];
+  const [level, setLevel] = useState(LEVELS[0]);
 
   useRunRecord(JACHIGI_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -116,7 +117,9 @@ export default function Jachigi({ locale: pageLocale }: { locale?: string }) {
 
   const start = useCallback((st: number) => {
     setStage(st);
-    sRef.current = newJachigi(st);
+    const rolled = rollStage(buildLevel, st);
+    setLevel(rolled);
+    sRef.current = newJachigi(st, rolled);
     taps.current = 0;
     cam.current = 0;
     parts.current = [];

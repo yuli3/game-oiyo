@@ -19,6 +19,7 @@ pub const SUN: usize = 0;
 pub const EARTH: usize = 3;
 pub const MARS: usize = 4;
 pub const MOON: usize = 10;
+pub const TRITON: usize = 17;
 
 pub struct Body {
     pub gm: f64,
@@ -159,6 +160,13 @@ fn equatorial_to_ecliptic(v: V3) -> V3 {
     V3(v.0, c * v.1 + s * v.2, -s * v.1 + c * v.2)
 }
 
+/// Triton's tilted path swings round Neptune once in 688 years, and its pole and spin angle with it (deg, by multiples
+/// of that angle): right ascension, declination, prime meridian.
+static TRITON_SWING: [[f64; 3]; 9] = [
+    [-32.35, 22.55, 22.25], [-6.28, 2.10, 6.73], [-2.08, 0.55, 2.05], [-0.74, 0.16, 0.74], [-0.28, 0.05, 0.28],
+    [-0.11, 0.02, 0.11], [-0.07, 0.01, 0.05], [-0.02, 0.0, 0.02], [-0.01, 0.0, 0.01],
+];
+
 /// Body-fixed axes: x = prime meridian on the equator, z = north pole (IAU sense).
 pub fn rotation(i: usize, t: f64) -> Rot {
     let q = &BODIES[i].spin;
@@ -172,6 +180,15 @@ pub fn rotation(i: usize, t: f64) -> Rot {
         ra += -3.8787 * e1.sin() - 0.1204 * e2.sin() + 0.0700 * e3.sin();
         dec += 1.5419 * e1.cos() + 0.0239 * e2.cos() - 0.0278 * e3.cos();
         w += 3.5610 * e1.sin() + 0.1208 * e2.sin() - 0.0642 * e3.sin();
+    }
+    if i == TRITON {
+        let n7 = (177.85 + 52.316 * t / CENTURY) * D2R;
+        for (k, q) in TRITON_SWING.iter().enumerate() {
+            let (s, c) = (n7 * (k + 1) as f64).sin_cos();
+            ra += q[0] * s;
+            dec += q[1] * c;
+            w += q[2] * s;
+        }
     }
     let (sr, cr) = (ra * D2R).sin_cos();
     let (sd, cd) = (dec * D2R).sin_cos();

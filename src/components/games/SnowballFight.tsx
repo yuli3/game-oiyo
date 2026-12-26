@@ -16,6 +16,7 @@ import {
   velocityFromDrag, type Field, type Kid,
 } from "../../lib/games/snowball-fight";
 import type { Locale } from "../../lib/i18n";
+import { freshVariant } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -153,7 +154,7 @@ export default function SnowballFight({ locale: pageLocale }: { locale?: string 
   const start = useCallback((s: number, two: boolean) => {
     setStage(s);
     setDuo(two);
-    fieldRef.current = newField(s, Math.floor(Math.random() * 1e6), two);
+    fieldRef.current = newField(s, Math.floor(Math.random() * 1e6), two, freshVariant());
     parts.current = [];
     pops.current = [];
     aims.current.clear();

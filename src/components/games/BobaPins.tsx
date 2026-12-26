@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BOBA_SLUG, BOBA_STAGES, BROWN, CELL, CHILI, COLS, CUP_TOP, PIN, PLAIN, ROWS, STAGE_COUNT, WALL, newMachine, pull, starsFor, step, type Machine } from "../../lib/games/boba-pins";
+import { BOBA_SLUG, BOBA_STAGES, stageVariant, BOBA_VARIANTS, BROWN, CELL, CHILI, COLS, CUP_TOP, PIN, PLAIN, ROWS, STAGE_COUNT, WALL, newMachine, pull, starsFor, step, type Machine } from "../../lib/games/boba-pins";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import { CHILI_ART, KNOB_ART, PEARL_BROWN_ART, PEARL_WHITE_ART } from "../../lib/games/boba-pins-art";
 import type { Locale } from "../../lib/i18n";
 
@@ -179,8 +180,9 @@ export default function BobaPins({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage((i, v) => stageVariant(BOBA_STAGES[i], pickVariant(BOBA_VARIANTS[i], v)), s);
     setStage(s);
-    machineRef.current = newMachine(BOBA_STAGES[s]);
+    machineRef.current = newMachine(fresh);
     acc.current = 0;
     pick.current = { k: 0, shown: false };
     setPulls(0);

@@ -15,6 +15,7 @@ import {
   type Lang, type TypingState,
 } from "../../lib/games/typing-defense";
 import type { Locale } from "../../lib/i18n";
+import { freshVariant, mixSeed } from "../../lib/games/stage-variety";
 
 const COPY: Record<Lang, {
   wave: string; boss: string; score: string; combo: string; start: string; pause: string; resume: string; placeholder: string; retry: string; next: string;
@@ -105,7 +106,7 @@ export default function TypingDefense({ locale: pageLocale }: { locale?: string 
   }, []);
 
   const load = useCallback((w: number) => {
-    setState(createWave(w, lang));
+    setState(createWave(w, lang, mixSeed(w * 7919 + 17, freshVariant())));
     setRunning(false);
     setTyped("");
     pops.current = [];
