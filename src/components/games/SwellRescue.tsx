@@ -2,33 +2,38 @@
 // 세운이 "러스트와 C++로 해양시뮬레이터"를 주문해서 만든 오리지널. 바다는 C++(wasm/swell-rescue/cpp), 배와 규칙은 Rust
 // (wasm/swell-rescue/src), 그림은 3D 엔진 없이 WebGL2로 직접 그린다(swell-rescue/scene.ts). 여기는 패널과 소리·저장만 맡는다.
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowBigLeft, ArrowBigRight, Check, ChevronLeft, Lock, Maximize2, Minimize2, Navigation, Play, RotateCcw, Route, Share2, SlidersHorizontal, Star, Volume2, VolumeX, Waves, X } from "lucide-react";
+import { ArrowBigLeft, ArrowBigRight, CalendarDays, Camera, Check, ChevronLeft, Ear, Flame, LifeBuoy, Link2, Lock, Maximize2, Minimize2, Navigation, Play, RotateCcw, Route, Share2, SlidersHorizontal, Spline, Star, Volume2, VolumeX, Waves, X, type LucideIcon } from "lucide-react";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
+import { dayIndex, todayKey } from "../../lib/games/daily";
+import { getDailyStreak, recordDailyPuzzleClear } from "../../lib/games/daily-calendar";
 import { readMutedPref, writeMutedPref } from "../../lib/games/game-audio";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games/haptics";
 import { recordAchievementEvent, recordBest, recordResult } from "../../lib/games/records";
 import { useClipboardShare } from "../../lib/games/use-clipboard-share";
 import { fill, SWELL_COPY, type GameLocale } from "../../lib/games/swell-rescue/copy";
-import { isUnlocked, loadSave, MUTE_KEY, nextStage, readLast, readRun, totalStars, withClear, writeLast, writeRun, writeSave, type KeptRun, type SwellSave } from "../../lib/games/swell-rescue/save";
+import { isUnlocked, loadSave, MUTE_KEY, nextStage, readDaily, readLast, readRun, totalStars, withClear, writeDaily, writeLast, writeRun, writeSave, type DailyBest, type KeptRun, type SwellSave } from "../../lib/games/swell-rescue/save";
 import { createSwellSfx, type SwellSfx } from "../../lib/games/swell-rescue/sfx";
 import { MAX_FLOATERS, type SimEvent } from "../../lib/games/swell-rescue/sim";
-import { SEAS, starHull, stages, starChecks, starsFor, type Stage } from "../../lib/games/swell-rescue/stages";
+import { SEAS, stageOfDay, starHull, stages, starChecks, starsFor, type Kind, type Stage } from "../../lib/games/swell-rescue/stages";
 import type { Arrow, Engine, Hud, LabState } from "./swell-rescue/engine";
 import { LAB_PRESETS, LabPanel } from "./swell-rescue/LabPanel";
+import { letter, send } from "./swell-rescue/picture";
 import type { Locale } from "../../lib/i18n";
 
 const SLUG = "swell-rescue";
 type View = "title" | "map" | "play" | "lab";
-type Loss = "wrecked" | "capsized" | "cold" | "late" | "lost";
-/** What cost the most: rocks, dropping off crests, breakers on the side, running into people. */
-type Cause = "rocks" | "drops" | "breakers" | "ran" | "idle" | null;
+type Loss = "wrecked" | "capsized" | "cold" | "late" | "lost" | "burnt";
+/** What cost the most: rocks, dropping off crests, breakers on the side, running into people, the heat of a fire. */
+type Cause = "rocks" | "drops" | "breakers" | "heat" | "ran" | "idle" | null;
 type Result = { kind: "cleared"; stars: 1 | 2 | 3; seconds: number; hull: number; ran: number; best: boolean } | { kind: "failed"; reason: Loss; cause: Cause; seconds: number; tolls: readonly number[] };
 
 const chip = "rounded-xl border border-swell-rim bg-swell-glass/80 text-swell-ink shadow backdrop-blur";
 const iconButton = "inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-swell-rim bg-swell-glass/80 text-swell-ink backdrop-blur transition-transform active:scale-95 disabled:opacity-40";
 const primaryButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-swell-signal px-5 text-base font-black text-swell-night shadow-lg transition-transform active:scale-95 disabled:opacity-50";
 const quietButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-swell-rim bg-swell-glass/80 px-3 text-sm font-bold text-swell-ink backdrop-blur transition-transform active:scale-95 disabled:opacity-50";
+const KIND_ICON: Record<Kind, LucideIcon> = { run: Navigation, rescue: LifeBuoy, fire: Flame, spill: Spline, search: Ear, tow: Link2 };
+const OVER: ReadonlySet<string> = new Set(["wrecked", "capsized", "cold", "late", "lost", "burnt"]);
 const secs = (v: number) => v.toFixed(1);
 
 function Meter({ label, value, tone }: { label: string; value: number; tone: string }) {
@@ -65,12 +70,19 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const [panel, setPanel] = useState(true);
   const [ducks, setDucks] = useState(0);
   const [lever, setLever] = useState(0);
+  const [today, setToday] = useState<Stage | null>(null);
+  const [done, setDone] = useState<DailyBest | null>(null);
+  const [streak, setStreak] = useState(0);
+  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
+  const [photoSaved, setPhotoSaved] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const arrowRef = useRef<HTMLDivElement | null>(null);
   const wheelRef = useRef<HTMLDivElement | null>(null);
   const reachRef = useRef<HTMLDivElement | null>(null);
   const leaving = useRef(0);
+  /** The picture worth keeping from a fire: the jet at work on the last flame. */
+  const shotRef = useRef<HTMLCanvasElement | null>(null);
   const pending = useRef<(() => void) | null>(null);
   const engine = useRef<Engine | null>(null);
   const sfx = useRef<SwellSfx | null>(null);
@@ -90,7 +102,8 @@ export default function SwellRescue({ locale }: { locale: string }) {
 
   const onEvent = useCallback((e: SimEvent) => {
     const s = sfx.current, buzz = haptics.current;
-    if (e.type === "won" || e.type === "wrecked" || e.type === "capsized" || e.type === "cold" || e.type === "late" || e.type === "lost") writeRun(null);
+    const now = cRef.current;
+    if (e.type === "won" || OVER.has(e.type)) writeRun(null);
     if (e.type === "gate") { s?.gate(); buzz?.fire("tap"); }
     else if (e.type === "pickup") { s?.pickup(); buzz?.fire("success"); }
     else if (e.type === "hooked") { s?.hooked(); buzz?.fire("success"); }
@@ -102,11 +115,34 @@ export default function SwellRescue({ locale }: { locale: string }) {
     else if (e.type === "bump") { s?.bump(Math.min(1, e.value / 30)); buzz?.fire("place"); }
     else if (e.type === "nearCold") { s?.cold(); flash(cRef.current.coldNote); }
     else if (e.type === "home") s?.home();
+    else if (e.type === "doused") { s?.doused(); buzz?.fire("success"); if (e.value === 1) shotRef.current = engine.current?.photograph() ?? null; if (e.value > 0) flash(now.dousedNote); }
+    else if (e.type === "relit") { s?.relit(); buzz?.fire("fail"); flash(now.relitNote); }
+    else if (e.type === "fast") { s?.fast(); buzz?.fire("success"); flash(now.fastNote); }
+    else if (e.type === "closed") { s?.closed(); buzz?.fire("success"); }
+    else if (e.type === "missed") { s?.short(); buzz?.fire("fail"); flash(fill(now.missedNote, { n: e.value })); }
+    else if (e.type === "torn") { s?.torn(); buzz?.fire("fail"); flash(now.tornNote); }
+    else if (e.type === "short") { s?.short(); buzz?.fire("fail"); flash(now.shortNote); }
+    else if (e.type === "heard") { s?.whistle(1 - Math.min(1, e.value / 260), engine.current?.earPan() ?? 0); buzz?.fire("tap"); }
+    else if (e.type === "found") { s?.found(); buzz?.fire("success"); flash(now.foundNote); }
     else if (e.type === "won") {
       const st = stageRef.current, en = engine.current;
       if (!st || !en) return;
       const { seconds, ran } = en.describe();
       const stars = starsFor(st, seconds, e.value, ran);
+      s?.clear();
+      buzz?.fire("win");
+      setPhoto(shotRef.current ?? en.photograph());
+      setPhotoSaved(false);
+      recordResult(SLUG, "w");
+      recordAchievementEvent(SLUG, "cleared");
+      if (st.daily) {
+        const old = readDaily(st.daily);
+        setDone(writeDaily({ date: st.daily, seconds, stars }));
+        recordDailyPuzzleClear(SLUG, st.daily);
+        setStreak(getDailyStreak(SLUG, st.daily));
+        setResult({ kind: "cleared", stars, seconds, hull: Math.round(e.value), ran, best: !old || seconds < old.seconds - 1e-9 });
+        return;
+      }
       const before = saveRef.current.best[st.id];
       const next = withClear(saveRef.current, st.id, stars, seconds);
       saveRef.current = next;
@@ -114,20 +150,16 @@ export default function SwellRescue({ locale }: { locale: string }) {
       writeSave(next);
       writeLast("");
       setLast(null);
-      s?.clear();
-      buzz?.fire("win");
-      recordResult(SLUG, "w");
-      recordAchievementEvent(SLUG, "cleared");
       recordBest(SLUG, totalStars(next), "score", `${Object.keys(next.stars).length}/${stages().length}`);
       setResult({ kind: "cleared", stars, seconds, hull: Math.round(e.value), ran, best: before === undefined || seconds < before - 1e-9 });
-    } else if (e.type === "wrecked" || e.type === "capsized" || e.type === "cold" || e.type === "late" || e.type === "lost") {
+    } else if (OVER.has(e.type)) {
       s?.fail();
       buzz?.fire("fail");
       recordResult(SLUG, "l");
       const d = engine.current?.describe();
-      const tolls = d ? ([["rocks", d.rocks], ["drops", d.drops], ["breakers", d.breakers]] as const) : [];
+      const tolls = d ? ([["rocks", d.rocks], ["drops", d.drops], ["breakers", d.breakers], ["heat", d.scorch]] as const) : [];
       const worst = tolls.reduce<readonly [Cause, number]>((a, b) => (b[1] > a[1] ? b : a), [null, 0]);
-      setResult({ kind: "failed", reason: e.type, cause: e.type === "cold" ? (d?.ran ? "ran" : null) : e.type === "wrecked" ? worst[0] : e.type === "late" && d && d.gate === 0 && d.left === (stageRef.current?.people?.length ?? 0) + (stageRef.current?.rafts?.length ?? 0) && !d.hooked ? "idle" : null, seconds: d?.seconds ?? 0, tolls: tolls.map((t) => Math.round(t[1])) });
+      setResult({ kind: "failed", reason: e.type as Loss, cause: e.type === "cold" ? (d?.ran ? "ran" : null) : e.type === "wrecked" ? worst[0] : e.type === "late" && d && d.gate === 0 && d.left === (stageRef.current?.people?.length ?? 0) + (stageRef.current?.rafts?.length ?? 0) && !d.hooked ? "idle" : null, seconds: d?.seconds ?? 0, tolls: tolls.map((t) => Math.round(t[1])) });
     }
   }, [flash]);
 
@@ -141,7 +173,8 @@ export default function SwellRescue({ locale }: { locale: string }) {
         // The icon points up-right at rest.
         if (pointer) pointer.style.transform = `rotate(${(a.angle * 180) / Math.PI + 45}deg)`;
         const label = el.lastElementChild as HTMLElement | null;
-        if (label) label.textContent = fill(cRef.current.meters, { d: Math.round(a.distance) });
+        // A whistle only gives a rough idea of how far.
+        if (label) label.textContent = a.kind === "ear" ? `~${fill(cRef.current.meters, { d: Math.max(50, Math.round(a.distance / 50) * 50) })}` : fill(cRef.current.meters, { d: Math.round(a.distance) });
       }
     }
     const wheel = wheelRef.current, w = engine.current?.wheel();
@@ -185,6 +218,10 @@ export default function SwellRescue({ locale }: { locale: string }) {
     setChapter(first.chapter);
     setLast(readLast(loaded));
     setKept(readRun(loaded));
+    const key = todayKey();
+    setToday(stageOfDay(dayIndex(), key));
+    setDone(readDaily(key));
+    setStreak(getDailyStreak(SLUG, key));
     const coarse = window.matchMedia?.("(pointer: coarse)").matches === true;
     setTouch(coarse);
     return () => { window.clearTimeout(noteTimer.current); sfx.current?.close(); };
@@ -266,8 +303,9 @@ export default function SwellRescue({ locale }: { locale: string }) {
     if (!e) return;
     setStage(s);
     stageRef.current = s;
-    writeLast(s.id);
-    setLast(s.index);
+    if (!s.daily) { writeLast(s.id); setLast(s.index); }
+    setPhoto(null);
+    shotRef.current = null;
     setResult(null);
     setNote(null);
     setView("play");
@@ -342,11 +380,17 @@ export default function SwellRescue({ locale }: { locale: string }) {
   const toggleMute = useCallback(() => {
     setMuted((was) => { const next = !was; writeMutedPref(MUTE_KEY, next); sfx.current?.setMuted(next); return next; });
   }, []);
+  const wonText = useCallback((s: Stage, seconds: number, stars: number) => fill(s.daily ? c.dailyShare : c.shareText, { date: s.daily ?? "", name: c.stage[s.id], time: secs(seconds), stars: "★".repeat(stars) + "☆".repeat(3 - stars) }), [c]);
   const share = useCallback(() => {
     if (!stage || result?.kind !== "cleared") return;
-    const text = fill(c.shareText, { name: c.stage[stage.id], time: secs(result.seconds), stars: "★".repeat(result.stars) + "☆".repeat(3 - result.stars) });
-    void shareText(`${text}\n${window.location.origin}${window.location.pathname}`);
-  }, [c, result, shareText, stage]);
+    void shareText(`${wonText(stage, result.seconds, result.stars)}\n${window.location.origin}${window.location.pathname}`);
+  }, [result, shareText, stage, wonText]);
+  const sharePhoto = useCallback(async () => {
+    if (!photo || !stage || result?.kind !== "cleared") return;
+    const blob = await letter(photo, { title: stage.daily ? `${c.title} · ${c.daily} ${stage.daily}` : c.title, name: c.stage[stage.id], line: `${c.time} ${fill(c.sec, { n: secs(result.seconds) })} · ${c.hull} ${result.hull}`, stars: result.stars, site: `${window.location.host}${window.location.pathname}` });
+    if (!blob) return;
+    if (await send(blob, wonText(stage, result.seconds, result.stars), `${window.location.origin}${window.location.pathname}`) === "saved") { setPhotoSaved(true); window.setTimeout(() => setPhotoSaved(false), 2500); }
+  }, [c, photo, result, stage, wonText]);
   const changeLab = useCallback((l: LabState) => { setLab(l); engine.current?.setLab(l); }, []);
   const spectrum = useCallback((w: number) => engine.current?.sim.energy(w) ?? 0, []);
   const dropDucks = useCallback(() => { engine.current?.ducks(8); setDucks((n) => Math.min(MAX_FLOATERS, n + 8)); sfx.current?.duck(); }, []);
@@ -375,21 +419,29 @@ export default function SwellRescue({ locale }: { locale: string }) {
 
   const all = stages();
   const next = all.find((s) => s.id === kept?.id) ?? all[last ?? nextStage(save)];
-  const brief = !stage ? "" : stage.kind === "run" ? c.briefRun : stage.kind === "rescue" ? c.briefRescue : c.briefTow;
+  const brief = !stage ? "" : { run: c.briefRun, rescue: c.briefRescue, tow: c.briefTow, fire: c.briefFire, search: c.briefSearch, spill: stage.spill?.goods ? c.briefGoods : c.briefSpill }[stage.kind];
+  const crowd = (s: Stage) => (s.people?.length ?? 0) + (s.rafts?.length ?? 0) > 0;
+  const aim = hud?.fire?.aim;
   const goalText = !stage || !hud ? "" : stage.kind === "run" ? fill(c.gate, { n: Math.min(hud.gate + 1, stage.gates?.length ?? 1), m: stage.gates?.length ?? 1 })
+    : hud.fire ? fill(aim === "ok" ? c.fireOk : c.fireGoal, { n: hud.fire.left })
+    : hud.spill ? (hud.spill.laying ? c.spillRing : c.spillPost)
+    : hud.ear && !hud.slow ? fill(hud.ear.heard ? c.heard : hud.ear.quiet ? c.listening : c.listen, { n: hud.ear.unseen })
     : stage.kind === "tow" ? (hud.hooked ? c.tow : c.hook) : hud.left > 0 ? fill(c.pickup, { n: hud.left }) : c.home;
-  const docking = stage?.kind === "rescue" && hud?.left === 0;
+  const docking = !!stage && crowd(stage) && hud?.left === 0;
+  const ripping = (hud?.spill?.strain ?? 0) > 0.75;
+  const wrong = ripping ? c.spillFast : aim === "near" ? c.fireNear : aim === "turn" ? c.fireTurn : aim === "far" ? c.fireFar : "";
   const tight = hud?.hooked === true && hud.tension > 0.6;
-  const holdText = !stage || !hud ? "" : tight ? c.tightNote : hud.hold > 0 ? (docking ? c.dock : c.slow) : hud.slow ? (hud.slow.ok ? "" : fill(c.slowTo, { n: hud.slow.most })) : hud.far ? c.farNote : "";
-  const hurry = tight || hud?.slow?.ok === false || hud?.far === true;
+  const holdText = !stage || !hud ? "" : tight ? c.tightNote : wrong ? wrong : hud.hold > 0 ? (docking ? c.dock : c.slow) : hud.slow ? (hud.slow.ok ? "" : fill(c.slowTo, { n: hud.slow.most })) : hud.far ? c.farNote : "";
+  const hurry = tight || wrong !== "" || hud?.slow?.ok === false || hud?.far === true;
   const sailing = (view === "play" || view === "lab") && hud && !result;
-  const lossText = { wrecked: [c.wrecked, c.wreckedTip], capsized: [c.capsized, c.capsizedTip], cold: [c.cold, c.coldTip], late: [c.late, c.lateTip], lost: [c.lostTow, c.lostTowTip] } as const;
-  const lossTip = (r: Extract<Result, { kind: "failed" }>) => (r.cause === "breakers" ? c.breakerTip : r.cause === "drops" ? c.slamTip : r.cause === "ran" ? c.ranTip : r.cause === "idle" ? c.idleTip : lossText[r.reason][1]);
-  const wonTitle = stage?.kind === "run" ? c.clearedRun : c.cleared;
+  const lossText = { wrecked: [c.wrecked, c.wreckedTip], capsized: [c.capsized, c.capsizedTip], cold: [c.cold, c.coldTip], late: [c.late, c.lateTip], lost: [c.lostTow, c.lostTowTip], burnt: [c.burnt, c.burntTip] } as const;
+  const lossTip = (r: Extract<Result, { kind: "failed" }>) => (r.reason === "burnt" ? c.burntTip : r.cause === "heat" ? c.heatTip : r.cause === "breakers" ? c.breakerTip : r.cause === "drops" ? c.slamTip : r.cause === "ran" ? c.ranTip : r.cause === "idle" ? c.idleTip : lossText[r.reason][1]);
+  const wonTitle = !stage || crowd(stage) ? c.cleared : { run: c.clearedRun, fire: c.clearedFire, spill: stage.spill?.goods ? c.clearedGoods : c.clearedSpill, tow: c.cleared, rescue: c.cleared, search: c.cleared }[stage.kind];
+  const label = (s: Stage) => (s.daily ? `${c.daily} · ${c.stage[s.id]}` : `${s.index + 1}. ${c.stage[s.id]}`);
   const conditions = (st: Stage, r: Extract<Result, { kind: "cleared" }>): [string, boolean][] => {
     const ok = starChecks(st, r.seconds, r.hull, r.ran);
     const list: [string, boolean][] = [[fill(c.condTime, { n: st.par }), ok.time], [fill(c.condHull, { n: starHull(st) }), ok.hull]];
-    return st.kind === "rescue" ? [...list, [c.condRan, ok.clean]] : list;
+    return crowd(st) ? [...list, [c.condRan, ok.clean]] : list;
   };
   const leverAt = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -421,13 +473,13 @@ export default function SwellRescue({ locale }: { locale: string }) {
           </div>
         ) : null}
 
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start gap-2 p-2 sm:p-3">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-start gap-2 p-2 sm:flex-nowrap sm:p-3">
           {view !== "title" ? (
             <button type="button" className={`pointer-events-auto ${iconButton}`} aria-label={c.back} onClick={() => (view === "play" ? leave(() => toMap()) : toTitle())}><ChevronLeft className="size-5" aria-hidden="true" /></button>
           ) : null}
           {view === "play" && stage && hud ? (
-            <div className={`min-w-0 max-w-md flex-1 px-3 py-1.5 ${chip}`}>
-              <p className="flex gap-1.5 text-xs font-semibold text-swell-dim"><span className="truncate">{stage.index + 1}. {c.stage[stage.id]}</span><span className="ml-auto shrink-0 tabular-nums text-swell-ink">{fill(c.sec, { n: secs(hud.seconds) })}</span></p>
+            <div className={`order-last min-w-0 basis-full px-3 py-1.5 sm:order-none sm:max-w-md sm:flex-1 sm:basis-0 ${chip}`}>
+              <p className="flex gap-1.5 text-xs font-semibold text-swell-dim"><span className="truncate">{label(stage)}</span><span className="ml-auto shrink-0 tabular-nums text-swell-ink">{fill(c.sec, { n: secs(hud.seconds) })}</span></p>
               <p className={`text-sm font-bold leading-snug ${hurry && holdText ? "text-swell-lamp" : ""}`} role="status">{holdText || goalText}</p>
               {hud.hold > 0 ? <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-swell-rim"><div className="h-full w-(--swell-fill) rounded-full bg-swell-leaf" style={{ "--swell-fill": `${hud.hold * 100}%` } as CSSProperties} /></div> : null}
             </div>
@@ -448,6 +500,12 @@ export default function SwellRescue({ locale }: { locale: string }) {
             <p className="swell-tall-only max-w-sm text-pretty text-sm font-medium drop-shadow sm:text-base">{c.tagline}</p>
             <div className="pointer-events-auto mt-1 flex w-full max-w-sm flex-col gap-2">
               <button type="button" data-primary disabled={waiting} className={primaryButton} onClick={() => whenReady(() => begin(next, kept))}><Play className="size-5" aria-hidden="true" /><span>{waiting ? c.loading : kept ? fill(c.goOn, { n: next.index + 1 }) : last !== null ? fill(c.again, { n: next.index + 1 }) : next.index > 0 ? c.resume : c.start}</span></button>
+              {today ? (
+                <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(() => begin(today))}>
+                  <CalendarDays className="size-4 shrink-0 text-swell-lamp" aria-hidden="true" />
+                  <span>{c.daily}: {c.stage[today.id]}{done ? <span className="ml-1.5 text-swell-lamp">{"★".repeat(done.stars)}</span> : null}{streak > 1 ? <span className="ml-1.5 text-swell-leaf">{fill(c.streak, { n: streak })}</span> : null}</span>
+                </button>
+              ) : null}
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(() => toMap(next.chapter))}><Route className="size-4 shrink-0" aria-hidden="true" /><span>{c.stages}</span></button>
                 <button type="button" disabled={waiting} className={quietButton} onClick={() => whenReady(openLab)}><Waves className="size-4 shrink-0" aria-hidden="true" /><span>{c.lab}</span></button>
@@ -471,10 +529,11 @@ export default function SwellRescue({ locale }: { locale: string }) {
                 const open = isUnlocked(save, s.index);
                 const got = save.stars[s.id] ?? 0;
                 const best = save.best[s.id];
+                const KindIcon = KIND_ICON[s.kind];
                 return (
                   <button key={s.id} type="button" disabled={!open} onClick={() => begin(s)} aria-label={open ? `${s.index + 1}. ${c.stage[s.id]}` : `${s.index + 1}. ${c.locked}`} className="flex min-h-24 flex-col items-start gap-1 rounded-xl border border-swell-rim bg-swell-glass/85 p-2.5 text-left backdrop-blur transition-transform active:scale-95 disabled:opacity-60">
                     <span className="flex w-full items-center justify-between gap-1 text-xs font-semibold text-swell-dim">
-                      <span>{s.index + 1}</span>
+                      <span className="flex min-w-0 items-center gap-1"><span>{s.index + 1}</span><KindIcon className="size-3.5 shrink-0 text-swell-sea" aria-hidden="true" /><span className="truncate">{c.kinds[s.kind]}</span></span>
                       {open ? <span className="flex text-swell-lamp" aria-hidden="true">{[1, 2, 3].map((n) => <Star key={n} className={`size-3.5 ${n <= got ? "fill-current" : "opacity-40"}`} />)}</span> : <Lock className="size-3.5" aria-hidden="true" />}
                     </span>
                     <span className="text-sm font-bold leading-tight">{c.stage[s.id]}</span>
@@ -498,13 +557,16 @@ export default function SwellRescue({ locale }: { locale: string }) {
                 {hud.surge === "left" ? <ArrowBigLeft className="size-7 shrink-0 fill-current" aria-hidden="true" /> : <ArrowBigRight className="size-7 shrink-0 fill-current" aria-hidden="true" />}<span>{c.surge}</span>
               </p>
             ) : null}
-            {note && !hud.surge ? <p className={`pointer-events-none absolute inset-x-2 top-28 sm:top-20 mx-auto w-fit px-3 py-1.5 text-center text-sm font-bold ${chip}`} role="status">{note}</p>
-              : view === "play" && stage && hud.seconds < 5 ? <p className={`pointer-events-none absolute inset-x-2 top-28 sm:top-20 mx-auto w-fit max-w-md px-3 py-1.5 text-center text-sm font-semibold ${chip}`}>{brief}<br /><span className="text-xs text-swell-dim">{touch ? c.touch : c.keys}</span></p> : null}
+            {note && !hud.surge ? <p className={`pointer-events-none absolute inset-x-2 top-32 sm:top-20 mx-auto w-fit px-3 py-1.5 text-center text-sm font-bold ${chip}`} role="status">{note}</p>
+              : view === "play" && stage && hud.seconds < 5 ? <p className={`pointer-events-none absolute inset-x-2 top-32 sm:top-20 mx-auto w-fit max-w-md px-3 py-1.5 text-center text-sm font-semibold ${chip}`}>{brief}<br /><span className="text-xs text-swell-dim">{touch ? c.touch : c.keys}</span></p> : null}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2 sm:p-3">
               <div className={`grid w-36 gap-1 px-2.5 py-1.5 sm:w-48 ${chip}`}>
                 <p className="flex items-baseline justify-between gap-2"><span className={`text-xl font-black tabular-nums ${!hud.slow ? "" : hud.slow.ok ? "text-swell-leaf" : "text-swell-signal"}`}>{Math.round(hud.knots)}<span className="ml-1 text-xs font-semibold text-swell-dim">kn</span></span><span className="truncate text-xs tabular-nums text-swell-dim">{c.waves} {hud.waves.toFixed(1)} m</span></p>
                 {view === "play" ? <Meter label={c.hull} value={hud.hull} tone={hud.hull < 35 ? "bg-swell-signal" : "bg-swell-leaf"} /> : null}
-                {stage?.kind === "rescue" && hud.left > 0 ? <Meter label={c.warmth} value={hud.coldest * 100} tone={hud.coldest < 0.25 ? "bg-swell-signal" : "bg-swell-lamp"} /> : null}
+                {hud.fire ? <Meter label={c.hulk} value={hud.fire.hulk * 100} tone={hud.fire.hulk < 0.35 ? "bg-swell-signal" : "bg-swell-lamp"} /> : null}
+                {hud.spill ? <Meter label={c.drum} value={hud.spill.drum * 100} tone={hud.spill.drum < 0.2 ? "bg-swell-signal" : "bg-swell-sea"} /> : null}
+                {hud.spill?.laying ? <Meter label={c.strain} value={hud.spill.strain * 100} tone={ripping ? "bg-swell-signal" : "bg-swell-lamp"} /> : null}
+                {stage && crowd(stage) && hud.left > 0 ? <Meter label={c.warmth} value={hud.coldest * 100} tone={hud.coldest < 0.25 ? "bg-swell-signal" : "bg-swell-lamp"} /> : null}
                 {stage?.kind === "tow" && hud.hooked ? <Meter label={c.rope} value={hud.tension * 100} tone={tight ? "bg-swell-signal" : "bg-swell-sea"} /> : null}
               </div>
               {touch && !(view === "lab" && panel) ? (
@@ -533,11 +595,11 @@ export default function SwellRescue({ locale }: { locale: string }) {
         {view === "play" && stage && result ? (
           <div className="absolute inset-0 z-10 flex overflow-y-auto p-3" role="dialog" aria-label={result.kind === "cleared" ? wonTitle : lossText[result.reason][0]}>
             <div className={`swell-card mx-auto mt-auto flex w-full max-w-sm flex-col gap-2 rounded-2xl border p-3 sm:my-auto sm:p-4 shadow-lg backdrop-blur ${result.kind === "cleared" ? "border-swell-lamp bg-swell-glass/90" : "border-swell-signal bg-swell-night/90"}`}>
-              <p className="text-center text-xs font-semibold text-swell-dim">{stage.index + 1}. {c.stage[stage.id]}</p>
+              <p className="text-center text-xs font-semibold text-swell-dim">{label(stage)}</p>
               {result.kind === "cleared" ? (
                 <>
                   <p className="text-center text-2xl font-black text-swell-lamp">{wonTitle}</p>
-                  {stage.index === all.length - 1 ? <p className="text-balance text-center text-sm font-semibold">{c.finale}</p> : null}
+                  {stage.daily ? (streak > 1 ? <p className="flex items-center justify-center gap-1 text-sm font-bold text-swell-leaf"><CalendarDays className="size-4" aria-hidden="true" /><span>{fill(c.streak, { n: streak })}</span></p> : null) : stage.index === all.length - 1 ? <p className="text-balance text-center text-sm font-semibold">{c.finale}</p> : null}
                   <p className="flex justify-center gap-1 text-swell-lamp" role="img" aria-label={`${result.stars}/3`}>{[1, 2, 3].map((n) => <Star key={n} className={`size-9 ${n <= result.stars ? "fill-current" : "opacity-25"}`} aria-hidden="true" />)}</p>
                   <p className="text-center text-sm tabular-nums"><span className="text-swell-dim">{c.time} </span><b>{fill(c.sec, { n: secs(result.seconds) })}</b><span className="text-swell-dim"> · {c.hull} </span><b>{result.hull}</b>{result.best ? <span className="font-bold text-swell-leaf"> · {c.newBest}</span> : null}</p>
                   <div className="rounded-xl border border-swell-rim px-3 py-2 text-sm">
@@ -549,17 +611,18 @@ export default function SwellRescue({ locale }: { locale: string }) {
                     </ul>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    {all[stage.index + 1] ? <button type="button" data-primary className={`col-span-2 ${primaryButton}`} onClick={() => begin(all[stage.index + 1])}><Play className="size-5" aria-hidden="true" /><span>{c.next}</span></button> : null}
+                    {!stage.daily && all[stage.index + 1] ? <button type="button" data-primary className={`col-span-2 ${primaryButton}`} onClick={() => begin(all[stage.index + 1])}><Play className="size-5" aria-hidden="true" /><span>{c.next}</span></button> : null}
                     <button type="button" className={quietButton} onClick={() => begin(stage)}><RotateCcw className="size-4" aria-hidden="true" /><span>{c.retry}</span></button>
-                    <button type="button" className={quietButton} onClick={share}><Share2 className="size-4" aria-hidden="true" /><span>{copied ? c.shared : c.share}</span></button>
-                    <button type="button" className={`col-span-2 ${quietButton}`} onClick={() => toMap()}>{c.menu}</button>
+                    <button type="button" className={quietButton} disabled={!photo} onClick={() => void sharePhoto()}><Camera className="size-4 shrink-0" aria-hidden="true" /><span>{photoSaved ? c.photoSaved : c.photo}</span></button>
+                    <button type="button" className={quietButton} onClick={share}><Share2 className="size-4 shrink-0" aria-hidden="true" /><span>{copied ? c.shared : c.share}</span></button>
+                    <button type="button" className={quietButton} onClick={() => toMap()}>{c.menu}</button>
                   </div>
                 </>
               ) : (
                 <>
                   <p className="text-center text-2xl font-black text-swell-signal">{lossText[result.reason][0]}</p>
                   <p className="text-balance text-center text-sm">{lossTip(result)}</p>
-                  <p className="text-center text-xs tabular-nums text-swell-dim">{c.time} {fill(c.sec, { n: secs(result.seconds) })}{result.tolls.some((t) => t > 0) ? <span> · {c.toll}: {[c.tollRocks, c.tollDrops, c.tollBreakers].map((name, i) => [name, result.tolls[i]] as const).filter(([, t]) => t > 0).map(([name, t]) => `${name} ${t}`).join(", ")}</span> : null}</p>
+                  <p className="text-center text-xs tabular-nums text-swell-dim">{c.time} {fill(c.sec, { n: secs(result.seconds) })}{result.tolls.some((t) => t > 0) ? <span> · {c.toll}: {[c.tollRocks, c.tollDrops, c.tollBreakers, c.tollHeat].map((name, i) => [name, result.tolls[i]] as const).filter(([, t]) => t > 0).map(([name, t]) => `${name} ${t}`).join(", ")}</span> : null}</p>
                   <div className="grid gap-2">
                     <button type="button" data-primary className={primaryButton} onClick={() => begin(stage)}><RotateCcw className="size-5" aria-hidden="true" /><span>{c.retry}</span></button>
                     <button type="button" className={quietButton} onClick={() => toMap()}>{c.menu}</button>

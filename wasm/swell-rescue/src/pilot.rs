@@ -2,6 +2,7 @@
 //! par times, and drives the title picture.
 use crate::vec::*;
 use std::f32::consts::PI;
+use crate::jobs::SIGHT;
 use crate::world::{At, World};
 
 /// (throttle, rudder)
@@ -11,6 +12,7 @@ pub fn steer(w: &World) -> (f32, f32) {
     let (mut tx, mut tz, mut stop, mut cap) = (x + b.yaw().sin() * 100.0, z + b.yaw().cos() * 100.0, false, 13.5f32);
     let mut towing = false;
     let mut gate = false;
+    let mut berth_off = false;
     if w.gate < w.gates.len() {
         let g = &w.gates[w.gate];
         // Either way through counts, so make for the middle, a little toward the near side of the line.
@@ -19,9 +21,40 @@ pub fn steer(w: &World) -> (f32, f32) {
         tx = g.x + g.yaw.sin() * lead;
         tz = g.z + g.yaw.cos() * lead;
         gate = true;
+    } else if let (true, Some(f), Some(t)) = (w.burning(), &w.fire, &w.tow) {
+        // Stand off to windward, bow to the fire, and let the crew work.
+        let (sx, sz) = (w.wind_dir.sin(), w.wind_dir.cos());
+        if let Some((_, p, _, d)) = f.aim(b, t) {
+            let lee = (x - p[0]) * sx + (z - p[2]) * sz;
+            if d < 46.0 && lee < 12.0 { return hold_on(w, p, d) }
+            tx = p[0] - sx * 32.0; tz = p[2] - sz * 32.0;
+            cap = cap.min(3.0 + ((tx - x).hypot(tz - z)) * 0.14);
+        }
+    } else if let (true, Some(k)) = (w.spilling(), &w.slick) {
+        let c = k.centre();
+        let round = k.spread() + 17.0;
+        if !k.laying { tx = k.post[0]; tz = k.post[1]; cap = cap.min(4.5 + ((tx - x).hypot(tz - z)) * 0.08) }
+        else {
+            cap = 8.2;
+            let (a, d) = ((x - c[0]).atan2(z - c[1]), (x - c[0]).hypot(z - c[1]));
+            let start = (k.line[0][0] - c[0]).atan2(k.line[0][1] - c[1]);
+            let mut to_go = a - start;
+            while to_go <= 0.0 { to_go += 2.0 * PI }
+            if k.length - k.left > round * 3.4 && to_go < 0.75 && d < round * 1.6 { tx = k.line[0][0]; tz = k.line[0][1] }
+            else { let on = a - 0.5; tx = c[0] + on.sin() * round * 1.06; tz = c[1] + on.cos() * round * 1.06 }
+        }
+        berth_off = true;
+    } else if w.unseen() > 0 && !w.souls.iter().any(|s| s.at == At::Water && s.seen) {
+        // Run down the last bearing for a while, then stop the engine and listen again.
+        let e = &w.ear;
+        let ran = (x - e.from[0]).hypot(z - e.from[1]);
+        if e.age > 60.0 || ran > (e.far * 0.55).max(SIGHT * 0.8) || e.age > 24.0 { return (0.0, 0.0) }
+        tx = e.from[0] + e.to.sin() * (e.far + 40.0); tz = e.from[1] + e.to.cos() * (e.far + 40.0);
+        // They come into sight close to; be slow by then.
+        cap = cap.min(5.0 + (e.far - ran - SIGHT).max(0.0) * 0.12);
     } else if w.left() > 0 {
         let mut best = f32::MAX;
-        for s in w.souls.iter().filter(|s| s.at == At::Water) {
+        for s in w.souls.iter().filter(|s| s.at == At::Water && (s.seen || !w.ear.on)) {
             // Nearest first, but whoever is coldest counts as nearer.
             let d = (s.x - x).hypot(s.z - z) * (0.35 + s.warmth);
             if d < best { best = d; tx = s.x; tz = s.z }
@@ -35,7 +68,7 @@ pub fn steer(w: &World) -> (f32, f32) {
             tz -= dx / d * s;
         }
         stop = true;
-    } else if let Some(t) = &w.tow {
+    } else if let (true, Some(t)) = (w.fire.is_none(), &w.tow) {
         if !w.hooked {
             let bow = t.world([0.0, 0.0, t.hull.length * 0.5 + 9.0]);
             tx = bow[0]; tz = bow[2];
@@ -63,6 +96,12 @@ pub fn steer(w: &World) -> (f32, f32) {
         let a = straight + i as f32 * 0.085;
         let (ux, uz) = (a.sin(), a.cos());
         let mut cost = (i as f32 * 0.085).abs() + 0.22 * wrap(a - b.yaw()).abs();
+        if let (true, Some(t)) = (w.fire.is_some(), &w.tow) {
+            let (rx, rz) = (t.p[0] - x, t.p[2] - z);
+            let ahead = (rx * ux + rz * uz).clamp(0.0, reach);
+            let room = (rx - ux * ahead).hypot(rz - uz * ahead) - 12.0;
+            if room < 14.0 { cost += (14.0 - room) * 0.4 }
+        }
         for r in &w.rocks {
             let (rx, rz) = (r.x - x, r.z - z);
             let ahead = (rx * ux + rz * uz).clamp(0.0, reach);
@@ -77,7 +116,7 @@ pub fn steer(w: &World) -> (f32, f32) {
     }
     // Never take a breaking crest on the side: bow or stern to it until it has gone by.
     let (threat, to) = w.threat;
-    if threat > 0.12 && !towing && !(gate && dist < 16.0) {
+    if threat > 0.12 && !towing && !berth_off && !(gate && dist < 16.0) {
         let (stern, bow) = (wrap(heading - to), wrap(heading - to - PI));
         let (off, base) = if stern.abs() < bow.abs() { (stern, to) } else { (bow, to + PI) };
         heading = base + off.clamp(-0.45, 0.45);
@@ -106,4 +145,14 @@ pub fn steer(w: &World) -> (f32, f32) {
     // Too slow to steer with way on: use the jets.
     if off.abs() > 0.5 && ahead < 3.0 && dist > 9.0 { throttle = throttle.max(0.45) }
     (throttle, rudder)
+}
+
+/// Bow on the fire, neither closer than the heat allows nor farther than the jet carries.
+fn hold_on(w: &World, p: V3, d: f32) -> (f32, f32) {
+    let b = &w.boat;
+    let off = wrap((p[0] - b.p[0]).atan2(p[2] - b.p[2]) - b.yaw());
+    let ahead = dot(b.v, b.q.axes()[2]);
+    let want = ((d - 29.0) * 0.22).clamp(-2.5, 4.0);
+    let throttle = ((want - ahead) * 0.4).clamp(-0.6, 0.6);
+    (throttle, (-off * 2.2 + b.w[1] * 1.1).clamp(-1.0, 1.0))
 }

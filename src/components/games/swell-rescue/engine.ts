@@ -2,7 +2,8 @@
 import { DT, FLOATER_STRIDE, loadSim, S, SOUL_STRIDE, type SimEvent, type SwellSim, type Weather } from '../../../lib/games/swell-rescue/sim';
 import { SEAS, gateYaw, setUp, stages, type SeaId, type Stage } from '../../../lib/games/swell-rescue/stages';
 import { compose, mat4, type Vec3 } from './gl';
-import { LOOKS, labLook, type Look } from './looks';
+import { LOOKS, labLook, stageLook, type Look } from './looks';
+import { grab } from './picture';
 import { SeaScene, type Marks, type Quality } from './scene';
 
 export type Mode = 'title' | 'play' | 'lab' | 'ended';
@@ -15,11 +16,18 @@ export interface Hud {
   surge: 'left' | 'right' | 'steady' | null;
   /** Far outside the call. */
   far: boolean;
+  /** The fire: flames left, share of the trawler's hull left, and what is wrong with the jet's aim. */
+  fire: { left: number; hulk: number; aim: 'ok' | 'near' | 'far' | 'turn' | null } | null;
+  /** The barrier: being laid, share left on the drum, how close it is to tearing. */
+  spill: { laying: boolean; drum: number; strain: number } | null;
+  /** Listening: the engine is quiet enough, a whistle was just heard, people not yet seen. */
+  ear: { quiet: boolean; heard: boolean; unseen: number } | null;
 }
 /** The ring on the water that the boat has to be inside, slowly. */
 export interface Reach { x: number; y: number; rx: number; ry: number; ok: boolean }
-export interface Arrow { visible: boolean; onScreen: boolean; x: number; y: number; angle: number; distance: number; kind: 'gate' | 'soul' | 'home' | 'tow' }
-export interface Sound { throttle: number; speed: number; wind: number; sea: number; rain: number; wet: number; tension: number; far: number }
+export interface Arrow { visible: boolean; onScreen: boolean; x: number; y: number; angle: number; distance: number; kind: GoalKind }
+export type GoalKind = 'gate' | 'soul' | 'home' | 'tow' | 'fire' | 'post' | 'ring' | 'ear';
+export interface Sound { jet: number; fire: number; throttle: number; speed: number; wind: number; sea: number; rain: number; wet: number; tension: number; far: number }
 export interface LabState extends Weather { hour: number }
 export interface EngineOptions {
   canvas: HTMLCanvasElement;
@@ -36,6 +44,8 @@ export interface EngineOptions {
 }
 
 const ISLANDS: Marks['islands'] = [[-900, 2600, 330, 1], [1500, 3300, 520, 0], [-2700, 1500, 480, 0]];
+/** Seconds the bearing of a whistle stays on screen. */
+const EAR_SHOWS = 3.2;
 const NO_ISLANDS: Marks['islands'] = [];
 /** Metres ahead of the lens and to its side. */
 const LENS = [[0, 0], [3, 0], [6, -3], [6, 3], [10, 0]] as const;
@@ -75,7 +85,7 @@ export class Engine {
   private readonly p = new Float32Array(3);
   private readonly q = new Float32Array(4);
   private readonly boat = mat4();
-  private readonly cam = { yaw: 0, turn: 0, tilt: 0, x: 0, y: 6, z: -20, h: 0, near: 0, side: 0, by: 0, fx: 0, fz: 0 };
+  private readonly cam = { yaw: 0, turn: 0, tilt: 0, x: 0, y: 6, z: -20, h: 0, near: 0, side: 0, by: 0, hose: 0, hx: 0, hz: 0, high: 0, fx: 0, fz: 0 };
   private clock = 0;
   private surge: Hud['surge'] = null;
   private readonly arrow: Arrow = { visible: false, onScreen: false, x: 0, y: 0, angle: 0, distance: 0, kind: 'gate' };
@@ -105,6 +115,7 @@ export class Engine {
     return {
       gates: gates.map(([x, z], i) => [x, z, gateYaw(gates, i)] as const),
       rocks: (stage?.rocks ?? []).map(([x, z, r]) => ({ x, z, r })),
+      goods: stage?.spill?.goods === true,
       home: stage?.home ? [stage.home[0], stage.home[1]] : null,
       islands: islands ? ISLANDS : NO_ISLANDS,
     };
@@ -123,7 +134,7 @@ export class Engine {
     this.remember();
     this.p.set(this.prevP); this.q.set(this.prevQ);
     const st = this.sim.state;
-    this.cam.side = this.cam.by = this.cam.near = this.cam.fx = this.cam.fz = 0; this.cam.yaw = 0; this.cam.turn = 0; this.cam.tilt = 0; this.cam.h = st[S.pos + 1];
+    this.cam.hose = this.cam.high = this.cam.side = this.cam.by = this.cam.near = this.cam.fx = this.cam.fz = 0; this.cam.yaw = 0; this.cam.turn = 0; this.cam.tilt = 0; this.cam.h = st[S.pos + 1];
     this.cam.x = st[S.pos]; this.cam.z = st[S.pos + 2] - 20; this.cam.y = this.cam.h + 7;
   }
 
@@ -146,16 +157,16 @@ export class Engine {
     this.auto = false;
     setUp(this.sim, stage);
     this.scene.setMarks(this.marks(stage, stage.sea === 'bay' || stage.sea === 'swell'));
-    this.open(LOOKS[stage.sea]);
+    this.open(stageLook(stage));
   }
 
   /** The run under way, to be taken up again later. Null when there is none. */
-  keep(): { id: string; run: number[] } | null { return this.mode === 'play' && this.stage && !this.auto ? { id: this.stage.id, run: this.sim.save() } : null; }
+  keep(): { id: string; run: number[] } | null { return this.mode === 'play' && this.stage && !this.stage.daily && !this.auto ? { id: this.stage.id, run: this.sim.save() } : null; }
   /** Start a stage from a kept run. False if it does not fit, and then the stage starts fresh. */
   resume(stage: Stage, run: number[]): boolean {
     this.start(stage);
     if (!this.sim.load(run, stage.weather)) { this.start(stage); return false; }
-    this.open(LOOKS[stage.sea]);
+    this.open(stageLook(stage));
     return true;
   }
 
@@ -291,6 +302,9 @@ export class Engine {
     this.draw(dt);
   }
 
+  /** A copy of the sea as it looks this moment. */
+  photograph(): HTMLCanvasElement | null { this.draw(0); return grab(this.o.canvas); }
+
   stop() { cancelAnimationFrame(this.raf); this.raf = 0; }
   go() { if (!this.raf) { this.last = 0; this.raf = requestAnimationFrame(this.loop); } }
 
@@ -303,26 +317,52 @@ export class Engine {
     if (e.type === 'ran' && !calm) this.shake = Math.max(this.shake, 0.4);
     if (e.type === 'snapped' && !calm) { this.shake = 0.7; this.hitStop = 0.05; }
     this.o.onEvent(e);
-    if (e.type === 'won' || e.type === 'wrecked' || e.type === 'capsized' || e.type === 'cold' || e.type === 'late' || e.type === 'lost') { this.mode = 'ended'; this.auto = false; }
+    if (e.type === 'won' || e.type === 'wrecked' || e.type === 'capsized' || e.type === 'cold' || e.type === 'late' || e.type === 'lost' || e.type === 'burnt') { this.mode = 'ended'; this.auto = false; }
   }
 
   /** What to head for next. */
-  private goal(): { x: number; z: number; kind: Arrow['kind'] } | null {
+  private goal(): { x: number; z: number; kind: GoalKind } | null {
     const s = this.stage, st = this.sim.state;
     if (!s || this.mode !== 'play') return null;
     if (s.kind === 'run') { const g = s.gates?.[st[S.gate]]; return g ? { x: g[0], z: g[1], kind: 'gate' } : null; }
     const home = s.home ? { x: s.home[0], z: s.home[1], kind: 'home' as const } : null;
+    const job = st[S.job];
+    if (job === 1 && st[S.flames] + st[S.flames + 1] + st[S.flames + 2] > 0) return { x: st[S.towPos], z: st[S.towPos + 2], kind: 'fire' };
+    if (job === 2) return st[S.closed] ? null : this.ringMark();
     if (s.kind === 'tow') return st[S.hooked] ? home : { x: st[S.towPos], z: st[S.towPos + 2], kind: 'tow' };
     let best: { x: number; z: number; kind: 'soul' } | null = null, d = Infinity;
     const v = this.sim.souls;
     for (let i = 0; i < st[S.souls]; i += 1) {
       const o = i * SOUL_STRIDE;
-      if (v[o + 3]) continue;
+      if (v[o + 3] || !v[o + 7]) continue;
       const k = Math.hypot(v[o] - st[S.pos], v[o + 2] - st[S.pos + 2]);
       if (k < d) { d = k; best = { x: v[o], z: v[o + 2], kind: 'soul' }; }
     }
-    return best ?? home;
+    if (best) return best;
+    if (job === 3 && st[S.unseen] > 0) return st[S.earAge] < EAR_SHOWS ? { x: st[S.pos] + Math.sin(st[S.earTo]) * st[S.earFar], z: st[S.pos + 2] + Math.cos(st[S.earTo]) * st[S.earFar], kind: 'ear' } : null;
+    return home;
   }
+
+  /** Laying the barrier: the post first, then on round the spill, then the post again once most of the way round. */
+  private ringMark(): { x: number; z: number; kind: GoalKind } {
+    const st = this.sim.state, at = this.sim.oil, line = this.sim.boom;
+    const post = { x: st[S.post], z: st[S.post + 1], kind: 'post' as const };
+    if (!st[S.laying]) return post;
+    const n = at.length / 2;
+    let cx = 0, cz = 0, r = 0, swept = 0;
+    for (let i = 0; i < n; i += 1) { cx += at[i * 2] / n; cz += at[i * 2 + 1] / n; }
+    for (let i = 0; i < n; i += 1) r = Math.max(r, Math.hypot(at[i * 2] - cx, at[i * 2 + 1] - cz));
+    const bearing = (x: number, z: number) => Math.atan2(x - cx, z - cz);
+    for (let i = 3; i < line.length; i += 2) swept += wrap(bearing(line[i - 1], line[i]) - bearing(line[i - 3], line[i - 2]));
+    if (Math.abs(swept) > 4.4) return post;
+    const here = bearing(st[S.pos], st[S.pos + 2]);
+    const way = Math.abs(swept) > 0.25 ? Math.sign(swept) : Math.sign(wrap(Math.atan2(this.boat[8], this.boat[10]) - bearing(st[S.pos], st[S.pos + 2]))) || 1;
+    const next = here + way * 0.75;
+    return { x: cx + Math.sin(next) * (r + 17), z: cz + Math.cos(next) * (r + 17), kind: 'ring' };
+  }
+
+  /** Where the last whistle came from, seen from the lens: -1 left .. 1 right. */
+  earPan(): number { return -Math.sin(wrap(this.sim.state[S.earTo] - this.cam.yaw - this.cam.turn)); }
 
   private draw(dt: number) {
     const st = this.sim.state;
@@ -344,6 +384,7 @@ export class Engine {
     this.o.onSound({
       throttle: this.mode === 'title' || this.mode === 'ended' ? 0.35 : Math.abs(st[S.throttle]), speed: clamp(st[S.speed] / 14, 0, 1), wind: clamp(Math.hypot(st[S.wind], st[S.wind + 2]) / 30, 0, 1),
       sea: clamp(this.significant / 8, 0.05, 1), rain: this.lookSet.rain, wet: st[S.wet], tension: st[S.hooked] ? st[S.tension] : 0, far: this.mode === 'title' ? 0.4 : 0,
+      jet: this.mode === 'play' ? st[S.jetOn] * (st[S.jetHit] >= 0 ? 1 : 0.6) : 0, fire: st[S.job] === 1 ? ((st[S.flames] + st[S.flames + 1] + st[S.flames + 2]) / 3) * clamp(1.25 - st[S.aimAt] / 130, 0, 1) : 0,
     });
     const surge = this.abeam();
     if (surge && !this.surge) this.o.onSurge();
@@ -380,7 +421,13 @@ export class Engine {
     let coldest = 1, aboard = 0;
     if (this.mode !== 'ended') this.clock = st[S.seconds];
     for (let i = 0; i < st[S.souls]; i += 1) { if (v[i * SOUL_STRIDE + 3]) aboard += 1; else coldest = Math.min(coldest, v[i * SOUL_STRIDE + 4]); }
+    const job = this.mode === 'play' ? st[S.job] : 0;
+    const flames = [0, 1, 2].filter((i) => st[S.flames + i] > 0).length;
+    const wide = Math.abs(st[S.aimOff]);
     this.o.onHud({
+      fire: job === 1 && flames ? { left: flames, hulk: st[S.hulk], aim: st[S.heat] > 0.02 ? 'near' : st[S.jetHit] >= 0 ? 'ok' : st[S.aimAt] > 80 ? null : wide > 0.3 ? 'turn' : st[S.aimAt] > st[S.reach] ? 'far' : null } : null,
+      spill: job === 2 && !st[S.closed] ? { laying: st[S.laying] > 0, drum: st[S.drum], strain: st[S.strain] } : null,
+      ear: job === 3 && st[S.unseen] > 0 ? { quiet: st[S.quiet] > 0, heard: st[S.earAge] < EAR_SHOWS, unseen: st[S.unseen] } : null,
       mode: this.mode, seconds: this.clock, hull: st[S.health], knots: st[S.speed] * 1.944, throttle: this.throttle, gate: st[S.gate], left: st[S.left], aboard, hold: st[S.hold],
       hooked: st[S.hooked] > 0, tension: st[S.tension], coldest, wind: Math.hypot(st[S.wind], st[S.wind + 2]), waves: this.significant, ran: st[S.ran],
       slow: near ? { most: Math.floor(st[S.nearMost] * 1.944), ok: st[S.nearSpeed] < st[S.nearMost] } : null, surge: this.surge,
@@ -424,7 +471,7 @@ export class Engine {
       c.yaw += wrap(heading - c.yaw) * (1 - Math.exp(-dt * 2.3));
       // Close to someone in the water the camera climbs, so the cabin does not hide them.
       const goal = this.goal();
-      const close = goal && goal.kind !== 'gate' ? clamp((46 - Math.hypot(goal.x - x, goal.z - z)) / 22, 0, 1) : 0;
+      const close = goal && (goal.kind === 'soul' || goal.kind === 'home' || goal.kind === 'tow') ? clamp((46 - Math.hypot(goal.x - x, goal.z - z)) / 22, 0, 1) : 0;
       c.near += (close - c.near) * (1 - Math.exp(-dt * 1.3));
       // Alongside, it swings to their side of the boat and looks between the two, and stays for the lift.
       const beside = goal?.kind === 'soul' ? clamp((24 - Math.hypot(goal.x - x, goal.z - z)) / 11, 0, 1) : 0;
@@ -434,20 +481,33 @@ export class Engine {
         c.fx += ((goal.x - x) - c.fx) * (1 - Math.exp(-dt * 3)); c.fz += ((goal.z - z) - c.fz) * (1 - Math.exp(-dt * 3));
       } else { c.fx *= Math.exp(-dt * 0.9); c.fz *= Math.exp(-dt * 0.9); }
       c.by += (beside - c.by) * ease;
-      const w = c.yaw + c.turn + c.side * c.by * 0.75;
+      // With the water cannon on it stands off to one side, so the jet and the fire show past the cabin.
+      const hose = goal?.kind === 'fire' ? clamp((85 - Math.hypot(goal.x - x, goal.z - z)) / 25, 0, 1) : 0;
+      c.hose += (hose - c.hose) * (1 - Math.exp(-dt * 1.2));
+      if (goal?.kind === 'fire') { const k = c.hose < 0.02 ? 1 : 1 - Math.exp(-dt * 3); c.hx += (goal.x - x - c.hx) * k; c.hz += (goal.z - z - c.hz) * k; }
+      // Laying the barrier wants a look at the whole ring.
+      c.high += ((this.mode === 'play' && this.sim.state[S.laying] ? 1 : 0) - c.high) * (1 - Math.exp(-dt * 0.9));
+      const w = c.yaw + c.turn + c.side * c.by * 0.75 - c.hose * (tall ? 0.24 : 0.42);
       // In big seas the camera rides low, so the next crest stands above the boat and cuts the horizon.
-      const up = 0.24 - rough * rough * 0.17 + c.tilt + c.near * (0.46 - c.by * 0.12);
+      const up = 0.24 - rough * rough * 0.17 + c.tilt + c.near * (0.46 - c.by * 0.12) + c.high * (0.27 - rough * 0.1) + c.hose * 0.05;
       // A longer lens from further back stacks the wave trains up behind the boat.
       const lens = rough * rough * (1 - c.by);
-      const d = (tall ? 22 : 19) + lens * 9 - c.by * 3.5;
+      const d = (tall ? 22 : 19) + lens * 9 - c.by * 3.5 + c.high * 15 - c.hose * 1.5;
       eye = [x - Math.sin(w) * Math.cos(up) * d, 0, z - Math.cos(w) * Math.cos(up) * d];
       const water = this.waterBefore(eye[0], eye[2], x, z);
       const want = Math.max(c.h + 1.6 + Math.sin(up) * d - rough * 0.8, water + 2.4);
       c.y += (want - c.y) * (1 - Math.exp(-dt * 7));
       eye[1] = Math.max(c.y, water + 1.5);
       this.slamKick *= Math.exp(-dt * 5);
-      const lead = 7 * (1 - c.by);
+      const lead = 7 * (1 - c.by) + c.high * 5;
       at = [x + Math.sin(w) * lead + c.fx * c.by * 0.5, c.h + (tall ? 0.6 : 2.0 - c.near * 1.4) - this.slamKick * 0.7, z + Math.cos(w) * lead + c.fz * c.by * 0.5];
+      if (c.hose > 0.01) { const k = c.hose * (tall ? 0.55 : 0.5); at[0] += (x + c.hx - at[0]) * k; at[2] += (z + c.hz - at[2]) * k; }
+      if (c.high > 0.01) {
+        const o = this.sim.oil, n = o.length / 2;
+        let ox = 0, oz = 0;
+        for (let i = 0; i < n; i += 1) { ox += (o[i * 2] - x) / n; oz += (o[i * 2 + 1] - z) / n; }
+        at[0] += ox * 0.22 * c.high; at[2] += oz * 0.22 * c.high;
+      }
       if (this.shake > 0.002) {
         const j = this.shake * 0.42;
         eye = [eye[0] + (Math.random() - 0.5) * j, eye[1] + (Math.random() - 0.5) * j, eye[2] + (Math.random() - 0.5) * j];
@@ -466,8 +526,8 @@ export class Engine {
     a.visible = g !== null;
     if (g) {
       const size = this.scene.size;
-      const q = this.scene.project([g.x, this.sim.seaAt(g.x, g.z) + (g.kind === 'gate' ? 6 : g.kind === 'home' ? 8 : 3.4), g.z]);
-      const m = 34, top = 96, low = 120;
+      const q = this.scene.project([g.x, this.sim.seaAt(g.x, g.z) + ({ gate: 6, home: 8, fire: 11, post: 6, soul: 3.4, tow: 3.4, ring: 1.5, ear: 2 }[g.kind]), g.z]);
+      const m = 34, top = size.w < 640 ? 140 : 96, low = 120;
       const inside = !q.behind && q.x > m && q.x < size.w - m && q.y > top && q.y < size.h - low;
       let { x, y } = q;
       if (!inside) {
@@ -492,7 +552,7 @@ export class Engine {
     const st = this.sim.state;
     return {
       mode: this.mode, stage: this.stage?.id ?? null, seconds: st[S.seconds], ran: st[S.ran], boat: { x: st[S.pos], y: st[S.pos + 1], z: st[S.pos + 2], knots: st[S.speed] * 1.944, hull: st[S.health] },
-      gate: st[S.gate], left: st[S.left], hooked: st[S.hooked] > 0, rocks: st[S.toll], drops: st[S.toll + 1], breakers: st[S.toll + 2], over: ['no', 'won', 'lost'][st[S.over]], goal: this.goal(), ducks: st[S.floaters], duck: st[S.floaters] ? [...this.sim.floaters.subarray(0, FLOATER_STRIDE)] : null,
+      gate: st[S.gate], left: st[S.left], hooked: st[S.hooked] > 0, rocks: st[S.toll], drops: st[S.toll + 1], breakers: st[S.toll + 2], over: ['no', 'won', 'lost'][st[S.over]], goal: this.goal(), fire: [st[S.flames], st[S.flames + 1], st[S.flames + 2]], hulk: st[S.hulk], spill: [st[S.laying], st[S.drum], st[S.strain], st[S.closed]], unseen: st[S.unseen], scorch: st[S.scorch], ducks: st[S.floaters], duck: st[S.floaters] ? [...this.sim.floaters.subarray(0, FLOATER_STRIDE)] : null,
     };
   }
 

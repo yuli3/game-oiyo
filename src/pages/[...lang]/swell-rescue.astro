@@ -15,27 +15,27 @@ const { locale } = Astro.props as { locale: Locale };
 const meta: Record<Locale, { title: string; description: string }> = {
   ko: {
     title: "너울 구조대 — 진짜 파도 위에서 구조정을 모는 3D 해양 시뮬레이터",
-    description: "바람과 너울로 계산한 진짜 파도 위에서 구조정을 몰고 사람을 구하는 24단계. 잔잔한 여명 만부터 파고 9m의 태풍의 밤까지, 부표 사이를 지나고 물에 빠진 사람을 건지고 고장 난 어선을 끌어요. 바다 실험실에서는 바람과 너울을 직접 바꿔 바다를 만들어요. 설치 없이 브라우저에서 바로 해요.",
+    description: "바람과 너울로 계산한 진짜 파도 위에서 구조정을 몰고 사람을 구하는 24단계. 잔잔한 여명 만부터 파고 9m의 태풍의 밤까지, 사람을 건지고, 불난 어선에 물을 쏘고, 새는 기름을 울타리로 가두고, 안개 속에서 호루라기 소리를 찾아가요. 바다 실험실에서는 바람과 너울을 직접 바꿔 바다를 만들어요. 설치 없이 브라우저에서 바로 해요.",
   },
   en: {
     title: "Swell Rescue — A 3D ocean simulator: take a lifeboat out on real waves",
-    description: "Drive a lifeboat over waves worked out from wind and swell, and bring people home in 24 calls. From a calm bay at dawn to nine-metre typhoon seas, thread the buoys, lift people from the water and tow a broken-down trawler. In the Sea lab you change the wind and swell and build a sea of your own. Plays in your browser.",
+    description: "Drive a lifeboat over waves worked out from wind and swell, and bring people home in 24 calls. From a calm bay at dawn to nine-metre typhoon seas, lift people from the water, fight a trawler fire, fence in an oil spill and follow a whistle through fog. In the Sea lab you change the wind and swell and build a sea of your own. Plays in your browser.",
   },
   ja: {
     title: "うねり救助隊 — 本物の波を救助艇で越える3D海洋シミュレーター",
-    description: "風とうねりから計算した本物の波の上で救助艇を操り、人を助ける全24ステージ。穏やかな夜明けの湾から波高9mの台風の夜まで、ブイの間を抜け、海に落ちた人を引き上げ、故障した漁船を曳きます。海の実験室では風とうねりを変えて自分の海を作れます。インストール不要、ブラウザですぐ遊べます。",
+    description: "風とうねりから計算した本物の波の上で救助艇を操り、人を助ける全24ステージ。穏やかな夜明けの湾から波高9mの台風の夜まで、人を引き上げ、燃える漁船に放水し、流れ出た油を囲い、霧の中で笛の音をたどります。海の実験室では風とうねりを変えて自分の海を作れます。インストール不要、ブラウザですぐ遊べます。",
   },
   zh: {
     title: "涌浪救援队 — 驾救援艇驶过真实海浪的3D海洋模拟器",
-    description: "在由风和涌浪计算出的真实海浪上驾驶救援艇救人，共24关。从平静的黎明海湾到浪高9米的台风之夜，穿过浮标、救起落水的人、拖回故障渔船。在海洋实验室里还能改变风和涌浪，造出自己的大海。无需安装，浏览器里直接玩。",
+    description: "在由风和涌浪计算出的真实海浪上驾驶救援艇救人，共24关。从平静的黎明海湾到浪高9米的台风之夜，救起落水的人、给着火的渔船灭火、围住泄漏的油、在雾中循着哨声找人。在海洋实验室里还能改变风和涌浪，造出自己的大海。无需安装，浏览器里直接玩。",
   },
   fr: {
     title: "Houle & Secours — Un simulateur 3D d'océan : sortez le canot sur de vraies vagues",
-    description: "Pilotez un canot de sauvetage sur des vagues calculées à partir du vent et de la houle, et ramenez les gens en 24 appels. D'une baie calme à l'aube aux creux de neuf mètres d'un typhon : passez les bouées, hissez les naufragés, remorquez un chalutier. Dans le Labo de la mer, créez votre propre mer. Dans le navigateur.",
+    description: "Pilotez un canot de sauvetage sur des vagues calculées à partir du vent et de la houle, et ramenez les gens en 24 appels. D'une baie calme à l'aube aux creux de neuf mètres d'un typhon : hissez les naufragés, éteignez un chalutier en feu, cernez une nappe de pétrole, suivez un sifflet dans la brume. Dans le Labo de la mer, créez votre propre mer. Dans le navigateur.",
   },
   es: {
     title: "Rescate en el Oleaje — Un simulador 3D del océano: saca la lancha sobre olas reales",
-    description: "Lleva una lancha de salvamento sobre olas calculadas a partir del viento y el mar de fondo, y trae a la gente a casa en 24 avisos. De una bahía tranquila al alba a olas de nueve metros en un tifón: cruza boyas, saca gente del agua y remolca un pesquero. En el Laboratorio del mar creas tu propio mar. En el navegador.",
+    description: "Lleva una lancha de salvamento sobre olas calculadas a partir del viento y el mar de fondo, y trae a la gente a casa en 24 avisos. De una bahía tranquila al alba a olas de nueve metros en un tifón: saca gente del agua, apaga un pesquero en llamas, cerca un vertido y sigue un silbato en la niebla. En el Laboratorio del mar creas tu propio mar. En el navegador.",
   },
 };
 

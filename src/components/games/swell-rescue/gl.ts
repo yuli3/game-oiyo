@@ -119,6 +119,8 @@ export class Program {
     else this.gl.uniform4f(l, v[0], v[1], v[2], v[3]);
     return this;
   }
+  /** An array of vec4. */
+  v4(n: string, v: Float32Array): this { const l = this.loc(n); if (l) this.gl.uniform4fv(l, v); return this; }
   m(n: string, v: Mat4): this { const l = this.loc(n); if (l) this.gl.uniformMatrix4fv(l, false, v); return this; }
   tex(n: string, t: WebGLTexture | null): this {
     const l = this.loc(n);

@@ -81,6 +81,22 @@ export function writeRun(kept: KeptRun | null, store: StorageLike | null = stora
   try { store?.setItem(RUN_KEY, JSON.stringify(kept)); } catch { /* as above */ }
 }
 
+/** Today's call: the best run of that date. */
+export const DAILY_KEY = 'oiyo:swell-rescue:daily:v1';
+export interface DailyBest { date: string; seconds: number; stars: number }
+export function readDaily(date: string, store: StorageLike | null = storage()): DailyBest | null {
+  try {
+    const d = JSON.parse(store?.getItem(DAILY_KEY) ?? 'null') as Partial<DailyBest> | null;
+    return d && d.date === date && finite(d.seconds) && finite(d.stars) ? { date, seconds: d.seconds, stars: Math.max(1, Math.min(3, Math.round(d.stars))) } : null;
+  } catch { return null; }
+}
+export function writeDaily(run: DailyBest, store: StorageLike | null = storage()): DailyBest {
+  const old = readDaily(run.date, store);
+  const best = old ? { date: run.date, seconds: Math.min(old.seconds, run.seconds), stars: Math.max(old.stars, run.stars) } : run;
+  try { store?.setItem(DAILY_KEY, JSON.stringify(best)); } catch { /* as above */ }
+  return best;
+}
+
 /** The first open stage not yet cleared, else the last open one. */
 export function nextStage(save: SwellSave): number {
   const all = stages();

@@ -10,7 +10,7 @@ import * as G from './shaders';
 
 export type Quality = 'low' | 'high';
 export interface Rock { x: number; z: number; r: number }
-export interface Marks { gates: readonly (readonly [number, number, number])[]; rocks: readonly Rock[]; home: readonly [number, number] | null; islands: readonly (readonly [number, number, number, number])[] }
+export interface Marks { gates: readonly (readonly [number, number, number])[]; rocks: readonly Rock[]; home: readonly [number, number] | null; /** What is spilled is cargo, not oil. */ goods?: boolean; islands: readonly (readonly [number, number, number, number])[] }
 export interface View { eye: Vec3; at: Vec3; fov: number }
 
 const RAD = Math.PI / 180;
@@ -18,6 +18,8 @@ const WAKE_SPAN = 190;
 const WAKE_PX = 512;
 const MAX_CARDS = 1500;
 const MAX_WAKE = 9000;
+const OIL = 14;
+type CardFn = (i: number, x: number, y: number, z: number, size: number, r: number, g: number, b: number, a: number) => void;
 interface Track { x: number; z: number; sx: number; sz: number; born: number; power: number }
 
 /** Places on the after deck for the people brought aboard, in the hull's frame. */
@@ -89,7 +91,7 @@ export class SeaScene {
     const P = (name: string, v: string, f: string) => { this.programs[name] = new Program(gl, v, f, name); };
     P('sky', G.FULL_VS, G.SKY_FS); P('backdrop', G.FULL_VS, G.BACKDROP_FS); P('sea', G.SEA_VS, G.SEA_FS); P('solid', G.SOLID_VS, G.SOLID_FS);
     P('depth', G.SOLID_VS, G.DEPTH_FS); P('wake', G.WAKE_VS, G.WAKE_FS); P('foam', G.FULL_VS, G.FOAM_FS); P('spray', G.CARD_VS, G.SPRAY_FS);
-    P('halo', G.CARD_VS, G.HALO_FS); P('fall', G.FALL_VS, G.FALL_FS); P('line', G.LINE_VS, G.LINE_FS); P('down', G.FULL_VS, G.DOWN_FS);
+    P('halo', G.CARD_VS, G.HALO_FS); P('fire', G.CARD_VS, G.FIRE_FS); P('fall', G.FALL_VS, G.FALL_FS); P('line', G.LINE_VS, G.LINE_FS); P('down', G.FULL_VS, G.DOWN_FS);
     P('up', G.FULL_VS, G.UP_FS); P('finish', G.FULL_VS, G.FINISH_FS);
     this.buildStatic();
   }
@@ -262,8 +264,11 @@ export class SeaScene {
   private light(p: Program, time: number): Program {
     const spot = this.spot;
     return p.tex('uSky', this.sky.tex).f('uSunDir', ...this.sunDir).f('uSunColor', ...this.sunColor).f('uCam', ...this.eye).f('uHaze', this.look.haze).f('uFlash', this.flash).f('uTime', time)
-      .f('uSpotPos', ...spot.pos).f('uSpotDir', ...spot.dir).f('uSpot', spot.on);
+      .f('uSpotPos', ...spot.pos).f('uSpotDir', ...spot.dir).f('uSpot', spot.on).f('uFire', ...this.blaze);
   }
+  /** Middle of the fire and how brightly it lights what is round it. */
+  private readonly blaze: [number, number, number, number] = [0, 0, 0, 0];
+  private readonly oil = new Float32Array(OIL * 4);
   private eye: Vec3 = [0, 5, 0];
   private spot = { pos: [0, 0, 0] as Vec3, dir: [0, 0, 1] as Vec3, on: 0 };
 
@@ -332,9 +337,11 @@ export class SeaScene {
     // Water piled along the hull, and collars round everything that floats or stands.
     disc(x + ahead[0] * 0.6, z + ahead[2] * 0.6, 10.5, 4.4, [0.55 + Math.min(0.4, speed * 0.05), 0.15, 0, 1], ahead);
     const souls = sim.souls;
-    for (let i = 0; i < state[S.souls]; i += 1) { const o = i * SOUL_STRIDE; if (souls[o + 3] === 0) { const r = souls[o + 5] ? 3.1 : 1.3; disc(souls[o], souls[o + 2], r, r, [0.5, 0.05, 0, 1]); } }
+    for (let i = 0; i < state[S.souls]; i += 1) { const o = i * SOUL_STRIDE; if (souls[o + 3] === 0 && souls[o + 7] !== 0) { const r = souls[o + 5] ? 3.1 : 1.3; disc(souls[o], souls[o + 2], r, r, [0.5, 0.05, 0, 1]); } }
     for (const r of this.marks.rocks) if (Math.hypot(r.x - x, r.z - z) < WAKE_SPAN) { const surge = 0.75 + 0.25 * Math.sin(time * 0.9 + r.x); disc(r.x, r.z, r.r * 1.75, r.r * 1.75, [surge, 0.12, 0, 1]); disc(r.x, r.z, r.r * 1.25, r.r * 1.25, [0.8, 0, 0, 0]); }
     if (state[S.tow]) disc(state[S.towPos], state[S.towPos + 2], 7, 7, [0.35, 0.05, 0, 1]);
+    if (state[S.jetOn]) disc(state[S.jet], state[S.jet + 2], 3.4, 3.4, [0.9, 0.2, 0, 0]);
+    if (this.marks.goods) { const at = sim.oil; for (let i = 0; i + 1 < at.length; i += 2) disc(at[i], at[i + 1], 2, 2, [0.4, 0.05, 0, 1]); }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.wake.fbo);
     gl.viewport(0, 0, WAKE_PX, WAKE_PX);
@@ -390,6 +397,7 @@ export class SeaScene {
         }
         continue;
       }
+      if (souls[o + 7] === 0) continue;
       const raft = souls[o + 5] === 1;
       const [h, sx, sz] = slope(souls[o], souls[o + 2], 1.2);
       onSlope(m, souls[o], h - (raft ? 0.05 : 0.02) + Math.sin(time * 2 + i) * 0.04, souls[o + 2], sx, sz, souls[o + 6] + Math.sin(time * 0.7 + i) * 0.4);
@@ -399,6 +407,23 @@ export class SeaScene {
     if (pass === 'shadow') return;
     const floaters = sim.floaters;
     for (let i = 0; i < state[S.floaters]; i += 1) { const o = i * FLOATER_STRIDE; onSlope(m, floaters[o], floaters[o + 1] - 0.06, floaters[o + 2], floaters[o + 3], floaters[o + 4], floaters[o + 5] + Math.sin(time * 0.4 + i) * 0.6, 1.25); draw('duck', m, 0.4); }
+    if (state[S.job] === 2) {
+      const [px, pz] = [state[S.post], state[S.post + 1]];
+      const [h, sx, sz] = slope(px, pz, 2);
+      onSlope(m, px, h - 0.1, pz, sx * 0.7, sz * 0.7, 0.7);
+      const on = Math.sin(time * 4) > -0.2 ? 3 + lampPower : 0.3;
+      draw('buoyPost', m, 0.7, on);
+      if (pass === 'main') this.lamps.push({ p: [px + m[4] * 3.6, h + m[5] * 3.6, pz + m[6] * 3.6], c: [1, 0.72, 0.15], size: 5, k: on * 0.13 });
+      if (this.marks.goods) {
+        const at = sim.oil;
+        for (let i = 0; i + 1 < at.length; i += 2) {
+          const [y, tx, tz] = slope(at[i], at[i + 1], 1.5);
+          onSlope(m, at[i], y - 0.15 + Math.sin(time * 1.3 + i) * 0.08, at[i + 1], tx + Math.sin(time * 0.9 + i) * 0.12, tz + Math.cos(time * 0.8 + i) * 0.12, i * 1.7 + Math.sin(time * 0.2 + i) * 0.3);
+          draw(i % 4 ? 'carton' : 'crate', m, 0.8);
+        }
+      }
+      if (pass === 'main') this.barrier(sim, state, boat, draw);
+    }
     const gate = state[S.gate];
     this.marks.gates.forEach(([x, z, yaw], i) => {
       if (i < gate - 1 || (pass === 'mirror' && i !== gate)) return;
@@ -440,6 +465,46 @@ export class SeaScene {
     }
   }
 
+  /** The floating barrier, float by float from the post to the stern. */
+  private barrier(sim: SwellSim, state: Float32Array, boat: Mat4, draw: (name: MeshName, m: Mat4, wet?: number) => void) {
+    const at = sim.boom, n = at.length / 2;
+    if (n < 2) return;
+    const m = this.model;
+    const last = state[S.laying] ? n : n - 1;
+    let [x0, z0] = [at[0], at[1]];
+    let y0 = sim.seaAt(x0, z0);
+    for (let i = 1; i <= last; i += 1) {
+      const aboard = i === n;
+      const x1 = aboard ? boat[12] - boat[8] * 6.7 : at[i * 2], z1 = aboard ? boat[14] - boat[10] * 6.7 : at[i * 2 + 1];
+      const y1 = aboard ? boat[13] - boat[9] * 6.7 + 0.5 : sim.seaAt(x1, z1);
+      const d: Vec3 = [x1 - x0, y1 - y0, z1 - z0], len = Math.hypot(...d);
+      if (len > 0.3 && len < 40) {
+        const f = normalize(d), side = Math.hypot(f[0], f[2]) || 1, k = Math.min(1.6, len / 3.35);
+        m.set([f[2] / side, 0, -f[0] / side, 0, (-f[1] * f[0]) / side, side, (-f[1] * f[2]) / side, 0, f[0] * k, f[1] * k, f[2] * k, 0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 1]);
+        draw('float', m, 0.8);
+      }
+      [x0, y0, z0] = [x1, y1, z1];
+    }
+  }
+
+  /** Puts the oil and the light of the fire where the shaders look for them. */
+  private jobs(sim: SwellSim, state: Float32Array, time: number) {
+    const heat = state[S.job] === 1 ? state[S.flames] + state[S.flames + 1] + state[S.flames + 2] : 0;
+    const flicker = 0.85 + 0.15 * Math.sin(time * 11.3) * Math.sin(time * 7.1 + 1);
+    this.blaze[0] = state[S.towPos]; this.blaze[1] = state[S.towPos + 1] + 4.2; this.blaze[2] = state[S.towPos + 2];
+    this.blaze[3] = (heat / 3) * flicker * (1.1 + this.look.lamps * 0.12);
+    this.oilBox[3] = 0;
+    if (state[S.job] !== 2 || this.marks.goods) return;
+    const at = sim.oil, n = Math.min(OIL, at.length / 2);
+    if (!n) return;
+    let [cx, cz] = [0, 0];
+    for (let i = 0; i < OIL; i += 1) { const j = (i % n) * 2; this.oil.set([at[j], at[j + 1], i < n ? 8.4 + (i % 3) * 1.1 : 0.001, 0], i * 4); if (i < n) { cx += at[j] / n; cz += at[j + 1] / n; } }
+    let r = 0;
+    for (let i = 0; i < n; i += 1) r = Math.max(r, Math.hypot(at[i * 2] - cx, at[i * 2 + 1] - cz));
+    this.oilBox[0] = cx; this.oilBox[1] = cz; this.oilBox[2] = r + 24; this.oilBox[3] = 1;
+  }
+  private readonly oilBox: [number, number, number, number] = [0, 0, 0, 0];
+
   // ---- a frame --------------------------------------------------------------------------------------------------
 
   /** `seaTime` is simulation time; `dt` the time since the last picture; `phase` where between two wave ticks. */
@@ -467,6 +532,7 @@ export class SeaScene {
     const lampAt = (x: number, y: number, z: number): Vec3 => [boat[0] * x + boat[4] * y + boat[8] * z + boat[12], boat[1] * x + boat[5] * y + boat[9] * z + boat[13], boat[2] * x + boat[6] * y + boat[10] * z + boat[14]];
     this.spot = { pos: lampAt(0, 3.75, 1.9), dir: normalize([aheadB[0], aheadB[1] * 0.4 - 0.1, aheadB[2]]), on: this.look.lamps > 3.5 ? this.look.lamps * 0.16 : 0 };
 
+    this.jobs(sim, state, time);
     this.paintWake(state, boat, time, sim);
 
     // Shadows of the hulls.
@@ -519,7 +585,8 @@ export class SeaScene {
       .tex('uDispA0', this.dispA[0]).tex('uDispA1', this.dispA[1]).tex('uDispB', this.dispB).tex('uSlopeA0', this.slopeA[0]).tex('uSlopeA1', this.slopeA[1]).tex('uSlopeB', this.slopeB).tex('uSlopeC', this.slopeC)
       .f('uPatch', sim.patch(0), sim.patch(1), sim.patch(2)).f('uPhase', phase).tex('uWake', this.wake.tex).f('uWakeAt', state[S.pos], state[S.pos + 2], WAKE_SPAN, 0).tex('uFoamTex', this.foam.tex)
       .tex('uMirror', this.mirror.tex).f('uMirrorOn', 1).f('uScreen', w, h).f('uDeep', ...this.look.deep).f('uShallow', ...this.look.shallow).f('uWind', wind).f('uWindDir', state[S.wind] / wind, state[S.wind + 2] / wind)
-      .f('uRain', this.look.rain).tex('uShadow', this.shadow.tex).m('uShadowMat', this.shadowVP).f('uShadowOn', useShadow ? 1 : 0);
+      .f('uRain', this.look.rain).tex('uShadow', this.shadow.tex).m('uShadowMat', this.shadowVP).f('uShadowOn', useShadow ? 1 : 0)
+      .v4('uOil', this.oil).f('uOilBox', ...this.oilBox);
     gl.bindVertexArray(this.seaGrid.vao);
     gl.drawElements(gl.TRIANGLES, this.seaGrid.count, gl.UNSIGNED_INT, 0);
 
@@ -595,6 +662,21 @@ export class SeaScene {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.cards.val); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.cardVal, 0, n * 4);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
     };
+    const card = (i: number, x: number, y: number, z: number, size: number, r: number, g: number, b: number, a: number) => {
+      const o = i * 4;
+      this.cardAt[o] = x; this.cardAt[o + 1] = y; this.cardAt[o + 2] = z; this.cardAt[o + 3] = size;
+      this.cardVal[o] = r; this.cardVal[o + 1] = g; this.cardVal[o + 2] = b; this.cardVal[o + 3] = a;
+    };
+    const smoke = this.smoke(sim.state, time, card);
+    if (smoke) {
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      this.light(this.programs.spray.use(), time).m('uViewProj', this.viewProj).f('uRight', ...right).f('uUp', ...up);
+      flush(smoke);
+      const tongues = this.flames(sim.state, time, card);
+      if (tongues) { this.programs.fire.use().m('uViewProj', this.viewProj).f('uRight', ...right).f('uUp', 0, 1, 0).f('uTime', time); flush(tongues); }
+      const water = this.jet(sim.state, lampAt, time, card);
+      if (water) { this.light(this.programs.spray.use(), time).f('uUp', ...up); flush(water); }
+    }
     const n = Math.min(MAX_CARDS, sim.packSpray());
     if (n) {
       const s = sim.spray;
@@ -631,6 +713,68 @@ export class SeaScene {
       flush(c);
     }
     gl.disable(gl.BLEND); gl.depthMask(true);
+  }
+
+  /** World place of a seat of fire on the trawler's deck. */
+  private seat(state: Float32Array, i: number): Vec3 {
+    const t = compose(this.tmp, state.subarray(S.towPos, S.towPos + 3), state.subarray(S.towQuat, S.towQuat + 4));
+    const z = (i - 1) * 6, y = 1.7;
+    return [t[4] * y + t[8] * z + t[12], t[5] * y + t[9] * z + t[13], t[6] * y + t[10] * z + t[14]];
+  }
+
+  /** Smoke off the trawler, white steam where the water lands. Drawn far end first, as it blows away from the eye or toward it. */
+  private smoke(state: Float32Array, time: number, card: CardFn): number {
+    if (state[S.job] !== 1) return 0;
+    let n = 0;
+    const [wx, wz] = [state[S.wind], state[S.wind + 2]];
+    const puffs = this.quality === 'high' ? 26 : 15;
+    for (let i = 0; i < 3; i += 1) {
+      const p = this.seat(state, i), heat = state[S.flames + i], wet = state[S.jetHit] === i;
+      const tone = wet ? 0.8 : 0.045 + (1 - heat) * 0.3, thick = wet ? 0.5 : 0.2 + heat * 0.65;
+      for (let k = 0; k < puffs; k += 1) {
+        const life = (time * 0.17 + k / puffs + i * 0.31) % 1, seed = Math.floor(time * 0.17 + k / puffs + i * 0.31) * 7 + k * 3 + i;
+        const go = life * 6, sway = Math.sin(seed * 5.1) * (0.4 + life * 4);
+        card(n, p[0] + wx * go * 0.42 + sway, p[1] + 1.2 + go * (3.1 - Math.min(2, Math.hypot(wx, wz) * 0.07)), p[2] + wz * go * 0.42 + Math.cos(seed * 3.7) * (0.4 + life * 4), 1.1 + life * 7.5, tone, tone, tone * 1.02, thick * Math.min(1, life * 7) * (1 - life) ** 1.3);
+        n += 1;
+      }
+    }
+    return n;
+  }
+
+  private flames(state: Float32Array, time: number, card: CardFn): number {
+    let n = 0;
+    for (let i = 0; i < 3; i += 1) {
+      const heat = state[S.flames + i];
+      if (heat <= 0) continue;
+      const p = this.seat(state, i);
+      const lean = [state[S.wind] * 0.05, state[S.wind + 2] * 0.05];
+      for (let k = 0; k < 7; k += 1) {
+        const a = k * 2.4 + i, r = 0.35 + (k % 3) * 0.75, size = (1.5 + (k % 4) * 0.5) * (0.45 + 0.75 * heat) * (0.94 + 0.06 * Math.sin(time * 9 + k * 2));
+        card(n, p[0] + Math.sin(a) * r + lean[0] * size, p[1] + size * 0.86, p[2] + Math.cos(a) * r + lean[1] * size, size, 1, (k * 0.37 + i * 0.61) % 1, 0, (0.55 + heat * 0.9) * 1.5);
+        n += 1;
+      }
+      this.lamps.push({ p: [p[0], p[1] + 2.4, p[2]], c: [1, 0.36, 0.08], size: 9, k: heat * (0.16 + 0.03 * Math.sin(time * 13 + i)) });
+    }
+    return n;
+  }
+
+  /** The water cannon: a rope of drops from the bow to where the core says it lands. */
+  private jet(state: Float32Array, lampAt: (x: number, y: number, z: number) => Vec3, time: number, card: CardFn): number {
+    if (!state[S.jetOn]) return 0;
+    const a = lampAt(0, 2.5, 4.2), b: Vec3 = [state[S.jet], state[S.jet + 1], state[S.jet + 2]];
+    const d = Math.hypot(b[0] - a[0], b[2] - a[2]), rise = 1.5 + d * 0.13, drops = this.quality === 'high' ? 90 : 54;
+    let n = 0;
+    for (let i = 0; i < drops; i += 1) {
+      const k = (i / drops + time * 1.5) % 1, s = Math.sin(i * 12.9) * 43758.5, j = s - Math.floor(s) - 0.5, loose = 0.08 + k * k * 1.3;
+      card(n, a[0] + (b[0] - a[0]) * k + j * loose, a[1] + (b[1] - a[1]) * k + rise * 4 * k * (1 - k) + Math.sin(i * 7.7) * 0.5 * loose, a[2] + (b[2] - a[2]) * k + Math.sin(i * 4.3) * 0.5 * loose, 0.2 + k * 0.66, 1.5, 1.6, 1.7, 0.95 - k * 0.4);
+      n += 1;
+    }
+    for (let i = 0; i < 22; i += 1) {
+      const k = (i / 22 + time * 1.9) % 1, q = i * 2.4;
+      card(n, b[0] + Math.sin(q) * k * 2.6, b[1] + 0.2 + k * (2.6 - k * 2.4), b[2] + Math.cos(q) * k * 2.6, 0.35 + k * 1.1, 1.2, 1.25, 1.3, 0.55 * (1 - k));
+      n += 1;
+    }
+    return n;
   }
 
   private finish(time: number) {

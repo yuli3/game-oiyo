@@ -16,7 +16,7 @@ const LIGHT = /* glsl */ `
 uniform sampler2D uSky;
 uniform vec3 uSunDir, uSunColor, uCam;
 uniform float uHaze, uFlash, uTime;
-uniform vec3 uSpotPos, uSpotDir; uniform float uSpot;
+uniform vec3 uSpotPos, uSpotDir; uniform float uSpot; uniform vec4 uFire;
 const float PI=3.14159265;
 vec3 skyAt(vec3 d, float lod){
   float el=asin(clamp(abs(d.y),0.,.99999));
@@ -27,7 +27,8 @@ vec3 ambientAt(vec3 n){ return mix(skyAt(normalize(vec3(n.x,.35,n.z)),6.), skyAt
 vec3 spotAt(vec3 p){
   vec3 l=p-uSpotPos; float d=length(l); l/=d;
   float c=smoothstep(.955,.99,dot(l,uSpotDir));
-  return uSpot*c*vec3(1.,.95,.82)*900./(60.+d*d);
+  vec3 f=p-uFire.xyz;
+  return uSpot*c*vec3(1.,.95,.82)*900./(60.+d*d)+uFire.w*vec3(1.,.36,.08)*130./(50.+dot(f,f));
 }
 vec3 haze(vec3 c, vec3 p){
   vec3 v=p-uCam; float d=length(v); v/=d;
@@ -124,6 +125,8 @@ ${LIGHT}
 void main(){
   vec4 a=uInv*vec4(vUv*2.-1.,1.,1.); vec3 d=normalize(a.xyz/a.w-uCam);
   vec3 c=skyAt(vec3(d.x,max(d.y,.002),d.z),0.);
+  // Thick fog hides the skyline and thins out overhead.
+  float fog=smoothstep(.0012,.007,uHaze); if(fog>0.) c=mix(c,skyAt(normalize(vec3(d.x,.035,d.z)),3.),fog*exp(-max(d.y,0.)*5.));
   float m=dot(d,uSunDir);
   c+=uDisc*uSunColor*(smoothstep(.99994,.99998,m)*24.+pow(max(m,0.),900.)*.9+pow(max(m,0.),90.)*.06);
   o=vec4(c,1.);
@@ -164,6 +167,7 @@ ${NOISE}
 ${WAVES}
 uniform sampler2D uWake,uFoamTex,uMirror,uShadow; uniform vec4 uWakeAt; uniform vec2 uScreen;
 uniform vec3 uDeep,uShallow; uniform float uWind,uMirrorOn,uRain; uniform vec2 uWindDir; uniform mat4 uShadowMat; uniform float uShadowOn;
+uniform vec4 uOil[14]; uniform vec4 uOilBox;
 float ggx(float nh,float a){ float a2=a*a, d=nh*nh*(a2-1.)+1.; return a2/(PI*d*d); }
 void main(){
   vec3 V=uCam-vPos; float dist=length(V); V/=dist;
@@ -192,6 +196,13 @@ void main(){
     wake=texture(uWake,wu); float e=1./512.;
     vec2 g=vec2(texture(uWake,wu+vec2(e*2.,0)).g-texture(uWake,wu-vec2(e*2.,0)).g,texture(uWake,wu+vec2(0,e*2.)).g-texture(uWake,wu-vec2(0,e*2.)).g);
     slope-=g*1.6; slope*=1.-.45*wake.b;
+  }
+  // Oil lies on the water in one ragged sheet, and flattens the small waves under it.
+  float oil=0., film=0.;
+  if(uOilBox.w>0.&&length(vPos.xz-uOilBox.xy)<uOilBox.z){
+    for(int i=0;i<14;i++){ vec2 q=(vPos.xz-uOil[i].xy)/uOil[i].z; film+=exp(-dot(q,q)); }
+    vec2 q=vPos.xz*.16; film+=(noise2(q)+.5*noise2(q*2.7+3.)-.75)*.55*smoothstep(.05,.5,film);
+    oil=smoothstep(.34,.5,film); slope*=1.-.72*oil;
   }
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
   // What the mip levels smoothed away comes back as roughness.
@@ -224,6 +235,15 @@ void main(){
   // A ray that would dive meets the next wave instead of the sky.
   refl=mix(refl,body*1.5+refl*.22,blocked*.8);
   vec3 spot=spotAt(vPos);
+  if(oil>0.){
+    // Thick in the middle and black, thin at the rim, where the film splits the light into colours.
+    float rim=smoothstep(.34,.48,film)*(1.-smoothstep(.55,1.05,film));
+    float turn=film*7.+noise2(vPos.xz*.35)*3.+nv*4.;
+    vec3 bow=mix(vec3(.62),.5+.5*cos(turn+vec3(0.,2.1,4.2)),.42);
+    body=mix(body,vec3(.006,.005,.004)*(amb*2.+sun*.4),oil*.96);
+    refl*=mix(vec3(1.),mix(vec3(.30,.27,.25),bow*1.25,rim),oil);
+    F=mix(F,max(F,.05),oil);
+  }
   body+=uShallow*spot*.05;
   // Foam: fresh from folding crests, streaked by the wind, plus the wake.
   float fa=mix(vFoam,texture(uDispA1,vSheet/uPatch.x).a,.6), fb=texture(uDispB,vSheet/uPatch.y).a;
@@ -236,7 +256,7 @@ void main(){
   foam=max(foam, smoothstep(.52,.95,streak)*smoothstep(11.,28.,uWind)*.6*(.35+pat));
   float wk=wake.r; foam=max(foam, smoothstep(1.-wk,1.3-wk*.6,pat+.16)*step(.01,wk));
   foam=mix(foam, cover*.55, smoothstep(300.,1600.,dist));
-  foam=clamp(foam,0.,1.);
+  foam=clamp(foam,0.,1.)*(1.-.82*oil);
   vec3 foamLit=vec3(.86,.9,.92)*(amb*1.0+uSunColor*(.24*nl+.06)*shade+spot*.5);
   foamLit*=.72+.4*pat;
   vec3 col=body*(1.-F)+refl*F+glitter;
@@ -244,6 +264,7 @@ void main(){
   col+=uShallow*(amb*.7+sun*.18+spot*.12)*clamp(wk*.8+fa*.55,0.,1.)*(1.-F);
   float hs=max(dot(N,normalize(normalize(uSpotPos-vPos)+V)),0.);
   col+=spot*ggx(hs,.12)*.05;
+  if(uFire.w>0.){ vec3 fl=uFire.xyz-vPos; float d2=dot(fl,fl); col+=uFire.w*vec3(1.,.34,.07)*ggx(max(dot(N,normalize(fl/sqrt(d2)+V)),0.),.24)*(.05+.6*pow(1.-nv,4.))*14./(18.+sqrt(d2)*4.); }
   col=mix(col,foamLit,foam*.93);
   o=vec4(haze(col,vPos),1.);
 }
@@ -387,13 +408,28 @@ void main(){
   float n=noise2(vUv*2.6+vSeed*3.1)*.6+noise2(vUv*7.+vSeed)*.4;
   float a=smoothstep(1.,.2,r+n*.55)*vVal.a; if(a<.01) discard;
   vec3 V=normalize(uCam-vPos); float f=pow(max(dot(-V,uSunDir),0.),6.);
-  vec3 c=ambientAt(vec3(0,1,0))*1.05+uSunColor*(.10+.55*f)+spotAt(vPos)*.7;
+  vec3 c=(ambientAt(vec3(0,1,0))*1.05+uSunColor*(.10+.55*f)+spotAt(vPos)*.7)*vVal.rgb;
   o=vec4(haze(c,vPos)*a,a);
 }
 `;
 export const HALO_FS = /* glsl */ `
 in vec2 vUv; in vec4 vVal; in vec3 vPos; flat in float vSeed; out vec4 o;
 void main(){ float r=length(vUv); if(r>1.) discard; float g=exp(-r*r*60.)*1.6+pow(1.-r,3.)*.13; o=vec4(vVal.rgb*g*vVal.a,0.); }
+`;
+
+/** Fire: tongues that lick upward. aVal = heat, seed, 0, strength. */
+export const FIRE_FS = /* glsl */ `
+in vec2 vUv; in vec4 vVal; in vec3 vPos; flat in float vSeed; out vec4 o; uniform float uTime;
+${NOISE}
+void main(){
+  float y=vUv.y*.5+.5, t=uTime*(1.7+vVal.g*.5)+vVal.g*17.;
+  float n=noise2(vec2(vUv.x*1.7+vVal.g*9.,y*1.9-t))*.62+noise2(vec2(vUv.x*4.1-vVal.g*5.,y*4.3-t*1.9))*.38;
+  float wide=mix(.78,.12,pow(y,.8)); float x=abs(vUv.x+(n-.5)*.7*y);
+  float k=(1.-smoothstep(wide*.25,wide,x))*smoothstep(0.,.16,y)*(1.-smoothstep(.55,1.,y+(n-.5)*.7));
+  k*=.45+n; if(k<.01) discard;
+  vec3 c=mix(vec3(1.,.07,.006),vec3(1.,.36,.05),smoothstep(.2,.8,k)); c=mix(c,vec3(1.,.8,.38),smoothstep(.75,1.15,k));
+  o=vec4(c*k*vVal.a,min(1.,k*.95));
+}
 `;
 
 /** Rain streaks or snow in a box that travels with the eye. */

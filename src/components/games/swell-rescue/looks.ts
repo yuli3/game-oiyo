@@ -1,5 +1,5 @@
 // Swell Rescue: light and water colour for each sea, and the looks the sea lab blends to by hour and weather.
-import type { SeaId } from '../../../lib/games/swell-rescue/stages';
+import type { SeaId, Stage } from '../../../lib/games/swell-rescue/stages';
 import type { Vec3 } from './gl';
 
 export interface Look {
@@ -35,6 +35,16 @@ export const LOOKS: Record<SeaId, Look> = {
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const mix3 = (a: Vec3, b: Vec3, t: number): Vec3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+
+/** Calls that have a light of their own: fog, night, a white-out. */
+export function stageLook(stage: Pick<Stage, 'id' | 'sea'>): Look {
+  const sea = LOOKS[stage.sea];
+  if (stage.id === 'morning-fog') return { ...sea, sunUp: 13, cover: 0.9, dark: 0.5, cirrus: 0, turbid: 2, exposure: 1.75, haze: 0.0095, saturation: 0.95, lamps: 5, base: [0.02, 0.026, 0.036] };
+  if (stage.id === 'night-whistle') return { ...labLook(22.4, 0.12), haze: 0.0011, lamps: 9 };
+  if (stage.id === 'snow-blind') return { ...sea, cover: 0.97, dark: 0.7, haze: 0.0075, exposure: 2.3 };
+  if (stage.id === 'dark-water') return { ...sea, power: 3, exposure: 4.6, haze: 0.0022, lamps: 11 };
+  return sea;
+}
 
 /** The sea lab: hour 0..24 and how stormy it is, 0..1. */
 export function labLook(hour: number, storm: number): Look {

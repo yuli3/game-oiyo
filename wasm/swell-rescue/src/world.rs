@@ -1,6 +1,7 @@
 //! One run: the lifeboat, the people in the water, the drifting trawler, the rocks and the goals.
 //! Everything advances in steps of 1/60 s; the long waves are recomputed every third step.
 use crate::boat::{breaking, Boat, LIFEBOAT, TRAWLER};
+use crate::jobs::{Blaze, Boom, Ear, Fire, Slick, SEATS, SIGHT};
 use crate::sea;
 use crate::vec::*;
 
@@ -15,7 +16,9 @@ pub enum Kind { Person, Raft }
 #[derive(Clone, Copy, PartialEq)]
 pub enum At { Water, Aboard }
 
-pub struct Soul { pub x: f32, pub z: f32, pub y: f32, pub kind: Kind, pub at: At, pub warmth: f32, pub limit: f32, pub spin: f32 }
+pub struct Soul { pub x: f32, pub z: f32, pub y: f32, pub kind: Kind, pub at: At, pub warmth: f32, pub limit: f32, pub spin: f32,
+    /// In a search, whether the crew have set eyes on them.
+    pub seen: bool }
 pub struct Gate { pub x: f32, pub z: f32, pub yaw: f32, pub half: f32 }
 pub struct Rock { pub x: f32, pub z: f32, pub r: f32 }
 #[derive(Clone, Copy, Default)]
@@ -26,7 +29,8 @@ pub struct Drop { pub p: V3, pub v: V3, pub age: f32, pub life: f32 }
 /// What just happened, for sound and screen. Numbers are shared with TypeScript (sim.ts).
 #[repr(u32)]
 #[derive(Clone, Copy)]
-pub enum Event { Gate = 1, Pickup = 2, Hooked = 3, Snapped = 4, Slam = 5, Bump = 6, Home = 7, Won = 8, Wrecked = 9, Capsized = 10, Cold = 11, Late = 12, Lost = 13, NearCold = 14, Breaker = 15, Ran = 16, Dodged = 17 }
+pub enum Event { Gate = 1, Pickup = 2, Hooked = 3, Snapped = 4, Slam = 5, Bump = 6, Home = 7, Won = 8, Wrecked = 9, Capsized = 10, Cold = 11, Late = 12, Lost = 13, NearCold = 14, Breaker = 15, Ran = 16, Dodged = 17,
+    Doused = 18, Fast = 19, Closed = 20, Missed = 21, Torn = 22, Short = 23, Heard = 24, Found = 25, Burnt = 26, Relit = 27 }
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Over { No, Won, Lost }
@@ -65,8 +69,11 @@ pub struct World {
     pub lookout: Lookout,
     /// Whether this sea can break at all; a calm one needs no lookout.
     scouting: bool,
-    /// Hull lost to rocks, dropping off crests, breakers.
-    pub toll: [f32; 3],
+    /// Hull lost to rocks, dropping off crests, breakers, fire.
+    pub toll: [f32; 4],
+    pub fire: Option<Fire>,
+    pub slick: Option<Slick>,
+    pub ear: Ear,
     warned: bool,
     pub events: Vec<(Event, f32)>,
     /// The thing to come alongside: metres away, speed over the water beside it, and the speed hands can manage.
@@ -120,34 +127,45 @@ impl World {
             souls: Vec::with_capacity(16), gates: Vec::with_capacity(32), rocks: Vec::with_capacity(48), home: None,
             floaters: Vec::with_capacity(MAX_FLOATERS), spray: vec![Drop::default(); MAX_SPRAY], next_drop: 0,
             gate: 0, hold: 0.0, hooked: false, tension: 0.0, health: 100.0, limit: 0.0, over: Over::No, rules: true,
-            upside_down: 0.0, slam_rest: 0.0, blow: 0.0, blow_rest: 0.0, fair: 1.0, threat: (0.0, 0.0), alarm: 0.0, lookout: Lookout::default(), scouting: false, toll: [0.0; 3], warned: false, events: Vec::with_capacity(32), near: None, ran: 0, ran_rest: 0.0, dice: Dice(0x9e37_79b9),
+            upside_down: 0.0, slam_rest: 0.0, blow: 0.0, blow_rest: 0.0, fair: 1.0, threat: (0.0, 0.0), alarm: 0.0, lookout: Lookout::default(), scouting: false, toll: [0.0; 4], fire: None, slick: None, ear: Ear::default(), warned: false, events: Vec::with_capacity(32), near: None, ran: 0, ran_rest: 0.0, dice: Dice(0x9e37_79b9),
         }
     }
 
     /// Everything about a run that the stage and the weather do not already say.
     pub fn pack(&self) -> Vec<f32> {
-        let mut o = vec![self.steps as f32, self.health, self.gate as f32, if self.hooked { 1.0 } else { 0.0 }, self.ran as f32, self.toll[0], self.toll[1], self.toll[2]];
+        let mut o = vec![self.steps as f32, self.health, self.gate as f32, if self.hooked { 1.0 } else { 0.0 }, self.ran as f32, self.toll[0], self.toll[1], self.toll[2], self.toll[3]];
         o.extend(self.boat.pack());
         if let Some(t) = &self.tow { o.extend(t.pack()) }
-        for s in &self.souls { o.extend([s.x, s.z, if s.at == At::Water { 0.0 } else { 1.0 }, s.warmth, s.spin]) }
+        for s in &self.souls { o.extend([s.x, s.z, if s.at == At::Aboard { 2.0 } else if s.seen { 1.0 } else { 0.0 }, s.warmth, s.spin]) }
+        if let Some(f) = &self.fire { o.extend(f.flames); o.push(f.hull) }
+        // A barrier half laid is hauled in again; only the spill itself is kept.
+        if let Some(k) = &self.slick { o.push(if k.closed { 1.0 } else { 0.0 }); o.extend(k.blobs.iter().flatten()) }
         o
     }
     /// Take a run up again in a world that holds the same stage. False if the numbers do not fit it.
     pub fn unpack(&mut self, d: &[f32]) -> bool {
         let boats = if self.tow.is_some() { 2 } else { 1 };
-        if d.len() != 8 + boats * Boat::PACK + self.souls.len() * 5 || d.iter().any(|v| !v.is_finite()) { return false }
+        let jobs = 9 + boats * Boat::PACK + self.souls.len() * 5;
+        let spill = jobs + if self.fire.is_some() { 4 } else { 0 };
+        if d.len() != spill + self.slick.as_ref().map_or(0, |k| 1 + k.blobs.len() * 2) || d.iter().any(|v| !v.is_finite()) { return false }
         // On a tick, so the next step reads fresh water.
         self.steps = d[0] as u32 / TICK * TICK;
         self.health = d[1].clamp(1.0, 100.0);
         self.gate = (d[2] as usize).min(self.gates.len());
         self.hooked = d[3] > 0.5 && self.tow.is_some();
         self.ran = d[4] as u32;
-        self.toll.copy_from_slice(&d[5..8]);
-        self.boat.unpack(&d[8..]);
-        if let Some(t) = &mut self.tow { t.unpack(&d[8 + Boat::PACK..]) }
-        for (s, v) in self.souls.iter_mut().zip(d[8 + boats * Boat::PACK..].chunks(5)) {
+        self.toll.copy_from_slice(&d[5..9]);
+        self.boat.unpack(&d[9..]);
+        if let Some(t) = &mut self.tow { t.unpack(&d[9 + Boat::PACK..]) }
+        for (s, v) in self.souls.iter_mut().zip(d[9 + boats * Boat::PACK..].chunks(5)) {
             (s.x, s.z, s.warmth, s.spin) = (v[0], v[1], v[3], v[4]);
-            s.at = if v[2] > 0.5 { At::Aboard } else { At::Water };
+            s.at = if v[2] > 1.5 { At::Aboard } else { At::Water };
+            s.seen = v[2] > 0.5;
+        }
+        if let Some(f) = &mut self.fire { f.flames.copy_from_slice(&d[jobs..jobs + 3]); f.hull = d[jobs + 3] }
+        if let Some(k) = &mut self.slick {
+            k.closed = d[spill] > 0.5;
+            for (b, v) in k.blobs.iter_mut().zip(d[spill + 1..].chunks(2)) { b.copy_from_slice(v) }
         }
         // The first splash back into the water is not a slam.
         self.slam_rest = 1.0;
@@ -169,6 +187,12 @@ impl World {
     pub fn add_tow(&mut self, x: f32, z: f32, yaw: f32) { self.tow = Some(Boat::new(TRAWLER, x, z, yaw, self.start)) }
 
     pub fn left(&self) -> usize { self.souls.iter().filter(|s| s.at == At::Water).count() }
+    /// The nearest of those nobody has set eyes on yet.
+    pub fn unseen(&self) -> usize { if self.ear.on { self.souls.iter().filter(|s| s.at == At::Water && !s.seen).count() } else { 0 } }
+    /// Whether there is a boat to be towed, not just put out.
+    fn towing(&self) -> bool { self.tow.is_some() && self.fire.is_none() }
+    pub fn burning(&self) -> bool { self.fire.as_ref().is_some_and(|f| f.burning() > 0) }
+    pub fn spilling(&self) -> bool { self.slick.as_ref().is_some_and(|k| !k.closed) }
     pub fn gates_done(&self) -> bool { self.gate >= self.gates.len() }
 
     pub fn step(&mut self, throttle: f32, rudder: f32) {
@@ -185,6 +209,8 @@ impl World {
             t.step(DT, time, 0.0, 0.0, wind, other);
         }
         self.hit_rocks();
+        self.hit_hulk();
+        self.jobs(wind);
         self.drift(time, wind);
         self.float_things(time, wind);
         self.throw_spray(time, wind);
@@ -214,6 +240,76 @@ impl World {
         }
         self.slam_rest -= DT;
         if self.rules && self.over == Over::No { self.judge() }
+    }
+
+    /// Fire, spill and whistles.
+    fn jobs(&mut self, wind: V3) {
+        if self.over != Over::No { return }
+        if let (Some(f), Some(t)) = (&mut self.fire, &self.tow) {
+            let was = f.hit;
+            let what = f.step(DT, &self.boat, t, wind);
+            let (heat, on, jet) = (f.heat, f.on, f.jet);
+            if on && self.steps % 5 == 0 && (was >= 0 || self.steps % 15 == 0) {
+                let v = [(self.dice.unit() - 0.5) * 3.2, 1.0 + self.dice.unit() * 2.6, (self.dice.unit() - 0.5) * 3.2];
+                self.drop(jet, v, 0.8);
+            }
+            if heat > 0.0 && self.rules { self.hurt(3, heat * 7.0 * DT) }
+            match what {
+                Blaze::Out(n) => self.emit(Event::Doused, n as f32),
+                Blaze::Again => self.emit(Event::Relit, 0.0),
+                Blaze::Lost if self.rules => { self.over = Over::Lost; self.emit(Event::Burnt, 0.0); return }
+                _ => {}
+            }
+        }
+        if let Some(k) = &mut self.slick {
+            // Driving through it stirs it about.
+            if !k.closed { for b in k.blobs.iter_mut() { let [x, z] = b; shove(&self.boat, x, z, 1.6); } }
+            match k.step(DT, &self.boat, wind) {
+                Boom::Nothing => {}
+                Boom::Fast => self.emit(Event::Fast, 0.0),
+                Boom::Closed => self.emit(Event::Closed, 0.0),
+                Boom::Missed(n) => self.emit(Event::Missed, n as f32),
+                Boom::Torn => self.emit(Event::Torn, 0.0),
+                Boom::Short => self.emit(Event::Short, 0.0),
+            }
+        }
+        if self.ear.on {
+            let (x, z) = (self.boat.p[0], self.boat.p[2]);
+            let mut found = false;
+            for s in self.souls.iter_mut().filter(|s| s.at == At::Water && !s.seen) { if (s.x - x).hypot(s.z - z) < SIGHT { s.seen = true; found = true } }
+            if found { let n = self.unseen() as f32; self.emit(Event::Found, n) }
+            // While somebody is in sight, nobody else is listened for.
+            let busy = self.souls.iter().any(|s| s.at == At::Water && s.seen);
+            let near = if busy { None } else { self.souls.iter().filter(|s| s.at == At::Water).map(|s| (s.x, s.z)).min_by(|a, b| (a.0 - x).hypot(a.1 - z).total_cmp(&(b.0 - x).hypot(b.1 - z))) };
+            if self.ear.step(DT, &self.boat, near) { let v = self.ear.far; self.emit(Event::Heard, v) }
+        }
+    }
+
+    /// The trawler is solid too.
+    fn hit_hulk(&mut self) {
+        let Some(t) = &self.tow else { return };
+        if self.hooked { return }
+        let mut hurt = 0.0f32;
+        for z in SEATS {
+            let c = t.world([0.0, 0.0, z]);
+            for q in [0.36, 0.0, -0.36] {
+                let b = &mut self.boat;
+                let p = b.world([0.0, 0.0, q * b.hull.length]);
+                let (dx, dz) = (p[0] - c[0], p[2] - c[2]);
+                let d = dx.hypot(dz).max(0.01);
+                let gap = t.hull.beam * 0.5 + b.hull.beam * 0.45 - d;
+                if gap <= 0.0 { continue }
+                let n = [dx / d, 0.0, dz / d];
+                let vn = dot(sub(b.velocity_at(sub(p, b.p)), t.v), n);
+                b.p = add(b.p, mul(n, gap));
+                if vn < 0.0 { b.v = add(b.v, mul(n, -vn * 1.25)); hurt = hurt.max((1.0 + vn * vn * 0.5).min(35.0)) }
+            }
+        }
+        if hurt > 0.0 && self.slam_rest <= 0.0 {
+            self.slam_rest = 0.6;
+            self.emit(Event::Bump, hurt);
+            if self.rules { self.hurt(0, hurt) }
+        }
     }
 
     fn hurt(&mut self, by: usize, amount: f32) {
@@ -513,11 +609,12 @@ impl World {
 
     /// Whatever the boat has to stop for next.
     fn beside(&self) -> Option<(f32, f32, f32)> {
-        if self.gate < self.gates.len() { return None }
+        if self.gate < self.gates.len() || self.burning() || self.spilling() { return None }
         let (bx, bz) = (self.boat.p[0], self.boat.p[2]);
-        let nearest = self.souls.iter().filter(|s| s.at == At::Water).map(|s| ((bx - s.x).hypot(bz - s.z), s)).min_by(|a, b| a.0.total_cmp(&b.0));
+        let nearest = self.souls.iter().filter(|s| s.at == At::Water && (s.seen || !self.ear.on)).map(|s| ((bx - s.x).hypot(bz - s.z), s)).min_by(|a, b| a.0.total_cmp(&b.0));
         if let Some((d, s)) = nearest { return Some((d, self.closing(s.x, s.z), LIFT)) }
-        if let Some(t) = &self.tow {
+        if self.unseen() > 0 { return None }
+        if let (true, Some(t)) = (self.towing(), &self.tow) {
             if self.hooked { return None }
             let bow = t.world([0.0, 0.0, t.hull.length * 0.5]);
             return Some((len(sub(bow, self.boat.world([0.0, 0.0, -6.0]))), self.closing(bow[0], bow[2]), PASS));
@@ -574,7 +671,7 @@ impl World {
             self.emit(Event::Pickup, n);
         }
 
-        if let Some(t) = &self.tow {
+        if let (true, Some(t)) = (self.towing(), &self.tow) {
             if !self.hooked {
                 let bow = t.world([0.0, 0.0, t.hull.length * 0.5]);
                 let stern = self.boat.world([0.0, 0.0, -6.0]);
@@ -586,12 +683,12 @@ impl World {
             }
         }
 
-        let mut done = self.gates_done() && self.left() == 0;
+        let mut done = self.gates_done() && self.left() == 0 && !self.burning() && !self.spilling();
         if let Some((hx, hz, hr)) = self.home {
             if done {
                 done = match &self.tow {
-                    Some(t) => self.hooked && (t.p[0] - hx).hypot(t.p[2] - hz) < hr,
-                    None => {
+                    Some(t) if self.fire.is_none() => self.hooked && (t.p[0] - hx).hypot(t.p[2] - hz) < hr,
+                    _ => {
                         if (bx - hx).hypot(bz - hz) < hr && len(self.boat.v) < BERTH { holding = true; self.hold += DT / 1.2; self.hold >= 1.0 } else { false }
                     }
                 };

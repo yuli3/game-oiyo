@@ -219,8 +219,12 @@ impl Boat {
             let a = self.rudder * 0.52;
             let fast = dot(self.v, axes[2]).max(0.0);
             // Rudder +1 turns to starboard: the jets push the stern to port.
-            let f = mul(add(mul(axes[2], a.cos()), mul(axes[0], a.sin())), self.hull.thrust * power * bite);
+            let f = mul(add(mul(axes[2], a.cos()), mul(axes[0], a.sin() * power.signum())), self.hull.thrust * power * bite);
             push(f, add(self.p, to_world([0.0, -0.35, -self.hull.length * 0.46])));
+            // Nearly stopped, the two jets work against each other and turn the boat on the spot.
+            let pivot = mul(axes[0], self.rudder * self.hull.thrust * 0.085 * (1.0 - fast / 4.5).max(0.0) * bite);
+            push(pivot, add(self.p, to_world([0.0, -0.3, -self.hull.length * 0.45])));
+            push(mul(pivot, -1.0), add(self.p, to_world([0.0, -0.3, self.hull.length * 0.4])));
             // Fins behind the jets keep steering when the engines are eased.
             push(mul(axes[0], self.rudder * fast.min(13.0).powi(2) * 420.0 * bite), add(self.p, to_world([0.0, -0.35, -self.hull.length * 0.42])));
             // With way on, the hull carries its bow a little high.

@@ -1,6 +1,7 @@
 //! Swell Rescue simulation core. Rust owns the boat, the rescue rules and the autopilot; the sea itself is C++
 //! (cpp/ocean.cpp), linked into the same module. JavaScript calls the plain functions below and reads flat buffers.
 mod boat;
+mod jobs;
 mod pilot;
 mod sea;
 mod vec;
@@ -10,8 +11,9 @@ use std::cell::UnsafeCell;
 use vec::len;
 use world::*;
 
-const STATE: usize = 54;
-const SAVE: usize = 128;
+const STATE: usize = 84;
+const SAVE: usize = 192;
+const OIL: usize = 24;
 const SOUL: usize = 8;
 const FLOATER: usize = 6;
 const DROP: usize = 5;
@@ -25,6 +27,8 @@ struct Shared {
     events: [f32; 64],
     probe: [f32; 8],
     save: [f32; SAVE],
+    oil: [f32; OIL * 2],
+    boom: [f32; jobs::BOOM_POINTS * 2],
 }
 struct Cell(UnsafeCell<Shared>);
 // WebAssembly without threads: one caller at a time.
@@ -32,6 +36,7 @@ unsafe impl Sync for Cell {}
 static SHARED: Cell = Cell(UnsafeCell::new(Shared {
     world: None, state: [0.0; STATE], souls: [0.0; 16 * SOUL], floaters: [0.0; MAX_FLOATERS * FLOATER],
     spray: [0.0; MAX_SPRAY * DROP], events: [0.0; 64], probe: [0.0; 8], save: [0.0; SAVE],
+    oil: [0.0; OIL * 2], boom: [0.0; jobs::BOOM_POINTS * 2],
 }));
 #[allow(clippy::mut_from_ref)]
 fn shared() -> &'static mut Shared { unsafe { &mut *SHARED.0.get() } }
@@ -72,11 +77,22 @@ pub extern "C" fn world_soul(x: f32, z: f32, raft: u32, limit: f32) {
     let w = world();
     if w.souls.len() < 16 {
         let y = sea::sample(x, z, w.start).height;
-        w.souls.push(Soul { x, z, y, kind: if raft != 0 { Kind::Raft } else { Kind::Person }, at: At::Water, warmth: 1.0, limit, spin: x + z });
+        w.souls.push(Soul { x, z, y, kind: if raft != 0 { Kind::Raft } else { Kind::Person }, at: At::Water, warmth: 1.0, limit, spin: x + z, seen: false });
     }
 }
 #[no_mangle]
 pub extern "C" fn world_tow(x: f32, z: f32, yaw: f32) { world().add_tow(x, z, yaw); publish() }
+/// The trawler is on fire, and burns through in so many seconds.
+#[no_mangle]
+pub extern "C" fn world_fire(lasts: f32) { world().fire = Some(jobs::Fire::new(lasts)); publish() }
+/// A spill to fence in, starting from a buoy at (x, z) with so many metres of barrier.
+#[no_mangle]
+pub extern "C" fn world_slick(x: f32, z: f32, length: f32) { world().slick = Some(jobs::Slick::new(x, z, length)) }
+#[no_mangle]
+pub extern "C" fn world_oil(x: f32, z: f32) { if let Some(k) = &mut world().slick { if k.blobs.len() < OIL { k.blobs.push([x, z]) } } publish() }
+/// Nobody can be seen from afar; they have to be heard.
+#[no_mangle]
+pub extern "C" fn world_search() { world().ear = jobs::Ear::new() }
 #[no_mangle]
 pub extern "C" fn world_home(x: f32, z: f32, r: f32) { world().home = Some((x, z, r)) }
 /// Time limit in seconds (0 = none) and whether goals and damage count.
@@ -169,10 +185,42 @@ fn publish() {
     o[43..46].copy_from_slice(&[d, v, most]);
     o[46] = w.ran as f32;
     o[47] = w.alarm;
-    o[48..51].copy_from_slice(&w.toll);
+    o[48..51].copy_from_slice(&w.toll[..3]);
     o[51] = w.lookout.eta;
     o[52] = if w.lookout.steady { 1.0 } else { 0.0 };
+    o[54..84].fill(0.0);
+    if let (Some(f), Some(t)) = (&w.fire, &w.tow) {
+        o[54] = 1.0;
+        o[55..58].copy_from_slice(&f.flames);
+        o[58] = f.hull;
+        o[59] = if f.on { 1.0 } else { 0.0 };
+        o[60..63].copy_from_slice(&f.jet);
+        o[63] = f.hit as f32;
+        o[64] = f.heat;
+        o[79] = f.reach(b.yaw(), g);
+        if let Some((_, _, off, d)) = f.aim(b, t) { o[80] = off; o[81] = d }
+    }
+    if let Some(k) = &w.slick {
+        o[54] = 2.0;
+        o[65] = k.blobs.len() as f32;
+        o[66] = k.line.len() as f32;
+        o[67] = k.left / k.length;
+        o[68] = if k.laying { 1.0 } else { 0.0 };
+        o[69] = if k.closed { 1.0 } else { 0.0 };
+        o[70] = k.strain;
+        o[71..73].copy_from_slice(&k.post);
+        for (i, p) in k.blobs.iter().enumerate() { s.oil[i * 2..i * 2 + 2].copy_from_slice(p) }
+        for (i, p) in k.line.iter().enumerate() { s.boom[i * 2..i * 2 + 2].copy_from_slice(p) }
+    }
+    if w.ear.on {
+        o[54] = 3.0;
+        o[73..76].copy_from_slice(&[w.ear.age, w.ear.to, w.ear.far]);
+        o[76] = if w.ear.quiet { 1.0 } else { 0.0 };
+        o[77] = w.unseen() as f32;
+    }
+    o[78] = w.toll[3];
     for (i, p) in w.souls.iter().enumerate() {
+        s.souls[i * SOUL + 7] = if p.seen || !w.ear.on { 1.0 } else { 0.0 };
         s.souls[i * SOUL..i * SOUL + 7].copy_from_slice(&[p.x, p.y, p.z, if p.at == At::Water { 0.0 } else { 1.0 }, p.warmth, if p.kind == Kind::Raft { 1.0 } else { 0.0 }, p.spin]);
     }
     for (i, f) in w.floaters.iter().enumerate() {
@@ -218,6 +266,8 @@ pub extern "C" fn sea_at(x: f32, z: f32) -> f32 {
 #[no_mangle] pub extern "C" fn spray_ptr() -> *const f32 { shared().spray.as_ptr() }
 #[no_mangle] pub extern "C" fn events_ptr() -> *const f32 { shared().events.as_ptr() }
 #[no_mangle] pub extern "C" fn save_ptr() -> *const f32 { shared().save.as_ptr() }
+#[no_mangle] pub extern "C" fn oil_ptr() -> *const f32 { shared().oil.as_ptr() }
+#[no_mangle] pub extern "C" fn boom_ptr() -> *const f32 { shared().boom.as_ptr() }
 #[no_mangle] pub extern "C" fn probe_ptr() -> *const f32 { shared().probe.as_ptr() }
 
 #[no_mangle] pub extern "C" fn sea_detail(time: f32, dt: f32, fine: u32) { unsafe { sea::ocean_detail(time, dt, fine) } }

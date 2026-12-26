@@ -17,6 +17,7 @@ export interface Weather {
 
 export const EVENT = {
   gate: 1, pickup: 2, hooked: 3, snapped: 4, slam: 5, bump: 6, home: 7, won: 8, wrecked: 9, capsized: 10, cold: 11, late: 12, lost: 13, nearCold: 14, breaker: 15, ran: 16, dodged: 17,
+  doused: 18, fast: 19, closed: 20, missed: 21, torn: 22, short: 23, heard: 24, found: 25, burnt: 26, relit: 27,
 } as const;
 export type EventName = keyof typeof EVENT;
 const EVENT_NAMES = Object.fromEntries(Object.entries(EVENT).map(([k, v]) => [v, k])) as Record<number, EventName>;
@@ -33,8 +34,19 @@ export const S = {
   toll: 48,
   /** Seconds to that blow, and whether the boat now lies right to take it. */
   eta: 51, steady: 52,
+  /** The job beside sailing: 0 none, 1 a fire, 2 a spill, 3 a search. */
+  job: 54,
+  /** The fire: three flames 0..1, what is left of the hull, the jet on, where it lands, which flame it hits (-1 none), heat on the lifeboat, reach, bearing and distance of the flame aimed at. */
+  flames: 55, hulk: 58, jetOn: 59, jet: 60, jetHit: 63, heat: 64, reach: 79, aimOff: 80, aimAt: 81,
+  /** The spill: patches, points of barrier laid, share left on the drum, laying, closed, strain, the post. */
+  oil: 65, boom: 66, drum: 67, laying: 68, closed: 69, strain: 70, post: 71,
+  /** The search: seconds since the last whistle, its bearing, its distance, whether the engine is quiet, people still unseen. */
+  earAge: 73, earTo: 74, earFar: 75, quiet: 76, unseen: 77,
+  /** Hull lost to the fire's heat. */
+  scorch: 78,
 } as const;
-const STATE = 54;
+const STATE = 84;
+const SAVE = 192;
 export const SOUL_STRIDE = 8;
 export const FLOATER_STRIDE = 6;
 export const SPRAY_STRIDE = 5;
@@ -54,6 +66,11 @@ interface Core {
   world_gate(x: number, z: number, yaw: number, half: number): void;
   world_soul(x: number, z: number, raft: number, limit: number): void;
   world_tow(x: number, z: number, yaw: number): void;
+  world_fire(lasts: number): void;
+  world_slick(x: number, z: number, length: number): void;
+  world_oil(x: number, z: number): void;
+  world_search(): void;
+  oil_ptr: Ptr; boom_ptr: Ptr;
   world_home(x: number, z: number, r: number): void;
   world_rules(limit: number, on: number): void;
   world_floater(x: number, z: number, yaw: number, height: number): void;
@@ -103,7 +120,11 @@ export class SwellSim {
   }
 
   get state(): Float32Array { this.views(); return this.stateView; }
-  /** x y z aboard warmth raft spin, per person or raft. */
+  /** x, z per patch of the spill. */
+  get oil(): Float32Array { return new Float32Array(this.core.memory.buffer, this.core.oil_ptr(), this.state[S.oil] * 2); }
+  /** x, z per point of the barrier on the water. */
+  get boom(): Float32Array { return new Float32Array(this.core.memory.buffer, this.core.boom_ptr(), this.state[S.boom] * 2); }
+  /** x y z aboard warmth raft spin seen, per person or raft. */
   get souls(): Float32Array { this.views(); return this.soulsView; }
   /** x y z slopeX slopeZ yaw, per floating thing. */
   get floaters(): Float32Array { this.views(); return this.floatersView; }
@@ -119,6 +140,10 @@ export class SwellSim {
   gate(x: number, z: number, yaw: number, half: number) { this.core.world_gate(x, z, yaw, half); }
   soul(x: number, z: number, raft: boolean, limit: number) { this.core.world_soul(x, z, raft ? 1 : 0, limit); }
   tow(x: number, z: number, yaw: number) { this.core.world_tow(x, z, yaw); }
+  fire(lasts: number) { this.core.world_fire(lasts); }
+  slick(x: number, z: number, length: number) { this.core.world_slick(x, z, length); }
+  spill(x: number, z: number) { this.core.world_oil(x, z); }
+  search() { this.core.world_search(); }
   home(x: number, z: number, r: number) { this.core.world_home(x, z, r); }
   rules(limit: number, on: boolean) { this.core.world_rules(limit, on ? 1 : 0); }
   floater(x: number, z: number, yaw: number, height: number) { this.core.world_floater(x, z, yaw, height); }
@@ -132,8 +157,8 @@ export class SwellSim {
   save(): number[] { const n = this.core.world_save(); return Array.from(new Float32Array(this.core.memory.buffer, this.core.save_ptr(), n)); }
   /** Take a kept run up again. The same stage must have been set up just before. */
   load(run: number[], w: Weather): boolean {
-    if (run.length > 128) return false;
-    new Float32Array(this.core.memory.buffer, this.core.save_ptr(), 128).set(run);
+    if (run.length > SAVE) return false;
+    new Float32Array(this.core.memory.buffer, this.core.save_ptr(), SAVE).set(run);
     if (!this.core.world_load(run.length)) return false;
     this.weather(w);
     return true;

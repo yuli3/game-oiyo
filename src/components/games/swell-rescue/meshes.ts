@@ -326,6 +326,26 @@ function homeMark(b: Builder) {
   rail(b, pts, 0.9, C.yellow);
 }
 
+/** One float of the barrier, lying along z, a little longer than the gap between two of them. */
+function float(b: Builder) {
+  const n = 9;
+  b.tube(Array.from({ length: n }, (_, i) => [0, 0.16, (i / (n - 1) - 0.5) * 3.35] as Vec3), 0.25, C.orange, MAT.cloth, 9);
+  for (const s of [-1, 1]) b.ball([0, 0.16, s * 1.67], 0.27, C.black, MAT.rubber, [1, 1, 0.5], 9);
+  b.box([0, 0.16, 0], [0.56, 0.56, 0.2], C.ivory, MAT.cloth, 0.1);
+}
+
+/** Cargo that went over the side. */
+function crate(b: Builder) {
+  b.box([0, 0.2, 0], [1.9, 1.5, 2.5], C.blue, MAT.worn, 0.08);
+  for (const z of [-0.8, 0.8]) b.box([0, 0.2, z], [1.98, 1.58, 0.16], C.ivory, MAT.worn, 0.05);
+  b.box([0, 0.97, 0], [0.5, 0.06, 1.2], C.yellow, MAT.paint, 0.02);
+}
+function carton(b: Builder) {
+  b.box([0, 0.1, 0], [1.4, 1.0, 1.4], C.wood, MAT.worn, 0.05);
+  b.box([0, 0.12, 0], [1.46, 1.04, 0.2], C.red, MAT.worn, 0.04);
+  b.box([0, 0.12, 0], [0.2, 1.04, 1.46], C.red, MAT.worn, 0.04);
+}
+
 function duck(b: Builder) {
   b.ball([0, 0.28, 0], 0.55, C.yellow, MAT.paint, [0.85, 0.72, 1.12], 22);
   b.sheet(Array.from({ length: 7 }, (_, i) => { const t = i / 6; const r = 0.3 * (1 - t) + 0.02; return Array.from({ length: 13 }, (_, k) => { const a = (k / 12) * Math.PI * 2; return [Math.cos(a) * r, 0.42 + t * 0.32 + Math.sin(a) * r * 0.6, -0.42 - t * 0.33] as Vec3; }); }), C.yellow, MAT.paint, { closed: true, flip: true });
@@ -390,10 +410,10 @@ function lighthouse(b: Builder) {
   b.box([5, 4.5, 0], [6.6, 0.9, 5.6], C.red, MAT.worn, 0.3);
 }
 
-export type MeshName = 'lifeboat' | 'trawler' | 'raft' | 'swimmer' | 'saved' | 'buoyRed' | 'buoyGreen' | 'home' | 'duck' | 'rock0' | 'rock1' | 'rock2' | 'island0' | 'island1' | 'lighthouse';
+export type MeshName = 'lifeboat' | 'trawler' | 'raft' | 'swimmer' | 'saved' | 'buoyRed' | 'buoyGreen' | 'buoyPost' | 'float' | 'crate' | 'carton' | 'home' | 'duck' | 'rock0' | 'rock1' | 'rock2' | 'island0' | 'island1' | 'lighthouse';
 const MAKERS: Record<MeshName, (b: Builder) => void> = {
-  lifeboat, trawler, raft, swimmer, saved, home: homeMark, duck, lighthouse,
-  buoyRed: (b) => buoy(b, C.red), buoyGreen: (b) => buoy(b, C.green),
+  lifeboat, trawler, raft, swimmer, saved, home: homeMark, duck, lighthouse, float, crate, carton,
+  buoyRed: (b) => buoy(b, C.red), buoyGreen: (b) => buoy(b, C.green), buoyPost: (b) => buoy(b, C.yellow),
   rock0: (b) => rock(b, 1.7), rock1: (b) => rock(b, 5.2), rock2: (b) => rock(b, 9.4), island0: (b) => island(b, 2.3), island1: (b) => island(b, 7.9),
 };
 

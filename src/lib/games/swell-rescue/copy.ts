@@ -1,10 +1,13 @@
 // 너울 구조대 / Swell Rescue: every word on screen, in the six site languages.
+import type { Kind } from './stages';
+
 export type GameLocale = 'ko' | 'en' | 'ja' | 'zh' | 'fr' | 'es';
 
 export interface SwellCopy {
   title: string; tagline: string; badge: string; start: string; resume: string; stages: string; lab: string; labNote: string; loading: string; error: string; lost: string; reload: string;
   menu: string; back: string; retry: string; next: string; share: string; shared: string; shareText: string; mute: string; unmute: string; full: string; exitFull: string; locked: string; allStars: string;
-  seas: string[]; seaNotes: string[]; stage: Record<string, string>;
+  seas: string[]; seaNotes: string[]; stage: Record<string, string>; kinds: Record<Kind, string>;
+  briefFire: string; briefSpill: string; briefGoods: string; briefSearch: string; fireGoal: string; fireTurn: string; fireFar: string; fireNear: string; fireOk: string; spillPost: string; spillRing: string; spillFast: string; listen: string; listening: string; heard: string; hulk: string; drum: string; strain: string; dousedNote: string; relitNote: string; fastNote: string; missedNote: string; tornNote: string; shortNote: string; foundNote: string; burnt: string; burntTip: string; tollHeat: string; heatTip: string; clearedFire: string; clearedSpill: string; clearedGoods: string; daily: string; dailyNote: string; dailyDone: string; streak: string; dailyShare: string; photo: string; photoSaved: string;
   gate: string; pickup: string; slow: string; home: string; hook: string; tow: string; dock: string;
   briefRun: string; briefRescue: string; briefTow: string; keys: string; touch: string; throttle: string;
   hull: string; warmth: string; rope: string; time: string; par: string; best: string; newBest: string; sec: string; meters: string;
@@ -15,7 +18,7 @@ export interface SwellCopy {
   panel: string; presets: string; beaufort: string[]; help: string; credit: string;
 }
 
-const ids = ['first-light', 'fallen-hat', 'rock-garden', 'three-kayaks', 'drifting-raft', 'first-line', 'long-hills', 'behind-the-crest', 'lee-side', 'capsized-yacht', 'scattered', 'dead-engine', 'grey-water', 'short-minutes', 'teeth', 'crab-boat', 'ice-spray', 'hold-the-line', 'eye-wall', 'red-flare', 'blind-channel', 'coastguard-down', 'all-hands', 'last-tow'];
+const ids = ['first-light', 'fallen-hat', 'galley-fire', 'spilled-oil', 'morning-fog', 'first-line', 'lee-side', 'lost-boxes', 'capsized-yacht', 'engine-room', 'night-whistle', 'dead-engine', 'teeth', 'snow-blind', 'black-tide', 'crab-boat', 'fire-and-ice', 'hold-the-line', 'eye-wall', 'lightning-strike', 'split-tanker', 'dark-water', 'all-hands', 'last-tow'];
 const names = (list: string[]) => Object.fromEntries(ids.map((id, i) => [id, list[i]]));
 export const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''));
 
@@ -30,7 +33,14 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     mute: '소리 끄기', unmute: '소리 켜기', full: '전체 화면', exitFull: '전체 화면 끝내기', locked: '잠김', allStars: '별 {n} / {m}',
     seas: ['여명 만', '푸른 너울', '겨울 먼바다', '태풍의 밤'],
     seaNotes: ['바람 약한 아침 만. 키와 엔진을 익혀요.', '먼 폭풍이 보낸 긴 너울. 마루 뒤에 사람이 숨어요.', '찬 바람에 짧고 가파른 파도. 물속에서 버틸 시간이 짧아요.', '파고 9m. 파도를 옆으로 받으면 뒤집혀요.'],
-    stage: names(['첫 항해', '떠내려간 낚시꾼', '바위 정원', '카약 세 척', '표류하는 뗏목', '첫 예인', '긴 언덕', '마루 너머', '바람 그늘', '뒤집힌 요트', '흩어진 사람들', '멈춘 엔진', '잿빛 바다', '짧은 몇 분', '바다의 이빨', '대게잡이 배', '얼음 물보라', '줄을 놓지 마', '눈의 벽', '붉은 신호', '보이지 않는 물길', '추락한 헬기', '모두 데려와', '마지막 예인']),
+    stage: names(['첫 항해', '떠내려간 낚시꾼', '주방에 난 불', '쏟아진 기름', '아침 안개', '첫 예인', '바람 그늘', '떠내려간 짐', '뒤집힌 요트', '불붙은 기관실', '밤의 호루라기', '멈춘 엔진', '바다의 이빨', '눈보라 속으로', '검은 물결', '대게잡이 배', '얼음 바다의 불', '줄을 놓지 마', '눈의 벽', '벼락 맞은 배', '갈라진 유조선', '어두운 바다', '모두 데려와', '마지막 예인']),
+    kinds: { run: '물길', rescue: '구조', fire: '화재', spill: '방제', search: '수색', tow: '예인' },
+    briefFire: '뱃머리를 불길로 돌리면 물이 나가요. 20~40m 거리를 지키세요.', briefSpill: '노란 부표를 스치면 울타리가 풀려요. 기름을 빙 둘러 부표로 돌아오세요.', briefGoods: '노란 부표를 스치면 울타리가 풀려요. 떠 있는 짐을 빙 둘러 부표로 돌아오세요.', briefSearch: '엔진을 끄면 호루라기 소리가 들려요. 들린 쪽으로 가다가 다시 멈춰 들으세요.',
+    fireGoal: '뱃머리를 불길에 맞추세요 · {n}군데 남음', fireTurn: '뱃머리를 불길 쪽으로 돌리세요', fireFar: '물이 닿지 않아요. 더 다가가세요', fireNear: '너무 뜨거워요! 물러나세요', fireOk: '명중! 그대로 버티세요 · {n}군데 남음',
+    spillPost: '노란 부표 바로 옆을 지나가세요', spillRing: '한 바퀴 둘러 노란 부표로 돌아오세요', spillFast: '울타리가 찢어져요. 속도를 줄이세요', listen: '엔진을 끄고 귀를 기울이세요 · {n}명 안 보임', listening: '듣는 중… · {n}명 안 보임', heard: '호루라기! 화살표 쪽이에요 · {n}명 안 보임',
+    hulk: '어선 상태', drum: '남은 울타리', strain: '울타리 당김', dousedNote: '한 군데 껐어요!', relitNote: '옆 불길이 번져 다시 붙었어요. 나란히 있는 불부터 이어서 끄세요.', fastNote: '울타리를 풀기 시작했어요. 천천히 돌아 주세요.', missedNote: '울타리 밖에 {n}곳이 남았어요. 부표부터 더 넓게 돌아 주세요.', tornNote: '너무 빨라서 울타리가 찢어졌어요. 부표부터 다시 시작하세요.', shortNote: '울타리가 모자라요. 부표부터 더 바짝 돌아 주세요.', foundNote: '사람이 보여요!',
+    burnt: '어선이 불에 탔어요', burntTip: '바람을 등지고 30m쯤에 멈춘 뒤, 뱃머리를 불길 하나에 끝까지 맞추세요.', tollHeat: '열기', heatTip: '불에 너무 가까웠어요. 물은 40m까지 닿으니 조금 떨어져서 쏘세요.', clearedFire: '불을 다 껐어요', clearedSpill: '기름을 다 가뒀어요',
+    clearedGoods: '짐을 모두 모았어요', daily: '오늘의 출동', dailyNote: '날마다 바뀌는 파도, 모두에게 같은 바다', dailyDone: '오늘 {time}초 {stars}', streak: '{n}일 연속', dailyShare: '너울 구조대 오늘의 출동 {date} 「{name}」 {time}초 {stars}', photo: '사진으로 공유', photoSaved: '사진을 저장했어요',
     gate: '부표 사이로 {n}/{m}', pickup: '구조할 곳 {n}군데 남음', slow: '속도를 줄이고 옆에 대세요', home: '초록 등대부표로 돌아가세요', hook: '어선 뱃머리에 뒤쪽을 대세요', tow: '어선을 초록 등대부표까지 끌고 가세요', dock: '멈춰서 내려 주세요',
     briefRun: '빨간 부표와 초록 부표 사이를 차례로 지나세요.', briefRescue: '사람 옆에서 속도를 줄여 건져 올린 뒤, 초록 등대부표로 데려오세요.', briefTow: '줄을 걸고 천천히 끌어요. 줄이 확 당겨지면 끊어져요.',
     keys: 'W·S 엔진, A·D 키, 마우스로 끌면 둘러보기', touch: '왼쪽을 좌우로 끌어 키를 잡고, 오른쪽 레버로 속도를 정해요', throttle: '엔진 레버',
@@ -53,7 +63,14 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     mute: 'Mute', unmute: 'Sound on', full: 'Full screen', exitFull: 'Leave full screen', locked: 'Locked', allStars: 'Stars {n} / {m}',
     seas: ['Daybreak Bay', 'Blue Swell', 'Winter Offshore', 'Typhoon Night'],
     seaNotes: ['A light-air morning in the bay. Get to know wheel and engine.', 'Long swell from a far storm. People vanish behind the crests.', 'Cold wind, short steep seas. Nobody lasts long in this water.', 'Nine-metre seas. Take one on the side and you go over.'],
-    stage: names(['First Light', 'The Fallen Angler', 'Rock Garden', 'Three Kayaks', 'Drifting Raft', 'First Line', 'Long Hills', 'Behind the Crest', 'Lee Side', 'Capsized Yacht', 'Scattered', 'Dead Engine', 'Grey Water', 'Short Minutes', 'Teeth', 'The Crab Boat', 'Ice Spray', 'Hold the Line', 'Eye Wall', 'Red Flare', 'Blind Channel', 'Helicopter Down', 'All Hands', 'Last Tow']),
+    stage: names(['First Light', 'The Fallen Angler', 'Galley Fire', 'Spilled Oil', 'Morning Fog', 'First Line', 'Lee Side', 'Lost Cargo', 'Capsized Yacht', 'Engine Room Fire', 'A Whistle at Night', 'Dead Engine', 'Teeth', 'Snow Blind', 'Black Tide', 'The Crab Boat', 'Fire and Ice', 'Hold the Line', 'Eye Wall', 'Struck by Lightning', 'Split Tanker', 'Dark Water', 'All Hands', 'Last Tow']),
+    kinds: { run: 'Channel', rescue: 'Rescue', fire: 'Fire', spill: 'Spill', search: 'Search', tow: 'Tow' },
+    briefFire: 'Point the bow at the flames and the water starts. Stay 20 to 40 m off.', briefSpill: 'Brush past the yellow buoy to pay out the barrier, circle the oil, and come back to the buoy.', briefGoods: 'Brush past the yellow buoy to pay out the barrier, circle the drifting cargo, and come back to the buoy.', briefSearch: 'Cut the engine to hear a whistle. Head that way, then stop and listen again.',
+    fireGoal: 'Point the bow at the flames · {n} left', fireTurn: 'Turn the bow toward the flames', fireFar: 'The water falls short. Move closer', fireNear: 'Too hot! Back away', fireOk: 'On target! Hold it there · {n} left',
+    spillPost: 'Pass right beside the yellow buoy', spillRing: 'Go all the way round, back to the yellow buoy', spillFast: 'The barrier is tearing. Slow down', listen: 'Cut the engine and listen · {n} unseen', listening: 'Listening… · {n} unseen', heard: 'A whistle! Follow the arrow · {n} unseen',
+    hulk: 'Trawler', drum: 'Barrier left', strain: 'Barrier pull', dousedNote: 'One fire out!', relitNote: 'The fire beside it spread back. Put out neighbours one after another.', fastNote: 'The barrier is paying out. Take the turn gently.', missedNote: '{n} patches were left outside. Start at the buoy and go wider.', tornNote: 'Too fast: the barrier tore. Start again at the buoy.', shortNote: 'The barrier ran out. Start at the buoy and circle closer.', foundNote: 'Someone in sight!',
+    burnt: 'The trawler burned out', burntTip: 'Stop about 30 m off with the wind behind you, and hold the bow on one fire until it is out.', tollHeat: 'heat', heatTip: 'You were too close to the fire. The water reaches 40 m, so stand off a little.', clearedFire: 'The fire is out', clearedSpill: 'The oil is contained',
+    clearedGoods: 'All the cargo is in', daily: 'Today’s call', dailyNote: 'New waves every day, the same sea for everyone', dailyDone: 'Today {time}s {stars}', streak: '{n} days in a row', dailyShare: 'Swell Rescue, today’s call {date} “{name}” {time}s {stars}', photo: 'As a picture', photoSaved: 'Picture saved',
     gate: 'Between the buoys {n}/{m}', pickup: 'Pick-ups left: {n}', slow: 'Slow down and come alongside', home: 'Head back to the green light buoy', hook: 'Put your stern to the trawler’s bow', tow: 'Tow the trawler to the green light buoy', dock: 'Stop here to land them',
     briefRun: 'Pass between each red and green buoy in turn.', briefRescue: 'Slow down beside people to lift them out, then bring them to the green light buoy.', briefTow: 'Get a line aboard and pull gently. A sudden jerk will part it.',
     keys: 'W/S engine, A/D wheel, drag to look around', touch: 'Drag sideways on the left to steer; set speed with the lever on the right', throttle: 'Engine lever',
@@ -76,7 +93,14 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     mute: '音を消す', unmute: '音を出す', full: '全画面', exitFull: '全画面を終了', locked: 'ロック中', allStars: '星 {n} / {m}',
     seas: ['夜明けの湾', '青いうねり', '冬の沖', '台風の夜'],
     seaNotes: ['風の弱い朝の湾。舵とエンジンに慣れましょう。', '遠い嵐から届く長いうねり。人が波の裏に隠れます。', '冷たい風と短く急な波。水の中では長くもちません。', '波高9m。横から受けると転覆します。'],
-    stage: names(['初めての海', '流された釣り人', '岩の庭', '三艇のカヤック', '漂ういかだ', '初めての曳航', '長い丘', '波の向こう', '風の陰', '転覆したヨット', '散らばった人たち', '止まったエンジン', '灰色の海', '短い数分', '海の牙', 'カニ漁船', '氷のしぶき', '綱を離すな', '目の壁', '赤い信号', '見えない水路', '墜ちたヘリ', '全員を連れて', '最後の曳航']),
+    stage: names(['初めての海', '流された釣り人', '厨房の火事', '流れ出た油', '朝の霧', '初めての曳航', '風の陰', '流された積み荷', '転覆したヨット', '燃える機関室', '夜の笛', '止まったエンジン', '海の牙', '吹雪の中へ', '黒い波', 'カニ漁船', '氷の海の炎', '綱を離すな', '目の壁', '雷に打たれた船', '裂けたタンカー', '暗い海', '全員を連れて', '最後の曳航']),
+    kinds: { run: '水路', rescue: '救助', fire: '火災', spill: '防除', search: '捜索', tow: '曳航' },
+    briefFire: '船首を炎に向けると放水します。20〜40mの距離を保ちましょう。', briefSpill: '黄色いブイのそばを通ると囲いが伸びます。油をぐるりと囲んでブイへ戻りましょう。', briefGoods: '黄色いブイのそばを通ると囲いが伸びます。漂う積み荷をぐるりと囲んでブイへ戻りましょう。', briefSearch: 'エンジンを切ると笛が聞こえます。その方へ進み、また止まって耳を澄ませましょう。',
+    fireGoal: '船首を炎に向けて · 残り{n}か所', fireTurn: '船首を炎の方へ回して', fireFar: '水が届きません。もっと近くへ', fireNear: '熱すぎます！離れて', fireOk: '命中！そのまま保って · 残り{n}か所',
+    spillPost: '黄色いブイのすぐ横を通って', spillRing: 'ぐるりと回って黄色いブイへ戻ろう', spillFast: '囲いが破れそうです。減速して', listen: 'エンジンを切って耳を澄ませて · 未発見{n}人', listening: '聞いています… · 未発見{n}人', heard: '笛の音！矢印の方です · 未発見{n}人',
+    hulk: '漁船の状態', drum: '囲いの残り', strain: '囲いの張り', dousedNote: 'ひとつ消しました！', relitNote: '隣の炎が燃え移りました。隣り合う火から続けて消しましょう。', fastNote: '囲いを伸ばし始めました。ゆっくり回りましょう。', missedNote: '囲いの外に{n}か所残りました。ブイからもっと大きく回りましょう。', tornNote: '速すぎて囲いが破れました。ブイからやり直しましょう。', shortNote: '囲いが足りません。ブイからもっと小さく回りましょう。', foundNote: '人が見えました！',
+    burnt: '漁船が燃えてしまいました', burntTip: '風を背にして30mほどで止まり、ひとつの炎が消えるまで船首を向け続けましょう。', tollHeat: '熱', heatTip: '火に近づきすぎました。水は40mまで届くので、少し離れて放水しましょう。', clearedFire: '火はすべて消えました', clearedSpill: '油をすべて囲みました',
+    clearedGoods: '積み荷をすべて集めました', daily: '今日の出動', dailyNote: '毎日変わる波、みんな同じ海', dailyDone: '今日 {time}秒 {stars}', streak: '{n}日連続', dailyShare: 'うねり救助隊 今日の出動 {date}「{name}」{time}秒 {stars}', photo: '写真で共有', photoSaved: '写真を保存しました',
     gate: 'ブイの間を通る {n}/{m}', pickup: '救助する場所 残り{n}か所', slow: '速度を落として横につけて', home: '緑の灯浮標へ戻ろう', hook: '漁船の船首に船尾を寄せて', tow: '漁船を緑の灯浮標まで曳こう', dock: '止まって降ろそう',
     briefRun: '赤と緑のブイの間を順に通ります。', briefRescue: '人の横で速度を落として引き上げ、緑の灯浮標まで連れて帰ります。', briefTow: '綱をかけてゆっくり曳きます。急に引くと切れます。',
     keys: 'W・S エンジン、A・D 舵、ドラッグで見回す', touch: '左側を左右にドラッグして舵、右のレバーで速度', throttle: 'エンジンレバー',
@@ -99,7 +123,14 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     mute: '静音', unmute: '打开声音', full: '全屏', exitFull: '退出全屏', locked: '未解锁', allStars: '星星 {n} / {m}',
     seas: ['黎明海湾', '蓝色涌浪', '冬日远海', '台风之夜'],
     seaNotes: ['微风清晨的海湾，先熟悉舵和引擎。', '远方风暴送来的长涌，人会藏在浪峰后面。', '寒风带来又短又陡的浪，落水的人撑不了多久。', '浪高9米。侧面迎浪就会翻船。'],
-    stage: names(['初次出航', '漂走的钓客', '礁石花园', '三艘皮划艇', '漂流的救生筏', '第一次拖航', '绵长的浪丘', '浪峰之后', '背风一侧', '倾覆的帆艇', '四散的人', '熄火的引擎', '灰色海面', '短短几分钟', '大海的獠牙', '捕蟹船', '冰冷飞沫', '抓紧缆绳', '眼墙', '红色信号', '看不见的水道', '坠海直升机', '一个都不少', '最后的拖航']),
+    stage: names(['初次出航', '漂走的钓客', '厨房起火', '泄漏的油', '清晨的雾', '第一次拖航', '背风一侧', '漂走的货物', '倾覆的帆艇', '机舱大火', '夜里的哨声', '熄火的引擎', '大海的獠牙', '风雪茫茫', '黑色潮水', '捕蟹船', '冰海之火', '抓紧缆绳', '眼墙', '遭雷击的船', '断裂的油轮', '黑暗的海', '一个都不少', '最后的拖航']),
+    kinds: { run: '水道', rescue: '救人', fire: '灭火', spill: '围油', search: '搜寻', tow: '拖航' },
+    briefFire: '船头对准火焰就会喷水。保持20到40米的距离。', briefSpill: '擦过黄色浮标，围栏就会放出。绕油污一圈，再回到浮标。', briefGoods: '擦过黄色浮标，围栏就会放出。绕漂浮的货物一圈，再回到浮标。', briefSearch: '关掉引擎就能听到哨声。朝那边开，再停下来听。',
+    fireGoal: '船头对准火焰 · 还剩{n}处', fireTurn: '把船头转向火焰', fireFar: '水够不着，再靠近些', fireNear: '太烫了！快后退', fireOk: '命中！保持住 · 还剩{n}处',
+    spillPost: '紧贴黄色浮标开过去', spillRing: '绕一整圈，回到黄色浮标', spillFast: '围栏快撕裂了，减速', listen: '关掉引擎仔细听 · 还有{n}人没找到', listening: '正在听… · 还有{n}人没找到', heard: '哨声！跟着箭头 · 还有{n}人没找到',
+    hulk: '渔船状况', drum: '剩余围栏', strain: '围栏拉力', dousedNote: '扑灭一处！', relitNote: '旁边的火又烧了过来。请把相邻的火接连扑灭。', fastNote: '围栏开始放出，慢慢绕。', missedNote: '还有{n}处在围栏外。从浮标开始，绕大一点。', tornNote: '太快了，围栏撕裂。从浮标重新开始。', shortNote: '围栏不够长。从浮标开始，绕小一点。', foundNote: '看到人了！',
+    burnt: '渔船烧毁了', burntTip: '背对着风，停在约30米处，让船头一直对准一处火焰，直到扑灭。', tollHeat: '高温', heatTip: '离火太近了。水能喷到40米，请离远一点再喷。', clearedFire: '火全部扑灭了', clearedSpill: '油污全部围住了',
+    clearedGoods: '货物全部收拢了', daily: '今日出动', dailyNote: '每天不同的海浪，所有人同一片海', dailyDone: '今天 {time}秒 {stars}', streak: '连续{n}天', dailyShare: '涌浪救援队 今日出动 {date}「{name}」{time}秒 {stars}', photo: '用图片分享', photoSaved: '图片已保存',
     gate: '穿过浮标 {n}/{m}', pickup: '还有{n}处待救', slow: '减速，靠到旁边', home: '回到绿色灯浮', hook: '把船尾靠近渔船船头', tow: '把渔船拖到绿色灯浮', dock: '停下来，让他们下船',
     briefRun: '依次从红、绿浮标之间穿过。', briefRescue: '在人旁边减速，把人拉上船，再送到绿色灯浮。', briefTow: '挂上缆绳慢慢拖。猛地一拽，缆绳就会断。',
     keys: 'W/S 引擎，A/D 舵，拖动鼠标环视', touch: '左侧左右拖动掌舵，右侧推杆控制速度', throttle: '引擎推杆',
@@ -122,7 +153,14 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     mute: 'Couper le son', unmute: 'Activer le son', full: 'Plein écran', exitFull: 'Quitter le plein écran', locked: 'Verrouillé', allStars: 'Étoiles {n} / {m}',
     seas: ['Baie de l’aube', 'Houle bleue', 'Large d’hiver', 'Nuit de typhon'],
     seaNotes: ['Un matin calme dans la baie, pour apprivoiser barre et moteur.', 'Longue houle d’une tempête lointaine. On disparaît derrière les crêtes.', 'Vent froid, mer courte et raide. Personne ne tient longtemps dans l’eau.', 'Neuf mètres de creux. Prise par le travers, elle vous retourne.'],
-    stage: names(['Premier jour', 'Le pêcheur emporté', 'Jardin de roches', 'Trois kayaks', 'Radeau à la dérive', 'Première remorque', 'Longues collines', 'Derrière la crête', 'Sous le vent', 'Voilier retourné', 'Dispersés', 'Moteur mort', 'Eau grise', 'Courtes minutes', 'Les dents', 'Le crabier', 'Embruns glacés', 'Tenir la remorque', 'Mur de l’œil', 'Fusée rouge', 'Chenal aveugle', 'Hélicoptère à la mer', 'Tout le monde', 'Dernière remorque']),
+    stage: names(['Premier jour', 'Le pêcheur emporté', 'Feu en cuisine', 'Pétrole à la mer', 'Brume du matin', 'Première remorque', 'Sous le vent', 'Cargaison perdue', 'Voilier retourné', 'Feu aux machines', 'Un sifflet dans la nuit', 'Moteur mort', 'Les dents', 'Aveuglé par la neige', 'Marée noire', 'Le crabier', 'Le feu et la glace', 'Tenir la remorque', 'Mur de l’œil', 'Frappé par la foudre', 'Pétrolier brisé', 'Eaux sombres', 'Tout le monde', 'Dernière remorque']),
+    kinds: { run: 'Chenal', rescue: 'Sauvetage', fire: 'Incendie', spill: 'Pollution', search: 'Recherche', tow: 'Remorque' },
+    briefFire: 'Pointez l’étrave vers les flammes et l’eau jaillit. Restez entre 20 et 40 m.', briefSpill: 'Frôlez la bouée jaune pour dérouler le barrage, entourez le pétrole et revenez à la bouée.', briefGoods: 'Frôlez la bouée jaune pour dérouler le barrage, entourez la cargaison et revenez à la bouée.', briefSearch: 'Coupez le moteur pour entendre un sifflet. Allez de ce côté, puis arrêtez-vous et écoutez encore.',
+    fireGoal: 'Pointez l’étrave vers les flammes · reste {n}', fireTurn: 'Tournez l’étrave vers les flammes', fireFar: 'L’eau tombe trop court. Approchez', fireNear: 'Trop chaud ! Reculez', fireOk: 'En plein dessus ! Tenez bon · reste {n}',
+    spillPost: 'Passez tout près de la bouée jaune', spillRing: 'Faites le tour complet jusqu’à la bouée jaune', spillFast: 'Le barrage se déchire. Ralentissez', listen: 'Coupez le moteur et écoutez · {n} hors de vue', listening: 'À l’écoute… · {n} hors de vue', heard: 'Un sifflet ! Suivez la flèche · {n} hors de vue',
+    hulk: 'Chalutier', drum: 'Barrage restant', strain: 'Traction', dousedNote: 'Un foyer éteint !', relitNote: 'Le feu voisin a repris. Éteignez les foyers voisins l’un après l’autre.', fastNote: 'Le barrage se déroule. Tournez en douceur.', missedNote: '{n} nappes sont restées dehors. Repartez de la bouée, plus large.', tornNote: 'Trop vite : le barrage s’est déchiré. Repartez de la bouée.', shortNote: 'Le barrage est trop court. Repartez de la bouée, plus serré.', foundNote: 'Quelqu’un en vue !',
+    burnt: 'Le chalutier a brûlé', burntTip: 'Arrêtez-vous à 30 m environ, vent dans le dos, et gardez l’étrave sur un seul foyer jusqu’au bout.', tollHeat: 'chaleur', heatTip: 'Vous étiez trop près du feu. L’eau porte à 40 m : gardez vos distances.', clearedFire: 'Le feu est éteint', clearedSpill: 'Le pétrole est contenu',
+    clearedGoods: 'Toute la cargaison est là', daily: 'Sortie du jour', dailyNote: 'De nouvelles vagues chaque jour, la même mer pour tous', dailyDone: 'Aujourd’hui {time} s {stars}', streak: '{n} jours d’affilée', dailyShare: 'Houle & Secours, sortie du jour {date} « {name} » {time} s {stars}', photo: 'En photo', photoSaved: 'Photo enregistrée',
     gate: 'Entre les bouées {n}/{m}', pickup: 'Sauvetages restants : {n}', slow: 'Ralentissez et accostez', home: 'Retour à la bouée à feu vert', hook: 'Présentez la poupe à l’étrave du chalutier', tow: 'Remorquez le chalutier à la bouée à feu vert', dock: 'Arrêtez-vous pour les débarquer',
     briefRun: 'Passez entre chaque bouée rouge et verte, dans l’ordre.', briefRescue: 'Ralentissez près des naufragés pour les hisser, puis ramenez-les à la bouée à feu vert.', briefTow: 'Passez la remorque et tirez doucement. Un à-coup la rompt.',
     keys: 'W/S (ou Z/S) moteur, A/D (ou Q/D) barre, glisser pour regarder', touch: 'Glissez à gauche pour barrer, réglez la vitesse avec le levier à droite', throttle: 'Levier moteur',
@@ -145,7 +183,14 @@ export const SWELL_COPY: Record<GameLocale, SwellCopy> = {
     mute: 'Silenciar', unmute: 'Activar sonido', full: 'Pantalla completa', exitFull: 'Salir de pantalla completa', locked: 'Bloqueado', allStars: 'Estrellas {n} / {m}',
     seas: ['Bahía del alba', 'Mar de fondo azul', 'Invierno mar adentro', 'Noche de tifón'],
     seaNotes: ['Una mañana de poco viento en la bahía, para conocer timón y motor.', 'Olas largas de una tormenta lejana. La gente desaparece tras las crestas.', 'Viento frío y olas cortas y empinadas. Nadie aguanta mucho en esta agua.', 'Olas de nueve metros. Si te toman de costado, vuelcas.'],
-    stage: names(['Primera luz', 'El pescador a la deriva', 'Jardín de rocas', 'Tres kayaks', 'Balsa perdida', 'Primer remolque', 'Colinas largas', 'Tras la cresta', 'A sotavento', 'Velero volcado', 'Dispersos', 'Motor parado', 'Agua gris', 'Minutos cortos', 'Los colmillos', 'El cangrejero', 'Rocío helado', 'Aguanta el cabo', 'Pared del ojo', 'Bengala roja', 'Canal a ciegas', 'Helicóptero al agua', 'Todos a bordo', 'Último remolque']),
+    stage: names(['Primera luz', 'El pescador a la deriva', 'Fuego en la cocina', 'Petróleo derramado', 'Niebla matinal', 'Primer remolque', 'A sotavento', 'Carga a la deriva', 'Velero volcado', 'Fuego en las máquinas', 'Un silbato en la noche', 'Motor parado', 'Los colmillos', 'Ciegos por la nieve', 'Marea negra', 'El cangrejero', 'Fuego y hielo', 'Aguanta el cabo', 'Pared del ojo', 'Alcanzado por un rayo', 'Petrolero partido', 'Aguas oscuras', 'Todos a bordo', 'Último remolque']),
+    kinds: { run: 'Canal', rescue: 'Rescate', fire: 'Incendio', spill: 'Vertido', search: 'Búsqueda', tow: 'Remolque' },
+    briefFire: 'Apunta la proa a las llamas y saldrá el agua. Quédate entre 20 y 40 m.', briefSpill: 'Roza la boya amarilla para soltar la barrera, rodea el petróleo y vuelve a la boya.', briefGoods: 'Roza la boya amarilla para soltar la barrera, rodea la carga y vuelve a la boya.', briefSearch: 'Para el motor para oír un silbato. Ve hacia allí, para y escucha otra vez.',
+    fireGoal: 'Apunta la proa a las llamas · quedan {n}', fireTurn: 'Gira la proa hacia las llamas', fireFar: 'El agua no llega. Acércate más', fireNear: '¡Demasiado calor! Aléjate', fireOk: '¡En el blanco! Aguanta ahí · quedan {n}',
+    spillPost: 'Pasa muy cerca de la boya amarilla', spillRing: 'Da la vuelta entera hasta la boya amarilla', spillFast: 'La barrera se rasga. Reduce', listen: 'Para el motor y escucha · {n} sin localizar', listening: 'Escuchando… · {n} sin localizar', heard: '¡Un silbato! Sigue la flecha · {n} sin localizar',
+    hulk: 'Pesquero', drum: 'Barrera restante', strain: 'Tirón', dousedNote: '¡Un fuego apagado!', relitNote: 'El fuego de al lado volvió a prender. Apaga seguidos los que están juntos.', fastNote: 'La barrera se está soltando. Gira con suavidad.', missedNote: 'Quedaron {n} manchas fuera. Empieza en la boya y abre más el giro.', tornNote: 'Demasiado rápido: la barrera se rasgó. Empieza otra vez en la boya.', shortNote: 'La barrera no alcanza. Empieza en la boya y cierra más el giro.', foundNote: '¡Alguien a la vista!',
+    burnt: 'El pesquero se quemó', burntTip: 'Detente a unos 30 m con el viento a la espalda y mantén la proa en un solo fuego hasta apagarlo.', tollHeat: 'calor', heatTip: 'Estabas demasiado cerca del fuego. El agua llega a 40 m: guarda distancia.', clearedFire: 'El fuego está apagado', clearedSpill: 'El petróleo está contenido',
+    clearedGoods: 'Toda la carga está reunida', daily: 'Aviso de hoy', dailyNote: 'Olas nuevas cada día, el mismo mar para todos', dailyDone: 'Hoy {time} s {stars}', streak: '{n} días seguidos', dailyShare: 'Rescate en el Oleaje, aviso de hoy {date} «{name}» {time} s {stars}', photo: 'En foto', photoSaved: 'Foto guardada',
     gate: 'Entre las boyas {n}/{m}', pickup: 'Rescates pendientes: {n}', slow: 'Reduce y ponte al costado', home: 'Vuelve a la boya de luz verde', hook: 'Acerca tu popa a la proa del pesquero', tow: 'Remolca el pesquero hasta la boya de luz verde', dock: 'Detente para desembarcarlos',
     briefRun: 'Pasa entre cada boya roja y verde, en orden.', briefRescue: 'Reduce junto a la gente para subirla y llévala a la boya de luz verde.', briefTow: 'Pasa el cabo y tira con suavidad. Un tirón brusco lo rompe.',
     keys: 'W/S motor, A/D timón, arrastra para mirar', touch: 'Arrastra a la izquierda para el timón; fija la velocidad con la palanca de la derecha', throttle: 'Palanca del motor',
