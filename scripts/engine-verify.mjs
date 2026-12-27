@@ -29,6 +29,8 @@ const REQUIRED_MODULES = [
 
 const REAL_GAME_WIRING = [
   { file: 'src/lib/games/gravity-atlas/sim.ts', expect: "from '../engine/sim-bridge'" },
+  { file: 'src/lib/games/gravity-atlas/sfx.ts', expect: "from '../engine/audio-bank'" },
+  { file: 'src/lib/games/engine/webgpu-particles.ts', expect: "from './style-shaders'" },
   { file: 'src/components/games/gravity-atlas/scene.ts', expect: "from '../../../lib/games/engine/webgpu-particles'" },
   { file: 'src/components/games/gravity-atlas/scene.ts', expect: "from '../../../lib/games/gravity-atlas/frame-governor'" },
   { file: 'src/components/games/gravity-atlas/scene.ts', expect: "from '../../../lib/games/gravity-atlas/camera'" },

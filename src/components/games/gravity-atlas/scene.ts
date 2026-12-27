@@ -9,7 +9,7 @@ import { BODY_STRIDE, type GravitySim } from '../../../lib/games/gravity-atlas/s
 import { isSoftwareRenderer } from '../../../lib/games/gravity-atlas/backend';
 import { OrbitalCameraRig } from '../../../lib/games/gravity-atlas/camera';
 import { FrameBudgetGovernor, type FrameBudgetMetrics } from '../../../lib/games/gravity-atlas/frame-governor';
-import { createParticlePass, packParticleUniforms, UNIFORM_FLOATS, type ParticlePass } from '../../../lib/games/engine/webgpu-particles';
+import { createParticlePass, packParticleOccluders, packParticleUniforms, UNIFORM_FLOATS, type ParticlePass } from '../../../lib/games/engine/webgpu-particles';
 import type { BodyKind } from '../../../lib/games/gravity-atlas/systems';
 import {
   ATMO_FRAG, BODY_VERT, CORONA_FRAG, CORONA_VERT, DUST_FRAG, DUST_VERT, HOLE_FRAG, PLANET_FRAG, PLUME_FRAG, RIBBON_FRAG,
@@ -709,6 +709,11 @@ export class AtlasScene {
       const count = this.dustSim && this.dustCount > 0 ? this.particlePass.upload(this.dustSim.particles, this.dustCount) : 0;
       const pointSize = Math.max(2, Math.min(8, (220 / Math.max(12, pose.distance)) * ratio));
       packParticleUniforms(this.viewProjMat.elements, this.width * ratio, this.height * ratio, pointSize, this.time.value, this.particleUniforms);
+      if (this.dustSim) {
+        packParticleOccluders(this.camera.position, this.dustSim.bodies, this.dustSim.bodyCount, BODY_STRIDE, this.particleUniforms);
+      } else {
+        this.particleUniforms[23] = 0;
+      }
       this.particlePass.render(this.particleUniforms, count);
     }
 
