@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,8 +11,9 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { FIELD_H, FIELD_W, GONGGI_SLUG, HAND, LEVELS, LIVES, STAGE_COUNT, STEPS, airFor, motherY, need, newGonggi, starsFor, stepGonggi, tap, toss, type GonggiState, type TapResult } from "../../lib/games/gonggi-toss";
+import { FIELD_H, FIELD_W, GONGGI_SLUG, HAND, LEVELS, buildLevel, LIVES, STAGE_COUNT, STEPS, airFor, motherY, need, newGonggi, starsFor, stepGonggi, tap, toss, type GonggiState, type TapResult } from "../../lib/games/gonggi-toss";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -98,8 +100,8 @@ export default function GonggiToss({ locale: pageLocale }: { locale?: string }) 
   const pops = useRef<Pop[]>([]);
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
-  const level = LEVELS[stage];
-
+  const [board, setBoard] = useState<(typeof LEVELS)[number]>(LEVELS[0]);
+  const level = board;
   useRunRecord(GONGGI_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
@@ -115,15 +117,17 @@ export default function GonggiToss({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((st: number) => {
+    const fresh = rollStage(buildLevel, st);
+    setBoard(fresh);
     setStage(st);
-    sRef.current = newGonggi(st);
+    sRef.current = newGonggi(st, fresh);
     flick.current = null;
     flies.current = [];
     parts.current = [];
     pops.current = [];
     setOver(null);
     setTouched(false);
-    setHud({ step: LEVELS[st].steps[0], need: STEPS[LEVELS[st].steps[0] - 1][0], lives: LIVES });
+    setHud({ step: fresh.steps[0], need: STEPS[fresh.steps[0] - 1][0], lives: LIVES });
   }, []);
 
   useEffect(() => {
@@ -368,7 +372,7 @@ export default function GonggiToss({ locale: pageLocale }: { locale?: string }) 
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

@@ -9,6 +9,7 @@
  *
  * Pure and deterministic: each stage's pour is seeded, and bowl orders are dealt with Fisher–Yates.
  */
+import { mixSeed } from "./stage-variety";
 
 export const OGOK_SLUG = "ogokbap-sort";
 export const STAGE_COUNT = 30;
@@ -211,9 +212,9 @@ function shape(stage: number) {
   };
 }
 
-export function buildStage(stage: number): OgokStage {
+export function buildStage(stage: number, variant = 0): OgokStage {
   const sh = shape(stage);
-  const rng = mulberry(10100 + stage * 43);
+  const rng = mulberry(mixSeed(10100 + stage * 43, variant));
   const order = [0, 1, 2, 3, 4];
   if (sh.shuffle) {
     for (let i = order.length - 1; i > 0; i--) {

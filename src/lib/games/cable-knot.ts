@@ -9,6 +9,8 @@
  * so an answer always exists.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const CABLE_SLUG = "cable-knot";
 export const STAGE_COUNT = 30;
 
@@ -204,9 +206,9 @@ function shape(stage: number) {
 /** Human-like untanglers: weigh the best three moves and take one, a careless move one time in ten. */
 export const HUMAN_UNTANGLERS: UntanglerOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ breadth: 3, slip: 0.1, seed }));
 
-export function layout(stage: number, attempt: number): CableStage | null {
+export function layout(stage: number, attempt: number, variant = 0): CableStage | null {
   const sh = shape(stage);
-  const rng = mulberry(371000 + stage * 239 + attempt * 7919);
+  const rng = mulberry(mixSeed(371000 + stage * 239 + attempt * 7919, variant));
   const n = sh.plugs;
   const total = n + sh.spare;
   // sockets scattered over the desk, kept apart
@@ -244,10 +246,10 @@ export function layout(stage: number, attempt: number): CableStage | null {
 }
 
 /** Sets the move limit from slower human-like untanglers with room to spare; random moving must run out. */
-export function buildStage(stage: number): CableStage {
+export function buildStage(stage: number, variant = 0): CableStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 1500; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     if (!st) continue;
     st.limit = 120;
     const quick = pilot(st, { breadth: 1, seed: 1 });

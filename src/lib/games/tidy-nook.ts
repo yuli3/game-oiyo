@@ -1,3 +1,4 @@
+import { mixSeed } from "./stage-variety";
 /**
  * Tidy Nook (아늑한 방 정리) — an original cozy packing puzzle (2026-11-21).
  *
@@ -81,10 +82,10 @@ export function roomSize(index: number): { w: number; h: number; blocked: number
 }
 
 /** Builds room `index` deterministically. */
-export function buildRoom(index: number): Room {
+export function buildRoom(index: number, variant = 0): Room {
   const { w, h, blocked: blockedCount } = roomSize(index);
   for (let attempt = 0; attempt < 200; attempt++) {
-    const r = rng(4242 + index * 977 + attempt * 31);
+    const r = rng(mixSeed(4242 + index * 977 + attempt * 31, variant));
     const blocked: Cell[] = [];
     while (blocked.length < blockedCount) {
       const c: Cell = [Math.floor(r() * w), Math.floor(r() * h)];

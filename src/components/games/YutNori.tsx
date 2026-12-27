@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, Volume2, VolumeX, RotateCcw, Users, Bot } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -492,7 +493,7 @@ export default function YutNori({ locale: pageLocale }: { locale?: string }) {
 
       {ai && (
         <details className="rounded-lg border border-border p-2">
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={AI_LEVELS} current={level} cleared={cleared} /></summary>
           <div className="pt-2">
             <StageBar count={AI_LEVELS} current={level} cleared={cleared} locale={locale} onSelect={(i) => reset("ai", i)} />
           </div>

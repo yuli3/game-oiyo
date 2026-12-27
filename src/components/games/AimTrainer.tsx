@@ -52,6 +52,7 @@ import { createAimSfx, type AimSfx } from "../../lib/games/aim-sfx";
 import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 
 import UnityEditionLabel, { UnityEditionBlurb } from "../ui/game/UnityEditionLabel";
+import { pickText } from "../../lib/games/pick-text";
 /* ────────────────────────────────────────────────────────────────────────────
  * Pro Aim Trainer — 5 modes × 4 difficulties, mouse + touch, FPS-grade metrics,
  * personal bests (localStorage via records.ts) and rank flavour. Single-file game
@@ -1347,7 +1348,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
               className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2 text-sm font-bold hover:bg-muted"
             >
               <Share2 className="size-4" />
-              <span>{shareCardCopied ? (locale === "ko" ? "✓ 카드 복사됨" : "✓ Copied") : (locale === "ko" ? "결과 카드 복사" : "Share Card")}</span>
+              <span>{shareCardCopied ? (pickText(locale, { ko: "✓ 카드 복사됨", en: "✓ Copied", ja: "✓ コピーしました", zh: "✓ 已复制", fr: "✓ Copié", es: "✓ Copiado" })) : (pickText(locale, { ko: "결과 카드 복사", en: "Share Card", ja: "カードをシェア", zh: "分享卡片", fr: "Partager la carte", es: "Compartir tarjeta" }))}</span>
             </button>
           </div>
         </div>

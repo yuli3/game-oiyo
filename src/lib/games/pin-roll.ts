@@ -313,3 +313,46 @@ export function buildStage(stage: number): PinStage {
 
 /** The 30 lanes, built once by scripts/build-pin-roll-stages.ts (building takes a while, too slow for a page). */
 export { PIN_STAGES } from "./pin-roll-stages";
+
+/** A mirrored lane for replays (stage-variety, 2026-12-26): posts flipped about the middle of the lane. */
+export function stageVariant(st: PinStage, variant: number): PinStage {
+  if (!(variant & 1)) return st;
+  return { ...st, posts: st.posts.map(([x, y]) => [LANE_L + LANE_R - x, y]) };
+}
+
+/**
+ * Per stage, the turned boards checked offline (2026-12-26) to be as fair as the original: the careful and
+ * human-like bots win at least as often and as well, and no random run that lost on the original wins.
+ */
+export const PIN_VARIANTS: readonly (readonly number[])[] = [
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+];

@@ -15,6 +15,7 @@ import { clearMemoryCardSave, loadMemoryCardSave, storeMemoryCardSave } from '@/
 import { MEMORY_SPRITES, MEMORY_CARD_GAME_UI_SPRITES, memoryFaceName, memoryFaceSrc, getSpriteUrl } from '@/lib/games/sprites';
 import { useCardTiltPro, MobileHapticsPro } from '@/lib/games/engine-suite-unified';
 import { shareCardLabel } from '../../lib/games/share-labels';
+import { pickText } from "../../lib/games/pick-text";
 
 function TiltMemoryButton({
   children,
@@ -381,7 +382,7 @@ const MemoryCardGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
         {state && (
           <>
             <div className="mb-3 flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-muted-foreground" role="status" aria-live="polite">{restored ? (locale === 'ko' ? '이전 게임을 복원했습니다' : 'Game restored') : `${state.gridSize} · ${state.cards.length} cards`}</span>
+              <span className="text-xs font-bold text-muted-foreground" role="status" aria-live="polite">{restored ? (pickText(locale, { ko: '이전 게임을 복원했습니다', en: 'Game restored', ja: "ゲームを復元しました", zh: "已恢复游戏", fr: "Partie restaurée", es: "Partida restaurada" })) : `${state.gridSize} · ${state.cards.length} cards`}</span>
               <div className="flex gap-2">
                 <TiltMemoryButton onClick={togglePause} className="min-h-11 rounded-xl border border-border px-3 text-sm font-bold hover:bg-muted" ariaLabel="Pause">
                   {paused ? '▶' : 'Ⅱ'} <span className="sr-only">Pause</span>
@@ -415,7 +416,7 @@ const MemoryCardGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
               <p className="text-sm font-mono font-bold text-foreground/90 mt-1">
                 {formatTime(elapsedMs)} — {state.flips} {t.flipsUnit}
               </p>
-              <p className="mt-1 text-xs font-bold text-muted-foreground">{locale === 'ko' ? `쌍당 ${(state.flips / totalPairs).toFixed(1)}회 · 다음 목표 ${Math.max(totalPairs * 2, state.flips - 2)}회` : `${(state.flips / totalPairs).toFixed(1)} flips/pair · Next ${Math.max(totalPairs * 2, state.flips - 2)}`}</p>
+              <p className="mt-1 text-xs font-bold text-muted-foreground">{pickText(locale, { ko: `쌍당 ${(state.flips / totalPairs).toFixed(1)}회 · 다음 목표 ${Math.max(totalPairs * 2, state.flips - 2)}회`, en: `${(state.flips / totalPairs).toFixed(1)} flips/pair · Next ${Math.max(totalPairs * 2, state.flips - 2)}`, ja: `${(state.flips / totalPairs).toFixed(1)}回/ペア · 次の目標 ${Math.max(totalPairs * 2, state.flips - 2)}`, zh: `${(state.flips / totalPairs).toFixed(1)} 次/对 · 下一目标 ${Math.max(totalPairs * 2, state.flips - 2)}`, fr: `${(state.flips / totalPairs).toFixed(1)} retournements/paire · Objectif ${Math.max(totalPairs * 2, state.flips - 2)}`, es: `${(state.flips / totalPairs).toFixed(1)} giros/pareja · Siguiente ${Math.max(totalPairs * 2, state.flips - 2)}` })}</p>
               {best && <p className="mt-1 text-xs text-muted-foreground">PB · {best.flips} · {formatTime(best.timeMs)}</p>}
               <div className="mt-3 flex flex-wrap justify-center gap-2">
                 <TiltMemoryButton

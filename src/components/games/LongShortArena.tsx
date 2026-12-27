@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Minimize2, Pause, Play, RotateCcw, Shuffle, Trophy, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -757,7 +758,7 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
         </section>
       ) : (
         <details className="rounded-lg border border-border p-2" open>
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
           <div className="pt-2">
             <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => setStage(i)} />
           </div>

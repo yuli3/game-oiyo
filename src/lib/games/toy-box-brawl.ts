@@ -11,6 +11,8 @@
  * Pure and deterministic: every shop and every enemy line is seeded per stage.
  */
 
+import { mixSeed, rollFair } from "./stage-variety";
+
 export const TOY_SLUG = "toy-box-brawl";
 export const STAGE_COUNT = 30;
 export const MAX_LINE = 5;
@@ -284,18 +286,18 @@ function shape(stage: number) {
 /** Human-like coaches used to check a stage: they buy what looks good, put walls in front, and retry up to three lines. */
 export const HUMAN_COACHES: CoachOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ tries: 3, noise: 0.2, seed }));
 
-function layout(stage: number, attempt: number): ToyStage {
+function layout(stage: number, attempt: number, variant = 0): ToyStage {
   const sh = shape(stage);
-  const rng = mulberry(291000 + stage * 191 + attempt * 7919);
+  const rng = mulberry(mixSeed(291000 + stage * 191 + attempt * 7919, variant));
   const shop = Array.from({ length: sh.shop }, () => KINDS[Math.floor(rng() * KINDS.length)]);
   const enemy = Array.from({ length: sh.enemies }, () => toy(KINDS[Math.floor(rng() * KINDS.length)], sh.bonus + (rng() < (stage % 9) / 12 ? 1 : 0)));
   return { stage, shop, coins: sh.coins, enemy, best: 0 };
 }
 
 /** Lays shelves and enemy boxes out until the enemy can be beaten, human-like coaches beat it, and random lines don't. */
-export function buildStage(stage: number): ToyStage {
+function rollShelf(stage: number, variant = 0): ToyStage {
   for (let attempt = 0; attempt < 3000; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     // cheap checks first: human-like coaches win, random lines lose
     if (HUMAN_COACHES.filter((o) => pilot(st, o).won).length < 5) continue;
     if ([1, 2, 3].filter((seed) => pilot(st, { mode: "random", tries: 1, seed }).won).length > 0) continue;
@@ -315,6 +317,11 @@ export function buildStage(stage: number): ToyStage {
     return st;
   }
   throw new Error(`toy-box-brawl stage ${stage + 1}: no fair box`);
+}
+
+/** A fresh shelf per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): ToyStage {
+  return rollFair(variant, (v) => rollShelf(stage, v), (st) => [21, 22, 23, 24, 25, 26, 27, 28].filter((seed) => pilot(st, { mode: "random", tries: 1, seed }).won).length <= 1);
 }
 
 export const TOY_STAGES: ToyStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));

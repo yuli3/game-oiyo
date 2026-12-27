@@ -8,6 +8,8 @@
  * Pure and deterministic: every car park is seeded per stage.
  */
 
+import { mixSeed, rollFair } from "./stage-variety";
+
 export const PARKING_SLUG = "parking-out";
 export const STAGE_COUNT = 30;
 export const MAX_BUMPS = 3;
@@ -165,9 +167,9 @@ function shape(stage: number) {
   };
 }
 
-function layout(stage: number, attempt: number): ParkingStage {
+function layout(stage: number, attempt: number, variant = 0): ParkingStage {
   const sh = shape(stage);
-  const rng = mulberry(261000 + stage * 173 + attempt * 7919);
+  const rng = mulberry(mixSeed(261000 + stage * 173 + attempt * 7919, variant));
   const w = sh.size;
   const h = sh.size;
   const taken = new Set<number>();
@@ -202,10 +204,10 @@ function layout(stage: number, attempt: number): ParkingStage {
 export const HUMAN_DRIVERS: DriverOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ rash: 0.04, look: 1.2, seed }));
 
 /** Parks cars until the lot can be cleared, is deep enough for the stage, and human-like drivers clear it. */
-export function buildStage(stage: number): ParkingStage {
+function rollLot(stage: number, variant = 0): ParkingStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 2000; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     const d = depth(st);
     if (!Number.isFinite(d) || d < sh.minDepth) continue;
     if (HUMAN_DRIVERS.filter((o) => pilot(st, o).won).length < 5) continue;
@@ -214,6 +216,11 @@ export function buildStage(stage: number): ParkingStage {
     return st;
   }
   throw new Error(`parking-out stage ${stage + 1}: no fair lot`);
+}
+
+/** A fresh car park per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): ParkingStage {
+  return rollFair(variant, (v) => rollLot(stage, v), () => true);
 }
 
 export const PARKING_STAGES: ParkingStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeftRight, Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -13,6 +14,7 @@ import {
   BOMB, BUBBLE_SLUG, DANGER_ROW, EMPTY, FIELD_H, FIELD_W, LEVEL_COUNT, R, RAINBOW, ROW_H, SHOOTER, STONE,
   aimAngle, cellCenter, clampAngle, newGame, resolveShot, rowLength, stars, swap, traceShot, type GameState,
 } from "../../lib/games/bubble-garden";
+import { freshVariant } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -214,7 +216,7 @@ export default function BubbleGarden({ locale: pageLocale }: { locale?: string }
   }, []);
 
   const load = useCallback((i: number) => {
-    setState(newGame(i));
+    setState(newGame(i, undefined, freshVariant()));
     particles.current = [];
     fallers.current = [];
     flight.current = null;
@@ -540,7 +542,7 @@ export default function BubbleGarden({ locale: pageLocale }: { locale?: string }
       )}
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={LEVEL_COUNT} current={state.level} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={LEVEL_COUNT} current={state.level} cleared={cleared} locale={locale} onSelect={load} />
         </div>

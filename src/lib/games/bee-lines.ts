@@ -8,6 +8,7 @@
  * Pure and deterministic: every meadow is a random path through every square (seeded per stage), cut into pieces whose
  * ends are the flowers, so it can always be filled.
  */
+import { mixSeed, rollFair } from "./stage-variety";
 
 export const BEE_SLUG = "bee-lines";
 export const STAGE_COUNT = 30;
@@ -269,11 +270,11 @@ function shape(stage: number) {
   };
 }
 
-export function buildStage(stage: number): BeeStage {
+function rollStage(stage: number, variant: number): BeeStage {
   const sh = shape(stage);
   const n = sh.n;
   for (let attempt = 0; attempt < 400; attempt++) {
-    const rng = mulberry(731000 + stage * 487 + attempt * 7919);
+    const rng = mulberry(mixSeed(731000 + stage * 487 + attempt * 7919, variant));
     const path = hamiltonian(n, rng);
     // cut it into pieces of a few squares each; the ends become flowers
     const pieces: number[][] = [];
@@ -296,6 +297,11 @@ export function buildStage(stage: number): BeeStage {
     return st;
   }
   throw new Error(`bee-lines stage ${stage + 1}: no fair meadow`);
+}
+
+/** A fresh layout per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): BeeStage {
+  return rollFair(variant, (v) => rollStage(stage, v), (st) => st.stage >= 18 || solve(st) !== null);
 }
 
 export const BEE_STAGES: BeeStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));

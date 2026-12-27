@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Undo2, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,8 +11,9 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { GOTGAM_SLUG, PUZZLES, STAGE_COUNT, freeHooks, hang, hookKey, newBoard, par, solved, starsFor, torques, type GotgamBoard, type GotgamPuzzle } from "../../lib/games/gotgam-mobile";
+import { GOTGAM_SLUG, PUZZLES, buildPuzzle, STAGE_COUNT, freeHooks, hang, hookKey, newBoard, par, solved, starsFor, torques, type GotgamBoard, type GotgamPuzzle } from "../../lib/games/gotgam-mobile";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -138,8 +140,8 @@ export default function GotgamMobile({ locale: pageLocale }: { locale?: string }
   const parts = useRef<PixelParticle[]>([]);
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
-  const puzzle = PUZZLES[stage];
-
+  const [board, setBoard] = useState<(typeof PUZZLES)[number]>(PUZZLES[0]);
+  const puzzle = board;
   useRunRecord(GOTGAM_SLUG, Boolean(over), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
@@ -149,8 +151,10 @@ export default function GotgamMobile({ locale: pageLocale }: { locale?: string }
   }, []);
 
   const start = useCallback((st: number) => {
+    const fresh = rollStage(buildPuzzle, st);
+    setBoard(fresh);
     setStage(st);
-    bRef.current = newBoard(PUZZLES[st]);
+    bRef.current = newBoard(fresh);
     hist.current = [];
     angles.current = [0, 0, 0];
     drag.current = null;
@@ -444,7 +448,7 @@ export default function GotgamMobile({ locale: pageLocale }: { locale?: string }
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

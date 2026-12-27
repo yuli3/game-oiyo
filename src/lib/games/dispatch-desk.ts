@@ -10,6 +10,7 @@
  *
  * Pure and deterministic: every shift's calls and crew are seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const DISPATCH_SLUG = "dispatch-desk";
 export const STAGE_COUNT = 30;
@@ -236,9 +237,9 @@ const CREW_SETS: Array<[number, number, number]> = [[5, 2, 2], [2, 5, 2], [2, 2,
 /** Human-like dispatchers used to set the mark: a second to notice a call, half a second a tap. */
 export const HUMAN_DISPATCHERS: DispatcherOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ notice: 1, tap: 0.5, seed }));
 
-export function buildStage(stage: number): DispatchStage {
+export function buildStage(stage: number, variant = 0): DispatchStage {
   const sh = shape(stage);
-  const rng = mulberry(181000 + stage * 113);
+  const rng = mulberry(mixSeed(181000 + stage * 113, variant));
   const crew: Crew[] = CREW_SETS.slice(0, sh.crew).map((s) => ({ skills: [...s] as [number, number, number] }));
   const calls: Call[] = [];
   for (let k = 0; k < sh.calls; k++) {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Maximize2, Minimize2, Share2, Swords, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Card, CardContent } from "../ui/card";
@@ -498,7 +499,7 @@ export default function LinkDuel({ locale: pageLocale }: { locale?: string }) {
       )}
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.leagues}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.leagues}<StageCount count={DUEL_LEAGUES} current={league} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={DUEL_LEAGUES} current={league} cleared={cleared} locale={locale} onSelect={pickLeague} />
         </div>

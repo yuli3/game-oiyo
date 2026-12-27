@@ -2,6 +2,8 @@
 // 7x7 빙판 슬라이드 퍼즐 코어 엔진. 바위 스토퍼·깨지는 얇은 얼음·방향 부스트·물 빠짐·
 // 경로 미리보기·1수 되돌리기(Undo)·BFS 최단 해법 검증을 순수 함수로 분리했어요.
 
+import { mixSeed } from "./stage-variety";
+
 export const SNOWY_BOARD_SIZE = 7;
 
 export type SnowyDir = "up" | "down" | "left" | "right";
@@ -47,6 +49,8 @@ export interface SnowySnapshot {
 export interface SnowySlideState extends SnowySnapshot {
   stageIndex: number;
   par: number;
+  /** The board this play started from (rolled fresh per play), so a retry replays the same one. */
+  layout: readonly string[];
   history: SnowySnapshot[];
   lastStep: SnowySlideStep | null;
   lastDir: SnowyDir;
@@ -81,7 +85,7 @@ function boostDirOf(tile: SnowyTile): SnowyDir | null {
 }
 
 // 10 handcrafted 7x7 glacier stages; every stage is BFS-verified solvable in snowy-slide.test.ts.
-export const SNOWY_STAGES: readonly SnowyStageDef[] = [
+const HAND_STAGES: readonly SnowyStageDef[] = [
   {
     id: 1,
     nameKo: "첫 미끄러짐",
@@ -238,9 +242,16 @@ export function cloneGrid(grid: readonly (readonly SnowyTile[])[]): SnowyTile[][
   return grid.map((row) => [...row]);
 }
 
-export function createSnowySlideState(stageIndex = 0): SnowySlideState {
+export function createSnowySlideState(stageIndex = 0, variant = 0): SnowySlideState {
   const safeIdx = ((stageIndex % SNOWY_STAGES.length) + SNOWY_STAGES.length) % SNOWY_STAGES.length;
-  const stage = SNOWY_STAGES[safeIdx];
+  const stage = snowyStageDef(safeIdx, variant);
+  return snowyStateFrom(safeIdx, stage.layout, stage.par);
+}
+
+/** A fresh start on a given board (retry keeps the board, a new play rolls a new one). */
+export function snowyStateFrom(stageIndex: number, layout: readonly string[], par: number): SnowySlideState {
+  const safeIdx = stageIndex;
+  const stage = { layout, par };
   const grid: SnowyTile[][] = [];
   let bear: GridPos = { row: 1, col: 1 };
 
@@ -258,6 +269,7 @@ export function createSnowySlideState(stageIndex = 0): SnowySlideState {
   return {
     stageIndex: safeIdx,
     par: stage.par,
+    layout: stage.layout,
     bear,
     grid,
     moves: 0,
@@ -417,7 +429,11 @@ export function computeSnowyStars(moves: number, par: number): 1 | 2 | 3 {
 }
 
 export function solveSnowyStageBfs(stageIndex: number, maxDepth = 12): number | null {
-  const initial = createSnowySlideState(stageIndex);
+  return solveSnowyLayout(SNOWY_STAGES[stageIndex].layout, maxDepth);
+}
+
+export function solveSnowyLayout(layout: readonly string[], maxDepth = 12): number | null {
+  const initial = snowyStateFrom(0, layout, 0);
   const encode = (s: SnowySlideState) =>
     `${s.bear.row},${s.bear.col}|${s.grid.map((row) => row.join(",")).join(";")}`;
 
@@ -455,4 +471,109 @@ export function runSnowySlideAudit(): {
   }));
   const solvableStages = shortestMoves.filter((s) => s.optimal !== null).length;
   return { totalStages: SNOWY_STAGES.length, solvableStages, shortestMoves };
+}
+
+// ---------------------------------------------------------------------------
+// 30 stages, a new board every play (세운 2026-12-26: "계속 랜덤하게, 점점 어렵게").
+// Stages 1-10 are the hand-made boards, turned or mirrored at random each play (the solution
+// turns with them, so par holds). Stages 11-30 are rolled from scratch: more rocks, then thin
+// ice, then boosts, then water holes, and the shortest solution grows from 3 to 8 slides.
+
+export const SNOWY_HAND_COUNT = HAND_STAGES.length;
+export const SNOWY_STAGE_COUNT = 30;
+
+function mulberry(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const TURN: Record<string, string> = { "^": ">", ">": "v", v: "<", "<": "^" };
+const MIRROR: Record<string, string> = { "<": ">", ">": "<" };
+
+/** One of the 8 symmetries of the square board (0 = as drawn); boost arrows turn with the board. */
+export function transformLayout(layout: readonly string[], k: number): string[] {
+  const n = SNOWY_BOARD_SIZE;
+  let g = layout.map((row) => row.split(""));
+  for (let r = 0; r < (k & 3); r++) g = g.map((_, i) => g.map((row) => TURN[row[i]] ?? row[i]).reverse());
+  if (k & 4) g = g.map((row) => row.map((ch) => MIRROR[ch] ?? ch).reverse());
+  return g.slice(0, n).map((row) => row.join(""));
+}
+
+/** Shortest-solution window for a rolled stage (index 10-29). */
+export function snowyMoveWindow(stageIndex: number): [number, number] {
+  const lo = Math.min(7, 3 + Math.floor((stageIndex - SNOWY_HAND_COUNT) / 4));
+  return [lo, lo + 1];
+}
+
+export function rollSnowyLayout(stageIndex: number, seed: number): SnowyStageDef | null {
+  const lv = stageIndex - SNOWY_HAND_COUNT; // 0..19
+  const [lo, hi] = snowyMoveWindow(stageIndex);
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const rng = mulberry(seed * 7919 + attempt * 104729 + stageIndex * 31);
+    const g: string[][] = Array.from({ length: SNOWY_BOARD_SIZE }, (_, r) =>
+      Array.from({ length: SNOWY_BOARD_SIZE }, (_, c) => (r === 0 || c === 0 || r === SNOWY_BOARD_SIZE - 1 || c === SNOWY_BOARD_SIZE - 1 ? "#" : ".")),
+    );
+    const cells: Array<[number, number]> = [];
+    for (let r = 1; r < SNOWY_BOARD_SIZE - 1; r++) for (let c = 1; c < SNOWY_BOARD_SIZE - 1; c++) cells.push([r, c]);
+    for (let i = cells.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [cells[i], cells[j]] = [cells[j], cells[i]];
+    }
+    const take = () => cells.pop()!;
+    const [sr, sc] = take();
+    g[sr][sc] = "S";
+    const [gr, gc] = take();
+    g[gr][gc] = "G";
+    const rocks = 3 + Math.floor(rng() * 4);
+    for (let i = 0; i < rocks; i++) { const [r, c] = take(); g[r][c] = "#"; }
+    // a gap in the outer wall lets a careless slide go into the sea
+    if (lv >= 4 && rng() < 0.6) {
+      const side = Math.floor(rng() * 4), at = 1 + Math.floor(rng() * (SNOWY_BOARD_SIZE - 2));
+      const [r, c] = side === 0 ? [0, at] : side === 1 ? [SNOWY_BOARD_SIZE - 1, at] : side === 2 ? [at, 0] : [at, SNOWY_BOARD_SIZE - 1];
+      g[r][c] = ".";
+    }
+    const cracked = lv >= 3 ? 1 + Math.floor(rng() * (1 + lv / 6)) : 0;
+    for (let i = 0; i < cracked; i++) { const [r, c] = take(); g[r][c] = "C"; }
+    const boosts = lv >= 7 ? Math.floor(rng() * (1 + lv / 7)) : 0;
+    for (let i = 0; i < boosts; i++) { const [r, c] = take(); g[r][c] = "^>v<"[Math.floor(rng() * 4)]; }
+    const holes = lv >= 11 ? 1 + Math.floor(rng() * 2) : 0;
+    for (let i = 0; i < holes; i++) { const [r, c] = take(); g[r][c] = "X"; }
+    const layout = g.map((row) => row.join(""));
+    const best = solveSnowyLayout(layout, hi);
+    if (best === null || best < lo) continue;
+    return { id: stageIndex + 1, nameKo: `빙원 ${stageIndex + 1}`, nameEn: `Ice Field ${stageIndex + 1}`, par: best, layout };
+  }
+  return null;
+}
+
+function fixedRolled(stageIndex: number): SnowyStageDef {
+  for (let seed = 1; seed < 200; seed++) {
+    const d = rollSnowyLayout(stageIndex, 6100 + stageIndex * 53 + seed);
+    if (d) return d;
+  }
+  throw new Error(`snowy-slide stage ${stageIndex + 1}: no board`);
+}
+
+export const SNOWY_STAGES: readonly SnowyStageDef[] = [
+  ...HAND_STAGES,
+  ...Array.from({ length: SNOWY_STAGE_COUNT - HAND_STAGES.length }, (_, i) => fixedRolled(HAND_STAGES.length + i)),
+];
+
+/** The board for one play: variant 0 is the fixed board, any other variant a fresh one. */
+export function snowyStageDef(stageIndex: number, variant = 0): SnowyStageDef {
+  const fixed = SNOWY_STAGES[stageIndex];
+  if (!variant) return fixed;
+  if (stageIndex < SNOWY_HAND_COUNT) return { ...fixed, layout: transformLayout(fixed.layout, variant % 8) };
+  // long puzzles are rare on a 7x7 board: try a few seeds before falling back to the fixed board
+  for (let k = 0; k < 6; k++) {
+    const d = rollSnowyLayout(stageIndex, mixSeed(stageIndex * 977 + 13 + k * 7, variant));
+    if (d) return d;
+  }
+  return fixed;
 }

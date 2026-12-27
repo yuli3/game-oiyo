@@ -7,6 +7,7 @@
  *
  * Pure and deterministic: every stage's sway is seeded per stage. Field px, y pointing down.
  */
+import { mixSeed } from "./stage-variety";
 
 export const DART_SLUG = "dart-drift";
 export const STAGE_COUNT = 30;
@@ -177,10 +178,10 @@ function shape(stage: number) {
 /** Human-like throwers: a quarter second to react, taps off by a few hundredths, a couple of px of scatter. */
 export const HUMAN_THROWERS: ThrowerOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ react: 0.28, timing: 0.025, scatter: 2.5, window: 7, seed }));
 
-export function buildStage(stage: number): DartStage {
+export function buildStage(stage: number, variant = 0): DartStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 200; attempt++) {
-    const rng = mulberry(531000 + stage * 353 + attempt * 7919);
+    const rng = mulberry(mixSeed(531000 + stage * 353 + attempt * 7919, variant));
     const rate: [number, number] = [sh.speed * (0.9 + rng() * 0.2), sh.speed * (1.25 + rng() * 0.3)];
     const st: DartStage = {
       stage,

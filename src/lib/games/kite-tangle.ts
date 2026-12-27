@@ -6,6 +6,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const TANGLE_SLUG = "kite-tangle";
 
@@ -51,9 +52,9 @@ function edgeRatio(i: number): number {
   return 1.3 + (i / (SKY_COUNT - 1)) * 0.8;
 }
 
-export function buildSky(index: number): Sky {
+export function buildSky(index: number, variant = 0): Sky {
   const n = nodeCount(index);
-  const rand = mulberry(31337 + index * 7919);
+  const rand = mulberry(mixSeed(31337 + index * 7919, variant));
   // jittered points in the unit square, kept apart
   const solved: Pt[] = [];
   let guard = 0;

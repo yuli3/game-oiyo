@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUp, Maximize2, Minimize2, Volume2, VolumeX, RotateCcw } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Card, CardContent } from "../ui/card";
@@ -25,6 +26,7 @@ import {
   type Level,
   type TrapState,
 } from "../../lib/games/trap-stairs";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -123,7 +125,7 @@ export default function TrapStairs({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const loadStage = useCallback((s: number) => {
-    levelRef.current = buildLevel(s);
+    levelRef.current = rollStage(buildLevel, s);
     stRef.current = startAttempt(levelRef.current);
     deathsRef.current = 0;
     setDeaths(0);
@@ -396,7 +398,7 @@ export default function TrapStairs({ locale: pageLocale }: { locale?: string }) 
       <p className="text-xs text-muted-foreground">{c.hint}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={TRAP_STAGES} current={stage - 1} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={TRAP_STAGES} current={stage - 1} cleared={cleared} locale={locale} onSelect={(i) => loadStage(i + 1)} />
         </div>

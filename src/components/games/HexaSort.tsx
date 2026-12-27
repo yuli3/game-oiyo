@@ -20,6 +20,7 @@ import { Button } from "../ui/button";
 import { usePixelUrls } from "../ui/game/PixelImg";
 import PixelBackdrop from "../ui/game/PixelBackdrop";
 import { HEXA_TABLE, HEX_SOCKET, hexTile } from "../../lib/games/pixel-sprites";
+import { pickText } from "../../lib/games/pick-text";
 
 const HEX_ARTS = {
   socket: HEX_SOCKET,
@@ -189,9 +190,7 @@ export default function HexaSort({ locale = "ko" }: HexaSortProps) {
 
   const handleShare = () => {
     const text =
-      locale === "ko"
-        ? `🧩 헥사 소트 3D - 레벨 ${game.level} 정복! 점수: ${game.score}점! 지금 플레이: https://game.oiyo.net/hexa-sort`
-        : `🧩 Hexa Sort 3D - Cleared Level ${game.level}! Score: ${game.score} pts! Play now: https://game.oiyo.net/hexa-sort`;
+      pickText(locale, { ko: `🧩 헥사 소트 3D - 레벨 ${game.level} 정복! 점수: ${game.score}점! 지금 플레이: https://game.oiyo.net/hexa-sort`, en: `🧩 Hexa Sort 3D - Cleared Level ${game.level}! Score: ${game.score} pts! Play now: https://game.oiyo.net/hexa-sort`, ja: `🧩 Hexa Sort 3D - レベル ${game.level} クリア！スコア ${game.score} 点！遊ぶ: https://game.oiyo.net/hexa-sort`, zh: `🧩 Hexa Sort 3D - 通过第 ${game.level} 关！得分 ${game.score}！来玩：https://game.oiyo.net/hexa-sort`, fr: `🧩 Hexa Sort 3D - Niveau ${game.level} réussi ! Score : ${game.score} pts ! Jouez ici : https://game.oiyo.net/hexa-sort`, es: `🧩 Hexa Sort 3D - ¡Nivel ${game.level} superado! Puntos: ${game.score}. Juega aquí: https://game.oiyo.net/hexa-sort` });
 
     navigator.clipboard?.writeText(text).then(() => {
       setShareCopied(true);
@@ -231,7 +230,7 @@ export default function HexaSort({ locale = "ko" }: HexaSortProps) {
           />
           <div className="flex flex-col">
             <span className="text-xs font-bold text-muted-foreground">
-              {locale === "ko" ? "레벨" : "LEVEL"}
+              {pickText(locale, { ko: "레벨", en: "LEVEL", ja: "レベル", zh: "关卡", fr: "NIVEAU", es: "NIVEL" })}
             </span>
             <span className="text-xl font-black text-foreground">{game.level}<span className="text-xs text-muted-foreground"> / {ENDLESS_STAGE_CAP}</span></span>
           </div>
@@ -240,7 +239,7 @@ export default function HexaSort({ locale = "ko" }: HexaSortProps) {
         {/* Clear Progress Bar */}
         <div className="flex flex-1 flex-col items-center px-4">
           <div className="flex w-full justify-between text-xs font-semibold text-muted-foreground">
-            <span>{locale === "ko" ? "타일 정리 목표" : "Target Clears"}</span>
+            <span>{pickText(locale, { ko: "타일 정리 목표", en: "Target Clears", ja: "目標の消去数", zh: "目标消除数", fr: "Objectif de lignes", es: "Objetivo de eliminaciones" })}</span>
             <span className="text-primary font-bold">
               {game.completedClears} / {game.targetClears}
             </span>
@@ -255,7 +254,7 @@ export default function HexaSort({ locale = "ko" }: HexaSortProps) {
 
         <div className="flex flex-col items-end">
           <span className="text-xs font-bold text-muted-foreground">
-            {locale === "ko" ? "점수" : "SCORE"}
+            {pickText(locale, { ko: "점수", en: "SCORE", ja: "スコア", zh: "得分", fr: "SCORE", es: "PUNTOS" })}
           </span>
           <span className="text-xl font-black font-mono text-warning">{game.score}</span>
         </div>
@@ -322,21 +321,19 @@ export default function HexaSort({ locale = "ko" }: HexaSortProps) {
               className="size-16 object-contain drop-shadow-md select-none pointer-events-none animate-bounce"
             />
             <h2 className="mt-2 text-2xl font-black text-warning">
-              {locale === "ko" ? "레벨 클리어!" : "Level Complete!"}
+              {pickText(locale, { ko: "레벨 클리어!", en: "Level Complete!", ja: "レベルクリア！", zh: "过关！", fr: "Niveau terminé !", es: "¡Nivel completado!" })}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {locale === "ko"
-                ? `레벨 ${game.level}의 모든 목표를 완벽히 정복했습니다!`
-                : `Mastered all clear targets for Level ${game.level}!`}
+              {pickText(locale, { ko: `레벨 ${game.level}의 모든 목표를 완벽히 정복했습니다!`, en: `Mastered all clear targets for Level ${game.level}!`, ja: `レベル ${game.level} の目標をすべて達成！`, zh: `第 ${game.level} 关目标全部完成！`, fr: `Tous les objectifs du niveau ${game.level} sont atteints !`, es: `¡Todos los objetivos del nivel ${game.level} cumplidos!` })}
             </p>
             <div className="mt-4 flex gap-2">
               <Button type="button" variant="default" size="lg" onClick={handleNextLevel}>
-                {isFinalStage(game.level) ? finaleLabel(locale) : locale === "ko" ? "다음 레벨" : "Next Level"}
+                {isFinalStage(game.level) ? finaleLabel(locale) : pickText(locale, { ko: "다음 레벨", en: "Next Level", ja: "次のレベル", zh: "下一关", fr: "Niveau suivant", es: "Siguiente nivel" })}
               </Button>
               <Button type="button" variant="outline" size="lg" onClick={handleShare}>
                 {shareCopied
-                  ? locale === "ko" ? "복사 완료!" : "Copied!"
-                  : locale === "ko" ? "기록 공유" : "Share"}
+                  ? pickText(locale, { ko: "복사 완료!", en: "Copied!", ja: "コピーしました！", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" })
+                  : pickText(locale, { ko: "기록 공유", en: "Share", ja: "シェア", zh: "分享", fr: "Partager", es: "Compartir" })}
               </Button>
             </div>
           </div>
@@ -347,13 +344,13 @@ export default function HexaSort({ locale = "ko" }: HexaSortProps) {
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-card/90 p-6 backdrop-blur-xs">
             <span className="text-5xl">💥</span>
             <h2 className="mt-2 text-2xl font-black text-destructive">
-              {locale === "ko" ? "게임 오버" : "Game Over"}
+              {pickText(locale, { ko: "게임 오버", en: "Game Over", ja: "ゲームオーバー", zh: "游戏结束", fr: "Partie terminée", es: "Fin de la partida" })}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {locale === "ko" ? "더 이상 타일을 놓을 자리가 없습니다." : "No more moves available on the board."}
+              {pickText(locale, { ko: "더 이상 타일을 놓을 자리가 없습니다.", en: "No more moves available on the board.", ja: "もう置ける場所がありません。", zh: "棋盘上已无可走的步。", fr: "Plus aucun coup possible sur le plateau.", es: "No quedan movimientos en el tablero." })}
             </p>
             <Button type="button" variant="default" size="lg" className="mt-4" onClick={handleRestart}>
-              {locale === "ko" ? "다시 도전" : "Try Again"}
+              {pickText(locale, { ko: "다시 도전", en: "Try Again", ja: "もう一度", zh: "再试一次", fr: "Réessayer", es: "Intentar de nuevo" })}
             </Button>
           </div>
         )}
@@ -362,7 +359,7 @@ export default function HexaSort({ locale = "ko" }: HexaSortProps) {
       {/* Hand Dock: 3 Mini-Stacks to Place */}
       <div className="flex w-full flex-col items-center gap-2 border-t border-border pt-3">
         <span className="text-xs font-semibold text-muted-foreground">
-          {locale === "ko" ? "놓을 타일 묶음을 선택하세요" : "Select a tile stack to place"}
+          {pickText(locale, { ko: "놓을 타일 묶음을 선택하세요", en: "Select a tile stack to place", ja: "置くタイルの山を選んでください", zh: "选择要放置的方块堆", fr: "Choisissez une pile de tuiles à placer", es: "Elige una pila de fichas para colocar" })}
         </span>
 
         <div className="flex w-full justify-center gap-3">

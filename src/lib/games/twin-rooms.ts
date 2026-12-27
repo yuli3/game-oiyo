@@ -10,6 +10,7 @@
  */
 
 import { ITEMS } from "./twin-rooms-art";
+import { mixSeed } from "./stage-variety";
 
 export const TWIN_SLUG = "twin-rooms";
 export const STAGE_COUNT = 30;
@@ -176,10 +177,10 @@ function spot(rng: () => number): [number, number] {
   return [x, 160 + Math.round(rng() * 46)]; // on the floor
 }
 
-export function buildStage(stage: number): TwinStage {
+export function buildStage(stage: number, variant = 0): TwinStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 400; attempt++) {
-    const rng = mulberry(741000 + stage * 491 + attempt * 7919);
+    const rng = mulberry(mixSeed(741000 + stage * 491 + attempt * 7919, variant));
     const things: Thing[] = [];
     let g = 0;
     while (things.length < sh.things && g++ < 400) {

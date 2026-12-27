@@ -5,6 +5,7 @@
 // 30 cases: 4 → 7 places, fewer and thinner statements, decoy places from
 // case 10. GAME_ID and the w/l record are kept; "score" best = highest case.
 
+import { mixSeed } from "./stage-variety";
 import { mulberry32, shuffle } from "./daily";
 
 export const GAME_ID = "omission-detective";
@@ -81,9 +82,9 @@ export function routeLength(index: number): number {
 }
 
 /** Build case `index`. Statements are trimmed until removing anything more would allow a second route. */
-export function makeCase(index: number): Case {
+export function makeCase(index: number, variant = 0): Case {
   const i = Math.max(0, Math.min(STAGE_COUNT - 1, Math.floor(index)));
-  const seed = (0x0a11ce + i * 7919) >>> 0;
+  const seed = mixSeed((0x0a11ce + i * 7919) >>> 0, variant);
   const rng = mulberry32(seed);
   const n = routeLength(i);
   const order = shuffle([...PLACE_IDS], rng).slice(0, n) as PlaceId[];

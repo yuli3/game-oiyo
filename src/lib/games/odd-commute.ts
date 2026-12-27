@@ -10,6 +10,8 @@
  * Pure and deterministic: every car, every change and the order they come in are seeded per stage.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const COMMUTE_SLUG = "odd-commute";
 export const STAGE_COUNT = 30;
 
@@ -164,9 +166,9 @@ const SLOTS: Array<{ kind: Kind; y: number; w: number; h: number }> = [
 /** Human-like riders used to check a line: an ordinary eye, a little nervy. */
 export const HUMAN_RIDERS: RiderOpts[] = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({ eye: 1, nerves: 0.03, seed }));
 
-function layout(stage: number, attempt: number): CommuteStage {
+function layout(stage: number, attempt: number, variant = 0): CommuteStage {
   const sh = shape(stage);
-  const rng = mulberry(201000 + stage * 137 + attempt * 7919);
+  const rng = mulberry(mixSeed(201000 + stage * 137 + attempt * 7919, variant));
   // the car: things spread along its length, each in a slot that suits it
   const car: Thing[] = [];
   const kinds = shuffle(Array.from({ length: sh.things }, (_, k) => SLOTS[k % SLOTS.length]), rng);
@@ -208,9 +210,9 @@ const longestRun = (cars: Array<Anomaly | null>, odd: boolean) => {
 };
 
 /** Lays out a line until always going on, always turning back and coin flips fail, and most human-like riders get there. */
-export function buildStage(stage: number): CommuteStage {
+export function buildStage(stage: number, variant = 0): CommuteStage {
   for (let attempt = 0; attempt < 400; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     if (longestRun(st.cars, false) >= st.need - 1 || longestRun(st.cars, true) >= st.need - 1) continue;
     if ([1, 2, 3, 4].some((seed) => pilot(st, { mode: "random", seed }).won)) continue;
     if (HUMAN_RIDERS.filter((o) => pilot(st, o).won).length < 6) continue;

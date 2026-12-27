@@ -49,6 +49,7 @@ import {
   generateChallengeCopy,
   encodeSeed,
 } from "../../lib/games/seed-challenge";
+import { freshVariant } from "../../lib/games/stage-variety";
 import {
   createShareCardCanvas,
   copyOrDownloadShareCard,
@@ -808,7 +809,7 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
       onStart={() => start("daily")}
       onResume={() => setPhase("play")}
       onPause={pause}
-      onRetry={() => (stage !== null ? start("random", wordleStageSeed(stage), stage) : start(game.mode))}
+      onRetry={() => (stage !== null ? start("random", wordleStageSeed(stage, freshVariant()), stage) : start(game.mode))}
       resultExtra={
         stage !== null ? (
           <div className="space-y-2" data-wordle-stage-result>
@@ -822,7 +823,7 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
                 type="button"
                 onClick={() => {
                   const next = stage + 1 < WORDLE_STAGE_COUNT ? stage + 1 : 0;
-                  start("random", wordleStageSeed(next), next);
+                  start("random", wordleStageSeed(next, freshVariant()), next);
                 }}
                 className="min-h-11 w-full rounded-xl bg-primary px-4 text-xs font-black text-primary-foreground hover:bg-primary/90"
               >
@@ -926,7 +927,7 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
             type="button"
             onClick={() => {
               const next = nextOpenStage(stageCleared, WORDLE_STAGE_COUNT);
-              start("random", wordleStageSeed(next), next);
+              start("random", wordleStageSeed(next, freshVariant()), next);
             }}
             aria-pressed={stage !== null}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-xs font-bold transition-colors ${
@@ -956,7 +957,7 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
                 current={stage}
                 cleared={stageCleared}
                 locale={loc}
-                onSelect={(i) => start("random", wordleStageSeed(i), i)}
+                onSelect={(i) => start("random", wordleStageSeed(i, freshVariant()), i)}
               />
             </div>
             <p className="text-center text-xs font-bold text-muted-foreground">

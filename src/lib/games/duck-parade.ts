@@ -9,6 +9,8 @@
  * Pure and deterministic: every path is seeded per stage.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const DUCK_SLUG = "duck-parade";
 export const STAGE_COUNT = 30;
 export const START = 5;
@@ -204,9 +206,9 @@ function gatePair(rng: () => number, count: number, trap: number): [Gate, Gate] 
   return shuffle(kinds, rng) as [Gate, Gate];
 }
 
-function layout(stage: number, attempt: number): DuckStage {
+function layout(stage: number, attempt: number, variant = 0): DuckStage {
   const sh = shape(stage);
-  const rng = mulberry(361000 + stage * 233 + attempt * 7919);
+  const rng = mulberry(mixSeed(361000 + stage * 233 + attempt * 7919, variant));
   const rows: Row[] = [];
   const foxAt = new Set(shuffle(Array.from({ length: sh.rows - 2 }, (_, i) => i + 1), rng).slice(0, sh.foxes));
   let c = START;
@@ -224,9 +226,9 @@ function layout(stage: number, attempt: number): DuckStage {
 }
 
 /** Lays paths out until human-like walkers make the crossing every time and lane-flipping at random does not. */
-export function buildStage(stage: number): DuckStage {
+export function buildStage(stage: number, variant = 0): DuckStage {
   for (let attempt = 0; attempt < 500; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     if (st.best > 5000) continue; // keep the numbers readable
     if (HUMAN_WALKERS.filter((o) => pilot(st, o).won).length < 6) continue;
     if (starsFor(pilot(st, { react: 0.6, slip: 0, seed: 1 })) < 3) continue;

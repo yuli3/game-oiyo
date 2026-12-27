@@ -25,6 +25,7 @@ import {
 import { useCardTiltPro, MobileHapticsPro } from "@/lib/games/engine-suite-unified";
 import { getSpriteUrl, MINI_METRO_SPRITES } from "@/lib/games/sprites";
 import { Maximize2, Minimize2, Share2, Check, RotateCcw, Play, Pause } from "lucide-react";
+import { pickText } from "../../lib/games/pick-text";
 
 function TiltMetroButton({
   children,
@@ -248,19 +249,17 @@ export default function MiniMetro({ locale = "ko" }: MiniMetroProps) {
       <div className="flex w-full flex-wrap items-center justify-between border-b border-border pb-3 gap-2">
         <div>
           <h2 className="text-xl font-bold tracking-tight">
-            {locale === "ko" ? "지하철 노선 스케치" : "Subway Sketch"}
+            {pickText(locale, { ko: "지하철 노선 스케치", en: "Subway Sketch", ja: "地下鉄スケッチ", zh: "地铁速写", fr: "Croquis de métro", es: "Boceto de metro" })}
           </h2>
           <p className="text-xs text-muted-foreground">
-            {locale === "ko"
-              ? "노선을 연결하여 승객을 목적지 역으로 실어 나르세요!"
-              : "Design subway lines to transport passengers to their matching stations!"}
+            {pickText(locale, { ko: "노선을 연결하여 승객을 목적지 역으로 실어 나르세요!", en: "Design subway lines to transport passengers to their matching stations!", ja: "地下鉄の路線を引いて、乗客を行き先の駅まで運ぼう！", zh: "设计地铁线路，把乘客送到对应的车站！", fr: "Tracez des lignes de métro pour emmener les voyageurs à la bonne station !", es: "¡Diseña líneas de metro para llevar a los pasajeros a su estación!" })}
           </p>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="text-right">
             <span className="block text-xs font-semibold uppercase text-muted-foreground">
-              {locale === "ko" ? "수송 승객" : "Delivered"}
+              {pickText(locale, { ko: "수송 승객", en: "Delivered", ja: "輸送済み", zh: "已运送", fr: "Livrés", es: "Entregados" })}
             </span>
             <div className="flex items-center justify-end gap-1">
               <img
@@ -274,7 +273,7 @@ export default function MiniMetro({ locale = "ko" }: MiniMetroProps) {
 
           <div className="text-right">
             <span className="block text-xs font-semibold uppercase text-muted-foreground">
-              {locale === "ko" ? "일차" : "Day"}
+              {pickText(locale, { ko: "일차", en: "Day", ja: "日目", zh: "天", fr: "Jour", es: "Día" })}
             </span>
             <div className="flex items-center justify-end gap-1">
               <img
@@ -351,7 +350,7 @@ export default function MiniMetro({ locale = "ko" }: MiniMetroProps) {
             size="sm"
             onClick={() => handleClearLine(activeLine.id)}
           >
-            {locale === "ko" ? "현재 노선 초기화" : "Clear Line"}
+            {pickText(locale, { ko: "현재 노선 초기화", en: "Clear Line", ja: "路線を消す", zh: "清除线路", fr: "Effacer la ligne", es: "Borrar línea" })}
           </Button>
         )}
       </div>
@@ -403,9 +402,7 @@ export default function MiniMetro({ locale = "ko" }: MiniMetroProps) {
         {/* Selected station prompt */}
         {selectedStationId && (
           <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-background/85 px-4 py-1.5 text-xs font-bold shadow backdrop-blur-sm">
-            {locale === "ko"
-              ? "연결할 다음 역을 클릭하세요"
-              : "Click the next station to connect"}
+            {pickText(locale, { ko: "연결할 다음 역을 클릭하세요", en: "Click the next station to connect", ja: "次につなぐ駅をクリック", zh: "点击下一个要连接的车站", fr: "Cliquez sur la station suivante à relier", es: "Haz clic en la siguiente estación a conectar" })}
           </div>
         )}
 
@@ -420,19 +417,17 @@ export default function MiniMetro({ locale = "ko" }: MiniMetroProps) {
               className="size-16 animate-bounce drop-shadow-xl select-none pointer-events-none mb-2"
             />
             <h3 className="mb-1 text-2xl font-black tracking-tight text-destructive">
-              {locale === "ko" ? "역이 과밀로 마비되었습니다!" : "Station Overcrowded!"}
+              {pickText(locale, { ko: "역이 과밀로 마비되었습니다!", en: "Station Overcrowded!", ja: "駅が満員です！", zh: "车站过于拥挤！", fr: "Station saturée !", es: "¡Estación saturada!" })}
             </h3>
             <p className="mb-6 text-sm text-muted-foreground">
-              {locale === "ko"
-                ? `수송 완료한 승객: ${game.passengersDelivered}명 (생존 일수: ${game.day}일)`
-                : `Passengers transported: ${game.passengersDelivered} (Survived: ${game.day} days)`}
+              {pickText(locale, { ko: `수송 완료한 승객: ${game.passengersDelivered}명 (생존 일수: ${game.day}일)`, en: `Passengers transported: ${game.passengersDelivered} (Survived: ${game.day} days)`, ja: `運んだ乗客: ${game.passengersDelivered}人（${game.day}日間運行）`, zh: `运送乘客：${game.passengersDelivered}（坚持 ${game.day} 天）`, fr: `Voyageurs transportés : ${game.passengersDelivered} (${game.day} jours tenus)`, es: `Pasajeros transportados: ${game.passengersDelivered} (${game.day} días resistidos)` })}
             </p>
             <div className="flex items-center gap-3">
               <Button onClick={handleRestart} size="lg">
-                <RotateCcw className="size-4" /> {locale === "ko" ? "새 지하철망 설계하기" : "Redesign Transit Network"}
+                <RotateCcw className="size-4" /> {pickText(locale, { ko: "새 지하철망 설계하기", en: "Redesign Transit Network", ja: "路線網を作り直す", zh: "重新设计线网", fr: "Repenser le réseau", es: "Rediseñar la red" })}
               </Button>
               <Button variant="outline" size="lg" onClick={handleShare}>
-                {copied ? <Check className="size-4 text-success" /> : <Share2 className="size-4" />} {locale === "ko" ? "기록 공유" : "Share"}
+                {copied ? <Check className="size-4 text-success" /> : <Share2 className="size-4" />} {pickText(locale, { ko: "기록 공유", en: "Share", ja: "シェア", zh: "分享", fr: "Partager", es: "Compartir" })}
               </Button>
             </div>
           </div>

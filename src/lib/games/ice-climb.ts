@@ -7,6 +7,7 @@
  * bites and you climb a step; too soft glances off; too hard shatters the ice and you slip a step.
  * Reach the top before time runs out. Pure and deterministic.
  */
+import { mixSeed } from "./stage-variety";
 
 export const CLIMB_SLUG = "ice-climb";
 export const STAGE_COUNT = 30;
@@ -170,9 +171,9 @@ function shape(stage: number) {
   };
 }
 
-export function buildStage(stage: number): ClimbStage {
+export function buildStage(stage: number, variant = 0): ClimbStage {
   const sh = shape(stage);
-  const rng = mulberry(4100 + stage * 31);
+  const rng = mulberry(mixSeed(4100 + stage * 31, variant));
   // every wall mixes all three kinds of ice; later walls switch kind more often
   const wall: Ice[] = [];
   let cur: Ice = 1;

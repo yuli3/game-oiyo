@@ -8,6 +8,7 @@
  *
  * Pure and deterministic: every building is seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const SOFA_SLUG = "sofa-carry";
 export const STAGE_COUNT = 30;
@@ -252,9 +253,9 @@ function shape(stage: number) {
 /** Human-like movers used to set the clock: a beat behind the plan, hands a little unsteady. */
 export const HUMAN_MOVERS: MoverOpts[] = [1, 2, 3, 4, 5].map((seed) => ({ lag: 0.12, wobble: 2, seed }));
 
-export function buildStage(stage: number): SofaStage {
+export function buildStage(stage: number, variant = 0): SofaStage {
   const sh = shape(stage);
-  const rng = mulberry(211000 + stage * 149);
+  const rng = mulberry(mixSeed(211000 + stage * 149, variant));
   const landing = Math.ceil(sh.length + sh.thick + 6);
   // a zig-zag up the building from the flat door at the bottom to the van at the top
   const top = 70;

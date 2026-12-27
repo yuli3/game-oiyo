@@ -6,6 +6,7 @@
  *
  * Pure and deterministic: every stage's tosses are seeded per stage. Field px, y pointing down.
  */
+import { mixSeed } from "./stage-variety";
 
 export const JUICE_SLUG = "juice-swipe";
 export const STAGE_COUNT = 30;
@@ -198,10 +199,10 @@ function shape(stage: number) {
 /** Human-like slicers: about a quarter second to read the air, swipes off by up to 6 px, a little room from bees. */
 export const HUMAN_SLICERS: SlicerOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ react: 0.28, wobble: 7, care: 10, seed }));
 
-export function buildStage(stage: number): JuiceStage {
+export function buildStage(stage: number, variant = 0): JuiceStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 200; attempt++) {
-    const rng = mulberry(521000 + stage * 347 + attempt * 7919);
+    const rng = mulberry(mixSeed(521000 + stage * 347 + attempt * 7919, variant));
     const tosses: Toss[] = [];
     let t = 0.8;
     for (let k = 0; k < sh.tosses; k++) {

@@ -5,6 +5,7 @@
  * 30 stages (stage range 10-50).
  */
 import { mulberry32 } from "./daily";
+import { mixSeed } from "./stage-variety";
 
 export const BUBBLE_SLUG = "bubble-garden";
 export const LEVEL_COUNT = 30;
@@ -132,9 +133,9 @@ export function removeFloating(g: Grid): Array<{ cell: Cell; value: number }> {
 
 const PATTERNS = ["full", "gaps", "diamond", "stripes", "pillars"] as const;
 
-export function buildLevel(index: number): Level {
+export function buildLevel(index: number, variant = 0): Level {
   const i = Math.max(0, Math.min(LEVEL_COUNT - 1, index));
-  const rng = mulberry32(i * 7919 + 131);
+  const rng = mulberry32(mixSeed(i * 7919 + 131, variant));
   const rows = Math.min(4 + Math.floor(i / 3), 10);
   const colors = i < 4 ? 3 : i < 11 ? 4 : i < 21 ? 5 : 6;
   const missesPerDrop = i < 10 ? 7 : i < 20 ? 6 : 5;
@@ -180,9 +181,9 @@ function pick(colors: number[], rng: () => number): number {
   return colors.length ? colors[Math.floor(rng() * colors.length)] : 0;
 }
 
-export function newGame(index: number, seed = index * 104729 + 7): GameState {
-  const level = buildLevel(index);
-  const rng = mulberry32(seed);
+export function newGame(index: number, seed = index * 104729 + 7, variant = 0): GameState {
+  const level = buildLevel(index, variant);
+  const rng = mulberry32(mixSeed(seed, variant));
   const pc = presentColors(level.grid);
   return {
     level: level.index,

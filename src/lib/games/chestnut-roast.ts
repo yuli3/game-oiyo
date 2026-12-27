@@ -10,6 +10,8 @@
  * Pure and deterministic: arrivals are seeded per stage.
  */
 
+import { mixSeed, rollFair } from "./stage-variety";
+
 export const CHESTNUT_SLUG = "chestnut-roast";
 export const STAGE_COUNT = 30;
 export const PAN = { x: 180, y: 250, r: 140 };
@@ -261,9 +263,9 @@ function shape(stage: number) {
   };
 }
 
-function layout(stage: number, gapScale: number): ChestnutStage {
+function layout(stage: number, gapScale: number, variant = 0): ChestnutStage {
   const sh = shape(stage);
-  const rng = mulberry(11100 + stage * 47);
+  const rng = mulberry(mixSeed(11100 + stage * 47, variant));
   const arrivals: Arrival[] = [];
   let t = 0.5;
   for (let k = 0; k < sh.count; k++) {
@@ -274,24 +276,29 @@ function layout(stage: number, gapScale: number): ChestnutStage {
   return st;
 }
 
-export function buildStage(stage: number): ChestnutStage {
+function rollStall(stage: number, variant = 0): ChestnutStage {
   // chestnuts arrive as quickly as the stage asks, but never so quickly that stall keepers who take
   // 0.3–0.5 s to react and drag at 550 px/s fall behind
   const keeps = (st: ChestnutStage) => [0.3, 0.35, 0.4, 0.45, 0.5].every((react) => pilot(st, { react, speed: 550 }).won);
   let scale = 1;
-  if (!keeps(layout(stage, 1))) {
+  if (!keeps(layout(stage, 1, variant))) {
     let lo = 1;
     let hi = 3;
     for (let i = 0; i < 12; i++) {
       const mid = (lo + hi) / 2;
-      if (keeps(layout(stage, mid))) hi = mid;
+      if (keeps(layout(stage, mid, variant))) hi = mid;
       else lo = mid;
     }
     scale = hi;
   }
-  const st = layout(stage, scale);
+  const st = layout(stage, scale, variant);
   st.par = pilot(st).gold;
   return st;
+}
+
+/** A fresh stall per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): ChestnutStage {
+  return rollFair(variant, (v) => rollStall(stage, v), (st) => [0.32, 0.37, 0.42].every((react) => pilot(st, { react, speed: 550 }).won));
 }
 
 export const CHESTNUT_STAGES: ChestnutStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));

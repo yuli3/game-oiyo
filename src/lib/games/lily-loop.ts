@@ -11,6 +11,8 @@
  * and kept only when a search finds the sends that clear it.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const LILY_SLUG = "lily-loop";
 export const STAGE_COUNT = 30;
 export const EMPTY = -1;
@@ -365,7 +367,7 @@ function shape(stage: number) {
 /** Human-like keepers have to clear at least this many in eight. */
 const HUMANS_NEEDED = 7;
 
-export function buildStage(stage: number): LilyStage {
+export function buildStage(stage: number, variant = 0): LilyStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 800; attempt++) {
     // a fresh critter every 50 tries, in case one picture can't be made fair
@@ -379,7 +381,7 @@ export function buildStage(stage: number): LilyStage {
     const remap = keys.map((key) => used.indexOf(key));
     for (let i = 0; i < cells.length; i++) if (cells[i] >= 0) cells[i] = remap[cells[i]];
     const colors = used.map((key) => pic.palette[key]);
-    const rng = mulberry(711000 + stage * 467 + attempt * 7919);
+    const rng = mulberry(mixSeed(711000 + stage * 467 + attempt * 7919, variant));
     // every colour's berries split into frogs
     const frogs: Array<[number, number]> = [];
     colors.forEach((_, k) => {

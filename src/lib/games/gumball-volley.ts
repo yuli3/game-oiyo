@@ -321,3 +321,46 @@ export function buildStage(stage: number): VolleyStage {
 
 /** The 30 shops, built once by scripts/build-gumball-volley-stages.ts (building takes minutes, too slow for a page). */
 export { VOLLEY_STAGES } from "./gumball-volley-stages";
+
+/** A mirrored shop for replays (stage-variety, 2026-12-26): every incoming row reversed left to right. */
+export function stageVariant(st: VolleyStage, variant: number): VolleyStage {
+  if (!(variant & 1)) return st;
+  return { ...st, rows: st.rows.map((row) => [...row].reverse()) };
+}
+
+/**
+ * Per stage, the turned boards checked offline (2026-12-26) to be as fair as the original: the careful and
+ * human-like bots win at least as often and as well, and no random run that lost on the original wins.
+ */
+export const VOLLEY_VARIANTS: readonly (readonly number[])[] = [
+  [1],
+  [],
+  [],
+  [1],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [1],
+  [],
+  [],
+  [1],
+  [],
+  [],
+  [1],
+  [],
+  [1],
+  [],
+  [],
+  [],
+  [1],
+  [],
+  [1],
+  [],
+  [1],
+];

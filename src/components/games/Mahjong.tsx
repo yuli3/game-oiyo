@@ -31,6 +31,7 @@ import { MAHJONG_SPRITES, MAHJONG_UI_SPRITES, mahjongTileSrc, getSpriteUrl } fro
 import { useArcadePortal } from "../../lib/games/arcade-portal";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { shareCardLabel } from "../../lib/games/share-labels";
+import { pickText } from "../../lib/games/pick-text";
 
 const AI_DELAY = 700;
 
@@ -585,7 +586,7 @@ const Mahjong: React.FC<{ locale?: Locale }> = ({ locale = "ko" }) => {
                 <span>{x.yakuGuide}</span>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {locale === "ko" ? "마작의 기초 필수 화료 조건 (초보자 1·2판 역)" : "Basic Winning Conditions in Mahjong"}
+                {pickText(locale, { ko: "마작의 기초 필수 화료 조건 (초보자 1·2판 역)", en: "Basic Winning Conditions in Mahjong", ja: "麻雀の基本のあがり条件", zh: "麻将基本和牌条件", fr: "Conditions de base pour gagner au mahjong", es: "Condiciones básicas para ganar al mahjong" })}
               </p>
             </div>
             <button

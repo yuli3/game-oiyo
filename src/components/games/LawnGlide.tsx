@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,9 +11,10 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { LAWN_SLUG, LAWN_STAGES, STAGE_COUNT, battery, glide, glidePath, newLawn, starsFor, type Dir, type Lawn } from "../../lib/games/lawn-glide";
+import { LAWN_SLUG, LAWN_STAGES, buildStage, STAGE_COUNT, battery, glide, glidePath, newLawn, starsFor, type Dir, type Lawn } from "../../lib/games/lawn-glide";
 import { BED_ART, GRASS, HEDGE_ART, MOWER_ART } from "../../lib/games/lawn-glide-art";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -159,8 +161,8 @@ export default function LawnGlide({ locale: pageLocale }: { locale?: string }) {
   // the mower as drawn: it slides along the squares of its last glide
   const drawn = useRef<{ path: number[]; from: number; t: number }>({ path: [], from: 0, t: 0 });
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
-  const st = LAWN_STAGES[stage];
-
+  const [board, setBoard] = useState<(typeof LAWN_STAGES)[number]>(LAWN_STAGES[0]);
+  const st = board;
   useRunRecord(LAWN_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
@@ -170,9 +172,11 @@ export default function LawnGlide({ locale: pageLocale }: { locale?: string }) {
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    lawnRef.current = newLawn(LAWN_STAGES[s]);
-    drawn.current = { path: [], from: LAWN_STAGES[s].start, t: 0 };
+    lawnRef.current = newLawn(fresh);
+    drawn.current = { path: [], from: fresh.start, t: 0 };
     setMoves(0);
     parts.current = [];
     setOver(null);
@@ -358,7 +362,7 @@ export default function LawnGlide({ locale: pageLocale }: { locale?: string }) {
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

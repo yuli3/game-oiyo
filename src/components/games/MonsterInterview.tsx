@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -21,6 +22,7 @@ import {
   type Candidate, type Color, type DeskState, type Element, type Reason, type Rule, type Traits, type Verdict,
 } from "../../lib/games/monster-interview";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 const MUTE_KEY = "oiyo:monster-interview:muted";
@@ -499,7 +501,7 @@ export default function MonsterInterview({ locale: pageLocale }: { locale?: stri
   }, []);
 
   const load = useCallback((i: number) => {
-    const d = newDesk(i);
+    const d = rollStage(newDesk, i);
     setDesk(d);
     sparks.current = [];
     anim.current = { phase: "idle", t: 0, cand: null, verdict: null, right: true, drag: null, shake: 0, flash: 0, mark: null, elapsed: 0 };
@@ -854,7 +856,7 @@ export default function MonsterInterview({ locale: pageLocale }: { locale?: stri
       <p className="text-xs text-muted-foreground">{c.hint}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={desk.stage.index} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={desk.stage.index} cleared={cleared} locale={locale} onSelect={load} />
         </div>

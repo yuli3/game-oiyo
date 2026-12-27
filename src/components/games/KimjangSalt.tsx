@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,8 +11,9 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { CELL, COLS, GRID_X, GRID_Y, KIMJANG_SLUG, KIMJANG_STAGES, ROWS, STAGE_COUNT, cellCenter, current, done, hi, lo, newTray, setHand, starsFor, stepTray, type Judgement, type Tray } from "../../lib/games/kimjang-salt";
+import { CELL, COLS, GRID_X, GRID_Y, KIMJANG_SLUG, KIMJANG_STAGES, buildStage, ROWS, STAGE_COUNT, cellCenter, current, done, hi, lo, newTray, setHand, starsFor, stepTray, type Judgement, type Tray } from "../../lib/games/kimjang-salt";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -91,8 +93,8 @@ export default function KimjangSalt({ locale: pageLocale }: { locale?: string })
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const st = KIMJANG_STAGES[stage];
-
+  const [board, setBoard] = useState<(typeof KIMJANG_STAGES)[number]>(KIMJANG_STAGES[0]);
+  const st = board;
   useRunRecord(KIMJANG_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
@@ -102,8 +104,10 @@ export default function KimjangSalt({ locale: pageLocale }: { locale?: string })
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    kRef.current = newTray(KIMJANG_STAGES[s]);
+    kRef.current = newTray(fresh);
     started.current = false;
     input.current = [];
     keyHand.current = { col: 1, row: 2, salting: false, active: false };
@@ -375,7 +379,7 @@ export default function KimjangSalt({ locale: pageLocale }: { locale?: string })
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

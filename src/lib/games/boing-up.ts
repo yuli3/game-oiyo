@@ -8,6 +8,7 @@
  * Pure and deterministic: fixed time steps, every stage's beanstalk seeded per stage. x is px across the 360 px
  * field, h is height in px (up).
  */
+import { mixSeed } from "./stage-variety";
 
 export const BOING_SLUG = "boing-up";
 export const STAGE_COUNT = 30;
@@ -226,10 +227,10 @@ function shape(stage: number) {
 /** Human-like steerers: look about every eighth of a second, steering off by a few px. */
 export const HUMAN_STEERERS: SteererOpts[] = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({ look: 0.14, wobble: 8, seed }));
 
-export function buildStage(stage: number): BoingStage {
+export function buildStage(stage: number, variant = 0): BoingStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 300; attempt++) {
-    const rng = mulberry(631000 + stage * 419 + attempt * 7919);
+    const rng = mulberry(mixSeed(631000 + stage * 419 + attempt * 7919, variant));
     const leaves: Leaf[] = [{ x: 180, h: 0, kind: 0, amp: 0, rate: 0 }];
     const path = [0];
     const berries: Berry[] = [];

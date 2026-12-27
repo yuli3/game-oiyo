@@ -10,6 +10,8 @@
  * bench at all, so a careful eye is rewarded; tapping at random jams it.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const GONDOLA_SLUG = "gondola-queue";
 export const STAGE_COUNT = 30;
 export const COLS = 6;
@@ -200,9 +202,9 @@ function shape(stage: number) {
 /** Human-like tappers: they plan for the gondola but tap without thinking about one time in ten. */
 export const HUMAN_TAPPERS: TapperOpts[] = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({ slip: 0.1, seed }));
 
-export function layout(stage: number, attempt: number): GondolaStage | null {
+export function layout(stage: number, attempt: number, variant = 0): GondolaStage | null {
   const sh = shape(stage);
-  const rng = mulberry(441000 + stage * 281 + attempt * 7919);
+  const rng = mulberry(mixSeed(441000 + stage * 281 + attempt * 7919, variant));
   const rows = sh.rows;
   const grid = new Array(rows * COLS).fill(0);
   // rocks stay off the top row
@@ -242,9 +244,9 @@ export function layout(stage: number, attempt: number): GondolaStage | null {
   return { stage, rows, grid, gondolas, par: 0 };
 }
 
-export function buildStage(stage: number): GondolaStage {
+export function buildStage(stage: number, variant = 0): GondolaStage {
   for (let attempt = 0; attempt < 400; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     if (!st) continue;
     if (HUMAN_TAPPERS.some((o) => !pilot(st, o).won)) continue;
     const careful = [1, 2, 3].map((seed) => pilot(st, { seed }));

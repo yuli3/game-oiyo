@@ -229,7 +229,7 @@ export async function createPeakScene(canvas: HTMLCanvasElement, course: Course,
 
   // --- forest and boulders ----------------------------------------------------------------------
   const runout: [number, number][] = [...course.line, [course.finish[0] + Math.cos(course.finish[2]) * 160, course.finish[1] + Math.sin(course.finish[2]) * 160]];
-  const clear = course.gateWidth / 2 + 27;
+  const clear = (course.clearWidth ?? course.gateWidth) / 2 + 27;
   const trees = plantForest(hf, runout, { treeline: mood.treeline, density: 0.5, spacing: 11, clear, reach: 230, max: high ? 5200 : 2200 });
   const rocks = mood.glacier ? plantForest(hf, runout, { treeline: 9000, above: mood.treeline - 120, density: 0.5, patches: 0.07, spacing: 22, clear: clear + 10, reach: 300, max: high ? 260 : 140 }).map((t) => ({ ...t, s: t.s * (1.2 + 3.2 * hash2(Math.round(t.x * 7), Math.round(t.z * 5)) ** 2) })) : [];
   const treeIdx = treeIndex(trees), rockIdx = treeIndex(rocks, 24);

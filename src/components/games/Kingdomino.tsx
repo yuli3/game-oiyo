@@ -1,4 +1,5 @@
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
+import { pickText } from "../../lib/games/pick-text";
 
 function playKingdominoAudio(type: "pick" | "rotate" | "place" | "win" | "lose") {
   if (typeof window === "undefined") return;
@@ -701,7 +702,7 @@ const Kingdomino: React.FC<{ locale?: Locale }> = ({ locale = "ko" }) => {
               className="min-h-11 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs font-bold text-foreground shadow-sm hover:bg-muted"
             >
               <Share2 className="size-3.5 text-primary" />
-              <span>{shareCardCopied ? (locale === "ko" ? "✓ 복사됨" : "✓ Copied") : (locale === "ko" ? "결과 카드 복사" : "Share Card")}</span>
+              <span>{shareCardCopied ? (pickText(locale, { ko: "✓ 복사됨", en: "✓ Copied", ja: "✓ コピーしました", zh: "✓ 已复制", fr: "✓ Copié", es: "✓ Copiado" })) : (pickText(locale, { ko: "결과 카드 복사", en: "Share Card", ja: "カードをシェア", zh: "分享卡片", fr: "Partager la carte", es: "Compartir tarjeta" }))}</span>
             </button>
             <button
               type="button"

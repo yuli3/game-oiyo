@@ -1,3 +1,4 @@
+import { mixSeed } from "./stage-variety";
 // One-Button Civ v2 (2026-11-23). The old version was four grey plots and a
 // press/hold/rest button with a hidden mapping. Now it is a one-button island:
 // a builder walks the ring of plots, the season wheel turns, and a tap builds
@@ -50,9 +51,9 @@ export function rng(seed: number): () => number {
   };
 }
 
-export function makeIsland(index: number): Island {
+export function makeIsland(index: number, variant = 0): Island {
   const i = Math.max(0, Math.min(STAGE_COUNT - 1, Math.floor(index)));
-  const r = rng(0x15a1d + i * 2741);
+  const r = rng(mixSeed(0x15a1d + i * 2741, variant));
   const seasonS = Math.max(1.6, 3 - i * 0.045);
   const baseSpeed = 2.2 + i * 0.05;
   const years = 5 + Math.floor(i / 6) + (i >= 26 ? 1 : 0); // 5 → 10 years
@@ -81,9 +82,9 @@ export function makeIsland(index: number): Island {
   return { index: i, seasonS, baseSpeed, goal, years, raids };
 }
 
-export function newCiv(index: number): CivState {
+export function newCiv(index: number, variant = 0): CivState {
   return {
-    island: makeIsland(index), status: "ready", t: 0, pos: 0, plots: Array.from({ length: PLOTS }, () => "empty" as Plot),
+    island: makeIsland(index, variant), status: "ready", t: 0, pos: 0, plots: Array.from({ length: PLOTS }, () => "empty" as Plot),
     food: 0, pop: 3, hearts: HEARTS, raidsDone: 0, log: [],
   };
 }

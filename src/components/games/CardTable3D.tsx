@@ -15,6 +15,7 @@ import { loadHighScore, saveHighScore } from '../../lib/games/game-save';
 import { useAudioContext } from '../../lib/games/use-audio-context';
 import { playProceduralSfx } from '../../lib/games/audio-mixer';
 import type { Locale } from '../../lib/i18n';
+import { pickText } from "../../lib/games/pick-text";
 
 function TiltCardButton({
   children,
@@ -501,7 +502,7 @@ export function CardTable3D({ lang = 'ko' }: Props) {
           </TiltCardButton>
           <TiltCardButton
             onClick={handleShareScore}
-            title={lang === 'ko' ? '기록 공유' : 'Share Score'}
+            title={pickText(lang, { ko: '기록 공유', en: 'Share Score', ja: "スコアをシェア", zh: "分享成绩", fr: "Partager le score", es: "Compartir puntuación" })}
             className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border bg-card text-foreground"
           >
             {isCopied ? <Check className="h-4 w-4 text-primary" /> : <Share2 className="h-4 w-4" />}
@@ -548,7 +549,7 @@ export function CardTable3D({ lang = 'ko' }: Props) {
                 className="flex-1 flex items-center justify-center gap-1.5 rounded-2xl border border-border bg-card py-3 text-sm font-black text-foreground shadow transition hover:bg-secondary"
               >
                 {isCopied ? <Check className="h-4 w-4 text-primary" /> : <Share2 className="h-4 w-4" />}
-                <span>{isCopied ? (lang === 'ko' ? '복사됨!' : 'Copied!') : (lang === 'ko' ? '기록 공유' : 'Share')}</span>
+                <span>{isCopied ? (pickText(lang, { ko: '복사됨!', en: 'Copied!', ja: "コピーしました！", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" })) : (pickText(lang, { ko: '기록 공유', en: 'Share', ja: "シェア", zh: "分享", fr: "Partager", es: "Compartir" }))}</span>
               </TiltCardButton>
               <TiltCardButton
                 onClick={handleReset}

@@ -9,6 +9,7 @@
  *
  * Pure and deterministic: the burials and the arrow's wavering are seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const RESCUE_SLUG = "avalanche-rescue";
 export const STAGE_COUNT = 30;
@@ -234,14 +235,14 @@ function shape(stage: number) {
   };
 }
 
-export function buildStage(stage: number): RescueStage {
+export function buildStage(stage: number, variant = 0): RescueStage {
   const sh = shape(stage);
-  const rng = mulberry(9100 + stage * 41);
+  const rng = mulberry(mixSeed(9100 + stage * 41, variant));
   const buried: Burial[] = [];
   for (let i = 0; i < sh.count; i++) {
     buried.push({ x: 6 + rng() * (sh.w - 12), y: 20 + rng() * (sh.h - 26), depth: sh.depth * (0.8 + rng() * 0.4) });
   }
-  const st: RescueStage = { stage, w: sh.w, h: sh.h, start: { x: sh.w / 2, y: 2 }, buried, noise: sh.noise, limit: 9999, par: 0, seed: 9200 + stage * 13 };
+  const st: RescueStage = { stage, w: sh.w, h: sh.h, start: { x: sh.w / 2, y: 2 }, buried, noise: sh.noise, limit: 9999, par: 0, seed: mixSeed(9200 + stage * 13, variant) };
   st.par = pilot(st).t;
   // the air lasts for a human who reacts 0.5 s late and walks 8 m legs, plus a fifth
   let worst = 0;

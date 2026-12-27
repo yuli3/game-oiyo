@@ -366,3 +366,8 @@ export function pilot(st: CrownStage, opts: SolverOpts = {}): Board {
 }
 
 export const CROWN_STAGES: CrownStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));
+
+/** A fresh board per play (stage-variety, 2026-12-26): the same builder with a rolled seed base. 0 = the original board. */
+export function rollCrownStage(stage: number, variant = 0): CrownStage {
+  return variant ? buildStage(stage, 231000 + (variant % 1_000_000) * 13) : CROWN_STAGES[stage];
+}

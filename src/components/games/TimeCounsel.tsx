@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -20,6 +21,7 @@ import {
   type Cat, type Outcome, type RunState,
 } from "../../lib/games/time-counsel";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 const MUTE_KEY = "oiyo:time-counsel:muted";
@@ -146,7 +148,7 @@ export default function TimeCounsel({ locale: pageLocale }: { locale?: string })
   const prevStatus = useRef(run.status);
 
   const load = useCallback((i: number) => {
-    const s = newRun(i);
+    const s = rollStage(newRun, i);
     runRef.current = s;
     flash.current = null;
     setRun(s);
@@ -444,7 +446,7 @@ export default function TimeCounsel({ locale: pageLocale }: { locale?: string })
       <p className="text-xs text-muted-foreground">{c.hint}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={run.trial.index} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={run.trial.index} cleared={cleared} locale={locale} onSelect={load} />
         </div>

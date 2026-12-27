@@ -7,6 +7,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const GOTGAM_SLUG = "gotgam-mobile";
 export const STAGE_COUNT = 30;
@@ -93,9 +94,9 @@ function shape(stage: number): { rods: Rod[]; n: number; maxW: number; locks: nu
   };
 }
 
-export function buildPuzzle(stage: number): GotgamPuzzle {
+export function buildPuzzle(stage: number, variant = 0): GotgamPuzzle {
   const sh = shape(stage);
-  const rng = mulberry(9100 + stage * 67);
+  const rng = mulberry(mixSeed(9100 + stage * 67, variant));
   for (let attempt = 0; attempt < 400000; attempt++) {
     const fruits: Fruit[] = Array.from({ length: sh.n }, (_, id) => ({ id, w: 1 + Math.floor(rng() * sh.maxW) }));
     const base: GotgamPuzzle = { stage, rods: sh.rods, fruits, locked: {}, blocked: [], answer: {} };

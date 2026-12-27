@@ -10,6 +10,7 @@ import { copyShareCardToClipboard, createShareCardCanvas, downloadShareCard } fr
 import { blackjackAdvice, blackjackResultReason, createBlackjackGame, doubleBlackjack, evaluateBlackjackHand, hitBlackjack, standBlackjack, type BlackjackAdviceReason, type BlackjackOutcome, type BlackjackResultReason, type BlackjackState } from "../../lib/games/blackjack";
 import { clearBlackjackSave, loadBlackjackSave, storeBlackjackSave } from "../../lib/games/blackjack-save";
 import { getRecord, recordResult, type GameRecord } from "../../lib/games/records";
+import { pickText } from "../../lib/games/pick-text";
 
 const COPY = {
   ko: { title: "블랙잭", subtitle: "S17 클래식 · 확률과 위험", hit: "카드 받기 · H", stand: "멈추기 · S", double: "더블 다운 · D", reset: "새 라운드", score: "합계", win: "승리!", lost: "패배", push: "무승부", dealer: "딜러", player: "나", hidden: "숨은 카드", pause: "일시정지", resume: "계속하기", sound: "소리", restored: "이전 라운드를 일시정지 상태로 복원했어요", soft: "소프트", hard: "하드", cards: "받은 카드", remaining: "남은 덱", record: "전적", next: "다음 목표", rules: "딜러는 모든 17에서 멈춥니다. 자연 블랙잭을 일반 21보다 먼저 판정합니다.", bankroll: "보유 칩", bet: "베팅", doubleDown: "더블 다운 (2배 베팅)", dealerBust: "💥 딜러 버스트!", shareCard: "결과 카드 복사", shareCopied: "✓ 카드 복사됨" },
@@ -34,10 +35,10 @@ const DEFAULT_BANKROLL = 1000;
 const BET_STEPS = [25, 50, 100, 250];
 
 const getTierName = (bankroll: number, locale: string) => {
-  if (bankroll >= 5000) return locale === "ko" ? "몬테카를로 고래 (Whale)" : "Whale VIP";
-  if (bankroll >= 2000) return locale === "ko" ? "카지노 VIP" : "Casino VIP";
-  if (bankroll >= 500) return locale === "ko" ? "하이롤러 주니어" : "High Roller";
-  return locale === "ko" ? "신입 베터" : "Rookie";
+  if (bankroll >= 5000) return pickText(locale, { ko: "몬테카를로 고래 (Whale)", en: "Whale VIP", ja: "ホエールVIP", zh: "鲸鱼级 VIP", fr: "VIP baleine", es: "VIP ballena" });
+  if (bankroll >= 2000) return pickText(locale, { ko: "카지노 VIP", en: "Casino VIP", ja: "カジノVIP", zh: "赌场 VIP", fr: "VIP du casino", es: "VIP del casino" });
+  if (bankroll >= 500) return pickText(locale, { ko: "하이롤러 주니어", en: "High Roller", ja: "ハイローラー", zh: "豪客", fr: "Gros joueur", es: "Gran apostador" });
+  return pickText(locale, { ko: "신입 베터", en: "Rookie", ja: "ルーキー", zh: "新手", fr: "Débutant", es: "Novato" });
 };
 
 function TiltBlackjackActionButton({
@@ -296,7 +297,7 @@ const Blackjack = ({ locale = "ko" }: { locale?: string }) => {
   const isNatural = game.outcome === "win" && playerScore.total === 21 && game.player.length === 2;
   const advice = game.status === "playing" ? blackjackAdvice(game.player, game.dealer[0]) : null;
   const resultReason = blackjackResultReason(game);
-  const actionTrail = game.actions.map(action => action === "hit" ? strategy.hit : action === "double" ? (locale === "ko" ? "더블" : "Double") : strategy.stand).join(" → ");
+  const actionTrail = game.actions.map(action => action === "hit" ? strategy.hit : action === "double" ? (pickText(locale, { ko: "더블", en: "Double", ja: "ダブル", zh: "加倍", fr: "Doubler", es: "Doblar" })) : strategy.stand).join(" → ");
   const totalGames = record ? record.w + record.l + record.d : 0;
   const winRate = totalGames > 0 ? Math.round((record?.w ?? 0) / totalGames * 100) : 0;
   const tier = getTierName(bankroll, locale);

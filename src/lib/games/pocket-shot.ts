@@ -332,3 +332,47 @@ export function buildStage(stage: number): PoolStage {
 
 /** The 30 tables, built once by scripts/build-pocket-shot-stages.ts (building takes a minute, too slow for a page). */
 export { POOL_STAGES } from "./pocket-shot-stages";
+
+/** A mirrored table for replays (stage-variety, 2026-12-26): balls and cue flipped about the middle. */
+export function stageVariant(st: PoolStage, variant: number): PoolStage {
+  if (!(variant & 1)) return st;
+  const fx = (x: number) => LEFT + RIGHT - x;
+  return { ...st, balls: st.balls.map(([x, y]) => [fx(x), y]), cue: [fx(st.cue[0]), st.cue[1]] };
+}
+
+/**
+ * Per stage, the turned boards checked offline (2026-12-26) to be as fair as the original: the careful and
+ * human-like bots win at least as often and as well, and no random run that lost on the original wins.
+ */
+export const POOL_VARIANTS: readonly (readonly number[])[] = [
+  [1],
+  [],
+  [1],
+  [],
+  [1],
+  [],
+  [1],
+  [1],
+  [],
+  [1],
+  [1],
+  [1],
+  [],
+  [],
+  [1],
+  [1],
+  [1],
+  [1],
+  [],
+  [],
+  [1],
+  [],
+  [1],
+  [],
+  [],
+  [],
+  [1],
+  [1],
+  [],
+  [],
+];

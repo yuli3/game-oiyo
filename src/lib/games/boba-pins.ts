@@ -390,3 +390,48 @@ export function buildStage(stage: number): BobaStage {
 
 /** The 30 machines, built once by scripts/build-boba-pins-stages.ts (searching the pins takes a while, too slow for a page). */
 export { BOBA_STAGES } from "./boba-pins-stages";
+
+/** A mirrored machine for replays (stage-variety, 2026-12-26): grid and pins flipped left to right. */
+export function stageVariant(st: BobaStage, variant: number): BobaStage {
+  if (!(variant & 1)) return st;
+  const fi = (i: number) => Math.floor(i / COLS) * COLS + (COLS - 1 - (i % COLS));
+  const grid = st.grid.map((_, i) => st.grid[fi(i)]);
+  return { ...st, grid, pins: st.pins.map((cells) => cells.map(fi)) };
+}
+
+/**
+ * Per stage, the turned boards checked offline (2026-12-26) to be as fair as the original: the careful and
+ * human-like bots win at least as often and as well, and no random run that lost on the original wins.
+ */
+export const BOBA_VARIANTS: readonly (readonly number[])[] = [
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+];

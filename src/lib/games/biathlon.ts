@@ -9,6 +9,7 @@
  * The tremor is seeded noise, so a run is deterministic for a given stage and seed, and the vitest
  * proofs, the React quick play and the Unity port share these rules.
  */
+import { mixSeed } from "./stage-variety";
 
 export const BIATHLON_SLUG = "biathlon";
 export const STAGE_COUNT = 30;
@@ -227,9 +228,9 @@ function shape(stage: number) {
   };
 }
 
-export function buildStage(stage: number): BiathlonStage {
+export function buildStage(stage: number, variant = 0): BiathlonStage {
   const sh = shape(stage);
-  const st: BiathlonStage = { stage, legs: sh.legs, leg: sh.leg, radius: sh.radius, goal: 0, par: 0, seed: 1000 + stage * 7 };
+  const st: BiathlonStage = { stage, legs: sh.legs, leg: sh.leg, radius: sh.radius, goal: 0, par: 0, seed: mixSeed(1000 + stage * 7, variant) };
   st.par = pilot(st, { lag: 0 }).t;
   // the rival is a steady human (a 100 ms reaction, the same plan): the median of six such runs,
   // plus room for one penalty loop

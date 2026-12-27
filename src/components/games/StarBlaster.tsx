@@ -31,6 +31,7 @@ import {
 } from "../../lib/games/sprites";
 
 import UnityEditionLabel, { UnityEditionBlurb } from "../ui/game/UnityEditionLabel";
+import { pickText } from "../../lib/games/pick-text";
 type BlasterArt = Record<keyof typeof STAR_BLASTER_SPRITES, HTMLImageElement> & { sparkSheet: HTMLImageElement };
 
 function loadBlasterArt(): BlasterArt | null {
@@ -895,12 +896,12 @@ const StarBlaster: React.FC<Props> = ({ locale }) => {
                   {shareStatus === "copied" ? (
                     <>
                       <Check className="size-4 text-primary" />
-                      <span>{locale === "ko" ? "복사됨!" : "Copied!"}</span>
+                      <span>{pickText(locale, { ko: "복사됨!", en: "Copied!", ja: "コピーしました！", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" })}</span>
                     </>
                   ) : (
                     <>
                       <Camera className="size-4" />
-                      <span>{locale === "ko" ? "성과 카드" : "Share"}</span>
+                      <span>{pickText(locale, { ko: "성과 카드", en: "Share", ja: "シェア", zh: "分享", fr: "Partager", es: "Compartir" })}</span>
                     </>
                   )}
                 </button>

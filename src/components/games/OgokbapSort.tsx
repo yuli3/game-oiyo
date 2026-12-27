@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,8 +11,9 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BOWLS, BOWL_W, BOWL_Y, FIELD_W, OGOK_SLUG, OGOK_STAGES, STAGE_COUNT, bowlCentre, dragTo, grab, letGo, newPour, starsFor, stepPour, type Pour } from "../../lib/games/ogokbap-sort";
+import { BOWLS, BOWL_W, BOWL_Y, FIELD_W, OGOK_SLUG, OGOK_STAGES, buildStage, STAGE_COUNT, bowlCentre, dragTo, grab, letGo, newPour, starsFor, stepPour, type Pour } from "../../lib/games/ogokbap-sort";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -96,8 +98,8 @@ export default function OgokbapSort({ locale: pageLocale }: { locale?: string })
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const st = OGOK_STAGES[stage];
-
+  const [board, setBoard] = useState<(typeof OGOK_STAGES)[number]>(OGOK_STAGES[0]);
+  const st = board;
   useRunRecord(OGOK_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
@@ -107,8 +109,10 @@ export default function OgokbapSort({ locale: pageLocale }: { locale?: string })
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    pRef.current = newPour(OGOK_STAGES[s]);
+    pRef.current = newPour(fresh);
     started.current = false;
     input.current = [];
     parts.current = [];
@@ -322,7 +326,7 @@ export default function OgokbapSort({ locale: pageLocale }: { locale?: string })
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

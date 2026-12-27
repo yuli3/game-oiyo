@@ -10,6 +10,8 @@
  * Pure and deterministic: the playground, the balls and their bounces are seeded per stage.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const ROLLER_SLUG = "roller-claim";
 export const STAGE_COUNT = 30;
 export const COLS = 24;
@@ -365,9 +367,9 @@ function shape(stage: number) {
 /** Human-like painters: boxes up to six cells across, heading home when a ball comes within three cells. */
 export const HUMAN_PAINTERS: PainterOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ reach: 6, caution: 3, late: 0, seed }));
 
-export function layout(stage: number, attempt: number): RollerStage {
+export function layout(stage: number, attempt: number, variant = 0): RollerStage {
   const sh = shape(stage);
-  const rng = mulberry(381000 + stage * 241 + attempt * 7919);
+  const rng = mulberry(mixSeed(381000 + stage * 241 + attempt * 7919, variant));
   const start: [number, number] = [4 + Math.floor(rng() * (COLS - 8)), 4 + Math.floor(rng() * (ROWS - 8))];
   const balls: Ball[] = [];
   for (let k = 0; k < sh.balls; k++) {
@@ -383,10 +385,10 @@ export function layout(stage: number, attempt: number): RollerStage {
 }
 
 /** Sets the clock from the slowest human-like painter, with room to spare; wandering at random must fall short. */
-export function buildStage(stage: number): RollerStage {
+export function buildStage(stage: number, variant = 0): RollerStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 300; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     st.limit = 600;
     const runs = HUMAN_PAINTERS.map((o) => pilot(st, o));
     if (runs.some((r) => !r.won)) continue;

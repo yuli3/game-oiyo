@@ -9,6 +9,7 @@
  *
  * Pure and deterministic: charts are seeded per stage.
  */
+import { mixSeed } from "./stage-variety";
 
 export const SCARF_SLUG = "scarf-knit";
 export const STAGE_COUNT = 30;
@@ -179,9 +180,9 @@ function motifRow(width: number, minRun: number, maxRun: number, rng: () => numb
   return [...left, ...right];
 }
 
-export function buildStage(stage: number): ScarfStage {
+export function buildStage(stage: number, variant = 0): ScarfStage {
   const sh = shape(stage);
-  const rng = mulberry(121700 + stage * 89);
+  const rng = mulberry(mixSeed(121700 + stage * 89, variant));
   const rows = Array.from({ length: sh.rows }, () => motifRow(sh.width, sh.minRun, sh.maxRun, rng));
   const total = rows.reduce((s, r) => s + r.length, 0);
   const st: ScarfStage = { stage, rows, speed: sh.speed, need: total, total };

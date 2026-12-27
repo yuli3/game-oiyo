@@ -75,6 +75,12 @@ describe("tents & trees save v1 parser", () => {
     expect(puzzleForTentsSave("stage", TODAY, 30)).toBe(tentsStagePuzzle(30));
     expect(parseTentsSave(serializeTentsSave({ ...stageSave, seed: 50 }), TODAY, NOW)).toBeNull();
     expect(parseTentsSave(serializeTentsSave({ ...stageSave, marks: emptyMarks(5) }), TODAY, NOW)).toBeNull();
+    // A turned stage board comes back turned; a bad turn or a turn on a non-stage save is rejected. 2026-12-26
+    const turned = parseTentsSave(serializeTentsSave({ ...stageSave, stageVariant: 5 }), TODAY, NOW);
+    expect(turned?.stageVariant).toBe(5);
+    expect(puzzleForTentsSave("stage", TODAY, 30, "easy", 5)).toEqual(tentsStagePuzzle(30, 5));
+    expect(parseTentsSave(serializeTentsSave({ ...stageSave, stageVariant: 8 }), TODAY, NOW)).toBeNull();
+    expect(parseTentsSave(serializeTentsSave({ ...stageSave, mode: "free", seed: 7, marks: emptyMarks(5), stageVariant: 2 }), TODAY, NOW)).toBeNull();
   });
 
   it("rejects malformed, missing or future-dated payloads", () => {

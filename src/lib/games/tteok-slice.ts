@@ -7,6 +7,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const SLICE_SLUG = "tteok-slice";
 export const STAGE_COUNT = 30;
@@ -58,8 +59,8 @@ export interface SliceState {
   cutAt: number; // time of the last cut (for the knife animation)
 }
 
-export function buildLevel(stage: number): SliceLevel {
-  const rng = mulberry(6100 + stage * 71);
+export function buildLevel(stage: number, variant = 0): SliceLevel {
+  const rng = mulberry(mixSeed(6100 + stage * 71, variant));
   const band = Math.floor(stage / 5);
   const thick = Math.round(16 + ((stage * 7) % 5) * 2 + rng() * 3); // 16..27 px, changes stage to stage
   const good = Math.max(4, 7 - stage * 0.1);
@@ -86,8 +87,7 @@ export function buildLevel(stage: number): SliceLevel {
 
 export const LEVELS: SliceLevel[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildLevel(i));
 
-export function newSlice(stage: number): SliceState {
-  const level = LEVELS[stage];
+export function newSlice(stage: number, level: SliceLevel = LEVELS[stage]): SliceState {
   return { level, time: 0, fed: 0, left: level.length, hearts: HEARTS, good: 0, perfect: 0, streak: 0, slices: [], over: false, won: false, cutAt: -1 };
 }
 

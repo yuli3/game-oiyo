@@ -8,6 +8,8 @@
  * Pure and deterministic: every deal is seeded per stage. Early stages deal every card face up.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const SUMMIT_SLUG = "summit-cards";
 export const STAGE_COUNT = 30;
 export const PEAK_CARDS = 28;
@@ -195,10 +197,10 @@ function shape(stage: number) {
 /** Human-like climbers: two plays ahead, a careless card about one move in eight. */
 export const HUMAN_CLIMBERS: ClimberOpts[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((seed) => ({ depth: 2, slip: 0.12, seed }));
 
-export function buildStage(stage: number): SummitStage {
+export function buildStage(stage: number, variant = 0): SummitStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 300; attempt++) {
-    const rng = mulberry(481000 + stage * 311 + attempt * 7919);
+    const rng = mulberry(mixSeed(481000 + stage * 311 + attempt * 7919, variant));
     const deck = shuffle(Array.from({ length: 52 }, (_, c) => c), rng);
     const st: SummitStage = { stage, peaks: deck.slice(0, PEAK_CARDS), stock: deck.slice(PEAK_CARDS, PEAK_CARDS + sh.stock), camp: deck[PEAK_CARDS + sh.stock], faceDown: sh.faceDown, par: 0 };
     if (HUMAN_CLIMBERS.some((o) => !pilot(st, o).won)) continue;

@@ -1,3 +1,4 @@
+import { mixSeed } from "./stage-variety";
 // Patch Dungeon v2 (2026-11-23). The old version was three verb buttons whose
 // labels drifted. Now it is a grid crawl where the game patches its own
 // controls: every floor posts patch notes that remap the four directions, and
@@ -204,10 +205,10 @@ function randomMap(r: () => number, swaps: number): Mapping {
   return swapMap(IDENTITY, "up", "down");
 }
 
-export function makeFloor(index: number): Floor {
+export function makeFloor(index: number, variant = 0): Floor {
   const i = Math.max(0, Math.min(FLOOR_COUNT - 1, Math.floor(index)));
   for (let attempt = 0; attempt < 200; attempt++) {
-    const r = rng(0xd00d + i * 104729 + attempt * 7);
+    const r = rng(mixSeed(0xd00d + i * 104729 + attempt * 7, variant));
     const grid = carveMaze(r);
     const cells = floorCells(grid);
     // start top-left area, exit far away
@@ -250,8 +251,8 @@ export function makeFloor(index: number): Floor {
   throw new Error("no floor");
 }
 
-export function newRun(index: number): RunState {
-  const floor = makeFloor(index);
+export function newRun(index: number, variant = 0): RunState {
+  const floor = makeFloor(index, variant);
   return {
     floor, status: "ready", x: floor.start[0], y: floor.start[1], hearts: HEARTS, moves: 0, keys: 0,
     opened: [], taken: [], slimes: floor.slimes.map((s) => ({ ...s })), lastHurt: false, lastPatch: false,

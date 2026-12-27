@@ -10,6 +10,8 @@
  * plain grid reasoning (no guessing).
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const CAKE_SLUG = "cake-thief";
 export const STAGE_COUNT = 30;
 export const MAX_WRONG = 2;
@@ -245,9 +247,9 @@ function shape(stage: number) {
 /** Human-like sleuths: three seconds a clue, a slip one time in twenty. */
 export const HUMAN_SLEUTHS: SleuthOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ read: 3, slip: 0.05, seed }));
 
-function layout(stage: number, attempt: number): CakeStage | null {
+function layout(stage: number, attempt: number, variant = 0): CakeStage | null {
   const { n } = shape(stage);
-  const rng = mulberry(321000 + stage * 211 + attempt * 7919);
+  const rng = mulberry(mixSeed(321000 + stage * 211 + attempt * 7919, variant));
   const suspects = shuffle(SUSPECTS.map((_, i) => i), rng).slice(0, n);
   const rooms = shuffle(ROOMS.map((_, i) => i), rng).slice(0, n);
   const items = shuffle(ITEMS.map((_, i) => i), rng).slice(0, n);
@@ -282,9 +284,9 @@ function layout(stage: number, attempt: number): CakeStage | null {
 }
 
 /** Builds cases until one has a single answer reachable by grid reasoning and human-like sleuths catch the thief. */
-export function buildStage(stage: number): CakeStage {
+export function buildStage(stage: number, variant = 0): CakeStage {
   for (let attempt = 0; attempt < 400; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     if (!st) continue;
     st.par = Math.ceil(solveSeconds(st, 4) * 1.3);
     if (HUMAN_SLEUTHS.filter((o) => pilot(st, o).won).length < 6) continue;

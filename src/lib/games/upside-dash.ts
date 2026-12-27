@@ -8,6 +8,7 @@
  * Pure and deterministic: every stage's tunnel is laid along a flip schedule that clears it (seeded per stage).
  * Field px, y pointing down; x is distance along the tunnel.
  */
+import { mixSeed } from "./stage-variety";
 
 export const UPSIDE_SLUG = "upside-dash";
 export const STAGE_COUNT = 30;
@@ -208,10 +209,10 @@ function shape(stage: number) {
 /** Human-like runners: react about a third of a second ahead, give or take a few hundredths. */
 export const HUMAN_RUNNERS: RunnerOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ lead: 0.34, timing: 0.05, seed }));
 
-export function buildStage(stage: number): UpsideStage {
+export function buildStage(stage: number, variant = 0): UpsideStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 300; attempt++) {
-    const rng = mulberry(591000 + stage * 389 + attempt * 7919);
+    const rng = mulberry(mixSeed(591000 + stage * 389 + attempt * 7919, variant));
     const v = sh.speed;
     const length = Math.round(v * sh.seconds);
     const hazards: Hazard[] = [];

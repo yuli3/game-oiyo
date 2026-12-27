@@ -9,6 +9,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const SLEDGE_SLUG = "ice-sledge";
 export const STAGE_COUNT = 30;
@@ -80,9 +81,9 @@ function spec(stage: number): { length: number; amp: number; half: number; weave
   };
 }
 
-export function buildLevel(stage: number): SledgeLevel {
+export function buildLevel(stage: number, variant = 0): SledgeLevel {
   const sp = spec(stage);
-  const rng = mulberry(7100 + stage * 61);
+  const rng = mulberry(mixSeed(7100 + stage * 61, variant));
   const level: SledgeLevel = {
     stage, length: sp.length, amp: sp.amp, wave: 260 + rng() * 120, phase: rng() * Math.PI * 2, half: sp.half, weave: sp.weave,
     hazards: [], rivals: [], par: 0,

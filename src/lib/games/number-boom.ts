@@ -10,6 +10,8 @@
  * Pure and deterministic: every chain of machines is seeded per stage.
  */
 
+import { mixSeed, rollFair } from "./stage-variety";
+
 export const BOOM_SLUG = "number-boom";
 export const STAGE_COUNT = 30;
 export const RUN_SECONDS = 60;
@@ -198,9 +200,9 @@ function shape(stage: number) {
 /** Human-like players used to set the target: they look at the shop every second or so and tap about four times a second. */
 export const HUMAN_PLAYERS: PlayerOpts[] = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({ look: 1.1, taps: 4, seed }));
 
-function layout(stage: number, attempt: number): BoomStage {
+function layout(stage: number, attempt: number, variant = 0): BoomStage {
   const sh = shape(stage);
-  const rng = mulberry(241000 + stage * 163 + attempt * 7919);
+  const rng = mulberry(mixSeed(241000 + stage * 163 + attempt * 7919, variant));
   // every run starts in a bigger currency: the numbers climb from hundreds to twenty-odd zeros over the thirty runs
   const scale = Math.pow(10, Math.floor(stage * 0.75));
   const boost = 1 + attempt * 0.08; // a re-roll that still lets lazy play through gets stronger multipliers
@@ -230,9 +232,9 @@ const careless = (st: BoomStage) =>
   );
 
 /** Sets the target between what careless play and what most human-like players reach in the minute. */
-export function buildStage(stage: number): BoomStage {
+function rollRun(stage: number, variant = 0): BoomStage {
   for (let attempt = 0; attempt < 120; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     const finals = HUMAN_PLAYERS.map((o) => pilot(st, o).peak).sort((a, b) => a - b);
     const lazy = careless(st);
     // most human-like players must clear it with room to spare, and careless play must fall well short
@@ -243,6 +245,11 @@ export function buildStage(stage: number): BoomStage {
     return st;
   }
   throw new Error(`number-boom stage ${stage + 1}: no fair chain`);
+}
+
+/** A fresh run per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): BoomStage {
+  return rollFair(variant, (v) => rollRun(stage, v), (st) => [11, 12, 13, 14].filter((seed) => pilot(st, { look: 1.2, taps: 3.5, seed }).won).length >= 4);
 }
 
 export const BOOM_STAGES: BoomStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));

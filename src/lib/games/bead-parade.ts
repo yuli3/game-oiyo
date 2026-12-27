@@ -436,3 +436,50 @@ export function buildStage(stage: number): BeadStage {
 
 /** The 30 parades, built once by scripts/build-bead-parade-stages.ts (playing them through takes minutes, too slow for a page). */
 export { BEAD_STAGES } from "./bead-parade-stages";
+
+/**
+ * A mirrored parade for replays (stage-variety, 2026-12-26). The field, shooter and physics are symmetric
+ * about x = 180, so a mirrored track with mirrored aims is exactly as fair. Odd variants mirror.
+ */
+export function stageVariant(st: BeadStage, variant: number): BeadStage {
+  if (!(variant & 1)) return st;
+  const fx = (x: number) => Math.round((360 - x) * 10) / 10;
+  return { ...st, track: st.track.map(([x, y]) => [fx(x), y]), plan: st.plan.map(([t, x, y]) => [t, fx(x), y]) };
+}
+
+/**
+ * Per stage, the turned boards checked offline (2026-12-26) to be as fair as the original: the careful and
+ * human-like bots win at least as often and as well, and no random run that lost on the original wins.
+ */
+export const BEAD_VARIANTS: readonly (readonly number[])[] = [
+  [],
+  [1],
+  [1],
+  [],
+  [],
+  [1],
+  [1],
+  [1],
+  [],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [1],
+  [],
+  [1],
+  [1],
+  [1],
+  [],
+  [1],
+  [1],
+  [1],
+  [],
+  [1],
+  [],
+  [1],
+  [],
+  [1],
+  [],
+];

@@ -22,6 +22,7 @@ import { BLOCK_BLAST_UI_SPRITES } from "../../lib/games/sprites";
 import { Volume2, VolumeX } from "lucide-react";
 
 import UnityEditionLabel, { UnityEditionBlurb } from "../ui/game/UnityEditionLabel";
+import { pickText } from "../../lib/games/pick-text";
 interface BlockBlastProps {
   locale?: string;
 }
@@ -191,9 +192,7 @@ export default function BlockBlast({ locale = "ko" }: BlockBlastProps) {
 
   const handleShare = () => {
     const text =
-      locale === "ko"
-        ? `💥 그리드 클리어 - 최고 콤보 ${game.comboCount}연쇄! 점수: ${game.score}점! 지금 플레이: https://game.oiyo.net/block-blast`
-        : `💥 Grid Clear - Combo Chain x${game.comboCount}! Score: ${game.score} pts! Play now: https://game.oiyo.net/block-blast`;
+      pickText(locale, { ko: `💥 그리드 클리어 - 최고 콤보 ${game.comboCount}연쇄! 점수: ${game.score}점! 지금 플레이: https://game.oiyo.net/block-blast`, en: `💥 Grid Clear - Combo Chain x${game.comboCount}! Score: ${game.score} pts! Play now: https://game.oiyo.net/block-blast`, ja: `💥 グリッドクリア - 最大${game.comboCount}連鎖コンボ！ スコア: ${game.score}点！ 今すぐプレイ: https://game.oiyo.net/block-blast`, zh: `💥 清空网格 - 最高 ${game.comboCount} 连击！得分：${game.score}！立即试玩：https://game.oiyo.net/block-blast`, fr: `💥 Grille nettoyée - combo x${game.comboCount} ! Score : ${game.score} pts ! Jouez ici : https://game.oiyo.net/block-blast`, es: `💥 ¡Tablero limpio - combo x${game.comboCount}! Puntuación: ${game.score} pts. Juega aquí: https://game.oiyo.net/block-blast` });
 
     navigator.clipboard?.writeText(text).then(() => {
       setShareCopied(true);
@@ -252,7 +251,7 @@ export default function BlockBlast({ locale = "ko" }: BlockBlastProps) {
       <div className="flex w-full items-center justify-between border-b border-border pb-3">
         <div className="flex flex-col">
           <span className="text-xs font-bold text-muted-foreground">
-            {locale === "ko" ? "점수" : "SCORE"}
+            {pickText(locale, { ko: "점수", en: "SCORE", ja: "スコア", zh: "得分", fr: "SCORE", es: "PUNTOS" })}
           </span>
           <span className="text-2xl font-black font-mono text-foreground">{game.score}</span>
         </div>
@@ -270,14 +269,14 @@ export default function BlockBlast({ locale = "ko" }: BlockBlastProps) {
         <div className="flex items-center gap-3">
           <div className="flex flex-col items-end">
             <span className="text-xs font-bold text-muted-foreground">
-              {locale === "ko" ? "최고 기록" : "BEST"}
+              {pickText(locale, { ko: "최고 기록", en: "BEST", ja: "ベスト", zh: "最高", fr: "RECORD", es: "RÉCORD" })}
             </span>
             <span className="text-xl font-black font-mono text-warning">{game.highScore}</span>
           </div>
           <button
             type="button"
             onClick={() => setSoundEnabled((prev) => !prev)}
-            title={soundEnabled ? (locale === "ko" ? "사운드 끄기" : "Mute Sound") : (locale === "ko" ? "사운드 켜기" : "Unmute Sound")}
+            title={soundEnabled ? (pickText(locale, { ko: "사운드 끄기", en: "Mute Sound", ja: "サウンドをオフ", zh: "关闭声音", fr: "Couper le son", es: "Silenciar" })) : (pickText(locale, { ko: "사운드 켜기", en: "Unmute Sound", ja: "サウンドをオン", zh: "开启声音", fr: "Activer le son", es: "Activar sonido" }))}
             className="flex items-center justify-center p-2 rounded-xl border border-border bg-muted/40 hover:bg-muted text-foreground transition-colors"
           >
             {soundEnabled ? <Volume2 className="h-4 w-4 text-primary" /> : <VolumeX className="h-4 w-4 text-muted-foreground" />}
@@ -346,25 +345,25 @@ export default function BlockBlast({ locale = "ko" }: BlockBlastProps) {
               />
             </div>
             <h2 className="mt-1 text-2xl font-black text-destructive">
-              {locale === "ko" ? "게임 오버" : "Game Over"}
+              {pickText(locale, { ko: "게임 오버", en: "Game Over", ja: "ゲームオーバー", zh: "游戏结束", fr: "Partie terminée", es: "Fin de la partida" })}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {locale === "ko" ? `최종 점수: ${game.score}점` : `Final Score: ${game.score} pts`}
+              {pickText(locale, { ko: `최종 점수: ${game.score}점`, en: `Final Score: ${game.score} pts`, ja: `最終スコア: ${game.score}点`, zh: `最终得分：${game.score}`, fr: `Score final : ${game.score} pts`, es: `Puntuación final: ${game.score} pts` })}
             </p>
 
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {game.hasRevive && (
                 <Button type="button" variant="default" size="lg" onClick={handleRevive}>
-                  {locale === "ko" ? "💣 3x3 부활 폭탄 사용" : "💣 Use 3x3 Revive Bomb"}
+                  {pickText(locale, { ko: "💣 3x3 부활 폭탄 사용", en: "💣 Use 3x3 Revive Bomb", ja: "💣 3×3復活ボムを使う", zh: "💣 使用 3×3 复活炸弹", fr: "💣 Utiliser la bombe 3×3", es: "💣 Usar bomba de revivir 3×3" })}
                 </Button>
               )}
               <Button type="button" variant="secondary" size="lg" onClick={handleRestart}>
-                {locale === "ko" ? "다시 시작" : "Restart"}
+                {pickText(locale, { ko: "다시 시작", en: "Restart", ja: "リスタート", zh: "重新开始", fr: "Recommencer", es: "Reiniciar" })}
               </Button>
               <Button type="button" variant="outline" size="lg" onClick={handleShare}>
                 {shareCopied
-                  ? locale === "ko" ? "복사 완료!" : "Copied!"
-                  : locale === "ko" ? "기록 공유" : "Share"}
+                  ? pickText(locale, { ko: "복사 완료!", en: "Copied!", ja: "コピーしました！", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" })
+                  : pickText(locale, { ko: "기록 공유", en: "Share", ja: "シェア", zh: "分享", fr: "Partager", es: "Compartir" })}
               </Button>
             </div>
           </div>
@@ -374,7 +373,7 @@ export default function BlockBlast({ locale = "ko" }: BlockBlastProps) {
       {/* Hand Dock: 3 Polyomino Shapes to Place */}
       <div className="flex w-full flex-col items-center gap-2 border-t border-border pt-3">
         <span className="text-xs font-semibold text-muted-foreground">
-          {locale === "ko" ? "블록을 골라 보드에 배치하세요" : "Select a block and place on the board"}
+          {pickText(locale, { ko: "블록을 골라 보드에 배치하세요", en: "Select a block and place on the board", ja: "ブロックを選んで盤面に置こう", zh: "选择方块放到棋盘上", fr: "Choisissez un bloc et placez-le sur la grille", es: "Elige un bloque y colócalo en el tablero" })}
         </span>
 
         <div className="flex w-full justify-center gap-3">

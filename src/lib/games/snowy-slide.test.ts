@@ -8,7 +8,15 @@ import {
   previewSlidePath,
   runSnowySlideAudit,
   undoSnowySlide,
+  SNOWY_HAND_COUNT,
+  SNOWY_STAGE_COUNT,
+  snowyMoveWindow,
+  snowyStageDef,
+  snowyStateFrom,
+  solveSnowyLayout,
+  transformLayout,
 } from "./snowy-slide";
+import { sampleVariants } from "./stage-variety";
 
 describe("snowy-slide core engine", () => {
   it("initializes a 7x7 board with polar bear spawn and par moves", () => {
@@ -66,5 +74,48 @@ describe("snowy-slide core engine", () => {
       expect(row.optimal, `stage ${row.id}`).not.toBeNull();
       expect(row.optimal!, `stage ${row.id} optimal <= par`).toBeLessThanOrEqual(row.par + 1);
     }
+  });
+});
+
+describe("snowy-slide 30 stages, a new board each play", () => {
+  it("ships 30 stages whose shortest solution grows", () => {
+    expect(SNOWY_STAGES).toHaveLength(SNOWY_STAGE_COUNT);
+    let last = 0;
+    for (let i = SNOWY_HAND_COUNT; i < SNOWY_STAGE_COUNT; i++) {
+      const best = solveSnowyLayout(SNOWY_STAGES[i].layout, 12);
+      expect(best, `stage ${i + 1}`).toBe(SNOWY_STAGES[i].par);
+      const [lo, hi] = snowyMoveWindow(i);
+      expect(best!).toBeGreaterThanOrEqual(lo);
+      expect(best!).toBeLessThanOrEqual(hi);
+      expect(lo).toBeGreaterThanOrEqual(last);
+      last = lo;
+    }
+    expect(SNOWY_STAGES[SNOWY_STAGE_COUNT - 1].par).toBeGreaterThanOrEqual(7);
+  });
+
+  it("turns or mirrors a hand-made board without changing its shortest solution", () => {
+    for (let i = 0; i < SNOWY_HAND_COUNT; i++) {
+      const base = solveSnowyLayout(SNOWY_STAGES[i].layout, 12);
+      for (let k = 1; k < 8; k++) expect(solveSnowyLayout(transformLayout(SNOWY_STAGES[i].layout, k), 12), `stage ${i + 1} k ${k}`).toBe(base);
+    }
+  });
+
+  it("rolls a different, solvable board within par for every stage on every play", () => {
+    for (const v of sampleVariants(3, 5)) {
+      for (let i = 0; i < SNOWY_STAGE_COUNT; i++) {
+        const d = snowyStageDef(i, v);
+        const best = solveSnowyLayout(d.layout, 12);
+        expect(best, `stage ${i + 1}`).not.toBeNull();
+        expect(best!).toBeLessThanOrEqual(d.par);
+        if (i >= SNOWY_HAND_COUNT) expect(d.layout).not.toEqual(SNOWY_STAGES[i].layout);
+      }
+    }
+  });
+
+  it("a retry replays the same board", () => {
+    const s = createSnowySlideState(15, 1234);
+    const again = snowyStateFrom(s.stageIndex, s.layout, s.par);
+    expect(again.grid).toEqual(s.grid);
+    expect(again.bear).toEqual(s.bear);
   });
 });

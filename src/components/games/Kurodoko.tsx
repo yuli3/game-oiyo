@@ -36,7 +36,7 @@ import {
 import { LOGIC_CELL_SPRITES, KURODOKO_UI_SPRITES } from '../../lib/games/sprites';
 import StageBar from './StageBar';
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from '../../lib/games/stage-progress';
-import { KURODOKO_STAGE_COUNT, KURODOKO_STAGE_SLUG, kurodokoStage, kurodokoStageForSeed } from '../../lib/games/kurodoko-stages';
+import { KURODOKO_BOARDS_PER_STAGE, KURODOKO_STAGE_COUNT, KURODOKO_STAGE_SLUG, kurodokoStage, kurodokoStageForSeed } from '../../lib/games/kurodoko-stages';
 import { challengeLinkLabel, shareCardLabel } from '../../lib/games/share-labels';
 
 /** Stage copy (stage range 2026-11-22). */
@@ -319,7 +319,8 @@ const Kurodoko: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     }, []);
 
     const loadStage = useCallback((index: number) => {
-        const next = kurodokoStage(index);
+        // One of the stage's 12 boards each play, so a replay is not the same picture. 2026-12-26
+        const next = kurodokoStage(index, Math.floor(Math.random() * KURODOKO_BOARDS_PER_STAGE));
         const p = generateKurodokoPuzzle(next.difficulty, mulberry32(next.seed)).puzzle;
         setMode('free');
         setDifficulty(next.difficulty);

@@ -83,12 +83,47 @@ export function isTentsStageIndex(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= 0 && (value as number) < TENTS_STAGE_COUNT;
 }
 
-/** The fixed board for stage `index` (0-based). Out-of-range indexes clamp to the nearest stage. */
-export function tentsStagePuzzle(index: number): TentsPuzzle {
+/** Eight square symmetries (bit 4 = transpose, 1 = flip rows, 2 = flip columns). 0 is the board as stored. */
+export const TENTS_STAGE_VARIANTS = 8;
+
+export function isTentsStageVariant(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) < TENTS_STAGE_VARIANTS;
+}
+
+/** Turns or mirrors a board. A symmetry keeps the one-solution guarantee, so every variant stays fair. */
+export function transformTents(puzzle: TentsPuzzle, variant: number): TentsPuzzle {
+  const t = isTentsStageVariant(variant) ? variant : 0;
+  if (t === 0) return puzzle;
+  const n = puzzle.size;
+  let rowHints = [...puzzle.rowHints];
+  let colHints = [...puzzle.colHints];
+  let trees = puzzle.trees.map(([r, c]) => [r, c] as [number, number]);
+  if (t & 4) {
+    trees = trees.map(([r, c]) => [c, r]);
+    [rowHints, colHints] = [colHints, rowHints];
+  }
+  if (t & 1) {
+    trees = trees.map(([r, c]) => [n - 1 - r, c]);
+    rowHints = rowHints.reverse();
+  }
+  if (t & 2) {
+    trees = trees.map(([r, c]) => [r, n - 1 - c]);
+    colHints = colHints.reverse();
+  }
+  trees.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return { size: n, trees, rowHints, colHints };
+}
+
+/**
+ * The board for stage `index` (0-based). Out-of-range indexes clamp to the nearest stage.
+ * `variant` turns or mirrors it so a replay is not the same picture. 2026-12-26
+ */
+export function tentsStagePuzzle(index: number, variant = 0): TentsPuzzle {
   const safe = Math.min(TENTS_STAGE_COUNT - 1, Math.max(0, Math.trunc(Number.isFinite(index) ? index : 0)));
-  const hit = cache.get(safe);
-  if (hit) return hit;
-  const puzzle = decode(STAGE_DATA[safe]);
-  cache.set(safe, puzzle);
-  return puzzle;
+  let puzzle = cache.get(safe);
+  if (!puzzle) {
+    puzzle = decode(STAGE_DATA[safe]);
+    cache.set(safe, puzzle);
+  }
+  return transformTents(puzzle, variant);
 }

@@ -8,6 +8,7 @@
  * Pure and deterministic: every round's planned cut is found by bisection on the same area sums a player gets, and every
  * stage is checked against human-like cutters (a few pixels and degrees off) and random cutters.
  */
+import { mixSeed, rollFair } from "./stage-variety";
 
 export const SLICE_SLUG = "fair-slice";
 export const STAGE_COUNT = 30;
@@ -277,10 +278,10 @@ function shapeOf(stage: number) {
   };
 }
 
-export function buildStage(stage: number): SliceStage {
+function rollStage(stage: number, variant: number): SliceStage {
   const sh = shapeOf(stage);
   for (let attempt = 0; attempt < 400; attempt++) {
-    const rng = mulberry(615000 + stage * 3373 + attempt * 7349);
+    const rng = mulberry(mixSeed(615000 + stage * 3373 + attempt * 7349, variant));
     const rounds: Round[] = [];
     let ok = true;
     for (let k = 0; k < sh.rounds && ok; k++) {
@@ -326,6 +327,11 @@ export function buildStage(stage: number): SliceStage {
     return st;
   }
   throw new Error(`fair-slice stage ${stage + 1}: no fair board`);
+}
+
+/** A fresh layout per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildStage(stage: number, variant = 0): SliceStage {
+  return rollFair(variant, (v) => rollStage(stage, v), (st) => [11, 12, 13, 14].every((seed) => pilot(st, { ...HUMAN_CUTTERS[0], offset: 9, seed }).won));
 }
 
 export const SLICE_STAGES: SliceStage[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildStage(i));

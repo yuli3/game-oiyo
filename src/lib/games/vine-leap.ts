@@ -9,6 +9,7 @@
  * releases (seeded per stage), with each vine and banana placed where that run will be, so it can always be done.
  * Field px, y pointing down; the course scrolls sideways.
  */
+import { mixSeed } from "./stage-variety";
 
 export const VINE_SLUG = "vine-leap";
 export const STAGE_COUNT = 30;
@@ -277,10 +278,10 @@ function fly(x: number, y: number, vx: number, vy: number, secs: number): Array<
   return out;
 }
 
-export function buildStage(stage: number): VineStage {
+export function buildStage(stage: number, variant = 0): VineStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 400; attempt++) {
-    const rng = mulberry(721000 + stage * 479 + attempt * 7919);
+    const rng = mulberry(mixSeed(721000 + stage * 479 + attempt * 7919, variant));
     const hooks: Array<[number, number]> = [];
     const plan: Array<[number, number, number, number]> = [];
     // run the plan forward, vine by vine, with the same steps a player gets

@@ -11,6 +11,7 @@
  * day can be replayed and tested; no randomness lives in the component.
  */
 import { mulberry32 } from "./daily";
+import { mixSeed } from "./stage-variety";
 
 export const ALLEY_DAYS = 30;
 export const ALLEY_SLUG = "alley-appraiser";
@@ -189,9 +190,9 @@ export function bestProfit(c: Customer): number {
   return c.item.genuine ? Math.max(0, c.item.value - c.floor) : 0;
 }
 
-export function buildDay(day: number): DayPlan {
+export function buildDay(day: number, variant = 0): DayPlan {
   const d = Math.min(Math.max(1, Math.floor(day)), ALLEY_DAYS);
-  const rnd = mulberry32(hash(20261121, d));
+  const rnd = mulberry32(mixSeed(hash(20261121, d), variant));
   const categories = categoriesForDay(d);
   const n = customersForDay(d);
   const customers: Customer[] = [];

@@ -61,6 +61,18 @@ export function dealFor(index: number): SpiderState {
   return deal(DEAL_SEEDS[index] ?? index + 1, suitsForDeal(index));
 }
 
+/**
+ * The deal with its ten columns in reverse order (stage-variety, 2026-12-26). Every move works between any
+ * two columns, so this is the same game laid out the other way round. Odd variants reverse.
+ */
+/** Deals whose reversed layout the test solver also wins within its budget (checked 2026-12-26). */
+export const REVERSIBLE_DEALS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 14, 21, 22, 28, 29];
+
+export function dealVariant(state: SpiderState, variant: number): SpiderState {
+  if (!(variant & 1)) return state;
+  return { ...state, cols: [...state.cols].reverse() };
+}
+
 /** Index where the movable same-suit run at the bottom of a column starts. */
 export function runStart(col: readonly Card[]): number {
   if (!col.length) return 0;

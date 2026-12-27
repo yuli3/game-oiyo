@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -11,10 +12,11 @@ import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from 
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawBackdrop, drawParticles, drawSprite, spawnBurst, stepParticles, type BackdropSpec, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
 import {
-  BOARD_Y, FIELD_H, FIELD_W, LEFT_X, LEVELS, NEOL_SLUG, RIGHT_X, STAGE_COUNT, birdX, newNeol, setSteer, starsFor, stepNeol, tap, timeToLand,
+  BOARD_Y, FIELD_H, FIELD_W, LEFT_X, LEVELS, buildLevel, NEOL_SLUG, RIGHT_X, STAGE_COUNT, birdX, newNeol, setSteer, starsFor, stepNeol, tap, timeToLand,
   type Neol, type NeolEvents,
 } from "../../lib/games/neol-jump";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -110,7 +112,8 @@ export default function NeolJump({ locale: pageLocale }: { locale?: string }) {
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
 
-  const level = LEVELS[stage];
+  const [board, setBoard] = useState<(typeof LEVELS)[number]>(LEVELS[0]);
+  const level = board;
   useRunRecord(NEOL_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
@@ -141,8 +144,10 @@ export default function NeolJump({ locale: pageLocale }: { locale?: string }) {
   }, [c.fell, c.good, c.miss, c.perfect, sfx]);
 
   const start = useCallback((st: number) => {
+    const fresh = rollStage(buildLevel, st);
+    setBoard(fresh);
     setStage(st);
-    sRef.current = newNeol(st);
+    sRef.current = newNeol(st, fresh);
     drag.current = null;
     cam.current = 0;
     parts.current = [];
@@ -373,7 +378,7 @@ export default function NeolJump({ locale: pageLocale }: { locale?: string }) {
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

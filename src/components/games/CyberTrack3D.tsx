@@ -18,6 +18,7 @@ import CyberTrack3DScene from "./CyberTrack3DScene";
 import { Button } from "../ui/button";
 import { CYBER_TRACK_3D_UI_SPRITES } from "../../lib/games/sprites";
 import { pickLocaleText } from "../../lib/games/game-text";
+import { pickText } from "../../lib/games/pick-text";
 
 function TiltTrackSelectButton({
   active,
@@ -278,7 +279,7 @@ export default function CyberTrack3D({ locale = "ko" }: CyberTrack3DProps) {
               {track.name[locale] ?? track.name.ko}
             </h2>
             <span className="text-xs font-semibold text-muted-foreground uppercase">
-              {track.difficulty} · {locale === "ko" ? "기준 랩타임" : "Par"} {formatLapTime(track.parTimeMs)}
+              {track.difficulty} · {pickText(locale, { ko: "기준 랩타임", en: "Par", ja: "基準", zh: "标准杆", fr: "Par", es: "Par" })} {formatLapTime(track.parTimeMs)}
             </span>
           </div>
         </div>
@@ -312,7 +313,7 @@ export default function CyberTrack3D({ locale = "ko" }: CyberTrack3DProps) {
             {/* Live Lap Timer */}
             <div className="flex flex-col rounded-xl bg-card/80 px-3 py-1.5 backdrop-blur-xs">
               <span className="text-xs font-bold text-muted-foreground">
-                {locale === "ko" ? "랩타임" : "LAP TIME"}
+                {pickText(locale, { ko: "랩타임", en: "LAP TIME", ja: "ラップタイム", zh: "圈速", fr: "TEMPS DU TOUR", es: "TIEMPO DE VUELTA" })}
               </span>
               <span className="text-2xl font-black font-mono tracking-wider text-warning">
                 {formatLapTime(car.lapTimeMs)}
@@ -339,7 +340,7 @@ export default function CyberTrack3D({ locale = "ko" }: CyberTrack3DProps) {
             {/* Checkpoint Progress */}
             <div className="flex flex-col items-end rounded-xl bg-card/80 px-3 py-1.5 backdrop-blur-xs">
               <span className="text-xs font-bold text-muted-foreground">
-                {locale === "ko" ? "체크포인트" : "CHECKPOINT"}
+                {pickText(locale, { ko: "체크포인트", en: "CHECKPOINT", ja: "チェックポイント", zh: "检查点", fr: "POINT DE CONTRÔLE", es: "PUNTO DE CONTROL" })}
               </span>
               <span className="text-lg font-black text-primary">
                 {car.currentCheckpointIdx} <span className="text-xs text-muted-foreground">/ {track.checkpoints.length}</span>
@@ -384,7 +385,7 @@ export default function CyberTrack3D({ locale = "ko" }: CyberTrack3DProps) {
               <img src={CYBER_TRACK_3D_UI_SPRITES.bike} alt="Cyber Bike" className="h-20 w-20 object-contain drop-shadow-lg animate-pulse" />
             </div>
             <span className="rounded-full bg-primary px-5 py-2 text-sm font-black text-primary-foreground shadow-lg">
-              {locale === "ko" ? "W / 방향키로 가속하여 출발!" : "Press W / Up Arrow to Race!"}
+              {pickText(locale, { ko: "W / 방향키로 가속하여 출발!", en: "Press W / Up Arrow to Race!", ja: "W / ↑ キーでスタート！", zh: "按 W / ↑ 开始比赛！", fr: "Appuyez sur W / ↑ pour démarrer !", es: "¡Pulsa W / ↑ para correr!" })}
             </span>
           </div>
         )}
@@ -394,10 +395,10 @@ export default function CyberTrack3D({ locale = "ko" }: CyberTrack3DProps) {
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-card/90 p-6 backdrop-blur-xs text-foreground">
             <img src={CYBER_TRACK_3D_UI_SPRITES.trophy} alt="Trophy" className="h-20 w-20 object-contain drop-shadow-lg animate-bounce" />
             <h2 className="mt-2 text-2xl font-black text-warning">
-              {locale === "ko" ? "레이스 완주!" : "Lap Completed!"}
+              {pickText(locale, { ko: "레이스 완주!", en: "Lap Completed!", ja: "ラップ完了！", zh: "完成一圈！", fr: "Tour terminé !", es: "¡Vuelta completada!" })}
             </h2>
             <div className="mt-3 flex flex-col items-center">
-              <span className="text-xs font-bold text-muted-foreground">{locale === "ko" ? "최종 랩타임" : "Final Lap Time"}</span>
+              <span className="text-xs font-bold text-muted-foreground">{pickText(locale, { ko: "최종 랩타임", en: "Final Lap Time", ja: "最終ラップタイム", zh: "最终圈速", fr: "Temps final", es: "Tiempo final" })}</span>
               <span className="text-3xl font-black font-mono text-primary">
                 {formatLapTime(car.lapTimeMs)}
               </span>
@@ -408,12 +409,12 @@ export default function CyberTrack3D({ locale = "ko" }: CyberTrack3DProps) {
 
             <div className="mt-6 flex gap-3">
               <Button type="button" variant="default" size="lg" onClick={handleRestart}>
-                {locale === "ko" ? "다시 달리기" : "Retry"}
+                {pickText(locale, { ko: "다시 달리기", en: "Retry", ja: "もう一度", zh: "重试", fr: "Réessayer", es: "Reintentar" })}
               </Button>
               <Button type="button" variant="outline" size="lg" onClick={handleShareResult}>
                 {copySuccess
-                  ? locale === "ko" ? "복사 완료!" : "Copied!"
-                  : locale === "ko" ? "기록 공유" : "Share Time"}
+                  ? pickText(locale, { ko: "복사 완료!", en: "Copied!", ja: "コピーしました！", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" })
+                  : pickText(locale, { ko: "기록 공유", en: "Share Time", ja: "タイムをシェア", zh: "分享成绩", fr: "Partager mon temps", es: "Compartir tiempo" })}
               </Button>
             </div>
           </div>
@@ -497,7 +498,7 @@ export default function CyberTrack3D({ locale = "ko" }: CyberTrack3DProps) {
         {/* Actions */}
         <div className="flex gap-2">
           <Button type="button" variant="outline" size="sm" onClick={handleRestart}>
-            {locale === "ko" ? "트랙 리셋" : "Reset Track"}
+            {pickText(locale, { ko: "트랙 리셋", en: "Reset Track", ja: "コースをリセット", zh: "重置赛道", fr: "Réinitialiser le circuit", es: "Reiniciar circuito" })}
           </Button>
         </div>
       </div>

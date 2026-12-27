@@ -299,3 +299,64 @@ export function buildStage(stage: number): PotStage {
 
 /** The 30 rooms, built once by scripts/build-sunny-pots-stages.ts (searching takes a while, too slow for a page). */
 export { POTS_STAGES } from "./sunny-pots-stages";
+
+/**
+ * A turned room for replays (stage-variety, 2026-12-26): bit 1 mirrors left-right, bit 2 flips top-bottom.
+ * Pushing is the same in every direction, so each of the four rooms has the same shortest answer length.
+ */
+export function stageVariant(st: PotStage, variant: number): PotStage {
+  const mx = (variant & 1) === 1;
+  const my = (variant & 2) === 2;
+  if (!mx && !my) return st;
+  const fi = (i: number) => {
+    const x = i % st.w;
+    const y = Math.floor(i / st.w);
+    return (my ? st.h - 1 - y : y) * st.w + (mx ? st.w - 1 - x : x);
+  };
+  const fd = (d: number) => (mx && (d === 1 || d === 3) ? 4 - d : my && (d === 0 || d === 2) ? 2 - d : d);
+  return {
+    ...st,
+    cells: st.cells.map((_, i) => st.cells[fi(i)]),
+    marks: st.marks.map(fi),
+    pots: st.pots.map(fi),
+    player: fi(st.player),
+    plan: st.plan.map(fd),
+  };
+}
+
+/**
+ * Per stage, the turned boards checked offline (2026-12-26) to be as fair as the original: the careful and
+ * human-like bots win at least as often and as well, and no random run that lost on the original wins.
+ */
+export const POTS_VARIANTS: readonly (readonly number[])[] = [
+  [],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 3],
+];

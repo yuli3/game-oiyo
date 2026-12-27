@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,8 +11,9 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { CARTON_H, CARTON_SLUG, CARTON_STAGES, CARTON_W, DT, HEARTS, MAX_POWER, MIN_POWER, STAGE_COUNT, flick, newKitchen, starsFor, step, type Kitchen } from "../../lib/games/carton-flip";
+import { CARTON_H, CARTON_SLUG, CARTON_STAGES, buildStage, CARTON_W, DT, HEARTS, MAX_POWER, MIN_POWER, STAGE_COUNT, flick, newKitchen, starsFor, step, type Kitchen } from "../../lib/games/carton-flip";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -150,8 +152,8 @@ export default function CartonFlip({ locale: pageLocale }: { locale?: string }) 
   const charge = useRef<{ t: number } | null>(null);
   const power = useRef(0);
   const acc = useRef(0);
-  const st = CARTON_STAGES[stage];
-
+  const [board, setBoard] = useState<(typeof CARTON_STAGES)[number]>(CARTON_STAGES[0]);
+  const st = board;
   useRunRecord(CARTON_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
@@ -161,8 +163,10 @@ export default function CartonFlip({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage(buildStage, s);
+    setBoard(fresh);
     setStage(s);
-    kitchenRef.current = newKitchen(CARTON_STAGES[s]);
+    kitchenRef.current = newKitchen(fresh);
     pending.current = null;
     drag.current = null;
     charge.current = null;
@@ -397,7 +401,7 @@ export default function CartonFlip({ locale: pageLocale }: { locale?: string }) 
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

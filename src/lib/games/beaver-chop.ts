@@ -11,6 +11,8 @@
  * would leave nowhere to stand).
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const CHOP_SLUG = "beaver-chop";
 export const STAGE_COUNT = 30;
 export const HEARTS = 3;
@@ -171,9 +173,9 @@ function shape(stage: number) {
 /** Human-like choppers: about four bites a second, a wrong read about one bite in fifty. */
 export const HUMAN_CHOPPERS: ChopperOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ pace: 0.27, slip: 0.02, seed }));
 
-export function layout(stage: number, attempt: number): ChopStage {
+export function layout(stage: number, attempt: number, variant = 0): ChopStage {
   const sh = shape(stage);
-  const rng = mulberry(461000 + stage * 293 + attempt * 7919);
+  const rng = mulberry(mixSeed(461000 + stage * 293 + attempt * 7919, variant));
   const branches: Branch[] = [0, 0, 0];
   while (branches.length < sh.target + 12) {
     const prev = branches[branches.length - 1];
@@ -186,9 +188,9 @@ export function layout(stage: number, attempt: number): ChopStage {
 }
 
 /** Eases the clock until every human-like chopper finishes in time; random tapping must run out of hearts. */
-export function buildStage(stage: number): ChopStage {
+export function buildStage(stage: number, variant = 0): ChopStage {
   for (let attempt = 0; attempt < 60; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     for (let k = 0; k < 12 && HUMAN_CHOPPERS.some((o) => !pilot(st, o).won); k++) {
       st.drain = Math.round(st.drain * 900) / 1000;
       st.ramp = Math.round(st.ramp * 85000) / 100000;

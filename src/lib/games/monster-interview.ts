@@ -1,3 +1,4 @@
+import { mixSeed } from "./stage-variety";
 // Monster Interview v2 (2026-11-23). The old daily 2-bit puzzle was three
 // button presses a day; it became a hiring desk. Monsters walk in with a
 // resume, the board posts today's hiring rules, and the player stamps HIRE or
@@ -161,9 +162,9 @@ function forge(r: () => number, t: Traits): Traits {
 }
 
 /** Deterministic stage. Roughly half of each day should be hires. */
-export function makeStage(index: number): Stage {
+export function makeStage(index: number, variant = 0): Stage {
   const i = Math.max(0, Math.min(STAGE_COUNT - 1, Math.floor(index)));
-  const r = rng(0x5eed + i * 7919);
+  const r = rng(mixSeed(0x5eed + i * 7919, variant));
   const rules = makeRules(r, rulesFor(i));
   const forgery = i >= FORGERY_FROM;
   const n = candidatesFor(i);
@@ -192,8 +193,8 @@ export function makeStage(index: number): Stage {
   return { index: i, rules, forgery, candidates, timeMs: timeFor(i) };
 }
 
-export function newDesk(index: number): DeskState {
-  return { stage: makeStage(index), status: "ready", at: 0, strikes: 0, correct: 0, combo: 0, bestCombo: 0, score: 0, log: [] };
+export function newDesk(index: number, variant = 0): DeskState {
+  return { stage: makeStage(index, variant), status: "ready", at: 0, strikes: 0, correct: 0, combo: 0, bestCombo: 0, score: 0, log: [] };
 }
 
 export function begin(s: DeskState): DeskState {

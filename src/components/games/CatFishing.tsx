@@ -42,6 +42,7 @@ import {
     getCatUpgradeCost,
     computeCatFishingModifiers,
 } from '../../lib/games/cat-fishing-meta';
+import { pickText } from "../../lib/games/pick-text";
 
 const BEST_KEY = 'oiyo-cat-fishing-best';
 
@@ -1044,7 +1045,7 @@ export function CatFishing({ locale = 'ko' }: { locale?: string }) {
                                     className="inline-flex items-center gap-1.5 px-6 py-3 rounded-full border border-border bg-card font-bold text-foreground shadow-sm hover:bg-muted text-sm"
                                 >
                                     <Share2 className="size-4" />
-                                    <span>{shareCardCopied ? (locale === 'ko' ? '복사 완료!' : 'Copied!') : (locale === 'ko' ? '결과 공유' : 'Share Card')}</span>
+                                    <span>{shareCardCopied ? (pickText(locale, { ko: '복사 완료!', en: 'Copied!', ja: "コピーしました！", zh: "已复制！", fr: "Copié !", es: "¡Copiado!" })) : (pickText(locale, { ko: '결과 공유', en: 'Share Card', ja: "カードをシェア", zh: "分享卡片", fr: "Partager la carte", es: "Compartir tarjeta" }))}</span>
                                 </button>
                             </div>
                         </div>

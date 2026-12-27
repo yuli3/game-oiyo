@@ -45,6 +45,7 @@ import {
 } from "../../lib/games/animal-pop-augments";
 import { ANIMAL_POP_SPRITES } from "../../lib/games/sprites";
 import { createDebrisWorld, type DebrisMatterLike, type DebrisWorld } from "../../lib/games/debris-world";
+import { pickText } from "../../lib/games/pick-text";
 // 매치된 타일에서 튀는 파편. 이 게임의 핵심 동사는 "터뜨린다"인데 지금까지
 // 매치된 동물은 CSS 펄스 210ms 뒤에 그냥 사라졌다 — 터지는 장면이 없었다.
 // debris-world 는 결정론적 게임 루프 바깥에서 도는 장식 레이어라 점수·저장에
@@ -1143,7 +1144,7 @@ export default function AnimalPop({ locale = "ko" }: { locale?: string }) {
                   className="inline-flex min-h-12 items-center gap-2 rounded-full border border-border bg-card px-5 font-bold text-xs hover:bg-muted"
                 >
                   <Share2 className="size-4" />
-                  <span>{shareCardCopied ? (locale === 'ko' ? "✓ 카드 복사됨" : "✓ Copied") : (locale === 'ko' ? "결과 카드 복사" : "Share Result Card")}</span>
+                  <span>{shareCardCopied ? (pickText(locale, { ko: "✓ 카드 복사됨", en: "✓ Copied", ja: "✓ コピーしました", zh: "✓ 已复制", fr: "✓ Copié", es: "✓ Copiado" })) : (pickText(locale, { ko: "결과 카드 복사", en: "Share Result Card", ja: "結果カードをシェア", zh: "分享结果卡", fr: "Partager la carte de résultat", es: "Compartir tarjeta de resultado" }))}</span>
                 </button>
               </div>
             </div>

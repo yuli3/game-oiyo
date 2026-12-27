@@ -5,6 +5,7 @@
  * pre-lit as clues, chosen so the finished window is the only answer.
  * When it is right, sunlight pours through and throws coloured light on the floor.
  */
+import { mixSeed } from "./stage-variety";
 import { mulberry32 } from "./daily";
 
 export const GLASS_SLUG = "sunlit-glass";
@@ -220,16 +221,17 @@ function randomColouring(adj: number[][], colors: number, rng: () => number): nu
   return rec(0) ? col : null;
 }
 
-const cache = new Map<number, GlassWindow>();
+const cache = new Map<string, GlassWindow>();
 
 /** Builds window `index` (deterministic). */
-export function makeWindow(index: number): GlassWindow {
+export function makeWindow(index: number, variant = 0): GlassWindow {
   const i = Math.max(0, Math.min(WINDOW_COUNT - 1, index));
-  const hit = cache.get(i);
+  const key = `${i}:${variant}`;
+  const hit = cache.get(key);
   if (hit) return hit;
   const spec = windowSpec(i);
   for (let salt = 0; ; salt++) {
-    const rng = mulberry32(i * 4099 + salt * 131 + 77);
+    const rng = mulberry32(mixSeed(i * 4099 + salt * 131 + 77, variant));
     const pts = seeds(spec.panes, rng);
     if (pts.length < spec.panes) continue;
     const panes = voronoi(pts);
@@ -248,7 +250,7 @@ export function makeWindow(index: number): GlassWindow {
     }
     const clues = fixed.map((c, k) => (c >= 0 ? k : -1)).filter((k) => k >= 0);
     const w: GlassWindow = { index: i, panes, adj, colors: spec.colors, palette: PALETTES[i % PALETTES.length].slice(0, spec.colors), solution, clues };
-    cache.set(i, w);
+    cache.set(key, w);
     return w;
   }
 }

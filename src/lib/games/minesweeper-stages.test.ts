@@ -32,6 +32,20 @@ describe("minesweeper stages", () => {
     }
   });
 
+  it("rolls a new logic-only board of the same size for each play", () => {
+    let verified = 0;
+    for (let i = 0; i < MINESWEEPER_STAGE_COUNT; i += 1) {
+      const dims = minesweeperStageDifficulty(i);
+      const a = createMinesweeperStageBoard(i, 1000 + i);
+      const b = createMinesweeperStageBoard(i, 2000 + i);
+      expect(a.board).not.toEqual(b.board);
+      expect(a.board.flat().filter((cell) => cell.isMine)).toHaveLength(dims.mineCount);
+      expect(a.board[Math.floor(dims.height / 2)][Math.floor(dims.width / 2)].isMine).toBe(false);
+      if (a.verified) verified += 1;
+    }
+    expect(verified).toBe(MINESWEEPER_STAGE_COUNT);
+  });
+
   it("recognizes valid stage indexes", () => {
     expect(isMinesweeperStageIndex(0)).toBe(true);
     expect(isMinesweeperStageIndex(29)).toBe(true);

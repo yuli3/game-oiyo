@@ -52,6 +52,7 @@ import {
     createMinesweeperStageBoard,
     minesweeperStageDifficulty,
 } from '../../lib/games/minesweeper-stages';
+import { freshVariant } from "../../lib/games/stage-variety";
 
 /** Stage mode labels (2026-11-22): 30 fixed boards from 8×8 to 16×16. */
 const STAGE_COPY: Record<string, { tab: string; nextStage: string; keepGoing: string; badge: (n: number, side: number, mines: number) => string }> = {
@@ -289,7 +290,7 @@ const Minesweeper: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             setDailyDate(todayKey());
             generationSeed.current = daily.seed;
         } else if (next === 'stage') {
-            const staged = createMinesweeperStageBoard(nextStage);
+            const staged = createMinesweeperStageBoard(nextStage, freshVariant());
             setBoard(staged.board);
             setGenerationStrategy(staged.verified ? 'verified' : 'safe-fallback');
             setFirstClick(false);

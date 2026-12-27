@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCw, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -25,6 +26,7 @@ import {
   type Piece,
 } from "../../lib/games/tidy-nook";
 import type { Locale } from "../../lib/i18n";
+import { freshVariant } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 
@@ -223,7 +225,8 @@ export default function TidyNook({ locale: pageLocale }: { locale?: string }) {
   const { isImmersive, containerRef, togglePortal } = useArcadePortal({ locale: locale as Locale });
 
   const [index, setIndex] = useState(0);
-  const room = useMemo(() => buildRoom(index), [index]);
+  const [roll, setRoll] = useState(0);
+  const room = useMemo(() => buildRoom(index, roll), [index, roll]);
   const [board, setBoard] = useState<Board>(() => createBoard(buildRoom(0)));
   const [selected, setSelected] = useState<number | null>(null);
   const [hover, setHover] = useState<Cell | null>(null);
@@ -244,7 +247,9 @@ export default function TidyNook({ locale: pageLocale }: { locale?: string }) {
 
   const load = useCallback((i: number) => {
     setIndex(i);
-    setBoard(createBoard(buildRoom(i)));
+    const v = freshVariant();
+    setRoll(v);
+    setBoard(createBoard(buildRoom(i, v)));
     setSelected(null);
   }, []);
 
@@ -439,7 +444,7 @@ export default function TidyNook({ locale: pageLocale }: { locale?: string }) {
       )}
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.rooms}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.rooms}<StageCount count={ROOM_COUNT} current={index} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={ROOM_COUNT} current={index} cleared={cleared} locale={locale} onSelect={load} />
         </div>

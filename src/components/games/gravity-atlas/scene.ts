@@ -6,6 +6,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { BODY_STRIDE, type GravitySim } from '../../../lib/games/gravity-atlas/sim';
+import { isSoftwareRenderer } from '../../../lib/games/gravity-atlas/backend';
+import { OrbitalCameraRig } from '../../../lib/games/gravity-atlas/camera';
+import { FrameBudgetGovernor, type FrameBudgetMetrics } from '../../../lib/games/gravity-atlas/frame-governor';
 import type { BodyKind } from '../../../lib/games/gravity-atlas/systems';
 import {
   ATMO_FRAG, BODY_VERT, CORONA_FRAG, CORONA_VERT, DUST_FRAG, DUST_VERT, HOLE_FRAG, PLANET_FRAG, PLUME_FRAG, RIBBON_FRAG,
@@ -194,39 +197,35 @@ export class AtlasScene {
   private readonly zoneRadius: number[] = [];
   private readonly bursts: Burst[] = [];
   private readonly glowTexture: THREE.Texture;
-  private pixelScale = 1;
-  private slow = 0;
-  private crawl = 0;
-  private scaleLocked = false;
+  private readonly frameGovernor: FrameBudgetGovernor;
   private width = 1;
   private height = 1;
 
-  // Camera rig: orbits a focus point on the plane.
-  readonly focus = new THREE.Vector3();
-  private readonly focusGoal = new THREE.Vector3();
-  azimuth = 0.6;
-  polar = 0.95;
-  distance = 60;
-  private azimuthGoal = 0.6;
-  private polarGoal = 0.95;
-  private distanceGoal = 60;
-  minDistance = 4;
-  maxDistance = 2000;
-  /** Slow drift of the camera around the focus (title screen, result screen). */
-  drift = 0;
-  /** Raises the point the camera looks at (in units of camera distance), so the subject sits low in the frame. */
-  lift = 0;
+  // Camera rig: orbits a focus point on the plane. The pure rig owns current/goal
+  // interpolation; this scene only feeds it input and reads the pose back.
+  private readonly rig: OrbitalCameraRig;
   private readonly lookAt = new THREE.Vector3();
-  reducedMotion = false;
+  /** Slow drift of the camera around the focus (title screen, result screen). */
+  get drift() { return this.rig.pose.drift; }
+  set drift(value: number) { this.rig.setDrift(value); }
+  /** Raises the point the camera looks at (in units of camera distance), so the subject sits low in the frame. */
+  get lift() { return this.rig.pose.lift; }
+  set lift(value: number) { this.rig.setLift(value); }
+  get reducedMotion() { return this.rig.reducedMotion; }
+  set reducedMotion(value: boolean) { this.rig.setReducedMotion(value); }
 
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
     this.quality = quality;
+    this.rig = new OrbitalCameraRig(
+      { focus: { x: 0, y: 0 }, distance: 60, azimuth: 0.6, polar: 0.95, lift: 0, drift: 0 },
+      { minDistance: 4, maxDistance: 2000, focusRate: 7, angleRate: 5 },
+    );
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
     // A software rasteriser (no GPU acceleration) cannot hold full resolution: start small instead of freezing the page on frame one.
     const gl = this.renderer.getContext();
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const gpu = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-    if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) this.pixelScale = 0.3;
+    this.frameGovernor = new FrameBudgetGovernor({ initialScale: isSoftwareRenderer(gpu) ? 0.3 : 1 });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.setClearColor(0x000004, 1);
@@ -581,25 +580,22 @@ export class AtlasScene {
 
   // ---- camera -------------------------------------------------------------------------------------------------
 
-  frame(x: number, y: number, distance: number, instant = false) {
-    this.focusGoal.set(x, 0, -y);
-    this.distanceGoal = THREE.MathUtils.clamp(distance, this.minDistance, this.maxDistance);
-    if (instant) { this.focus.copy(this.focusGoal); this.distance = this.distanceGoal; }
-  }
+  frame(x: number, y: number, distance: number, instant = false) { this.rig.frame(x, y, distance, instant); }
 
-  follow(x: number, y: number) { this.focusGoal.set(x, 0, -y); }
+  follow(x: number, y: number) { this.rig.follow(x, y); }
 
-  view(azimuth: number, polar: number, instant = false) {
-    this.azimuthGoal = azimuth;
-    this.polarGoal = THREE.MathUtils.clamp(polar, 0.12, 1.45);
-    if (instant) { this.azimuth = this.azimuthGoal; this.polar = this.polarGoal; }
-  }
+  view(azimuth: number, polar: number, instant = false) { this.rig.view(azimuth, polar, instant); }
 
-  orbit(dAzimuth: number, dPolar: number) { this.view(this.azimuthGoal + dAzimuth, this.polarGoal + dPolar); }
+  orbit(dAzimuth: number, dPolar: number) { this.rig.orbit(dAzimuth, dPolar); }
 
-  zoom(factor: number) { this.distanceGoal = THREE.MathUtils.clamp(this.distanceGoal * factor, this.minDistance, this.maxDistance); }
+  zoom(factor: number) { this.rig.zoom(factor); }
 
-  get distanceTarget() { return this.distanceGoal; }
+  get distanceTarget() { return this.rig.distanceTarget; }
+  get distance() { return this.rig.pose.distance; }
+  get minDistance() { return this.rig.minDistance; }
+  set minDistance(value: number) { this.rig.setMinDistance(value); }
+  get maxDistance() { return this.rig.maxDistance; }
+  set maxDistance(value: number) { this.rig.setMaxDistance(value); }
 
   /** Client point -> simulation coordinates on the orbital plane. */
   toPlane(clientX: number, clientY: number, out: { x: number; y: number }): boolean {
@@ -631,7 +627,7 @@ export class AtlasScene {
     this.width = w;
     this.height = h;
     const cap = this.quality === 'high' ? 2 : 1.5;
-    const ratio = Math.min(window.devicePixelRatio || 1, cap) * this.pixelScale;
+    const ratio = Math.min(window.devicePixelRatio || 1, cap) * this.frameGovernor.scale;
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
     this.composer.setPixelRatio(ratio);
@@ -645,30 +641,21 @@ export class AtlasScene {
 
   render(dt: number, flow: number) {
     this.time.value += dt;
-    const ease = 1 - Math.exp(-dt * 5);
-    if (this.drift && !this.reducedMotion) this.azimuthGoal += this.drift * dt;
-    this.focus.lerp(this.focusGoal, 1 - Math.exp(-dt * 7));
-    this.azimuth += (this.azimuthGoal - this.azimuth) * ease;
-    this.polar += (this.polarGoal - this.polar) * ease;
-    this.distance *= Math.pow(this.distanceGoal / this.distance, ease);
-    const sp = Math.sin(this.polar);
-    this.camera.position.set(
-      this.focus.x + this.distance * sp * Math.sin(this.azimuth),
-      this.focus.y + this.distance * Math.cos(this.polar),
-      this.focus.z + this.distance * sp * Math.cos(this.azimuth),
-    );
-    this.lookAt.copy(this.focus);
-    this.lookAt.y += this.lift * this.distance;
+    this.rig.update(dt);
+    const pose = this.rig.pose;
+    const cameraPose = this.rig.cameraPose();
+    this.camera.position.copy(cameraPose.position);
+    this.lookAt.copy(cameraPose.lookAt);
     this.camera.lookAt(this.lookAt);
     this.skybox.position.copy(this.camera.position);
     this.skybox.scale.setScalar(1000);
 
-    for (const r of [this.path, this.trail, this.aim, ...this.zones]) r.material.uniforms.uWidth.value = this.distance * r.widthFactor;
+    for (const r of [this.path, this.trail, this.aim, ...this.zones]) r.material.uniforms.uWidth.value = pose.distance * r.widthFactor;
     this.path.material.uniforms.uFlow.value = flow;
     for (const z of this.zones) z.material.uniforms.uFlow.value = flow * 0.25;
     // The ship is far smaller than a world; keep it readable when the camera pulls back.
-    this.ship.scale.setScalar(Math.max(1, this.distance * 0.022));
-    this.shipMarker.material.opacity = THREE.MathUtils.clamp((this.distance - 30) / 60, 0, 0.9);
+    this.ship.scale.setScalar(Math.max(1, pose.distance * 0.022));
+    this.shipMarker.material.opacity = THREE.MathUtils.clamp((pose.distance - 30) / 60, 0, 0.9);
     if (this.dustAttribute) this.dustAttribute.needsUpdate = true;
 
     for (let i = this.bursts.length - 1; i >= 0; i -= 1) {
@@ -684,7 +671,7 @@ export class AtlasScene {
       }
       const grow = 1 - Math.pow(1 - k, 3);
       b.ring.mesh.scale.setScalar(Math.max(0.01, b.size * grow));
-      b.ring.material.uniforms.uWidth.value = (this.distance * 0.008) / Math.max(0.01, b.size * grow);
+      b.ring.material.uniforms.uWidth.value = (pose.distance * 0.008) / Math.max(0.01, b.size * grow);
       b.ring.material.uniforms.uOpacity.value = (1 - k) * 1.5;
       b.glow.scale.setScalar(b.size * (0.6 + grow));
       b.glow.material.opacity = Math.pow(1 - k, 2) * 1.4;
@@ -693,19 +680,15 @@ export class AtlasScene {
     this.composer.render(dt);
 
     // Hold the frame rate: shed pixels when frames run long, give them back when there is room.
-    if (dt > 0.03) this.slow += 1;
-    else if (dt < 0.019) this.slow -= 0.25;
-    // No usable GPU (frames over 70 ms in a row): drop hard and at once, so the page stays responsive.
-    this.crawl = dt > 0.07 ? this.crawl + 1 : 0;
-    if (!this.scaleLocked && this.crawl >= 4 && this.pixelScale > 0.3) { this.pixelScale = Math.max(0.3, this.pixelScale * 0.55); this.crawl = 0; this.slow = 0; this.resize(); }
-    else if (this.slow > 45 && this.pixelScale > 0.55) { this.pixelScale = Math.max(0.55, this.pixelScale - 0.15); this.slow = 0; this.resize(); }
-    else if (this.slow < -240 && this.pixelScale < 1) { this.pixelScale = Math.min(1, this.pixelScale + 0.15); this.slow = 0; this.resize(); }
+    if (this.frameGovernor.recordFrame(dt)) this.resize();
   }
 
   precompile() { return this.renderer.compileAsync(this.scene, this.camera); }
 
   /** Lock the render scale (screenshots, tests). */
-  lockScale(scale: number) { this.pixelScale = scale; this.slow = -1e9; this.scaleLocked = true; this.resize(); }
+  lockScale(scale: number) { this.frameGovernor.lock(scale); this.resize(); }
+
+  get frameMetrics(): FrameBudgetMetrics { return this.frameGovernor.metrics(); }
 
   dispose() {
     this.clearBodies();

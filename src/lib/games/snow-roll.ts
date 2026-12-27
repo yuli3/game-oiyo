@@ -8,6 +8,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed } from "./stage-variety";
 
 export const ROLL_SLUG = "snow-roll";
 export const STAGE_COUNT = 30;
@@ -385,9 +386,9 @@ function shape(stage: number) {
   };
 }
 
-export function buildLevel(stage: number): RollLevel {
+export function buildLevel(stage: number, variant = 0): RollLevel {
   const sh = shape(stage);
-  const rng = mulberry(8800 + stage * 113);
+  const rng = mulberry(mixSeed(8800 + stage * 113, variant));
   for (let attempt = 0; attempt < 400; attempt++) {
     const snow = new Array<number>(COLS * ROWS).fill(1);
     // thinner snow in later stages, with bare patches where the sun got in

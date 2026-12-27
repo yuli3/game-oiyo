@@ -18,6 +18,10 @@ export interface Course {
   gateWidth: number; lengthM: number; dropM: number; topM: number;
   /** Target time in seconds for a clean run. */
   par: number;
+  /** Width the tree corridor is cleared for (a stage can narrow the gates, not the corridor). */
+  clearWidth?: number;
+  /** Stage index 0-9 when the gates were rolled by stageCourse. */
+  level?: number;
 }
 
 export const MAPS = data.maps as MapInfo[];
@@ -100,4 +104,46 @@ export function kickersFor(course: Course, hf: Heightfield, every = 15): Kicker[
     out.push({ x, z, dir, len: 14, width: 12, height: 2 });
   }
   return out;
+}
+
+/** Stages per course (세운 2026-12-26: "스키도 스테이지를 나누든 길게 만들든"). 3 courses × 10 = 30. */
+export const STAGES_PER_COURSE = 10;
+
+function mulberry(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Stage `level` (0-9) of a course, with gates rolled fresh for every run. The real mountain and
+ * the centre line stay; what changes is where the gates stand. Higher stages set more gates, swing
+ * them further off the line (a slalom instead of a cruise), narrow them and tighten the par.
+ * Gates stay inside the cleared corridor (scene keeps `clearWidth / 2 + 27` m free of trees).
+ */
+export function stageCourse(base: Course, level: number, seed: number): Course {
+  const lv = Math.max(0, Math.min(STAGES_PER_COURSE - 1, Math.floor(level)));
+  const rng = mulberry(seed * 2654435761 + lv * 97 + 13);
+  const line = base.line;
+  const every = Math.max(3, 6 - Math.floor(lv / 3)); // a gate every 240 m on stage 1, every 120 m on stage 10
+  const swing = 1.5 + lv * 1.15; // metres off the centre line, up to ~12 m
+  const gateWidth = Math.max(12, Math.round((base.gateWidth - lv * 1.3) * 10) / 10);
+  const gates: [number, number, number][] = [];
+  let side = rng() < 0.5 ? -1 : 1;
+  for (let i = 4 + Math.floor(rng() * 2); i < line.length - 3; i += every - (rng() < 0.25 ? 1 : 0)) {
+    const a = line[i - 1], b = line[i + 1];
+    const dir = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const off = side * swing * (0.55 + rng() * 0.45);
+    if (rng() > 0.15) side = -side; // mostly alternating, sometimes two on one side
+    gates.push([line[i][0] - Math.sin(dir) * off, line[i][1] + Math.cos(dir) * off, dir]);
+  }
+  // more gates and narrower ones cost time; the clock also asks a little more each stage
+  const gateTime = (gates.length - base.gates.length) * 0.35 + lv * 0.25 * (base.gateWidth - gateWidth) / 10;
+  const par = Math.round((base.par * (1.06 - lv * 0.012) + Math.max(0, gateTime)) * 10) / 10;
+  return { ...base, gates, gateWidth, clearWidth: base.gateWidth, par, level: lv };
 }

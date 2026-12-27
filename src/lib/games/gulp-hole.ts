@@ -8,6 +8,8 @@
  * Pure and deterministic: every park is seeded per stage.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const HOLE_SLUG = "gulp-hole";
 export const STAGE_COUNT = 30;
 export const MAP_TOP = 100;
@@ -180,9 +182,9 @@ function shape(stage: number) {
 /** Human-like players: a new target a little under every half second, aim a few pixels off. */
 export const HUMAN_STEERERS: SteerOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ react: 0.45, wobble: 12, seed }));
 
-export function layout(stage: number, attempt: number): HoleStage {
+export function layout(stage: number, attempt: number, variant = 0): HoleStage {
   const sh = shape(stage);
-  const rng = mulberry(331000 + stage * 223 + attempt * 7919);
+  const rng = mulberry(mixSeed(331000 + stage * 223 + attempt * 7919, variant));
   const weights = THINGS.map((_, k) => (k < 5 ? 3 - k * 0.3 : (1.4 - (k - 5) * 0.22) * sh.big));
   const total = weights.reduce((a, b) => a + b, 0);
   const things: Thing[] = [];
@@ -202,10 +204,10 @@ export function layout(stage: number, attempt: number): HoleStage {
 }
 
 /** Sets the clock from the slowest human-like player, with room to spare; random wandering must run out of time. */
-export function buildStage(stage: number): HoleStage {
+export function buildStage(stage: number, variant = 0): HoleStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 200; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     st.goal = Math.round(st.things.reduce((s, t) => s + THINGS[t.kind].points, 0) * sh.goalShare);
     st.limit = 10000;
     const slowest = Math.max(...HUMAN_STEERERS.map((o) => pilot(st, o).t));

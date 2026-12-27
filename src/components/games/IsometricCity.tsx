@@ -12,6 +12,7 @@ import {
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { ISOMETRIC_CITY_UI_SPRITES } from "../../lib/games/sprites";
 import type { IsometricCitySceneCopy } from "./IsometricCityScene";
+import { pickText } from "../../lib/games/pick-text";
 
 function TiltCityButton({
   children,
@@ -306,7 +307,7 @@ export default function IsometricCity({ locale }: { locale: Locale }) {
       <div className="absolute right-4 top-4 z-40 flex items-center gap-2">
         <TiltCityButton
           onClick={handleShareScore}
-          title={locale === "ko" ? "도시 공유" : "Share City"}
+          title={pickText(locale, { ko: "도시 공유", en: "Share City", ja: "街をシェア", zh: "分享城市", fr: "Partager la ville", es: "Compartir ciudad" })}
           className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card/85 text-foreground shadow-sm backdrop-blur transition hover:bg-muted"
         >
           {isCopied ? <Check size={16} className="text-primary" /> : <Share2 size={16} />}

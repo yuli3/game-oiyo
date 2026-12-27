@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Heart, Maximize2, Minimize2, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -354,7 +355,7 @@ export default function TypingDefense({ locale: pageLocale }: { locale?: string 
       <p className="flex items-center gap-1 text-xs text-muted-foreground"><Heart className="size-3" aria-hidden="true" />{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.waves}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.waves}<StageCount count={WAVE_COUNT} current={state.wave} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={WAVE_COUNT} current={state.wave} cleared={cleared} locale={locale} onSelect={load} />
         </div>

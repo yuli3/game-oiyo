@@ -29,6 +29,7 @@ import { playSyntheticTone } from "@/lib/games/audio-mixer";
 
 import UnityEditionLabel, { UnityEditionBlurb } from "../ui/game/UnityEditionLabel";
 import { pickLocaleText } from "../../lib/games/game-text";
+import { pickText } from "../../lib/games/pick-text";
 function TiltRunnerButton({
   children,
   className = "",
@@ -85,7 +86,7 @@ export default function SubwayRunner({ locale = "ko" }: SubwayRunnerProps) {
     const cur = gameRef.current;
     const canvas = await createShareCardCanvas({
       title: "SUBWAY MINI-PARKOUR",
-      subtitle: locale === "ko" ? "지하철 파쿠르 질주 기록" : "Subway Parkour Record",
+      subtitle: pickText(locale, { ko: "지하철 파쿠르 질주 기록", en: "Subway Parkour Record", ja: "地下鉄パルクール記録", zh: "地铁跑酷记录", fr: "Record de parkour dans le métro", es: "Récord de parkour en el metro" }),
       score: cur.score,
       slug: "subway-runner",
       customStats: [
@@ -334,12 +335,10 @@ export default function SubwayRunner({ locale = "ko" }: SubwayRunnerProps) {
           />
           <div>
             <h2 className="text-xl font-bold tracking-tight">
-              {locale === "ko" ? "러너 빌더 3D" : "Subway Mini-Parkour"}
+              {pickText(locale, { ko: "러너 빌더 3D", en: "Subway Mini-Parkour", ja: "地下鉄ミニパルクール", zh: "迷你地铁跑酷", fr: "Mini parkour dans le métro", es: "Mini parkour en el metro" })}
             </h2>
             <p className="text-xs text-muted-foreground">
-              {locale === "ko"
-                ? "좌우 스와이프 차선 변경, 점프와 슬라이딩으로 무한 질주!"
-                : "Swipe left/right to change lanes, jump and slide to sprint indefinitely!"}
+              {pickText(locale, { ko: "좌우 스와이프 차선 변경, 점프와 슬라이딩으로 무한 질주!", en: "Swipe left/right to change lanes, jump and slide to sprint indefinitely!", ja: "左右スワイプでレーン変更、ジャンプとスライディングで走り続けよう！", zh: "左右滑动换道，跳跃和滑铲，一直跑下去！", fr: "Glissez à gauche ou à droite pour changer de voie, sautez et glissez pour courir sans fin !", es: "¡Desliza a izquierda o derecha para cambiar de carril, salta y deslízate para correr sin parar!" })}
             </p>
           </div>
         </div>
@@ -347,14 +346,14 @@ export default function SubwayRunner({ locale = "ko" }: SubwayRunnerProps) {
         <div className="flex items-center gap-3">
           <div className="text-right">
             <span className="block text-xs font-semibold uppercase text-muted-foreground">
-              {locale === "ko" ? "점수" : "Score"}
+              {pickText(locale, { ko: "점수", en: "Score", ja: "スコア", zh: "得分", fr: "Score", es: "Puntuación" })}
             </span>
             <span className="text-xl font-black text-primary">{score}</span>
           </div>
 
           <div className="text-right">
             <span className="block text-xs font-semibold uppercase text-muted-foreground">
-              {locale === "ko" ? "코인" : "Coins"}
+              {pickText(locale, { ko: "코인", en: "Coins", ja: "コイン", zh: "金币", fr: "Pièces", es: "Monedas" })}
             </span>
             <span className="inline-flex items-center gap-1 text-xl font-black text-foreground">
               <img src={SUBWAY_RUNNER_SPRITES.coin} alt="" className="size-5 object-contain" draggable={false} />
@@ -366,7 +365,7 @@ export default function SubwayRunner({ locale = "ko" }: SubwayRunnerProps) {
             type="button"
             onClick={() => setSoundEnabled((prev) => !prev)}
             className="p-1.5 rounded-lg bg-card border border-border text-foreground hover:bg-muted/80 transition-colors"
-            title={soundEnabled ? (locale === "ko" ? "사운드 끄기" : "Mute Sound") : (locale === "ko" ? "사운드 켜기" : "Unmute Sound")}
+            title={soundEnabled ? (pickText(locale, { ko: "사운드 끄기", en: "Mute Sound", ja: "サウンドをオフ", zh: "关闭声音", fr: "Couper le son", es: "Silenciar" })) : (pickText(locale, { ko: "사운드 켜기", en: "Unmute Sound", ja: "サウンドをオン", zh: "开启声音", fr: "Activer le son", es: "Activar sonido" }))}
           >
             {soundEnabled ? <Volume2 className="w-4 h-4 text-primary" /> : <VolumeX className="w-4 h-4 text-muted-foreground" />}
           </button>
@@ -483,7 +482,7 @@ export default function SubwayRunner({ locale = "ko" }: SubwayRunnerProps) {
           actions={[
             {
               id: "jump",
-              label: locale === "ko" ? "점프" : "JUMP",
+              label: pickText(locale, { ko: "점프", en: "JUMP", ja: "ジャンプ", zh: "跳跃", fr: "SAUT", es: "SALTAR" }),
               variant: "primary",
               onPress: () => {
                 inputGenerosityRef.current.bufferPress("jump");
@@ -499,7 +498,7 @@ export default function SubwayRunner({ locale = "ko" }: SubwayRunnerProps) {
             },
             {
               id: "slide",
-              label: locale === "ko" ? "슬라이드" : "SLIDE",
+              label: pickText(locale, { ko: "슬라이드", en: "SLIDE", ja: "スライド", zh: "滑铲", fr: "GLISSER", es: "DESLIZAR" }),
               variant: "secondary",
               onPress: () => {
                 setGame((prev) => slideRunner(prev));
@@ -521,12 +520,10 @@ export default function SubwayRunner({ locale = "ko" }: SubwayRunnerProps) {
               />
             </div>
             <h3 className="mb-1 text-2xl font-black tracking-tight text-destructive">
-              {locale === "ko" ? "충돌했습니다!" : "Crashed!"}
+              {pickText(locale, { ko: "충돌했습니다!", en: "Crashed!", ja: "ぶつかった！", zh: "撞车了！", fr: "Collision !", es: "¡Chocaste!" })}
             </h3>
             <p className="mb-5 text-sm text-muted-foreground">
-              {locale === "ko"
-                ? `최종 점수: ${score}점 (질주 거리: ${distance.toFixed(0)}m, 코인: ${coins}개)`
-                : `Final Score: ${score} (${distance.toFixed(0)}m, Coins: ${coins})`}
+              {pickText(locale, { ko: `최종 점수: ${score}점 (질주 거리: ${distance.toFixed(0)}m, 코인: ${coins}개)`, en: `Final Score: ${score} (${distance.toFixed(0)}m, Coins: ${coins})`, ja: `最終スコア: ${score}（${distance.toFixed(0)}m、コイン ${coins}）`, zh: `最终得分：${score}（${distance.toFixed(0)} 米，金币 ${coins}）`, fr: `Score final : ${score} (${distance.toFixed(0)} m, pièces : ${coins})`, es: `Puntuación final: ${score} (${distance.toFixed(0)} m, monedas: ${coins})` })}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <TiltRunnerButton
@@ -534,7 +531,7 @@ export default function SubwayRunner({ locale = "ko" }: SubwayRunnerProps) {
                 onClick={handleRestart}
                 className="px-6 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-lg shadow-lg text-sm transition-all"
               >
-                {locale === "ko" ? "다시 질주하기 ↺" : "Run Again ↺"}
+                {pickText(locale, { ko: "다시 질주하기 ↺", en: "Run Again ↺", ja: "もう一度走る ↺", zh: "再跑一次 ↺", fr: "Recourir ↺", es: "Correr otra vez ↺" })}
               </TiltRunnerButton>
               <TiltRunnerButton
                 type="button"

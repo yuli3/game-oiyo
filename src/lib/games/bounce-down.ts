@@ -8,6 +8,8 @@
  * Pure and deterministic: every tower's gaps and sour slices are seeded per stage.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const BOUNCE_SLUG = "bounce-down";
 export const STAGE_COUNT = 30;
 export const SLICES = 12;
@@ -182,9 +184,9 @@ function shape(stage: number) {
 /** Human-like spinners: a third of a second to spot the gap, the long way round one floor in ten. */
 export const HUMAN_SPINNERS: SpinnerOpts[] = [1, 2, 3, 4, 5, 6].map((seed) => ({ react: 0.35, slip: 0.1, careful: true, seed }));
 
-export function layout(stage: number, attempt: number): BounceStage {
+export function layout(stage: number, attempt: number, variant = 0): BounceStage {
   const sh = shape(stage);
-  const rng = mulberry(411000 + stage * 263 + attempt * 7919);
+  const rng = mulberry(mixSeed(411000 + stage * 263 + attempt * 7919, variant));
   const floors: Floor[] = [];
   let prev = 0;
   for (let k = 0; k < sh.floors; k++) {
@@ -205,10 +207,10 @@ export function layout(stage: number, attempt: number): BounceStage {
 }
 
 /** Sets the clock from the slowest human-like spinner, with room to spare; random turning must fall short. */
-export function buildStage(stage: number): BounceStage {
+export function buildStage(stage: number, variant = 0): BounceStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 300; attempt++) {
-    const st = layout(stage, attempt);
+    const st = layout(stage, attempt, variant);
     st.limit = 1000;
     const runs = HUMAN_SPINNERS.map((o) => pilot(st, o));
     if (runs.some((r) => !r.won)) continue;

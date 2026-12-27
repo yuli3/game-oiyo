@@ -5,6 +5,7 @@
  */
 
 import { mulberry } from "./pixel-kit";
+import { mixSeed, rollFair } from "./stage-variety";
 
 export const SEBAE_SLUG = "sebae-line";
 export const FAMILY = 8; // grandpa, grandma, dad, mom, uncle, aunt, sister, little brother
@@ -148,9 +149,9 @@ function trueClues(answer: number[], size: number, index: number): Clue[] {
   return out.filter((c) => holds(c, answer, size));
 }
 
-export function buildPuzzle(index: number): Puzzle {
+function rollPuzzle(index: number, variant = 0): Puzzle {
   const size = sizeFor(index);
-  const rand = mulberry(20270209 + index * 4099);
+  const rand = mulberry(mixSeed(20270209 + index * 4099, variant));
   const shuffle = <T,>(xs: T[]): T[] => {
     const a = xs.slice();
     for (let i = a.length - 1; i > 0; i--) {
@@ -221,6 +222,11 @@ export function buildPuzzle(index: number): Puzzle {
 }
 
 const cache = new Map<number, Puzzle>();
+/** A fresh line-up per play (stage-variety), kept only if it has one answer and a fair number of clues. */
+export function buildPuzzle(index: number, variant = 0): Puzzle {
+  return rollFair(variant, (v) => rollPuzzle(index, v), (p) => countSolutions(p) === 1 && p.clues.length >= 2 && p.clues.length <= 12);
+}
+
 export function puzzle(index: number): Puzzle {
   let p = cache.get(index);
   if (!p) {

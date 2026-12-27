@@ -9,6 +9,7 @@
  * Pure and deterministic: fixed 1/240 s steps, every stage's shelves seeded per stage and checked to leave a window of
  * flicks that land. Field px, y pointing down.
  */
+import { mixSeed } from "./stage-variety";
 
 export const CARTON_SLUG = "carton-flip";
 export const STAGE_COUNT = 30;
@@ -218,10 +219,10 @@ function shape(stage: number) {
 /** Human-like flickers: about 2.5 % off in strength. */
 export const HUMAN_FLICKERS: FlickerOpts[] = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({ power: 0.025, seed }));
 
-export function buildStage(stage: number): CartonStage {
+export function buildStage(stage: number, variant = 0): CartonStage {
   const sh = shape(stage);
   for (let attempt = 0; attempt < 400; attempt++) {
-    const rng = mulberry(661000 + stage * 439 + attempt * 7919);
+    const rng = mulberry(mixSeed(661000 + stage * 439 + attempt * 7919, variant));
     const shelves: Shelf[] = [{ x0: 20, x1: 120, y: 500 }];
     const plan: number[] = [];
     let ok = true;

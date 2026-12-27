@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -10,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, spawnBurst, stepParticles, type PixelParticle } from "../../lib/games/pixel-kit";
-import { BALL_R, BOTTOM, DT, LEFT, MAX_POWER, MIN_POWER, POCKETS, POCKET_SLUG, POOL_STAGES, RIGHT, STAGE_COUNT, TOP, newTable, starsFor, step, strike, type Table } from "../../lib/games/pocket-shot";
+import { BALL_R, BOTTOM, DT, LEFT, MAX_POWER, MIN_POWER, POCKETS, POCKET_SLUG, POOL_STAGES, stageVariant, POOL_VARIANTS, RIGHT, STAGE_COUNT, TOP, newTable, starsFor, step, strike, type Table } from "../../lib/games/pocket-shot";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -170,7 +172,8 @@ export default function PocketShot({ locale: pageLocale }: { locale?: string }) 
   const drag = useRef<{ x: number; y: number } | null>(null);
   const showAim = useRef(false);
   const acc = useRef(0);
-  const st = POOL_STAGES[stage];
+  const [board, setBoard] = useState<(typeof POOL_STAGES)[number]>(POOL_STAGES[0]);
+  const st = board;
 
   useRunRecord(POCKET_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -181,15 +184,17 @@ export default function PocketShot({ locale: pageLocale }: { locale?: string }) 
   }, []);
 
   const start = useCallback((s: number) => {
+    const fresh = rollStage((i, v) => stageVariant(POOL_STAGES[i], pickVariant(POOL_VARIANTS[i], v)), s);
+    setBoard(fresh);
     setStage(s);
-    tableRef.current = newTable(POOL_STAGES[s]);
+    tableRef.current = newTable(fresh);
     aim.current = { angle: -Math.PI / 2, power: 420 };
     pending.current = null;
     drag.current = null;
     showAim.current = false;
     acc.current = 0;
     setShots(0);
-    setBallsLeft(POOL_STAGES[s].balls.length);
+    setBallsLeft(fresh.balls.length);
     setScratched(false);
     parts.current = [];
     setOver(null);
@@ -429,7 +434,7 @@ export default function PocketShot({ locale: pageLocale }: { locale?: string }) 
       <p className="text-xs text-muted-foreground">{c.help}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={STAGE_COUNT} current={stage} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={STAGE_COUNT} current={stage} cleared={cleared} locale={locale} onSelect={(i) => start(i)} />
         </div>

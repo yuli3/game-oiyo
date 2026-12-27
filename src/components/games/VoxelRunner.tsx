@@ -46,6 +46,7 @@ import {
   copyShareCardToClipboard,
   downloadShareCard,
 } from '../../lib/games/share-card';
+import { pickText } from "../../lib/games/pick-text";
 
 const STORAGE_KEY = 'oiyo_voxel_runner_high_score';
 
@@ -71,7 +72,7 @@ export default function VoxelRunner({ locale = 'ko' }: { locale?: string }) {
   const handleShareCard = useCallback(async () => {
     const canvas = createShareCardCanvas({
       title: "3D Voxel Runner",
-      subtitle: isKo ? "사이버 하이웨이 질주 기록" : "Cyber Highway Sprint",
+      subtitle: pickText(loc, { ko: "사이버 하이웨이 질주 기록", en: "Cyber Highway Sprint", ja: "サイバーハイウェイ疾走", zh: "赛博高速狂奔", fr: "Sprint sur l’autoroute cyber", es: "Carrera por la autopista cibernética" }),
       score: `${score.toLocaleString()} PTS`,
       slug: "voxel-runner",
       customStats: [
@@ -345,9 +346,7 @@ export default function VoxelRunner({ locale = 'ko' }: { locale?: string }) {
             </span>
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {isKo
-              ? '좌우 이동, 점프(위/스페이스), 슬라이딩(아래)으로 장애물을 돌파하세요'
-              : 'Steer lanes, jump (Up/Space), and slide (Down) to survive the cyber run'}
+            {pickText(loc, { ko: '좌우 이동, 점프(위/스페이스), 슬라이딩(아래)으로 장애물을 돌파하세요', en: 'Steer lanes, jump (Up/Space), and slide (Down) to survive the cyber run', ja: "左右移動・ジャンプ（↑/スペース）・スライディング（↓）で障害物を突破しよう", zh: "左右换道、跳跃（上/空格）、滑铲（下），冲过障碍", fr: "Changez de voie, sautez (Haut/Espace) et glissez (Bas) pour survivre", es: "Cambia de carril, salta (Arriba/Espacio) y deslízate (Abajo) para sobrevivir" })}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -418,15 +417,13 @@ export default function VoxelRunner({ locale = 'ko' }: { locale?: string }) {
           <div className="absolute inset-0 bg-background/80 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center text-foreground">
             <div className="text-3xl font-black mb-2">3D VOXEL RUNNER</div>
             <p className="text-sm text-muted-foreground max-w-xs mb-6">
-              {isKo
-                ? '빛나는 사이버 고속도로를 질주하며 장애물을 피하고 에너지 크리스탈을 획득하세요!'
-                : 'Sprint along the cyber highway, evade laser barriers, and gather energy crystals!'}
+              {pickText(loc, { ko: '빛나는 사이버 고속도로를 질주하며 장애물을 피하고 에너지 크리스탈을 획득하세요!', en: 'Sprint along the cyber highway, evade laser barriers, and gather energy crystals!', ja: "光るサイバーハイウェイを駆け抜け、障害物をかわしてエネルギークリスタルを集めよう！", zh: "在闪耀的赛博高速上飞驰，躲避障碍，收集能量水晶！", fr: "Foncez sur l’autoroute cyber, évitez les barrières laser et ramassez des cristaux d’énergie !", es: "¡Corre por la autopista cibernética, esquiva las barreras láser y recoge cristales de energía!" })}
             </p>
             <button
               onClick={startGame}
               className="px-6 py-3 rounded-xl bg-primary text-primary-foreground font-bold shadow-lg hover:scale-105 transition-transform"
             >
-              {isKo ? '달리기 시작' : 'START RUNNING'}
+              {pickText(loc, { ko: '달리기 시작', en: 'START RUNNING', ja: "スタート", zh: "开始奔跑", fr: "COMMENCER", es: "EMPEZAR" })}
             </button>
           </div>
         )}
@@ -444,13 +441,13 @@ export default function VoxelRunner({ locale = 'ko' }: { locale?: string }) {
             actions={[
               {
                 id: "jump",
-                label: isKo ? "점프" : "JUMP",
+                label: pickText(loc, { ko: "점프", en: "JUMP", ja: "ジャンプ", zh: "跳跃", fr: "SAUT", es: "SALTAR" }),
                 variant: "primary",
                 onPress: () => handleAction("jump"),
               },
               {
                 id: "slide",
-                label: isKo ? "슬라이드" : "SLIDE",
+                label: pickText(loc, { ko: "슬라이드", en: "SLIDE", ja: "スライド", zh: "滑铲", fr: "GLISSER", es: "DESLIZAR" }),
                 variant: "warning",
                 onPress: () => handleAction("duck"),
               },

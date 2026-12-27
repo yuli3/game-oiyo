@@ -6,6 +6,7 @@
  * wall, let go to drop back down. Ride too low and the runners skid, scrubbing off speed; ride too far
  * above the line and the sled flips. Beat the rival's time. Pure and deterministic.
  */
+import { mixSeed, rollFair } from "./stage-variety";
 
 export const BOB_SLUG = "bobsleigh";
 export const STAGE_COUNT = 30;
@@ -165,9 +166,9 @@ function shape(stage: number) {
   };
 }
 
-export function buildTrack(stage: number): BobTrack {
+function rollTrack(stage: number, variant: number): BobTrack {
   const sh = shape(stage);
-  const rng = mulberry(5100 + stage * 17);
+  const rng = mulberry(mixSeed(5100 + stage * 17, variant));
   const bends: Bend[] = [];
   const room = (sh.length - 120) / sh.bends;
   for (let i = 0; i < sh.bends; i++) {
@@ -186,6 +187,11 @@ export function buildTrack(stage: number): BobTrack {
   }
   track.goal = Math.round(worst * 1.03 * 100) / 100;
   return track;
+}
+
+/** A fresh layout per play (stage-variety), kept only if it is as fair as the original boards. */
+export function buildTrack(stage: number, variant = 0): BobTrack {
+  return rollFair(variant, (v) => rollTrack(stage, v), (t) => [5, 31, 47, 53].every((seed) => pilot(t, { lag: 0.12, wobble: 0.05, bias: 0.02, seed }).won));
 }
 
 export const BOB_TRACKS: BobTrack[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildTrack(i));

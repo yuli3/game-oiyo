@@ -7,7 +7,7 @@ import {
   isChaosAugmentId,
   type ChaosAugmentId,
 } from "./tents-chaos";
-import { isTentsStageIndex, tentsStagePuzzle } from "./tents-stages";
+import { isTentsStageIndex, isTentsStageVariant, tentsStagePuzzle } from "./tents-stages";
 
 /**
  * Fail-closed active-puzzle save, mirroring the Sudoku save contract: the
@@ -47,6 +47,8 @@ export interface TentsSaveV1 {
   chaosStartedAtEpochMs?: number;
   chaosDeadlineMs?: number;
   chaosFlashlightUsed?: boolean;
+  /** Optional turn/mirror of a stage board (0-7). Missing = the board as stored, so old saves still load. 2026-12-26 */
+  stageVariant?: number;
 }
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -81,6 +83,7 @@ export function puzzleForTentsSave(
   dailyDate: string,
   seed: number,
   difficulty: TentsDifficulty = "easy",
+  stageVariant = 0,
 ): TentsPuzzle {
   if (mode === "daily") {
     const dayIndex = dayIndexFromKey(dailyDate);
@@ -91,7 +94,7 @@ export function puzzleForTentsSave(
     ).puzzle;
   }
   if (mode === "chaos") return chaosBoard(dayIndexFromKey(dailyDate)).puzzle;
-  if (mode === "stage") return tentsStagePuzzle(seed);
+  if (mode === "stage") return tentsStagePuzzle(seed, stageVariant);
   const cfg = TENTS_DIFFICULTIES[difficulty] ?? FREE_BOARD;
   return generateTents(cfg.size, cfg.pairs, mulberry32(seed)).puzzle;
 }
@@ -132,6 +135,12 @@ export function parseTentsSave(raw: string | null, expectedDailyDate: string, no
       difficulty = value.difficulty as TentsDifficulty;
     }
 
+    let stageVariant: number | undefined;
+    if (value.stageVariant !== undefined) {
+      if (mode !== "stage" || !isTentsStageVariant(value.stageVariant)) return null;
+      stageVariant = value.stageVariant;
+    }
+
     let chaosAugment: ChaosAugmentId | undefined;
     let chaosStartedAtEpochMs: number | undefined;
     let chaosDeadlineMs: number | undefined;
@@ -154,7 +163,7 @@ export function parseTentsSave(raw: string | null, expectedDailyDate: string, no
       }
     }
 
-    const puzzle = puzzleForTentsSave(mode, value.dailyDate as string, value.seed as number, difficulty ?? "easy");
+    const puzzle = puzzleForTentsSave(mode, value.dailyDate as string, value.seed as number, difficulty ?? "easy", stageVariant ?? 0);
     if (!isValidMarksGrid(value.marks, puzzle)) return null;
     const marks = (value.marks as CellMark[][]).map((row) => [...row]);
     const effects = mode === "chaos" ? chaosEffects(dayIndexFromKey(value.dailyDate as string)) : null;
@@ -193,6 +202,7 @@ export function parseTentsSave(raw: string | null, expectedDailyDate: string, no
       marks,
       savedAtEpochMs: value.savedAtEpochMs as number,
       ...(difficulty ? { difficulty } : {}),
+      ...(stageVariant ? { stageVariant } : {}),
       ...(chaosAugment ? { chaosAugment, chaosStartedAtEpochMs, chaosFlashlightUsed } : {}),
       ...(chaosDeadlineMs !== undefined ? { chaosDeadlineMs } : {}),
     };

@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
+import StageCount from "./StageCount";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
@@ -20,6 +21,7 @@ import {
   type Dir, type RunState,
 } from "../../lib/games/patch-dungeon";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 const MUTE_KEY = "oiyo:patch-dungeon:muted";
@@ -166,7 +168,7 @@ export default function PatchDungeon({ locale: pageLocale }: { locale?: string }
   }, []);
 
   const load = useCallback((i: number) => {
-    const r = newRun(i);
+    const r = rollStage(newRun, i);
     setRun(r);
     fx.current = { glitch: 0, hurt: 0, fromX: r.x, fromY: r.y, t: 1, bump: 0 };
     sparks.current = [];
@@ -416,7 +418,7 @@ export default function PatchDungeon({ locale: pageLocale }: { locale?: string }
       <p className="text-xs text-muted-foreground">{c.hint}</p>
 
       <details className="rounded-lg border border-border p-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{c.stages}<StageCount count={FLOOR_COUNT} current={run.floor.index} cleared={cleared} /></summary>
         <div className="pt-2">
           <StageBar count={FLOOR_COUNT} current={run.floor.index} cleared={cleared} locale={locale} onSelect={load} />
         </div>

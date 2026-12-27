@@ -341,3 +341,57 @@ export function buildStage(stage: number): ChalkStage {
 
 /** The 30 boards, built once by scripts/build-chalk-roll-stages.ts (searching lines takes a while, too slow for a page). */
 export { CHALK_STAGES } from "./chalk-roll-stages";
+
+/**
+ * A mirrored board for replays (stage-variety, 2026-12-26). Gravity and walls are symmetric about the
+ * middle of the board, so mirroring the ball, pail, walls, tacks and the planned line keeps it as fair.
+ */
+export function stageVariant(st: ChalkStage, variant: number): ChalkStage {
+  if (!(variant & 1)) return st;
+  const fx = (x: number) => W - x;
+  return {
+    ...st,
+    ball: [fx(st.ball[0]), st.ball[1]],
+    pail: { ...st.pail, x: W - st.pail.x - st.pail.w },
+    walls: st.walls.map(([x0, y0, x1, y1]) => [fx(x0), y0, fx(x1), y1]),
+    tacks: st.tacks.map(([x, y]) => [fx(x), y]),
+    plan: st.plan.map(([x, y]) => [fx(x), y]),
+  };
+}
+
+/**
+ * Per stage, the turned boards checked offline (2026-12-26) to be as fair as the original: the careful and
+ * human-like bots win at least as often and as well, and no random run that lost on the original wins.
+ */
+export const CHALK_VARIANTS: readonly (readonly number[])[] = [
+  [],
+  [1],
+  [1],
+  [1],
+  [1],
+  [],
+  [],
+  [],
+  [1],
+  [1],
+  [1],
+  [],
+  [1],
+  [1],
+  [],
+  [1],
+  [],
+  [1],
+  [],
+  [1],
+  [1],
+  [1],
+  [1],
+  [],
+  [],
+  [],
+  [1],
+  [1],
+  [],
+  [],
+];
