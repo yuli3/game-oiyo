@@ -14,8 +14,9 @@ import {
   type ChessSearchRequest, type ChessSearchResponse,
 } from '../../lib/games/chess-worker-protocol';
 import { CHESS_SPRITES, CHESS_PLAY_UI_SPRITES } from '../../lib/games/sprites';
-import { Maximize2, Minimize2, Volume2, VolumeX, Share2, RotateCcw } from 'lucide-react';
+import { Maximize2, Minimize2, Volume2, VolumeX, Share2, RotateCcw, Box } from 'lucide-react';
 import ChessBoardCanvas from './ChessBoardCanvas';
+import ChessBoard3D from './ChessBoard3D';
 import { chessMoveCue, createChessSfx, type ChessSfx } from '../../lib/games/chess-sfx';
 import { chessCaptureSquare } from '../../lib/games/chess-board-geometry';
 import { createHaptics, readHapticsEnabled, type HapticKind, type Haptics } from '../../lib/games/haptics';
@@ -118,6 +119,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
   const resultTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mode, setMode] = useState<GameMode>('ai');
   const [level, setLevel] = useState<AiLevel>(2);
+  const [view3d, setView3d] = useState(true);
   const aiDescription = (AI_DESC[locale] ?? AI_DESC.en)[level];
   const [thinking, setThinking] = useState(false);
   const [record, setRecord] = useState<GameRecord | null>(null);
@@ -524,6 +526,18 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              data-chess-view-toggle="true"
+              onClick={() => setView3d((v) => !v)}
+              aria-pressed={view3d}
+              aria-label={view3d ? '2D' : '3D'}
+              title={view3d ? 'Switch to 2D board' : 'Switch to 3D board'}
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-border bg-muted/60 px-2.5 text-xs font-black text-foreground transition-colors hover:bg-muted"
+            >
+              <Box className="size-3.5" />
+              <span>{view3d ? '3D' : '2D'}</span>
+            </button>
             <button type="button" onClick={toggleMute} aria-pressed={!muted} aria-label={muted ? portalLabels.unmute : portalLabels.mute} title={`${muted ? portalLabels.unmute : portalLabels.mute} (M)`} className={iconButton}>
               {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
             </button>
@@ -547,6 +561,60 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
           </div>
         )}
 
+        {view3d ? (
+          <ChessBoard3D
+            board={board}
+            flipped={flipped}
+            selected={selected}
+            targets={canvasTargets}
+            lastMove={lastMove}
+            moveSerial={moveHistory.length}
+            capture={lastCapture}
+            checkKing={checkKing}
+            mate={gameEnd?.reason === 'checkmate'}
+            reducedMotion={reducedMotion}
+            locale={locale}
+            onSquareClick={handleSquareClick}
+            onFallback2D={() => setView3d(false)}
+            orbitHint={locale === 'ko' ? '드래그 회전 · 휠 확대' : 'Drag to orbit · Scroll to zoom'}
+            resetCameraLabel={locale === 'ko' ? '3D 시점 초기화' : 'Reset 3D view'}
+          >
+            {moveHistory.length === 0 && !restored && !gameEnd && (
+              <div className="pointer-events-none absolute inset-x-6 bottom-3 rounded-2xl border border-border/60 bg-background/85 px-4 py-2.5 text-center text-foreground shadow-lg backdrop-blur-sm motion-safe:animate-in motion-safe:fade-in">
+                <p className="text-sm font-black">{c4.start}</p>
+                <p className="mt-0.5 text-xs font-bold text-muted-foreground">{mode === 'ai' ? c4.startAi : c4.startLocal}</p>
+              </div>
+            )}
+
+            {pendingPromotion && (
+              <div ref={promotionDialogRef} onKeyDown={trapPromotionFocus} className="absolute inset-0 z-20 rounded-xl bg-background/70 backdrop-blur-sm flex items-center justify-center" role="dialog" aria-modal="true" aria-label={t.promote}>
+                <div className="bg-card p-5 rounded-2xl border border-border shadow-xl text-center">
+                  <p className="font-bold mb-3">{t.promote}</p>
+                  <div className="flex gap-2">
+                    {(['q', 'r', 'b', 'n'] as PromotionPiece[]).map((promotion) => {
+                      const move = pendingPromotion.find((candidate) => candidate.promotion === promotion)!;
+                      const key = promotion as 'queen' | 'rook' | 'bishop' | 'knight';
+                      return <button type="button" key={promotion} onClick={() => applyMove(position, move, isWhiteTurn)} aria-label={t[key]} className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border bg-muted focus-visible:outline focus-visible:outline-4 focus-visible:outline-primary"><ChessPiece piece={isWhiteTurn ? promotion.toUpperCase() : promotion} className="h-8 w-8" /></button>;
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {gameEnd && resultOpen && (
+              <div className="absolute inset-0 z-20 rounded-xl bg-background/70 backdrop-blur-sm flex flex-col items-center justify-center motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95" role="dialog" aria-modal="true" aria-labelledby="chess-result-title">
+                <div className={`mx-3 max-h-full max-w-sm overflow-y-auto p-4 sm:p-7 rounded-3xl shadow-xl text-center ${gameEnd.result === 'draw' ? 'border-2 border-border bg-card' : humanLost ? 'border-2 border-muted-foreground/40 bg-card' : 'border-2 border-primary bg-card'}`}>
+                  <img src={gameEnd.result === 'draw' ? CHESS_PLAY_UI_SPRITES.scroll : humanLost ? CHESS_PLAY_UI_SPRITES.knight : CHESS_PLAY_UI_SPRITES.trophy} alt="" className={`mx-auto mb-1 size-10 object-contain drop-shadow-md ${humanLost ? 'grayscale' : ''}`} />
+                  <h3 id="chess-result-title" className={`text-2xl font-black mb-1 ${humanLost ? 'text-foreground' : gameEnd.result === 'draw' ? 'text-foreground' : 'text-primary'}`}>{endLabel}</h3>
+                  <p className="text-muted-foreground mb-2 uppercase tracking-widest font-bold text-xs">
+                    {gameEnd.reason === 'checkmate' ? t.checkmate : drawLabel}
+                  </p>
+                  <button type="button" onClick={reset} className="mt-2 inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-black text-primary-foreground">{c3.playAgain}</button>
+                </div>
+              </div>
+            )}
+          </ChessBoard3D>
+        ) : (
         <ChessBoardCanvas
           board={board}
           flipped={flipped}
@@ -643,6 +711,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
             </div>
           )}
         </ChessBoardCanvas>
+        )}
 
         {detectedOpening && (
           <div className="mt-3 rounded-2xl border border-primary/40 bg-primary/10 p-2.5 flex items-center justify-between gap-2 motion-safe:animate-in motion-safe:fade-in">
