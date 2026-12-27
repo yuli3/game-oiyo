@@ -1,3 +1,9 @@
+import {
+  SHIP_AUGMENTS, SHIP_CHAOS_DEFS, SHIP_CHAOS_CHANCE, SHIP_CHAOS_DAILY_CHANCE,
+  SHIP_CHAOS_FIRST_BEAT, SHIP_CHAOS_GAP, SHIP_CHAOS_WARN, SHIP_PACKS,
+  type ShipAffect, type ShipChaosType, type ShipLoadout,
+} from './one-room-spaceship-config';
+
 export type System = 'oxygen' | 'cooling' | 'power' | 'thrust';
 export const SYSTEMS: readonly System[] = ['oxygen', 'cooling', 'power', 'thrust'];
 export function shipIncident(elapsed: number): System | null {
@@ -153,6 +159,15 @@ export interface ShipRun {
   /** Whether the captain moved during the current beat (the computer crew answers at once). */
   moved: boolean;
   actions: readonly ShipAction[];
+  /** The chosen pack. Absent for the daily and for saves made before G2. */
+  loadout?: ShipLoadout;
+  /** Automatic incident repairs left (prism augments). */
+  autoFixRemaining?: number;
+  /** Automatic chaos repairs left (prism augments). */
+  chaosAutoFixRemaining?: number;
+  /** Chaos types handled or missed this flight, in order. */
+  chaosCleared?: readonly ShipChaosType[];
+  chaosMissed?: readonly ShipChaosType[];
 }
 
 /** What one beat did, for the board's effects and the status line. */
@@ -161,6 +176,75 @@ export interface ShipBeatReport {
   missed: System[];
   warned: System[];
   red: System[];
+  /** Chaos events announced, handled and missed at this beat. */
+  chaosWarned: ShipChaosType[];
+  chaosFixed: ShipChaosType[];
+  chaosMissed: ShipChaosType[];
+}
+
+/** A chaos event is announced at `at` and resolved at `due` (two beats later). */
+export interface ShipChaosEvent {
+  type: ShipChaosType;
+  at: number;
+  due: number;
+}
+
+/** The numbers a pack changes. Defaults are the base ship; a pack multiplies/adds to them. */
+export interface ShipMods {
+  oxygen: number;
+  heat: number;
+  power: number;
+  drain: number;
+  captain: number;
+  crew: number;
+  storm: number;
+  thrust: number;
+  /** Computer crew rethink interval; null keeps the stage's own. */
+  crewThink: number | null;
+  /** Extra warning beats for every incident. */
+  warn: number;
+  autoFix: number;
+  autoFixChaos: number;
+  recover: number;
+  /** Multiplier applied to chaos damage; 1 is full, 0.7 is 30% less. */
+  chaosSeverity: number;
+}
+
+export const SHIP_MODS_BASE: ShipMods = {
+  oxygen: 1, heat: 1, power: 1, drain: 1, captain: 1, crew: 1, storm: 1, thrust: 1,
+  crewThink: null, warn: 0, autoFix: 0, autoFixChaos: 0, recover: 0, chaosSeverity: 1,
+};
+
+/** Apply one data effect to the modifier set. Percent effects use value/100. */
+function applyAffect(mods: ShipMods, effect: ShipAffect): void {
+  switch (effect.kind) {
+    case 'oxygen': mods.oxygen *= 1 + effect.value / 100; break;
+    case 'heat': mods.heat *= 1 - effect.value / 100; break;
+    case 'power': mods.power *= 1 + effect.value / 100; break;
+    case 'drain': mods.drain *= 1 - effect.value / 100; break;
+    case 'captain': mods.captain *= 1 + effect.value / 100; break;
+    case 'crew': mods.crew *= 1 + effect.value / 100; break;
+    case 'storm': mods.storm *= 1 - effect.value / 100; break;
+    case 'crewThink': mods.crewThink = Math.min(mods.crewThink ?? effect.value, effect.value); break;
+    case 'thrust': mods.thrust *= 1 + effect.value / 100; break;
+    case 'warn': mods.warn += effect.value; break;
+    case 'autoFix': mods.autoFix += effect.value; break;
+    case 'autoFixChaos': mods.autoFixChaos += effect.value; break;
+    case 'recover': mods.recover += effect.value; break;
+    case 'chaosSeverity': mods.chaosSeverity *= effect.value; break;
+  }
+}
+
+/** The modifier set for a loadout, or the base ship for no pack (daily and old saves). */
+export function shipMods(loadout: ShipLoadout | null | undefined): ShipMods {
+  const mods: ShipMods = { ...SHIP_MODS_BASE };
+  if (!loadout) return mods;
+  const pack = SHIP_PACKS[loadout.packId];
+  for (const id of pack.augments) {
+    const augment = SHIP_AUGMENTS[id];
+    for (const effect of augment.effects) applyAffect(mods, effect);
+  }
+  return mods;
 }
 
 export const SHIP_RED = { low: 15, high: 85 } as const;
@@ -272,21 +356,77 @@ export function shipAlarms(stage: ShipStage, beat: number): readonly ShipInciden
   return stage.incidents.filter((i) => beat >= i.warn && beat < i.due);
 }
 
-function blankRun(stage: Pick<ShipStage, 'key'>, crewMode: ShipCrewMode): ShipRun {
+function shuffle<T>(items: readonly T[], rand: () => number): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+/**
+ * The chaos schedule for a flight. A pack run has an 18% chance of one or two
+ * events; the daily has none (SHIP_CHAOS_DAILY_CHANCE). The schedule is a pure
+ * function of the stage and pack, so a save replays the same banners.
+ */
+export function shipChaosEvents(stage: ShipStage, loadout: ShipLoadout | null | undefined, daily = false): ShipChaosEvent[] {
+  if (!loadout) return [];
+  const chance = daily ? SHIP_CHAOS_DAILY_CHANCE : SHIP_CHAOS_CHANCE;
+  const rand = mulberry32(shipHash(`${stage.key}:${loadout.packId}:chaos`));
+  if (rand() > chance) return [];
+  const count = rand() < 0.35 ? 2 : 1;
+  const types = shuffle(SHIP_CHAOS_DEFS.map((d) => d.id), rand).slice(0, count);
+  const events: ShipChaosEvent[] = [];
+  let cursor = SHIP_CHAOS_FIRST_BEAT;
+  for (const type of types) {
+    const at = Math.min(cursor, stage.beats - SHIP_CHAOS_WARN - 4);
+    const due = at + SHIP_CHAOS_WARN;
+    if (due >= stage.beats - 2) break;
+    events.push({ type, at, due });
+    cursor = due + SHIP_CHAOS_GAP;
+  }
+  return events.sort((a, b) => a.at - b.at);
+}
+
+function blankRun(
+  stage: Pick<ShipStage, 'key'>,
+  crewMode: ShipCrewMode,
+  loadout?: ShipLoadout | null,
+): ShipRun {
+  const mods = shipMods(loadout);
   return {
     stageKey: stage.key, crewMode, beat: 0, oxygen: 75, heat: 25, power: 75, distance: 0,
     captain: 'thrust', crew: crewMode === 'computer' ? 'oxygen' : 'cooling', phase: 'ready', cause: null,
     fixed: 0, missed: 0, redAlert: false, moved: false, actions: [],
+    loadout: loadout ?? undefined,
+    autoFixRemaining: mods.autoFix,
+    chaosAutoFixRemaining: mods.autoFixChaos,
+    chaosCleared: [],
+    chaosMissed: [],
   };
 }
 
-export function startShipRun(stage: ShipStage, crewMode: ShipCrewMode = 'computer'): ShipRun {
-  return blankRun(stage, crewMode);
+export function startShipRun(
+  stage: ShipStage,
+  crewMode: ShipCrewMode = 'computer',
+  loadout?: ShipLoadout | null,
+): ShipRun {
+  return blankRun(stage, crewMode, loadout);
 }
 
-/** Leaves the dock: the voyage clock starts. */
+/** Leaves the dock: the voyage clock starts, and a prism pack recovers the gauges once. */
 export function launchShip(stage: ShipStage, run: ShipRun): ShipRun {
-  return run.stageKey === stage.key && run.phase === 'ready' ? { ...run, phase: 'flying' } : run;
+  if (run.stageKey !== stage.key || run.phase !== 'ready') return run;
+  const mods = shipMods(run.loadout);
+  if (mods.recover <= 0) return { ...run, phase: 'flying' };
+  return {
+    ...run,
+    phase: 'flying',
+    oxygen: Math.min(100, run.oxygen + mods.recover),
+    power: Math.min(100, run.power + mods.recover),
+    heat: Math.max(0, run.heat - mods.recover),
+  };
 }
 
 /** Whether a station is free for the captain right now. */
@@ -319,9 +459,11 @@ export function crewTakeStation(stage: ShipStage, run: ShipRun, system: System):
 
 /** One beat of the voyage. Pure: returns the next run and what happened. */
 export function stepShipBeat(stage: ShipStage, run: ShipRun): { run: ShipRun; report: ShipBeatReport } {
-  const report: ShipBeatReport = { fixed: [], missed: [], warned: [], red: [] };
+  const report: ShipBeatReport = { fixed: [], missed: [], warned: [], red: [], chaosWarned: [], chaosFixed: [], chaosMissed: [] };
   if (run.stageKey !== stage.key || run.phase !== 'flying') return { run, report };
   const b = run.beat;
+  const mods = shipMods(run.loadout);
+  const chaos = shipChaosEvents(stage, run.loadout, false);
   const asleep = shipCrewAsleep(stage, b);
   let crew = run.crew;
   if (run.crewMode === 'computer') crew = asleep ? null : b % stage.crewEvery === 0 || crew === null || crew === run.captain ? shipCrewChoice(run) : crew;
@@ -329,19 +471,58 @@ export function stepShipBeat(stage: ShipStage, run: ShipRun): { run: ShipRun; re
   else if (crew === null) crew = shipCrewChoice(run);
   const cap = (k: System) => run.captain === k;
   const hand = (k: System) => crew === k;
-  const d = stage.drain;
+  const d = stage.drain * mods.drain;
   const thrusting = cap('thrust') || hand('thrust');
-  let oxygen = run.oxygen + (cap('oxygen') ? 3.6 : hand('oxygen') ? 2 : -1.7 * d);
-  let heat = run.heat + (cap('cooling') ? -4.6 : hand('cooling') ? -2.6 : 1.6 * d) + (thrusting ? 0.9 : 0) + (shipStorm(stage, b) ? STORM_HEAT : 0);
-  let power = run.power + (cap('power') ? 4 : hand('power') ? 2.3 : -1.4 * d) - (thrusting ? 0.7 : 0);
-  let distance = run.distance + (cap('thrust') ? 1.6 : hand('thrust') ? 1.1 : 0.2);
+  let oxygen = run.oxygen + ((cap('oxygen') ? 3.6 : hand('oxygen') ? 2 : -1.7 * d) * mods.oxygen);
+  let heat = run.heat + ((cap('cooling') ? -4.6 : hand('cooling') ? -2.6 : 1.6 * d) + (thrusting ? 0.9 : 0) + (shipStorm(stage, b) ? STORM_HEAT * mods.storm : 0)) * mods.heat;
+  let power = run.power + ((cap('power') ? 4 : hand('power') ? 2.3 : -1.4 * d) * mods.power) - (thrusting ? 0.7 : 0);
+  let distance = run.distance + ((cap('thrust') ? 1.6 : hand('thrust') ? 1.1 : 0.2) * mods.thrust);
   const beat = b + 1;
+
+  // Chaos is announced two beats early and resolved at `due`. The captain's console answers it;
+  // a prism augment can answer one for them. Damage is scaled by the pack's chaos severity.
+  const cleared = new Set(run.chaosCleared ?? []);
+  const missedTypes = new Set(run.chaosMissed ?? []);
+  let autoFix = run.autoFixRemaining ?? 0;
+  let chaosAutoFix = run.chaosAutoFixRemaining ?? 0;
+  const applyValues = (
+    values: Readonly<Partial<Record<'heat' | 'oxygen' | 'power' | 'distance', number>>>,
+    sign: number,
+  ) => {
+    for (const [key, value] of Object.entries(values)) {
+      if (typeof value !== 'number') continue;
+      const delta = value * sign;
+      if (key === 'heat') heat = Math.max(0, heat + delta);
+      else if (key === 'oxygen') oxygen = Math.min(100, oxygen + delta);
+      else if (key === 'power') power = Math.min(100, power + delta);
+      else distance = Math.max(0, distance + delta);
+    }
+  };
+  for (const event of chaos) {
+    if (event.at === beat) report.chaosWarned.push(event.type);
+    if (event.due !== beat) continue;
+    const def = SHIP_CHAOS_DEFS.find((d) => d.id === event.type)!;
+    const held = def.system === null || run.captain === def.system;
+    const auto = !held && chaosAutoFix > 0;
+    if (held || auto) {
+      if (auto) chaosAutoFix -= 1;
+      applyValues(def.fix, 1);
+      cleared.add(event.type);
+      report.chaosFixed.push(event.type);
+    } else {
+      applyValues(def.penalty, -mods.chaosSeverity);
+      missedTypes.add(event.type);
+      report.chaosMissed.push(event.type);
+    }
+  }
+
   let fixed = run.fixed;
   let missed = run.missed;
   for (const inc of stage.incidents) {
     if (inc.warn === beat) report.warned.push(inc.system);
     if (inc.due !== beat) continue;
-    if (run.captain === inc.system) {
+    if (run.captain === inc.system || autoFix > 0) {
+      if (run.captain !== inc.system) autoFix -= 1;
       fixed += 1;
       report.fixed.push(inc.system);
     } else {
@@ -366,6 +547,10 @@ export function stepShipBeat(stage: ShipStage, run: ShipRun): { run: ShipRun; re
     run: {
       ...run, beat, crew, oxygen: Math.max(0, oxygen), heat: Math.min(100, heat), power: Math.max(0, power), distance,
       phase, cause: phase === 'lost' ? cause ?? 'time' : null, fixed, missed, redAlert: run.redAlert || report.red.length > 0, moved: false,
+      autoFixRemaining: autoFix,
+      chaosAutoFixRemaining: chaosAutoFix,
+      chaosCleared: [...cleared],
+      chaosMissed: [...missedTypes],
     },
     report,
   };
@@ -397,9 +582,15 @@ export function isShipAction(a: unknown): a is ShipAction {
  * Rebuilds a run from saved moves up to `beat` (a run in progress survives a refresh). Null when any move is not
  * legal where it was saved, a move lies past `beat`, or the run would already be over: a corrupt or foreign save.
  */
-export function replayShip(stage: ShipStage, crewMode: ShipCrewMode, actions: readonly unknown[], beat: number): ShipRun | null {
+export function replayShip(
+  stage: ShipStage,
+  crewMode: ShipCrewMode,
+  actions: readonly unknown[],
+  beat: number,
+  loadout?: ShipLoadout | null,
+): ShipRun | null {
   if (!Number.isInteger(beat) || beat < 0 || beat >= stage.beats) return null;
-  let run = startShipRun(stage, crewMode);
+  let run = startShipRun(stage, crewMode, loadout);
   if (beat === 0 && actions.length === 0) return run;
   run = launchShip(stage, run);
   let i = 0;
@@ -424,12 +615,14 @@ export function replayShip(stage: ShipStage, crewMode: ShipCrewMode, actions: re
 /** 1-3 stars for a flight home: one for arriving, one for missing no incident, one for never hitting the red. */
 export function shipStars(run: ShipRun): number {
   if (run.phase !== 'won') return 0;
-  return 1 + (run.missed === 0 ? 1 : 0) + (run.redAlert ? 0 : 1);
+  const stars = 1 + (run.missed === 0 ? 1 : 0) + (run.redAlert ? 0 : 1);
+  return (run.chaosMissed?.length ?? 0) > 0 ? Math.min(stars, 2) : stars;
 }
 
 export function shipScore(stage: ShipStage, run: ShipRun): number {
   if (run.phase !== 'won') return 0;
-  return Math.max(10, 100 + 4 * (stage.beats - run.beat) + 15 * run.fixed - 25 * run.missed - (run.redAlert ? 20 : 0));
+  const missedChaos = run.chaosMissed?.length ?? 0;
+  return Math.max(10, 100 + 4 * (stage.beats - run.beat) + 15 * run.fixed - 25 * run.missed - 30 * missedChaos - (run.redAlert ? 20 : 0));
 }
 
 // ── The careful flight: a beam search over the captain's station each beat. The generator uses it to set how far
@@ -444,7 +637,7 @@ function margin(run: ShipRun): number {
 function nodeScore(n: Node, careful: boolean): number {
   const r = n.run;
   const m = margin(r);
-  return r.distance * 2 + Math.min(m, 45) * 0.35 - (careful ? (r.redAlert ? 400 : 0) + r.missed * 400 : r.missed * 20);
+  return r.distance * 2 + Math.min(m, 45) * 0.35 - (careful ? (r.redAlert ? 400 : 0) + r.missed * 400 + (r.chaosMissed?.length ?? 0) * 2000 : r.missed * 20);
 }
 
 /**
@@ -478,7 +671,7 @@ export function shipSearch(stage: ShipStage, opts: { careful?: boolean; width?: 
           if (run.cause === 'time') { const n = { run, plan }; if (!lastAlive || run.distance > lastAlive.run.distance) lastAlive = n; }
           continue;
         }
-        const key = `${run.captain}${run.crew}|${Math.round(run.oxygen / 3)}|${Math.round(run.heat / 3)}|${Math.round(run.power / 3)}|${Math.round(run.distance * 2)}`;
+        const key = `${run.captain}${run.crew}|${Math.round(run.oxygen / 3)}|${Math.round(run.heat / 3)}|${Math.round(run.power / 3)}|${Math.round(run.distance * 2)}|${run.chaosMissed?.length ?? 0}${run.chaosCleared?.length ?? 0}`;
         if (seen.has(key)) continue;
         seen.add(key);
         next.push({ run, plan });

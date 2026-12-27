@@ -12,8 +12,10 @@ import {
   replayShip,
   shipAlarms,
   shipCrewAsleep,
+  shipChaosEvents,
   shipDailyStage,
   shipHiddenSystems,
+  shipMods,
   shipScore,
   shipStage,
   shipStars,
@@ -28,6 +30,8 @@ import {
   type ShipViewRole,
   type System,
 } from '../../lib/games/one-room-spaceship';
+import { SHIP_AUGMENTS, SHIP_PACKS, type ShipAugmentId, type ShipChaosType, type ShipLoadout, type ShipPackId } from '../../lib/games/one-room-spaceship-config';
+import { oneRoomShipAnalyticsPayload, type OneRoomShipAnalyticsEvent, type OneRoomShipAnalyticsMode } from '../../lib/games/one-room-spaceship-analytics';
 import {
   emptyShipSave,
   loadShipSave,
@@ -71,6 +75,7 @@ import OneRoomSpaceshipCanvas, { SHIP_CONSOLE_ORDER, type ShipBoardEvent, type S
 
 const SLUG = 'one-room-spaceship';
 const CREW_KEYS = ['q', 'w', 'e', 'r'] as const;
+const PACK_IDS = Object.keys(SHIP_PACKS) as ShipPackId[];
 
 type Mode = { kind: 'stage'; n: number } | { kind: 'daily'; day: string };
 
@@ -148,6 +153,16 @@ interface Copy {
   guide: string;
   guideLines: readonly string[];
   shareLine: (label: string, stars: number, beats: number, fixed: number) => string;
+  packs: Record<ShipPackId, { name: string; blurb: string }>;
+  loadoutTitle: string;
+  loadoutHint: string;
+  packCounts: (silver: number, gold: number, prism: number) => string;
+  chaos: Record<ShipChaosType, { name: string; blurb: string }>;
+  chaosBanner: (name: string, beats: number) => string;
+  chaosFixed: (name: string) => string;
+  chaosMissed: (name: string) => string;
+  chaosCounts: (fixed: number, missed: number) => string;
+  chaosNone: string;
 }
 
 const COPY: Record<Locale, Copy> = {
@@ -223,6 +238,25 @@ const COPY: Record<Locale, Copy> = {
     guide: '조작과 규칙',
     guideLines: ['콘솔을 탭하거나 1–4를 누르면 선장이 그 자리로 가요. 선장과 승무원이 있는 계통만 버티고 나머지는 점점 나빠져요.', '경보가 뜬 콘솔은 붉게 깜빡이고 숫자가 줄어요. 0이 될 때 선장이 그 자리에 있으면 막아요.', '2인을 켜면 다른 사람이 Q·W·E·R이나 아래 버튼으로 승무원을 움직여요.', '별: 도착, 놓친 경보 없음, 위험선(빨간 선) 한 번도 안 넘음.'],
     shareLine: (label, s, b, f) => `한 칸짜리 우주선 · ${label} ${'★'.repeat(s)}${'☆'.repeat(3 - s)} · ${b}박자 · 경보 ${f}개 막음`,
+    packs: {
+      galaxy: { name: '은하 하네스', blurb: '회복과 안정을 함께 잡은 균형형.' },
+      abyss: { name: '심연 하네스', blurb: '발열과 소모를 줄여 오래 버티는 생존형.' },
+      prism: { name: '프리즘 하네스', blurb: '추진과 예고가 빠른 공격형.' },
+    },
+    loadoutTitle: '증강 선택',
+    loadoutHint: '판 시작 전에 3장 중 1장을 고릅니다. 일일 항해에는 없어요.',
+    packCounts: (s, g, p) => `은 ${s} · 금 ${g} · 프리즘 ${p}`,
+    chaos: {
+      coolantLeak: { name: '냉각 누출', blurb: '선실이 뜨거워져요. 냉각 계기에 있으면 식혀요.' },
+      powerSurge: { name: '전력 서지', blurb: '전력이 튀어요. 전력 계기에 있으면 받아내요.' },
+      ionBurst: { name: '이온 폭발', blurb: '열과 산소가 함께 흔들려요. 냉각 계기에 있으면 버텨요.' },
+      distressBeacon: { name: '구조 신호', blurb: '어느 계기에 있든 구조 신호가 도착해요. 계기들이 올라가요.' },
+    },
+    chaosBanner: (name, beats) => `${name} · ${beats}박자 안에 대응`,
+    chaosFixed: (name) => `${name} 처리!`,
+    chaosMissed: (name) => `${name} 놓쳤어요.`,
+    chaosCounts: (fixed, missed) => `혼돈 ${fixed} 처리 · ${missed} 놓침`,
+    chaosNone: '오늘의 항해에는 증강과 혼돈이 없어요.',
   },
   en: {
     title: 'One-Room Spaceship',
@@ -296,6 +330,25 @@ const COPY: Record<Locale, Copy> = {
     guide: 'Controls and rules',
     guideLines: ['Tap a console or press 1–4 to send the captain there. Only the systems the captain and the crew tend hold up; the rest slowly fail.', 'A console with an alarm flashes red and counts down. Be there with the captain when it reaches 0.', 'With Duo on, a second player moves the crew with Q, W, E, R or the buttons below.', 'Stars: home, no missed alarm, never past a red line.'],
     shareLine: (label, s, b, f) => `One-Room Spaceship · ${label} ${'★'.repeat(s)}${'☆'.repeat(3 - s)} · ${b} beats · ${f} alarm${f === 1 ? '' : 's'} handled`,
+    packs: {
+      galaxy: { name: 'Galaxy Rig', blurb: 'A balanced rig with recovery and stability.' },
+      abyss: { name: 'Abyss Rig', blurb: 'A survival rig that resists heat and drain.' },
+      prism: { name: 'Prism Rig', blurb: 'An aggressive rig with thrust and early warnings.' },
+    },
+    loadoutTitle: 'Augment selection',
+    loadoutHint: 'Choose one of three packs before launch. The daily has none.',
+    packCounts: (s, g, p) => `Silver ${s} · Gold ${g} · Prism ${p}`,
+    chaos: {
+      coolantLeak: { name: 'Coolant leak', blurb: 'The cabin heats up. Hold cooling to vent it.' },
+      powerSurge: { name: 'Power surge', blurb: 'Power spikes. Hold power to absorb it.' },
+      ionBurst: { name: 'Ion burst', blurb: 'Heat and oxygen wobble together. Hold cooling to weather it.' },
+      distressBeacon: { name: 'Distress beacon', blurb: 'A beacon reaches you on any console. Your gauges rise.' },
+    },
+    chaosBanner: (name, beats) => `${name} · respond within ${beats} beat${beats === 1 ? '' : 's'}`,
+    chaosFixed: (name) => `${name} handled!`,
+    chaosMissed: (name) => `Missed ${name}.`,
+    chaosCounts: (fixed, missed) => `Chaos ${fixed} handled · ${missed} missed`,
+    chaosNone: 'The daily voyage has no augments or chaos.',
   },
   ja: {
     title: 'ワンルーム宇宙船',
@@ -369,6 +422,25 @@ const COPY: Record<Locale, Copy> = {
     guide: '操作とルール',
     guideLines: ['コンソールをタップするか1–4を押すと船長がその席へ移ります。船長と乗組員がいる系統だけが持ちこたえ、残りは少しずつ悪くなります。', '警報のコンソールは赤く点滅し、数字が減ります。0になるとき船長がそこにいれば防げます。', '二人をオンにすると、もう一人がQ・W・E・Rか下のボタンで乗組員を動かします。', '星：帰還、警報の見逃しなし、赤い線を一度も越えない。'],
     shareLine: (label, s, b, f) => `ワンルーム宇宙船 · ${label} ${'★'.repeat(s)}${'☆'.repeat(3 - s)} · ${b}拍 · 警報${f}件を防止`,
+    packs: {
+      galaxy: { name: '銀河ハーネス', blurb: '回復と安定を合わせたバランス型。' },
+      abyss: { name: '深海ハーネス', blurb: '発熱と消耗を抑えて長く耐える生存型。' },
+      prism: { name: 'プリズムハーネス', blurb: '推力と予告が速い攻撃型。' },
+    },
+    loadoutTitle: '強化選択',
+    loadoutHint: '出航前に3つのパックから1つ選びます。デイリーにはありません。',
+    packCounts: (s, g, p) => `銀 ${s} · 金 ${g} · プリズム ${p}`,
+    chaos: {
+      coolantLeak: { name: '冷却漏れ', blurb: '船室が熱くなります。冷却コンソールで抑えます。' },
+      powerSurge: { name: '電力サージ', blurb: '電力が乱れます。電力コンソールで受け止めます。' },
+      ionBurst: { name: 'イオン爆発', blurb: '熱と酸素が同時に揺れます。冷却コンソールで耐えます。' },
+      distressBeacon: { name: '救難信号', blurb: 'どのコンソールでも信号が届きます。計器が上がります。' },
+    },
+    chaosBanner: (name, beats) => `${name} · ${beats}拍以内に対応`,
+    chaosFixed: (name) => `${name}を処理！`,
+    chaosMissed: (name) => `${name}を逃しました。`,
+    chaosCounts: (fixed, missed) => `混沌 ${fixed} 処理 · ${missed} 回避`,
+    chaosNone: 'デイリー航海には強化も混沌もありません。',
   },
   zh: {
     title: '单舱飞船',
@@ -442,6 +514,25 @@ const COPY: Record<Locale, Copy> = {
     guide: '操作与规则',
     guideLines: ['点按控制台或按1–4，船长就会去那里。只有船长和船员照看的系统能撑住，其余会慢慢变差。', '有警报的控制台会闪红并倒数，归零时船长在那里即可排除。', '开启双人后，另一位玩家用Q、W、E、R或下方按钮指挥船员。', '星星：回家、没有错过警报、从未越过红线。'],
     shareLine: (label, s, b, f) => `单舱飞船 · ${label} ${'★'.repeat(s)}${'☆'.repeat(3 - s)} · ${b}拍 · 排除警报${f}个`,
+    packs: {
+      galaxy: { name: '银河硬件', blurb: '兼顾恢复与稳定的平衡套件。' },
+      abyss: { name: '深海硬件', blurb: '降低发热与消耗、长期生存的套件。' },
+      prism: { name: '棱镜硬件', blurb: '推进与预警更快的进攻套件。' },
+    },
+    loadoutTitle: '增强选择',
+    loadoutHint: '出航前从三个套件中选择一个。每日航行没有。',
+    packCounts: (s, g, p) => `银 ${s} · 金 ${g} · 棱镜 ${p}`,
+    chaos: {
+      coolantLeak: { name: '冷却泄漏', blurb: '机舱发热。停留在冷却系统可散热。' },
+      powerSurge: { name: '电力冲击', blurb: '电力波动。停留在电力系统可吸收。' },
+      ionBurst: { name: '离子爆炸', blurb: '热量与氧气同时波动。停留在冷却系统可承受。' },
+      distressBeacon: { name: '救援信标', blurb: '任何系统都能收到信标，仪表上升。' },
+    },
+    chaosBanner: (name, beats) => `${name} · ${beats}拍内应对`,
+    chaosFixed: (name) => `已处理${name}！`,
+    chaosMissed: (name) => `错过${name}。`,
+    chaosCounts: (fixed, missed) => `混沌 ${fixed} 处理 · ${missed} 错过`,
+    chaosNone: '每日航行没有增强或混沌。',
   },
   fr: {
     title: 'Vaisseau une pièce',
@@ -515,6 +606,25 @@ const COPY: Record<Locale, Copy> = {
     guide: 'Commandes et règles',
     guideLines: ['Touchez une console ou appuyez sur 1–4 pour y envoyer le capitaine. Seuls les systèmes tenus par le capitaine et l’équipier résistent ; les autres faiblissent.', 'Une console en alarme clignote en rouge avec un compte à rebours. Soyez-y avec le capitaine quand il atteint 0.', 'Avec Duo, un second joueur déplace l’équipier avec Q, W, E, R ou les boutons du bas.', 'Étoiles : arrivée, aucune alarme manquée, jamais au-delà d’une ligne rouge.'],
     shareLine: (label, s, b, f) => `Vaisseau une pièce · ${label} ${'★'.repeat(s)}${'☆'.repeat(3 - s)} · ${b} temps · ${f} alarme${f > 1 ? 's' : ''} maîtrisée${f > 1 ? 's' : ''}`,
+    packs: {
+      galaxy: { name: 'Rig Galactique', blurb: 'Un équilibre récupération/stabilité.' },
+      abyss: { name: 'Rig Abyssal', blurb: 'Un rig survie qui résiste à la chaleur et à la dérive.' },
+      prism: { name: 'Rig Prismatique', blurb: 'Un rig agressif, poussée et avertissements rapides.' },
+    },
+    loadoutTitle: 'Choix d’améliorations',
+    loadoutHint: 'Choisissez un des trois coffrets avant le départ. Le quotidien n’en a pas.',
+    packCounts: (s, g, p) => `Argent ${s} · Or ${g} · Prisme ${p}`,
+    chaos: {
+      coolantLeak: { name: 'Fuite de refroidissement', blurb: 'La cabine chauffe. Tenez le refroidissement pour évacuer.' },
+      powerSurge: { name: 'Surtension', blurb: 'L’énergie déraille. Tenez la puissance pour l’absorber.' },
+      ionBurst: { name: 'Explosion ionique', blurb: 'La chaleur et l’oxygène tremblent. Tenez le refroidissement pour résister.' },
+      distressBeacon: { name: 'Signal de détresse', blurb: 'Un signal arrive sur n’importe quelle console. Les compteurs montent.' },
+    },
+    chaosBanner: (name, beats) => `${name} · répondez dans ${beats} temps${beats > 1 ? 's' : ''}`,
+    chaosFixed: (name) => `${name} traité !`,
+    chaosMissed: (name) => `${name} manqué.`,
+    chaosCounts: (fixed, missed) => `Chaos ${fixed} traités · ${missed} manqués`,
+    chaosNone: 'Le voyage du jour n’a ni améliorations ni chaos.',
   },
   es: {
     title: 'Nave de una habitación',
@@ -588,6 +698,25 @@ const COPY: Record<Locale, Copy> = {
     guide: 'Controles y reglas',
     guideLines: ['Toca una consola o pulsa 1–4 para enviar allí al capitán. Solo aguantan los sistemas que atienden el capitán y el tripulante; los demás se van degradando.', 'Una consola con alarma parpadea en rojo y cuenta atrás. Ten allí al capitán cuando llegue a 0.', 'Con Dúo, otra persona mueve al tripulante con Q, W, E, R o los botones de abajo.', 'Estrellas: llegar, ninguna alarma perdida, nunca pasar una línea roja.'],
     shareLine: (label, s, b, f) => `Nave de una habitación · ${label} ${'★'.repeat(s)}${'☆'.repeat(3 - s)} · ${b} tiempos · ${f} alarma${f === 1 ? '' : 's'} controlada${f === 1 ? '' : 's'}`,
+    packs: {
+      galaxy: { name: 'Rig Galáctico', blurb: 'Equilibrio de recuperación y estabilidad.' },
+      abyss: { name: 'Rig Abisal', blurb: 'Supervivencia: menos calor y desgaste.' },
+      prism: { name: 'Rig Prismático', blurb: 'Ofensivo: empuje y alertas rápidas.' },
+    },
+    loadoutTitle: 'Selección de mejoras',
+    loadoutHint: 'Elige uno de tres paquetes antes de lanzar. El diario no tiene.',
+    packCounts: (s, g, p) => `Plata ${s} · Oro ${g} · Prisma ${p}`,
+    chaos: {
+      coolantLeak: { name: 'Fuga de refrigerante', blurb: 'La cabina se calienta. Mantén refrigeración para ventilar.' },
+      powerSurge: { name: 'Sobretensión', blurb: 'La energía se dispara. Mantén potencia para absorberla.' },
+      ionBurst: { name: 'Explosión iónica', blurb: 'Calor y oxígeno oscilan juntos. Mantén refrigeración para aguantar.' },
+      distressBeacon: { name: 'Señal de auxilio', blurb: 'Llega a cualquier consola; los instrumentos suben.' },
+    },
+    chaosBanner: (name, beats) => `${name} · responde en ${beats} tiempo${beats === 1 ? '' : 's'}`,
+    chaosFixed: (name) => `¡${name} gestionado!`,
+    chaosMissed: (name) => `¡Perdiste ${name}!`,
+    chaosCounts: (fixed, missed) => `Caos ${fixed} gestionados · ${missed} perdidos`,
+    chaosNone: 'La travesía diaria no tiene mejoras ni caos.',
   },
 };
 
@@ -632,6 +761,11 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
   const [ready, setReady] = useState(false);
   const [today, setToday] = useState('');
   const { copied, shareText } = useClipboardShare();
+  const [loadout, setLoadout] = useState<ShipLoadout | null>(null);
+  const emit = useCallback((event: OneRoomShipAnalyticsEvent, fields: { mode?: OneRoomShipAnalyticsMode; result?: 'w' | 'l'; duration?: number; id?: string; tier?: string } = {}) => {
+    const analytics = window as Window & { gtag?: (...args: unknown[]) => void };
+    analytics.gtag?.('event', event, oneRoomShipAnalyticsPayload(event, fields));
+  }, []);
   const sfxRef = useRef<ShipSfx | null>(null);
   const hapticsRef = useRef<Haptics | null>(null);
   const serial = useRef(0);
@@ -659,13 +793,15 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
     else if (savedMode) nextMode = savedMode;
     // A saved flight comes back only on the voyage it belongs to.
     if (loaded.run && savedMode && JSON.stringify(savedMode) === JSON.stringify(nextMode)) {
-      const replayed = replayShip(stageFor(nextMode), loaded.run.crewMode, loaded.run.actions, loaded.run.beat);
+      const replayed = replayShip(stageFor(nextMode), loaded.run.crewMode, loaded.run.actions, loaded.run.beat, loaded.run.loadout);
       if (replayed && replayed.phase === 'flying') nextRun = replayed;
     }
     const s = stageFor(nextMode);
+    const initialLoadout = nextMode.kind === 'daily' ? null : (nextRun?.loadout ?? { packId: 'galaxy' });
     setSave(loaded);
     setMode(nextMode);
-    setRun(nextRun ?? startShipRun(s, loaded.crewMode));
+    setLoadout(initialLoadout);
+    setRun(nextRun ?? startShipRun(s, loaded.crewMode, initialLoadout));
     setResetKey(`${s.key}|load`);
     if (nextRun) {
       setPaused(true);
@@ -673,13 +809,14 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
       setStatus(COPY[locale]?.restored ?? COPY.en.restored);
     }
     setReady(true);
-  }, [locale]);
+    emit('game_enter');
+  }, [locale, emit]);
 
   // One write for stars, dailies, mute, crew and the flight in progress, so a refresh picks the flight up.
   useEffect(() => {
     if (!ready) return;
     const keep = run.phase === 'flying';
-    const base = { crewMode: run.crewMode, beat: run.beat, actions: [...run.actions] };
+    const base = { crewMode: run.crewMode, beat: run.beat, actions: [...run.actions], loadout: run.loadout };
     const nextRun: ShipSave['run'] = keep ? (mode.kind === 'stage' ? { mode: 'stage', stage: mode.n, ...base } : { mode: 'daily', day: mode.day, ...base }) : null;
     storeShipSave({ ...save, run: nextRun });
   }, [save, run, mode, ready]);
@@ -735,6 +872,7 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
     }
     setResult({ stars, score, best: Math.max(previous, score), newBest: won && score > previous });
     savePrototypeResult(won ? { slug: SLUG, outcome: 'w', score } : { slug: SLUG, outcome: 'l' });
+    emit('game_end', { mode: mode.kind === 'daily' ? 'daily' : 'stage', result: won ? 'w' : 'l', duration: Math.round((next.beat * SHIP_BEAT_MS) / 1000) });
     later(reducedMotion ? 150 : 800, () => setShowResult(true));
   };
 
@@ -756,6 +894,13 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
         s.alarm(); buzz('tap'); fire('alarm', sys);
         lines.push(t.alarm(name(sys), inc ? inc.due - next.beat : 0));
       }
+      for (const type of report.chaosWarned) {
+        s.alarm(); buzz('tap'); fire('alarm', null);
+        emit('chaos_seen', { id: type });
+        lines.push(`${t.chaos[type].name} · ${t.chaos[type].blurb}`);
+      }
+      for (const type of report.chaosFixed) { s.fix(); buzz('success'); fire('fix', null); lines.push(t.chaosFixed(t.chaos[type].name)); }
+      for (const type of report.chaosMissed) { s.miss(); buzz('fail'); fire('miss', null); lines.push(t.chaosMissed(t.chaos[type].name)); }
       const fresh = report.red.filter((sys) => !(sys === 'oxygen' ? before.oxygen < 15 : sys === 'cooling' ? before.heat > 85 : before.power < 15));
       for (const sys of fresh) lines.push(t.red(name(sys)));
       if (before.crew !== null && next.crew === null && next.phase === 'flying') lines.push(t.asleep);
@@ -808,13 +953,15 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
     setStatus(t.crewTook(name(system)));
   };
 
-  const begin = (nextMode: Mode, crewMode: ShipCrewMode = run.crewMode) => {
+  const begin = (nextMode: Mode, crewMode: ShipCrewMode = run.crewMode, loadoutOverride?: ShipLoadout | null) => {
     timers.current.forEach((id) => window.clearTimeout(id));
     timers.current = [];
     const s = stageFor(nextMode);
-    const fresh = startShipRun(s, crewMode);
+    const nextLoadout = nextMode.kind === 'daily' ? null : (loadoutOverride ?? run.loadout ?? { packId: 'galaxy' });
+    const fresh = startShipRun(s, crewMode, nextLoadout);
     runRef.current = fresh;
     setMode(nextMode);
+    setLoadout(nextLoadout);
     setRun(fresh);
     setPaused(false);
     setRestored(false);
@@ -825,11 +972,20 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
     setResetKey(`${s.key}|${Date.now()}`);
   };
 
+  const selectPack = (packId: ShipPackId) => {
+    if (run.phase !== 'ready' || mode.kind !== 'stage') return;
+    const next = { packId };
+    setLoadout(next);
+    begin(mode, run.crewMode, next);
+    for (const id of SHIP_PACKS[packId].augments) emit('augment_pick', { id: id as ShipAugmentId, tier: SHIP_AUGMENTS[id as ShipAugmentId]!.tier });
+  };
+
   const launch = () => {
     const next = launchShip(stage, runRef.current);
     if (next === runRef.current) return;
     runRef.current = next;
     setRun(next);
+    emit('game_start', { mode: mode.kind === 'daily' ? 'daily' : 'stage' });
     sfx().launch();
     buzz('place');
     fire('launch', null);
@@ -903,6 +1059,7 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
 
   const share = () => {
     if (!result) return;
+    emit('share_click');
     const query = mode.kind === 'daily' ? `?day=${mode.day}` : `?stage=${mode.n}`;
     void shareText(`${t.shareLine(stageLabel, result.stars, run.beat, run.fixed)}\n${window.location.origin}${window.location.pathname}${query}`);
   };
@@ -915,6 +1072,9 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
   const asleep = flying && shipCrewAsleep(stage, run.beat);
   const due = stage.incidents.filter((i) => i.due <= run.beat).length;
   const consoleWho = (s: System) => (run.captain === s ? t.here.captain : run.crew === s ? t.here.crew : t.here.empty);
+  const chaos = shipChaosEvents(stage, run.loadout, mode.kind === 'daily');
+  const activeChaos = chaos.find((e) => e.at <= run.beat && e.due > run.beat && !(run.chaosCleared ?? []).includes(e.type));
+  const pack = run.loadout ? t.packs[run.loadout.packId] : null;
 
 
   // The first tap or key inside the game counts it as played (for the Achievements page), as the prototype shell's
@@ -1021,6 +1181,13 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
 
             {/* Title on the board: what this voyage is and one button to start. Server-rendered, so it holds the
                 frame from the first paint. */}
+            {activeChaos && (
+              <div className="pointer-events-none absolute inset-x-2 top-2 z-20 rounded-xl border-2 border-ship-alarm bg-ship-void/95 px-3 py-2 text-center" role="status" aria-live="polite">
+                <p className="text-xs font-black text-ship-flare">{t.chaos[activeChaos.type].name}</p>
+                <p className="text-xs font-bold text-ship-cream">{t.chaosBanner(t.chaos[activeChaos.type].name, activeChaos.due - run.beat)}</p>
+                <p className="text-xs leading-4 text-ship-cream/85">{t.chaos[activeChaos.type].blurb}</p>
+              </div>
+            )}
             {run.phase === 'ready' && (
               <div className="absolute inset-x-3 bottom-3 z-20 rounded-2xl border border-ship-brass/60 bg-ship-void/90 px-3 py-3 text-center">
                 <p className="text-xs font-bold uppercase tracking-widest text-ship-brass">{stageLabel} · {t.chapterName[stage.chapter]}</p>
@@ -1079,6 +1246,12 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
                     <dd className="text-base font-black">{won ? result.score : result.best}</dd>
                   </div>
                 </dl>
+                {pack && <p className={`mt-1 text-xs font-bold ${won ? 'text-ship-void/80' : 'text-ship-cream/80'}`}>{pack.name} · {t.packCounts(4, 3, 1)}</p>}
+                {(run.chaosCleared?.length ?? 0) + (run.chaosMissed?.length ?? 0) > 0 && (
+                  <p className={`mt-1 text-xs font-bold ${won ? 'text-ship-void/80' : 'text-ship-cream/80'}`}>
+                    {t.chaosCounts(run.chaosCleared?.length ?? 0, run.chaosMissed?.length ?? 0)}
+                  </p>
+                )}
                 {won && <p className="mt-1 text-xs font-bold text-ship-enamel">{result.newBest ? t.newBest : `${t.best} ${result.best}`}</p>}
                 {!won && <p className="mt-1 text-xs text-ship-cream/85">{tip}</p>}
                 {won && mode.kind === 'stage' && mode.n === SHIP_STAGE_COUNT && <p className="mt-1 text-xs font-bold text-ship-void">{t.allClear}</p>}
@@ -1091,7 +1264,7 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
                   <button
                     type="button"
                     className={won ? 'min-h-11 rounded-xl border border-ship-void/40 px-4 text-sm font-bold text-ship-void transition-transform active:scale-95 active:bg-ship-void/10' : 'min-h-11 rounded-xl bg-ship-alarm px-4 text-sm font-black text-ship-void transition-transform active:scale-95 active:bg-ship-flare'}
-                    onClick={() => begin(mode)}
+                    onClick={() => { emit('retry_click'); begin(mode); }}
                   >
                     {t.retry}
                   </button>
@@ -1107,6 +1280,33 @@ export default function OneRoomSpaceship({ locale = 'en' }: { locale?: Locale })
             )}
           </OneRoomSpaceshipCanvas>
         </div>
+
+        {/* Pack choice while the ship is still in the dock. */}
+        {run.phase === 'ready' && mode.kind === 'stage' && (
+          <div className="mt-2 rounded-2xl border border-ship-brass/30 bg-ship-hull/60 p-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-xs font-black text-ship-lamp">{t.loadoutTitle}</p>
+              <p className="text-xs text-ship-cream/70">{t.packCounts(4, 3, 1)}</p>
+            </div>
+            <p className="mt-1 text-xs leading-4 text-ship-cream/80">{t.loadoutHint}</p>
+            <div className="mt-1 grid grid-cols-3 gap-1">
+              {PACK_IDS.map((id) => {
+                const selected = loadout?.packId === id;
+                return (
+                  <button key={id} type="button" aria-pressed={selected} onClick={() => selectPack(id)}
+                    className={`min-h-11 rounded-xl border p-1.5 text-left transition-colors ${selected ? 'border-ship-lamp bg-ship-lamp/15' : 'border-ship-brass/30 bg-ship-void/40 active:bg-ship-enamel'}`}>
+                    <span className="block text-xs font-black text-ship-cream">{t.packs[id].name}</span>
+                    <span className="mt-0.5 block text-xs font-bold text-ship-brass">{t.packCounts(4, 3, 1)}</span>
+                    <span className="mt-0.5 block text-xs leading-3 text-ship-cream/75">{t.packs[id].blurb}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {run.phase === 'ready' && mode.kind === 'daily' && (
+          <p className="mt-2 text-xs text-ship-cream/80">{t.chaosNone}</p>
+        )}
 
         {/* Pause, the crew (a partner moves it with these or Q/W/E/R; the computer crew is shown lit), Duo. */}
         <div className="mt-2 flex h-11 items-center gap-1">

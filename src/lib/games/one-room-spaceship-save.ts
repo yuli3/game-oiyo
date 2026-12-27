@@ -2,12 +2,13 @@
 // crew choice and the mute choice, under one key. Everything read back is validated; a flight is stored as its moves
 // and the beat it reached, and replayed through the rules on load, so a save that no longer fits is dropped.
 import { SHIP_DAY_PATTERN, SHIP_STAGE_COUNT, isShipAction, type ShipAction, type ShipCrewMode } from './one-room-spaceship';
+import { SHIP_PACKS, type ShipLoadout } from './one-room-spaceship-config';
 
 export const SHIP_SAVE_KEY = 'oiyo:one-room-spaceship:v1';
 
 export type ShipSavedRun =
-  | { mode: 'stage'; stage: number; crewMode: ShipCrewMode; beat: number; actions: ShipAction[] }
-  | { mode: 'daily'; day: string; crewMode: ShipCrewMode; beat: number; actions: ShipAction[] };
+  | { mode: 'stage'; stage: number; crewMode: ShipCrewMode; beat: number; actions: ShipAction[]; loadout?: ShipLoadout }
+  | { mode: 'daily'; day: string; crewMode: ShipCrewMode; beat: number; actions: ShipAction[]; loadout?: ShipLoadout };
 
 export interface ShipSave {
   v: 1;
@@ -42,11 +43,15 @@ function parseRun(raw: unknown): ShipSavedRun | null {
   const beat = int(r.beat, 0, 400);
   const crewMode = crewModeOf(r.crewMode);
   if (beat === null || crewMode === null || actions.some((a) => a.b > beat)) return null;
+  const loadoutRaw = r.loadout;
+  const packId = loadoutRaw && typeof loadoutRaw === 'object' ? (loadoutRaw as Record<string, unknown>).packId : null;
+  const loadout = typeof packId === 'string' && packId in SHIP_PACKS ? { packId: packId as ShipLoadout['packId'] } : null;
+  const withLoadout = loadout ? { loadout } : {};
   if (r.mode === 'stage') {
     const stage = int(r.stage, 1, SHIP_STAGE_COUNT);
-    return stage === null ? null : { mode: 'stage', stage, crewMode, beat, actions };
+    return stage === null ? null : { mode: 'stage', stage, crewMode, beat, actions, ...withLoadout };
   }
-  if (r.mode === 'daily' && typeof r.day === 'string' && SHIP_DAY_PATTERN.test(r.day)) return { mode: 'daily', day: r.day, crewMode, beat, actions };
+  if (r.mode === 'daily' && typeof r.day === 'string' && SHIP_DAY_PATTERN.test(r.day)) return { mode: 'daily', day: r.day, crewMode, beat, actions, ...withLoadout };
   return null;
 }
 
