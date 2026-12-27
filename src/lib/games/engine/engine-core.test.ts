@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  MAX_OCCLUDERS,
   PARTICLE_GLSL_FRAG,
+  PARTICLE_GLSL_VERT,
   PARTICLE_STRIDE_FLOATS,
   PARTICLE_WGSL,
   UNIFORM_BYTES,
   UNIFORM_FLOATS,
   createParticlePass,
+  packParticleOccluders,
   packParticleUniforms,
   type MinimalGpuDevice,
   type MinimalGpuNavigator,
@@ -56,6 +59,7 @@ function makeMockWebGl2(): WebGL2RenderingContext {
     useProgram: vi.fn(),
     uniformMatrix4fv: vi.fn(),
     uniform4f: vi.fn(),
+    uniform4fv: vi.fn(),
     drawArrays: vi.fn(),
   } as unknown as WebGL2RenderingContext;
 }
@@ -80,6 +84,36 @@ describe('ParticleRenderer (WebGPU + automatic WebGL2 fallback)', () => {
     expect(u[17]).toBe(720);
     expect(u[18]).toBe(6);
     expect(u[19]).toBe(3.5);
+    expect(UNIFORM_BYTES).toBe(352);
+
+    // Ray-sphere 3D depth occlusion is present in both WGSL and GLSL vertex shaders.
+    expect(PARTICLE_WGSL).toContain('occluders');
+    expect(PARTICLE_WGSL).toContain('disc > 0.0');
+    expect(PARTICLE_GLSL_VERT).toContain('uOccluders');
+    expect(PARTICLE_GLSL_VERT).toContain('disc > 0.0');
+  });
+
+  it('packs camera position and celestial sphere occluders up to MAX_OCCLUDERS', () => {
+    const u = new Float32Array(UNIFORM_FLOATS);
+    const stride = 7;
+    const bodies = new Float32Array((MAX_OCCLUDERS + 4) * stride);
+    for (let i = 0; i < MAX_OCCLUDERS + 4; i += 1) {
+      bodies[i * stride] = i * 10;
+      bodies[i * stride + 1] = -i * 5;
+      bodies[i * stride + 5] = 2 + i * 0.5;
+    }
+    const count = packParticleOccluders({ x: 1, y: 20, z: 30 }, bodies, MAX_OCCLUDERS + 4, stride, u);
+    expect(count).toBe(MAX_OCCLUDERS);
+    expect(u[20]).toBe(1);
+    expect(u[21]).toBe(20);
+    expect(u[22]).toBe(30);
+    expect(u[23]).toBe(MAX_OCCLUDERS);
+    expect(u[24]).toBe(0);
+    expect(u[25]).toBeCloseTo(0);
+    expect(u[26]).toBe(2);
+    expect(u[28]).toBe(10);
+    expect(u[29]).toBe(-5);
+    expect(u[30]).toBe(2.5);
   });
 
   it('uses WebGPU with screen blend (one-minus-dst) when adapter is available', async () => {

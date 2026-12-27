@@ -7,9 +7,18 @@
  *   radial falloff so dense overlapping particle clouds keep rich color instead of clipping to white.
  */
 
+import { DEEP_SPACE_PALETTE } from './style-shaders';
+
 export const PARTICLE_STRIDE_FLOATS = 4; // x, y, vx, vy
-export const UNIFORM_FLOATS = 20; // mat4x4 (16) + vec4(viewportW, viewportH, pointSize, time)
-export const UNIFORM_BYTES = UNIFORM_FLOATS * 4; // 80 bytes (16-byte aligned)
+export const MAX_OCCLUDERS = 16; // max celestial spheres occluded per frame
+// mat4x4 (16) + params vec4 (4) + cameraPos vec4 (4) + occluders vec4[16] (64) = 88 floats
+export const UNIFORM_FLOATS = 20 + 4 + MAX_OCCLUDERS * 4;
+export const UNIFORM_BYTES = UNIFORM_FLOATS * 4; // 352 bytes (16-byte aligned)
+
+const [COLD_R, COLD_G, COLD_B] = DEEP_SPACE_PALETTE.cold;
+const [HOT_R, HOT_G, HOT_B] = DEEP_SPACE_PALETTE.hot;
+const FALLOFF_POW = DEEP_SPACE_PALETTE.falloffPower;
+const ENERGY_CAP = DEEP_SPACE_PALETTE.energyCap;
 
 export type ParticleBackend = 'webgpu' | 'webgl2';
 
@@ -24,8 +33,10 @@ export interface ParticlePass {
 
 export const PARTICLE_WGSL = /* wgsl */ `
 struct Uniforms {
-  viewProj : mat4x4<f32>,
-  params   : vec4<f32>, // x=viewportW, y=viewportH, z=pointSizePx, w=time
+  viewProj  : mat4x4<f32>,
+  params    : vec4<f32>, // x=viewportW, y=viewportH, z=pointSizePx, w=time
+  cameraPos : vec4<f32>, // xyz=camera world position, w=active occluder count
+  occluders : array<vec4<f32>, ${MAX_OCCLUDERS}>, // x=simX, y=simY, z=radius, w=pad
 };
 
 @group(0) @binding(0) var<uniform> u : Uniforms;
@@ -60,8 +71,37 @@ fn vs_main(
     out.speed = 0.0;
     return out;
   }
-  let world = vec4<f32>(p.x, 0.0, -p.y, 1.0);
-  let clip = u.viewProj * world;
+  let worldPos = vec3<f32>(p.x, 0.0, -p.y);
+  // 3D ray-sphere occlusion: hide dust particles that sit behind celestial bodies
+  // so the overlay canvas never draws dust in front of planets or stars.
+  let occCount = min(u32(max(0.0, u.cameraPos.w)), ${MAX_OCCLUDERS}u);
+  if (occCount > 0u) {
+    let rayO = u.cameraPos.xyz;
+    let toP = worldPos - rayO;
+    let dist = length(toP);
+    if (dist > 0.0001) {
+      let dir = toP / dist;
+      for (var i : u32 = 0u; i < occCount; i = i + 1u) {
+        let occ = u.occluders[i];
+        let center = vec3<f32>(occ.x, 0.0, -occ.y);
+        let r = occ.z;
+        let oc = rayO - center;
+        let b = dot(oc, dir);
+        let c = dot(oc, oc) - r * r;
+        let disc = b * b - c;
+        if (disc > 0.0) {
+          let t = -b - sqrt(disc);
+          if (t > 0.0 && t < dist) {
+            out.pos = vec4<f32>(2.0, 2.0, 2.0, 1.0);
+            out.uv = vec2<f32>(0.0, 0.0);
+            out.speed = 0.0;
+            return out;
+          }
+        }
+      }
+    }
+  }
+  let clip = u.viewProj * vec4<f32>(worldPos, 1.0);
   let corner = QUAD[vid];
   let ndcOffset = vec2<f32>(
     (corner.x * u.params.z) / max(1.0, u.params.x),
@@ -77,12 +117,12 @@ fn vs_main(
 fn fs_main(in : VsOut) -> @location(0) vec4<f32> {
   let r2 = dot(in.uv, in.uv);
   if (r2 > 1.0) { discard; }
-  // Soft radial falloff + capped per-particle energy so dense clusters glow richly under screen blend
-  // instead of blowing out to pure white.
-  let falloff = pow(1.0 - r2, 2.2);
-  let energy = falloff * 0.34;
+  // Soft radial falloff + capped per-particle energy from DEEP_SPACE_PALETTE so dense
+  // clusters glow richly under screen blend instead of blowing out to pure white.
+  let falloff = pow(1.0 - r2, ${FALLOFF_POW});
+  let energy = falloff * ${ENERGY_CAP};
   let heat = clamp(in.speed * 0.06, 0.0, 1.0);
-  let col = mix(vec3<f32>(0.98, 0.52, 0.28), vec3<f32>(0.62, 0.84, 1.0), heat);
+  let col = mix(vec3<f32>(${COLD_R}, ${COLD_G}, ${COLD_B}), vec3<f32>(${HOT_R}, ${HOT_G}, ${HOT_B}), heat);
   return vec4<f32>(col * energy, energy);
 }
 `;
@@ -92,6 +132,8 @@ precision highp float;
 layout(location = 0) in vec4 aState;
 uniform mat4 uViewProj;
 uniform vec4 uParams;
+uniform vec4 uCameraPos;
+uniform vec4 uOccluders[${MAX_OCCLUDERS}];
 out float vSpeed;
 void main() {
   if (abs(aState.x) > 1e7 || abs(aState.y) > 1e7) {
@@ -100,7 +142,36 @@ void main() {
     vSpeed = 0.0;
     return;
   }
-  gl_Position = uViewProj * vec4(aState.x, 0.0, -aState.y, 1.0);
+  vec3 worldPos = vec3(aState.x, 0.0, -aState.y);
+  int occCount = min(int(max(0.0, uCameraPos.w)), ${MAX_OCCLUDERS});
+  if (occCount > 0) {
+    vec3 rayO = uCameraPos.xyz;
+    vec3 toP = worldPos - rayO;
+    float dist = length(toP);
+    if (dist > 0.0001) {
+      vec3 dir = toP / dist;
+      for (int i = 0; i < ${MAX_OCCLUDERS}; i += 1) {
+        if (i >= occCount) break;
+        vec4 occ = uOccluders[i];
+        vec3 center = vec3(occ.x, 0.0, -occ.y);
+        float r = occ.z;
+        vec3 oc = rayO - center;
+        float b = dot(oc, dir);
+        float c = dot(oc, oc) - r * r;
+        float disc = b * b - c;
+        if (disc > 0.0) {
+          float t = -b - sqrt(disc);
+          if (t > 0.0 && t < dist) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            gl_PointSize = 0.0;
+            vSpeed = 0.0;
+            return;
+          }
+        }
+      }
+    }
+  }
+  gl_Position = uViewProj * vec4(worldPos, 1.0);
   gl_PointSize = max(1.5, uParams.z);
   vSpeed = length(aState.zw);
 }
@@ -114,10 +185,10 @@ void main() {
   vec2 uv = gl_PointCoord * 2.0 - 1.0;
   float r2 = dot(uv, uv);
   if (r2 > 1.0) discard;
-  float falloff = pow(1.0 - r2, 2.2);
-  float energy = falloff * 0.34;
+  float falloff = pow(1.0 - r2, ${FALLOFF_POW});
+  float energy = falloff * ${ENERGY_CAP};
   float heat = clamp(vSpeed * 0.06, 0.0, 1.0);
-  vec3 col = mix(vec3(0.98, 0.52, 0.28), vec3(0.62, 0.84, 1.0), heat);
+  vec3 col = mix(vec3(${COLD_R}, ${COLD_G}, ${COLD_B}), vec3(${HOT_R}, ${HOT_G}, ${HOT_B}), heat);
   outColor = vec4(col * energy, energy);
 }
 `;
@@ -137,6 +208,37 @@ export function packParticleUniforms(
   out[18] = Math.max(1, pointSizePx);
   out[19] = Number.isFinite(time) ? time : 0;
   return out;
+}
+
+/**
+ * Packs camera world position and up to MAX_OCCLUDERS celestial spheres (simX, simY, radius)
+ * into the uniform buffer for ray-sphere depth occlusion. Zero per-frame allocations.
+ */
+export function packParticleOccluders(
+  cameraPos: { readonly x: number; readonly y: number; readonly z: number },
+  bodies: ArrayLike<number>,
+  bodyCount: number,
+  bodyStride: number,
+  out: Float32Array,
+): number {
+  out[20] = Number.isFinite(cameraPos.x) ? cameraPos.x : 0;
+  out[21] = Number.isFinite(cameraPos.y) ? cameraPos.y : 0;
+  out[22] = Number.isFinite(cameraPos.z) ? cameraPos.z : 0;
+  const maxCheck = Math.max(0, Math.floor(bodyCount));
+  let written = 0;
+  for (let i = 0; i < maxCheck && written < MAX_OCCLUDERS; i += 1) {
+    const o = i * bodyStride;
+    const r = Number(bodies[o + 5] ?? 0);
+    if (!Number.isFinite(r) || r <= 0) continue;
+    const base = 24 + written * 4;
+    out[base] = Number(bodies[o] ?? 0);
+    out[base + 1] = Number(bodies[o + 1] ?? 0);
+    out[base + 2] = r;
+    out[base + 3] = 0;
+    written += 1;
+  }
+  out[23] = written;
+  return written;
 }
 
 // Minimal structural interfaces so TypeScript compiles cleanly without @webgpu/types.
@@ -329,6 +431,8 @@ export class WebGl2ParticlePass implements ParticlePass {
     private readonly buffer: WebGLBuffer,
     private readonly uViewProj: WebGLUniformLocation | null,
     private readonly uParams: WebGLUniformLocation | null,
+    private readonly uCameraPos: WebGLUniformLocation | null,
+    private readonly uOccluders: WebGLUniformLocation | null,
     readonly maxParticles: number,
   ) {}
 
@@ -389,7 +493,9 @@ export class WebGl2ParticlePass implements ParticlePass {
 
     const uViewProj = gl.getUniformLocation(program, 'uViewProj');
     const uParams = gl.getUniformLocation(program, 'uParams');
-    return new WebGl2ParticlePass(canvas, gl, program, vao, buffer, uViewProj, uParams, cap);
+    const uCameraPos = gl.getUniformLocation(program, 'uCameraPos');
+    const uOccluders = gl.getUniformLocation(program, 'uOccluders');
+    return new WebGl2ParticlePass(canvas, gl, program, vao, buffer, uViewProj, uParams, uCameraPos, uOccluders, cap);
   }
 
   resize(width: number, height: number): void {
@@ -424,6 +530,10 @@ export class WebGl2ParticlePass implements ParticlePass {
     gl.useProgram(this.program);
     gl.uniformMatrix4fv(this.uViewProj, false, uniforms.subarray(0, 16));
     gl.uniform4f(this.uParams, uniforms[16], uniforms[17], uniforms[18], uniforms[19]);
+    if (this.uCameraPos) gl.uniform4f(this.uCameraPos, uniforms[20], uniforms[21], uniforms[22], uniforms[23]);
+    if (this.uOccluders && typeof gl.uniform4fv === 'function') {
+      gl.uniform4fv(this.uOccluders, uniforms.subarray(24, 24 + MAX_OCCLUDERS * 4));
+    }
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.POINTS, 0, clamped);
     gl.bindVertexArray(null);

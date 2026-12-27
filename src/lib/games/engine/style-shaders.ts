@@ -15,6 +15,14 @@ export interface StyleShaderPreset {
   readonly glsl300Fragment: string;
 }
 
+/** Shared deep-space particle palette consumed by webgpu-particles.ts and STYLE_SHADERS['deep-space']. */
+export const DEEP_SPACE_PALETTE = {
+  cold: [0.98, 0.52, 0.28] as const,
+  hot: [0.62, 0.84, 1.0] as const,
+  falloffPower: 2.2,
+  energyCap: 0.34,
+} as const;
+
 export const STYLE_SHADERS: Record<StyleShaderId, StyleShaderPreset> = {
   'ink-wash': {
     id: 'ink-wash',

@@ -16,6 +16,8 @@
 // Ambience: the reactor's low fifth, air in the dome, and a far sonar ping now and then.
 // One AudioContext per board; sound is decoration, so every call swallows audio errors.
 
+import { AudioBank, type AudioContextLike } from '../engine/audio-bank';
+
 type Ctor = new () => AudioContext;
 
 export interface AtlasSfx {
@@ -34,6 +36,7 @@ export interface AtlasSfx {
   merge(): void;
   setAmbience(on: boolean): void;
   setMuted(muted: boolean): void;
+  registerSample?(key: string, buffer: AudioBuffer): void;
   close(): void;
 }
 
@@ -46,6 +49,7 @@ function defaultCtor(): Ctor | undefined {
 export function createAtlasSfx(resolveCtor: () => Ctor | undefined = defaultCtor): AtlasSfx {
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
+  let bank: AudioBank | null = null;
   let noise: AudioBuffer | null = null;
   let muted = false;
   let ambienceWanted = false;
@@ -64,6 +68,9 @@ export function createAtlasSfx(resolveCtor: () => Ctor | undefined = defaultCtor
         master = ctx.createGain();
         master.gain.value = 0.9;
         master.connect(ctx.destination);
+        // Wire shared OIYO Engine v1.0 AudioBank for optional sample playback and BGM ducking.
+        bank = new AudioBank(ctx as unknown as AudioContextLike);
+        bank.setMuted(muted);
         const len = Math.floor(ctx.sampleRate * 0.9);
         noise = ctx.createBuffer(1, len, ctx.sampleRate);
         const d = noise.getChannelData(0);
@@ -201,6 +208,7 @@ export function createAtlasSfx(resolveCtor: () => Ctor | undefined = defaultCtor
     },
     ignite(power = 1) {
       const p = Math.max(0.35, Math.min(1, power));
+      bank?.duckBgm(0.3, 0.35);
       tone('sine', 320, 210, 0, 0.3, 0.2 * p, 0.006);
       hiss(0, 0.5 + 0.35 * p, 0.3 * p, 2000, 0.7, 'lowpass', 500);
       hiss(0.02, 0.24, 0.12 * p, 3400, 1.2, 'bandpass', 1300);
@@ -221,6 +229,7 @@ export function createAtlasSfx(resolveCtor: () => Ctor | undefined = defaultCtor
       tone('sine', 740, 740, 0.14, 0.26, 0.06, 0.01);
     },
     crash() {
+      bank?.duckBgm(0.45, 0.4);
       tone('triangle', 240, 100, 0, 0.4, 0.2, 0.004);
       hiss(0, 0.22, 0.34, 800, 0.8, 'bandpass', 260);
       for (let i = 0; i < 6; i += 1) hiss(0.05 + i * 0.06, 0.07, 0.07, 2600 + ((i * 7) % 5) * 520, 2.5);
@@ -230,6 +239,7 @@ export function createAtlasSfx(resolveCtor: () => Ctor | undefined = defaultCtor
       tone('sine', 415.3, 207.65, 0.06, 0.95, 0.045, 0.04);
     },
     clear() {
+      bank?.duckBgm(0.4, 0.6);
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => brass(i * 0.13, f, 0.05, 0.5));
       [1568, 2093, 2637].forEach((f, i) => glass(0.56 + i * 0.1, f, 0.035, 0.9));
       for (let i = 0; i < 6; i += 1) hiss(0.9 + i * 0.08, 0.05, 0.025, 3200 + i * 420, 1.6);
@@ -250,12 +260,18 @@ export function createAtlasSfx(resolveCtor: () => Ctor | undefined = defaultCtor
     },
     setMuted(value) {
       muted = value;
+      bank?.setMuted(value);
       if (muted) stopRoom();
       else if (ambienceWanted) startRoom();
     },
+    registerSample(key, buffer) {
+      if (ensure()) bank?.registerSample(key, buffer);
+    },
     close() {
       stopRoom();
+      try { bank?.dispose(); } catch { /* decoration */ }
       try { void ctx?.close(); } catch { /* decoration */ }
+      bank = null;
       ctx = null;
       master = null;
     },

@@ -50,6 +50,9 @@ jobs:
       - name: Unit tests
         run: npm test -- --run
 
+      - name: Engine v1 contract verify
+        run: node scripts/engine-verify.mjs
+
       - name: Validate i18n keys
         run: npm run validate:i18n
 
