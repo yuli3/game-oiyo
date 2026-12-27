@@ -5,6 +5,8 @@
 // 30 stages: phrases grow from 4 to 8 beats, tempo rises, rests get trickier.
 // GAME_ID, the w/l record and the "score" best are kept.
 
+import { mixSeed } from "./stage-variety";
+
 export const GAME_ID = "untranslatable-creature";
 export const STAGE_COUNT = 30;
 export const MOODS = 3; // misses allowed per stage
@@ -53,9 +55,9 @@ export function makePhrase(r: () => number, steps: number, bpm: number): Phrase 
   return { beats: [1, 0, 1, 0, 1, 1, 0, 1].slice(0, steps), bpm };
 }
 
-export function makeStage(index: number): Stage {
+export function makeStage(index: number, variant = 0): Stage {
   const i = Math.max(0, Math.min(STAGE_COUNT - 1, Math.floor(index)));
-  const r = rng(0xc0ffee + i * 4099);
+  const r = rng(mixSeed(0xc0ffee + i * 4099, variant));
   const steps = stepsFor(i);
   const bpm = bpmFor(i);
   const phrases: Phrase[] = [];
@@ -116,8 +118,8 @@ export interface RunState {
   streak: number;
 }
 
-export function newRun(index: number): RunState {
-  return { stage: makeStage(index), status: "ready", at: 0, moods: MOODS, score: 0, streak: 0 };
+export function newRun(index: number, variant = 0): RunState {
+  return { stage: makeStage(index, variant), status: "ready", at: 0, moods: MOODS, score: 0, streak: 0 };
 }
 
 export function begin(s: RunState): RunState {

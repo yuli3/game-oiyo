@@ -26,12 +26,6 @@
       "sha256": "8141c13f049b8fbf41a96fac2332d17964345154433c4aeec47174e140101d5f"
     },
     {
-      "id": "game-keyart-block-blast",
-      "path": "/games/grok-20261106/game-keyart-block-blast.webp",
-      "bytes": 24494,
-      "sha256": "9398ca8d6e2c3bafbb40de4004256a6b0c3dc80a56e0ca81a358028f05470dd7"
-    },
-    {
       "id": "game-keyart-border-inspector",
       "path": "/games/grok-20261106/game-keyart-border-inspector.webp",
       "bytes": 27810,
@@ -66,12 +60,6 @@
       "path": "/games/grok-20261106/game-keyart-chrono-detective.webp",
       "bytes": 21528,
       "sha256": "4f37fa57d6122de37ea32c32fb45ca12297eb9eee8ad4a20ef544c15adec8955"
-    },
-    {
-      "id": "game-keyart-cosmic-merge",
-      "path": "/games/grok-20261106/game-keyart-cosmic-merge.webp",
-      "bytes": 26586,
-      "sha256": "3bb8a25439f89a4c679c6cce3c2f49cd80ec307f13b8d1d4001af1b4d2c83d21"
     },
     {
       "id": "game-keyart-cozy-glider",

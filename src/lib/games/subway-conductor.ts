@@ -12,6 +12,8 @@
  * 동쪽 끝에 정시를 남기는 시각표, 지연을 동쪽 끝까지 민 시각표가 있다.
  */
 
+import { forgePar, forgeStrip, isForged, nextForgeSeed, startRun } from "./strip-forge";
+
 export const STEP_CAP = 8;
 export const LEN = 5;
 const GAP = 0.86;
@@ -149,14 +151,42 @@ export function puzzleIndexForSeed(seed: number): number {
   return mixSeed(seed) % LINES.length;
 }
 
+/** The board after this one: hand-made seeds start a forged run, forged seeds move one round up (harder). */
 export function nextSeed(seed: number): number {
-  const current = Number.isFinite(seed) ? Math.trunc(seed) : 0;
-  return mixSeed(current + 1);
+  return nextForgeSeed(seed, mixSeed);
 }
 
+/** A first board for a new visitor: round one of a random forged run. */
+export function freshSeed(roll: number): number {
+  return startRun(roll);
+}
+
+/** Seeds below FORGE_BASE name the four hand-made lines; higher seeds forge a fresh one (see strip-forge.ts). */
 export function createLine(seed = 0): LineState {
+  if (isForged(seed)) {
+    const forged = forgeLine(Math.trunc(seed));
+    if (forged) return forged;
+  }
   const line = LINES[puzzleIndexForSeed(seed)] ?? LINES[0];
   return stamp(line, 0);
+}
+
+function forgeLine(seed: number): LineState | null {
+  const never = Array<number>(LEN).fill(-1);
+  return forgeStrip<LineState, Act>({
+    seed,
+    par: forgePar(seed),
+    start: (rand) => {
+      const cells = Array.from({ length: LEN }, () => Math.floor(rand() * 3));
+      if (!cells.includes(LATE) && !cells.includes(DUE)) return null;
+      return stamp({ id: "forge", cells, goal: never }, 0);
+    },
+    acts: ACTS,
+    step: stepLine,
+    aim: (start, end) => stamp({ id: `forged-${seed}`, cells: start.cells, goal: end.cells }, 0),
+    key: (state) => state.cells.join(""),
+    outcome: (state) => state.status,
+  });
 }
 
 export function makeLine(input: {

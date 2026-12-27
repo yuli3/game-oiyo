@@ -1,3 +1,4 @@
+import { statesAtDistance } from "./puzzle-forge";
 /**
  * 의도 (2026-10-15 세운): 문장 던전은 맞춤법 게임이 아니다.
  * 한 문장은 가장 서쪽의 맞는 짝에만 한 번 읽힌다. 불 바로 동쪽의 얼음은 물이 되고,
@@ -172,9 +173,44 @@ export function seedForPuzzle(index: number): number {
   for (let seed = 0; ; seed += 1) if (puzzleIndexForSeed(seed) === target) return seed;
 }
 
-export function createRoom(seed = 0): RoomState {
-  const puzzle = PUZZLES[puzzleIndexForSeed(seed)] ?? PUZZLES[0];
-  return stamp(puzzle, 0);
+/** Shortest sentence of each hand-made room, in stage order; a forged room keeps the same length. */
+export const PUZZLE_PAR: readonly number[] = [3, 4, 4, 5, 4, 4, 4, 4, 4, 4];
+
+const forged = new Map<number, { cells: number[]; goal: number[] }[]>();
+
+/** Every corridor of the four tiles, with each goal it reaches in exactly `depth` words by one order only (built once per length). */
+function roomsAtDepth(depth: number): { cells: number[]; goal: number[] }[] {
+  const known = forged.get(depth);
+  if (known) return known;
+  const rooms: { cells: number[]; goal: number[] }[] = [];
+  for (let n = 0; n < 4 ** LEN; n += 1) {
+    const cells = Array.from({ length: LEN }, (_, i) => Math.floor(n / 4 ** i) % 4);
+    const start = makeRoom({ cells, goal: [9, 9, 9, 9, 9] });
+    for (const r of statesAtDistance(start, ACTS, stepRoom, (state) => state.cells.join(""), depth, (state) => state.status === "play")) {
+      if (r.ways === 1) rooms.push({ cells, goal: [...r.state.cells] });
+    }
+  }
+  forged.set(depth, rooms);
+  return rooms;
+}
+
+/**
+ * A fresh room for stage `index` (stage-variety): any corridor and goal reached in exactly the stage's shortest
+ * sentence, by one order only. The rule set is small, so every such room is listed once and `variant` picks one.
+ * `variant` 0 keeps the hand-made room (so does stage 4, whose five-word room is the only one of its kind).
+ */
+export function roomVariant(index: number, variant: number): RoomDef {
+  const base = PUZZLES[index] ?? PUZZLES[0];
+  if (!variant) return base;
+  const rooms = roomsAtDepth(PUZZLE_PAR[index] ?? 3);
+  if (!rooms.length) return base;
+  const pick = rooms[mixSeed(index * 7_919 + variant) % rooms.length];
+  return { id: base.id, cells: pick.cells, goal: pick.goal };
+}
+
+export function createRoom(seed = 0, variant = 0): RoomState {
+  const index = puzzleIndexForSeed(seed);
+  return stamp(variant ? roomVariant(index, variant) : PUZZLES[index] ?? PUZZLES[0], 0);
 }
 
 export function makeRoom(input: {

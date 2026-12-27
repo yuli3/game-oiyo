@@ -8,6 +8,8 @@
  * of three swings, measured in "ja" (lengths of the long stick), to beat the stage's mark.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const JACHIGI_SLUG = "jachigi";
 export const STAGE_COUNT = 30;
 export const FIELD_W = 360;
@@ -69,11 +71,16 @@ function fieldersFor(stage: number): number[] {
   return xs;
 }
 
-export function buildLevel(stage: number): JachigiLevel {
+/**
+ * `variant` 0 = the stage as shipped. Other values pick the wind side, the branch spot and the ditch spot
+ * afresh from the same choices (stage-variety); the goal is re-measured from the steady swing.
+ */
+export function buildLevel(stage: number, variant = 0): JachigiLevel {
   const band = Math.floor(stage / 5);
-  const wind = band >= 2 ? ((stage % 2 ? -1 : 1) * (24 + (stage - 10) * 2.5)) : 0;
-  const branch = band >= 3 ? { x0: 130 + (stage % 3) * 30, x1: 250 + (stage % 3) * 40, h: 150 - Math.min(30, (stage - 15) * 2) } : null;
-  const ditch = band >= 4 ? 380 + (stage % 4) * 40 : null;
+  const k = variant ? mixSeed(stage, variant) : stage;
+  const wind = band >= 2 ? ((k % 2 ? -1 : 1) * (24 + (stage - 10) * 2.5)) : 0;
+  const branch = band >= 3 ? { x0: 130 + (k % 3) * 30, x1: 250 + (k % 3) * 40, h: 150 - Math.min(30, (stage - 15) * 2) } : null;
+  const ditch = band >= 4 ? 380 + ((variant ? Math.floor(k / 6) : stage) % 4) * 40 : null;
   const level: JachigiLevel = { stage, goal: 0, fielders: fieldersFor(stage), wind, branch, ditch, bestT: 0 };
   const r = robustSwing(level);
   // the mark asks for three swings close to the steady best, closer as the stages climb

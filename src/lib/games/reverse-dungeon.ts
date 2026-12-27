@@ -458,8 +458,48 @@ export function seedForPuzzle(index: number): number {
   for (let seed = 0; ; seed += 1) if (puzzleIndexForSeed(seed) === target) return seed;
 }
 
-export function createReverseDungeon(seed = 0): DungeonState {
-  return makeState(PUZZLES[puzzleIndexForSeed(seed)]);
+const AXIS_ORDERS: readonly (readonly [number, number, number])[] = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+
+/**
+ * The same dungeon turned (stage-variety): `variant` picks one of the cube's 48 symmetries (swap the axes, then
+ * mirror any of them). The rules have no favourite direction (slices turn on every axis, both ways, and the hero
+ * walks the one corridor that is not behind them), so the board's shortest line and its length turn with it.
+ * Returns the board and the hero's starting room. `variant` 0 keeps the hand-made dungeon.
+ */
+export function dungeonVariant(index: number, variant: number): { puzzle: PuzzleDef; hero: [number, number, number] } {
+  const base = PUZZLES[index] ?? PUZZLES[0];
+  if (!variant) return { puzzle: base, hero: [0, 0, 0] };
+  const k = mixSeed(index * 7_919 + variant) % 47 + 1; // 1..47, never the plain board
+  const flip = [k & 1, (k >> 1) & 1, (k >> 2) & 1];
+  const order = AXIS_ORDERS[Math.floor(k / 8)];
+  const turnPoint = (p: readonly number[]): [number, number, number] => {
+    const out = [0, 0, 0];
+    for (let i = 0; i < 3; i += 1) out[order[i]] = p[i] ^ flip[i];
+    return [out[0], out[1], out[2]];
+  };
+  const turnDir = (dir: number) => {
+    const axis = dir >> 1;
+    const negative = (dir & 1) ^ flip[axis];
+    return order[axis] * 2 + negative;
+  };
+  const rooms = new Array<number>(8).fill(0);
+  const tags = new Array<Tag>(8).fill(empty);
+  for (let x = 0; x < 2; x += 1)
+    for (let y = 0; y < 2; y += 1)
+      for (let z = 0; z < 2; z += 1) {
+        const from = cellIndex(x, y, z);
+        const [tx, ty, tz] = turnPoint([x, y, z]);
+        let mask = 0;
+        for (let dir = 0; dir < 6; dir += 1) if ((base.rooms[from] ?? 0) & BITS[dir]) mask |= BITS[turnDir(dir)];
+        rooms[cellIndex(tx, ty, tz)] = mask;
+        tags[cellIndex(tx, ty, tz)] = base.tags[from] ?? empty;
+      }
+  return { puzzle: { id: base.id, rooms, tags, solution: [] }, hero: turnPoint([0, 0, 0]) };
+}
+
+export function createReverseDungeon(seed = 0, variant = 0): DungeonState {
+  const { puzzle, hero } = dungeonVariant(puzzleIndexForSeed(seed), variant);
+  return makeState(puzzle, hero);
 }
 
 export function makeDungeon(input: {

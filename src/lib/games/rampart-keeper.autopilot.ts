@@ -10,8 +10,8 @@ export function autoBuild(s: Siege): void {
   while (s.budgetLeft >= 1 && placeBlock(s, "plank", s.blocks.length % 6)) { /* fill */ }
 }
 
-export function autoplay(index: number, maxMs = 120_000): Siege {
-  const s = createSiege(index);
+export function autoplay(index: number, maxMs = 120_000, variant = 0): Siege {
+  const s = createSiege(index, variant);
   autoBuild(s);
   startSiege(s);
   while (s.phase === "siege" && s.time < maxMs) {
@@ -25,8 +25,8 @@ export function autoplay(index: number, maxMs = 120_000): Siege {
 }
 
 /** Builds the same wall but never drops a boulder. */
-export function wallsOnly(index: number, maxMs = 120_000): Siege {
-  const s = createSiege(index);
+export function wallsOnly(index: number, maxMs = 120_000, variant = 0): Siege {
+  const s = createSiege(index, variant);
   autoBuild(s);
   startSiege(s);
   while (s.phase === "siege" && s.time < maxMs) stepSiege(s);
@@ -34,8 +34,8 @@ export function wallsOnly(index: number, maxMs = 120_000): Siege {
 }
 
 /** Builds nothing and never drops a boulder. */
-export function idle(index: number, maxMs = 120_000): Siege {
-  const s = createSiege(index);
+export function idle(index: number, maxMs = 120_000, variant = 0): Siege {
+  const s = createSiege(index, variant);
   startSiege(s);
   while (s.phase === "siege" && s.time < maxMs) stepSiege(s);
   return s;

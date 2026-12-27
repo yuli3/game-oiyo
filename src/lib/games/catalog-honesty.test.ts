@@ -22,7 +22,6 @@ const NOT_GAMES: Record<string, string> = {
   "tier-list": "tool",
   "balance-game": "casual",
   "dot-pet": "casual",
-  "pocket-pet": "casual",
   "lostark-raid-distribution": "calculator",
   "lostark-auction-calculator": "calculator",
   "lostark-bus-calculator": "calculator",

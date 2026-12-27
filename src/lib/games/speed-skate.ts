@@ -9,6 +9,7 @@
  * Everything here is pure and deterministic, so the vitest proofs can drive the same rules the
  * React quick play and the Unity main game use.
  */
+import { wobble } from "./stage-variety";
 
 export const SKATE_SLUG = "speed-skate";
 export const STAGE_COUNT = 30;
@@ -167,17 +168,19 @@ export function pilot(race: SkateRace, opts: PilotOpts = {}): Skater {
   return s;
 }
 
-function shape(stage: number) {
+function shape(stage: number, variant = 0) {
+  const w = (k: number, pct: number) => wobble(stage, variant, k, pct);
   return {
-    length: 300 + stage * 20,
-    cadence: 0.56 - stage * 0.004,
+    length: Math.round((300 + stage * 20) * w(1, 0.1)),
+    cadence: (0.56 - stage * 0.004) * w(2, 0.04),
     window: Math.max(0.075, 0.13 - stage * 0.002),
     slack: Math.max(1.025, 1.06 - stage * 0.0012),
   };
 }
 
-export function buildRace(stage: number): SkateRace {
-  const sh = shape(stage);
+/** `variant` 0 = the stage as shipped; other values wobble its tuning a little, and the marks are re-measured (stage-variety). */
+export function buildRace(stage: number, variant = 0): SkateRace {
+  const sh = shape(stage, variant);
   const race: SkateRace = { stage, length: sh.length, cadence: sh.cadence, window: sh.window, goal: 0, par: 0 };
   race.par = pilot(race).finish;
   // the rival skates like a steady human: on the cadence give or take 35 ms
@@ -187,3 +190,40 @@ export function buildRace(stage: number): SkateRace {
 }
 
 export const RACES: SkateRace[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildRace(i));
+
+/**
+ * Replay variants per stage for `buildRace` (stage-variety), found offline: on each, the careful pilot still
+ * takes 3 stars, the human-like pilots in speed-skate.test.ts still win, and the sloppy and lazy ones still lose.
+ */
+export const SKATE_VARIANTS: readonly (readonly number[])[] = [
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+];

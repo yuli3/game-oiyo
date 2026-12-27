@@ -5,6 +5,7 @@
  * Slide pieces out of the way until the sun reaches the top row.
  * Every board ships with its par, the true shortest move count from a breadth-first solver.
  */
+import { flipGrid } from "./stage-variety";
 
 export const SUNRISE_SLUG = "first-sunrise";
 
@@ -213,3 +214,12 @@ export const LEVELS: readonly Level[] = [
 ];
 
 export const LEVEL_COUNT = LEVELS.length;
+
+/**
+ * Level `index` turned for a replay (stage-variety): odd variants mirror it left-right. The sun still rises
+ * to the top row and pieces slide the same way, so the par stays the true shortest. 0 = as drawn.
+ */
+export function levelVariant(index: number, variant = 0): Level {
+  const l = LEVELS[index];
+  return variant & 1 ? { ...l, rows: flipGrid(l.rows, 1) } : l;
+}

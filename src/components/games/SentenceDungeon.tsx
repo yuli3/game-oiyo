@@ -18,6 +18,7 @@ import {
 } from "../../lib/games/share-card";
 import StageBar from "./StageBar";
 import { loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
+import { freshVariant } from "../../lib/games/stage-variety";
 import {
   PUZZLE_COUNT,
   puzzleIndexForSeed,
@@ -570,7 +571,7 @@ export default function SentenceDungeon({ locale = "en" }: { locale?: Locale }) 
     setCleared(done);
     const fromUrl = readSeed() || seedForPuzzle(nextOpenStage(done, PUZZLE_COUNT));
     if (fromUrl === 0) return;
-    const next = createRoom(fromUrl);
+    const next = createRoom(fromUrl, freshVariant());
     setSeed(fromUrl);
     setDraft(String(fromUrl));
     setState(next);
@@ -647,7 +648,7 @@ export default function SentenceDungeon({ locale = "en" }: { locale?: Locale }) 
   }, [begin]);
 
   const load = useCallback((value: number) => {
-    const next = createRoom(value);
+    const next = createRoom(value, freshVariant());
     glideSerial.current += 1;
     setSeed(value);
     setDraft(String(value));

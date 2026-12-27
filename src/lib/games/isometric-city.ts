@@ -1,3 +1,4 @@
+import { turnCell } from "./stage-variety";
 export const GRID_SIZE = 18;
 export const SAVE_VERSION = 1;
 export const CITY_SAVE_KEY = "oiyo:isometric-city:v1";
@@ -106,27 +107,36 @@ function put(cells: CityCell[], kind: BuildableKind, x: number, z: number, level
   cells[cellIndex(x, z)] = { x, z, kind, level, placedAt: 0 };
 }
 
-export function createStarterCity(): CityState {
+/**
+ * The town a new game starts from. `variant` (stage-variety) mirrors or turns the whole layout so a new game
+ * doesn't always open on the same streets; 0 is the original town. Same roads, lots and budget either way.
+ */
+export function createStarterCity(variant = 0): CityState {
+  const turn = variant & 7;
+  const place = (kind: BuildableKind, x: number, z: number, level = 1) => {
+    const at = turnCell(cellIndex(x, z), GRID_SIZE, turn);
+    put(cells, kind, at % GRID_SIZE, Math.floor(at / GRID_SIZE), level);
+  };
   const cells = Array.from({ length: GRID_SIZE * GRID_SIZE }, (_, index) =>
     makeCell(index % GRID_SIZE, Math.floor(index / GRID_SIZE)),
   );
 
   for (const line of [3, 8, 13]) {
     for (let i = 0; i < GRID_SIZE; i += 1) {
-      put(cells, "road", line, i);
-      put(cells, "road", i, line);
+      place("road", line, i);
+      place("road", i, line);
     }
   }
 
   [
     [2, 2], [4, 2], [7, 2], [9, 2], [12, 2], [14, 2], [2, 7], [4, 7],
-  ].forEach(([x, z], index) => put(cells, "residential", x, z, index % 3 === 0 ? 2 : 1));
+  ].forEach(([x, z], index) => place("residential", x, z, index % 3 === 0 ? 2 : 1));
   [
     [7, 7], [9, 7], [12, 7], [14, 9],
-  ].forEach(([x, z], index) => put(cells, "commercial", x, z, index === 1 ? 2 : 1));
-  [[2, 9], [4, 14], [9, 14]].forEach(([x, z]) => put(cells, "park", x, z));
-  put(cells, "civic", 7, 14);
-  put(cells, "power", 14, 14);
+  ].forEach(([x, z], index) => place("commercial", x, z, index === 1 ? 2 : 1));
+  [[2, 9], [4, 14], [9, 14]].forEach(([x, z]) => place("park", x, z));
+  place("civic", 7, 14);
+  place("power", 14, 14);
 
   return {
     version: SAVE_VERSION,

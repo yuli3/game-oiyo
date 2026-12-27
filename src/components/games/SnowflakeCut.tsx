@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawBackdrop, drawParticles, drawSprite, spawnBurst, stepParticles, type BackdropSpec, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { FLAKE_SLUG, PUZZLES, STAGE_COUNT, applySnip, cellAtPolar, currentPaper, flakeRaster, newFlake, starsFor, type FlakeGrid, type FlakeState } from "../../lib/games/snowflake-cut";
+import { FLAKE_SLUG, PUZZLES, STAGE_COUNT, applySnip, cellAtPolar, currentPaper, flakeRaster, newFlake, starsFor, type FlakeGrid, type FlakeState, puzzleVariant } from "../../lib/games/snowflake-cut";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -147,7 +148,7 @@ export default function SnowflakeCut({ locale: pageLocale }: { locale?: string }
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
 
-  const puzzle = PUZZLES[stage];
+  const [puzzle, setPuzzle] = useState(PUZZLES[0]);
   const rasters = useMemo(() => ({ small: flakeRaster(puzzle.grid, RASTER), big: flakeRaster(puzzle.grid, BIG) }), [puzzle]);
   const rastersRef = useRef(rasters);
   useEffect(() => {
@@ -165,7 +166,9 @@ export default function SnowflakeCut({ locale: pageLocale }: { locale?: string }
   }, []);
 
   const start = useCallback((s: number) => {
-    stRef.current = newFlake(s);
+    const rolled = rollStage(puzzleVariant, s);
+    setPuzzle(rolled);
+    stRef.current = newFlake(s, rolled);
     setStage(s);
     setSnips(0);
     setWon(false);

@@ -5,6 +5,8 @@
  * lazy-loaded, while recoil, spread, hit-scan and scoring stay cheap to test.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export type WeaponId = "m4" | "ak" | "mp5";
 export type HitZone = "head" | "body";
 
@@ -306,4 +308,39 @@ export function urbanStrikeOpStats(op: number): UrbanStrikeOpStats {
 
 export function urbanStrikeOpWon(result: { blueScore: number; redScore: number }): boolean {
   return result.blueScore > result.redScore;
+}
+
+export interface UrbanStrikeSquad {
+  /** Which enemy spawn each bot starts at and respawns from first. */
+  spawn: number[];
+  /** Which of the six callsigns each bot wears. */
+  name: number[];
+  /** Each bot's preferred fighting range step (0-5, like the original index). */
+  range: number[];
+  /** Each bot's pace tier (0-2). */
+  pace: number[];
+  /** Strafe direction, 1 or -1. */
+  strafe: number[];
+  /** Offset into the bots' firing rhythm, so they don't open fire in the same order every match. */
+  aimPhase: number;
+}
+
+/**
+ * The enemy squad's line-up for one match (stage-variety). Op difficulty still comes from urbanStrikeOpStats;
+ * this only reshuffles who spawns where, at what range and pace. `variant` 0 is the original line-up.
+ */
+export function urbanStrikeSquad(variant = 0, size = 6): UrbanStrikeSquad {
+  const order = Array.from({ length: size }, (_, i) => i);
+  if (!variant) return { spawn: order, name: [...order], range: [...order], pace: order.map((i) => i % 3), strafe: order.map((i) => (i % 2 ? 1 : -1)), aimPhase: 0 };
+  let k = mixSeed(9_173, variant);
+  const next = () => { k = Math.imul(k ^ (k >>> 15), 0x2c1b3c6d) >>> 0; k = (k ^ (k >>> 12)) >>> 0; return k; };
+  const shuffle = () => { const a = [...order]; for (let i = a.length - 1; i > 0; i--) { const j = next() % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  return {
+    spawn: shuffle(),
+    name: shuffle(),
+    range: shuffle(),
+    pace: shuffle().map((i) => i % 3),
+    strafe: shuffle().map((i) => (i % 2 ? 1 : -1)),
+    aimPhase: (next() % 628) / 100,
+  };
 }

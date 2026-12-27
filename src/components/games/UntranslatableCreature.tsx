@@ -20,6 +20,7 @@ import {
   type Grade, type Judged, type RunState,
 } from "../../lib/games/untranslatable-creature";
 import type { Locale } from "../../lib/i18n";
+import { rollStage } from "../../lib/games/stage-variety";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
 const MUTE_KEY = "oiyo:untranslatable-creature:muted";
@@ -172,7 +173,7 @@ export default function UntranslatableCreature({ locale: pageLocale }: { locale?
   const prevStatus = useRef(run.status);
 
   const load = useCallback((i: number) => {
-    setRun(newRun(i));
+    setRun(rollStage(newRun, i));
     tl.current = { phase: "idle", t0: 0, result: null, taps: [], pulse: 0, tapPulse: 0, ripples: [] };
     setPhase("idle");
   }, []);

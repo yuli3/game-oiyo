@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { SAEALSIM_SLUG, SAEALSIM_STAGES, STAGE_COUNT, lift, newDough, starsFor, stepDough, type Dough } from "../../lib/games/saealsim-roll";
+import { SAEALSIM_SLUG, SAEALSIM_STAGES, buildStage, SAEALSIM_VARIANTS, STAGE_COUNT, lift, newDough, starsFor, stepDough, type Dough } from "../../lib/games/saealsim-roll";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -100,7 +101,7 @@ export default function SaealsimRoll({ locale: pageLocale }: { locale?: string }
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const st = SAEALSIM_STAGES[stage];
+  const [st, setSt] = useState(SAEALSIM_STAGES[0]);
 
   useRunRecord(SAEALSIM_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -112,7 +113,9 @@ export default function SaealsimRoll({ locale: pageLocale }: { locale?: string }
 
   const start = useCallback((s: number) => {
     setStage(s);
-    dRef.current = newDough(SAEALSIM_STAGES[s]);
+    const rolled = rollStage((i, r) => buildStage(i, pickVariant(SAEALSIM_VARIANTS[i], r)), s);
+    setSt(rolled);
+    dRef.current = newDough(rolled);
     started.current = false;
     down.current = false;
     last.current = null;

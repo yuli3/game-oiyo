@@ -12,12 +12,13 @@ import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from 
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import {
   ASSETS, ASSET_IDS, FRACTIONS, HISTORY, LS_SLUG, LS_STAGES, STAGE_COUNT, TICKS,
-  act, advance, blockReason, buildMarket, dailyScenario, equity, eventsAt, kstDay, movingAverage, newRun, newSeed, optionAsk, optionBid,
+  act, advance, blockReason, buildMarket, LS_VARIANTS, stageScenario, dailyScenario, equity, eventsAt, kstDay, movingAverage, newRun, newSeed, optionAsk, optionBid,
   packOpen, priceAt, randomScenario, returnBp, starsFor, visiblePatterns, type AssetId, type Market, type Run,
 } from "../../lib/games/long-short";
 import { checkNickname, kstWeek, type PublicEntry } from "../../lib/games/long-short-board";
 import { LS_COPY, LS_PRO, type LsLocale } from "../../lib/games/long-short-text";
 import type { Locale } from "../../lib/i18n";
+import { pickVariant } from "../../lib/games/stage-variety";
 
 const MUTE_KEY = "oiyo:long-short:muted";
 const PID_KEY = "oiyo:long-short:pid";
@@ -91,6 +92,8 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
 
   const [mode, setMode] = useState<Mode>("free");
   const [seed, setSeed] = useState(0);
+  // stage-variety: which checked chart a stage play gets; re-dealt on every new try
+  const [deal, setDeal] = useState(0);
   const [challenge, setChallenge] = useState<string | null>(null);
   const [week, setWeek] = useState(() => kstWeek());
   const [stage, setStage] = useState(0);
@@ -118,12 +121,12 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
   const rerender = useCallback(() => setVersion((v) => v + 1), []);
 
   // keyed so that picking a stage while on the daily market doesn't throw the open run away
-  const marketKey = mode === "daily" ? `daily:${day}` : mode === "free" ? `free:${seed}` : `stage:${stage}`;
+  const marketKey = mode === "daily" ? `daily:${day}` : mode === "free" ? `free:${seed}` : `stage:${stage}:${deal}`;
   const market: Market = useMemo(() => {
-    const [kind, value] = marketKey.split(":");
+    const [kind, value, ...rest] = marketKey.split(":");
     if (kind === "daily") return buildMarket(dailyScenario(value));
     if (kind === "free") return buildMarket(randomScenario(Number(value)));
-    return buildMarket(LS_STAGES[Number(value)].scenario);
+    return buildMarket(stageScenario(Number(value), Number(rest[0]) || 0));
   }, [marketKey]);
   const run = runRef.current;
   const finished = phase === "done" && !!run;
@@ -157,6 +160,7 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
   }, [market, locale, rerender]);
 
   useEffect(() => reset(), [reset]);
+  useEffect(() => setDeal(pickVariant(LS_VARIANTS[stage])), [stage]);
 
   useEffect(() => {
     const done = loadClearedStages(LS_SLUG, STAGE_COUNT);
@@ -433,6 +437,10 @@ export default function LongShortArena({ locale: pageLocale }: { locale?: string
     if (mode === "free") {
       setChallenge(null);
       setSeed(newSeed());
+    } else if (mode === "stage") {
+      const next = pickVariant(LS_VARIANTS[stage]);
+      if (next === deal) reset();
+      else setDeal(next);
     } else reset();
   };
 

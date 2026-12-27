@@ -39,6 +39,7 @@ import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
 import DoodleLineScene, { type LineGlide } from "./DoodleLineScene";
+import { freshVariant } from "../../lib/games/stage-variety";
 
 function TiltDoodleButton({
   children,
@@ -666,7 +667,7 @@ export default function DoodleLine({ locale = "en" }: { locale?: Locale }) {
     setCleared(done);
     const fromUrl = readSeed() || seedForPuzzle(nextOpenStage(done, PUZZLE_COUNT));
     if (fromUrl === 0) return;
-    const next = createLine(fromUrl);
+    const next = createLine(fromUrl, freshVariant());
     setSeed(fromUrl);
     setDraft(String(fromUrl));
     setState(next);
@@ -750,7 +751,7 @@ export default function DoodleLine({ locale = "en" }: { locale?: Locale }) {
   }, [begin]);
 
   const load = useCallback((value: number) => {
-    const next = createLine(value);
+    const next = createLine(value, freshVariant());
     glideSerial.current += 1;
     setSeed(value);
     setDraft(String(value));

@@ -1,3 +1,5 @@
+import { mixSeed } from "./stage-variety";
+
 export type EnemyKind = "scout" | "stinger" | "warden";
 export type EnemyMode = "forming" | "formation" | "diving" | "returning" | "tractor";
 
@@ -9,18 +11,30 @@ export interface FormationSlot {
   kind: EnemyKind;
 }
 
-export function formationSlots(wave: number): FormationSlot[] {
+/**
+ * Formation for a wave. `variant` 0 is the original block; any other value (stage-variety) picks one of
+ * four shapes (block, V, arch, staggered) and slides the warden group, with the same ship count per wave.
+ */
+export function formationSlots(wave: number, variant = 0): FormationSlot[] {
   const rows = Math.min(5, 3 + Math.floor(Math.max(1, wave) / 3));
   const columns = 8;
+  const k = variant ? mixSeed(Math.max(1, wave) * 131 + 7, variant) : 0;
+  const shape = k % 4;
+  const wardenStart = variant ? 1 + Math.floor(k / 4) % 3 : 2;
   const slots: FormationSlot[] = [];
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
-      const kind: EnemyKind = row === 0 && column >= 2 && column <= 5
+      const kind: EnemyKind = row === 0 && column >= wardenStart && column <= wardenStart + 3
         ? "warden"
         : row <= 1 ? "stinger" : "scout";
+      const centre = column - (columns - 1) / 2;
+      const lift = shape === 1 ? -Math.abs(centre) * 0.32 + 1.1
+        : shape === 2 ? Math.abs(centre) * 0.26 - 0.9
+        : shape === 3 ? (column % 2 ? -0.42 : 0.2)
+        : 0;
       slots.push({
-        x: (column - (columns - 1) / 2) * 1.75,
-        y: 5.2 - row * 1.22,
+        x: centre * 1.75,
+        y: 5.2 - row * 1.22 + lift,
         row,
         column,
         kind,
@@ -40,9 +54,12 @@ export function divePoint(progress: number, originX: number, targetX: number, si
   };
 }
 
-export function shouldDive(wave: number, elapsedSeconds: number, index: number): boolean {
+/** Whether ship `index` starts a dive now. `variant` (stage-variety) shifts which ships go first; 0 keeps the original order. */
+export function shouldDive(wave: number, elapsedSeconds: number, index: number, variant = 0): boolean {
   const interval = Math.max(1.8, 4.8 - Math.max(1, wave) * 0.16);
-  return elapsedSeconds > 2 && Math.floor(elapsedSeconds / interval) % Math.max(2, 5 - Math.floor(wave / 3)) === index % Math.max(2, 5 - Math.floor(wave / 3));
+  const groups = Math.max(2, 5 - Math.floor(wave / 3));
+  const shift = variant ? mixSeed(Math.max(1, wave) * 17 + 3, variant) % groups : 0;
+  return elapsedSeconds > 2 && Math.floor(elapsedSeconds / interval) % groups === (index + shift) % groups;
 }
 
 export function tractorRadius(progress: number): number {

@@ -25,7 +25,9 @@ import {
   stepHunt,
   type Act,
   type HuntState,
+  freshSeed,
 } from "../../lib/games/quiet-hunt";
+import { freshVariant } from "../../lib/games/stage-variety";
 import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
@@ -567,8 +569,8 @@ export default function QuietHunt({ locale = "en" }: { locale?: Locale }) {
   }, []);
 
   useEffect(() => {
-    const fromUrl = readSeed();
-    if (fromUrl === 0) return;
+    // no seed in the link: start a fresh run (round one, three moves) instead of the same board every visit
+    const fromUrl = readSeed() || freshSeed(freshVariant());
     const next = createHunt(fromUrl);
     setSeed(fromUrl);
     setDraft(String(fromUrl));

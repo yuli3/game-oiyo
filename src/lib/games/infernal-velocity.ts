@@ -1,3 +1,5 @@
+import { mixSeed } from "./stage-variety";
+
 export type InfernalWeaponId = "scattergun" | "rocket" | "plasma";
 export type DemonKind = "crawler" | "brute" | "wraith";
 
@@ -30,10 +32,18 @@ export function waveBudget(wave: number): number {
   return Math.min(32, 5 + safe * 2 + Math.floor(safe / 3) * 2);
 }
 
-export function demonForSpawn(wave: number, index: number): DemonKind {
-  if (wave >= 3 && index % 7 === 6) return "brute";
-  if (wave >= 2 && index % 4 === 3) return "wraith";
+/** Which demon the wave's `index`-th spawn is. `variant` (stage-variety) shuffles where brutes and wraiths fall; 0 keeps the original order. */
+export function demonForSpawn(wave: number, index: number, variant = 0): DemonKind {
+  const i = variant ? index + mixSeed(Math.max(1, wave) * 29 + 1, variant) % 28 : index;
+  if (wave >= 3 && i % 7 === 6) return "brute";
+  if (wave >= 2 && i % 4 === 3) return "wraith";
   return "crawler";
+}
+
+/** Direction (radians) a spawn comes from. `variant` turns the whole spiral per run; 0 is the original. */
+export function spawnAngle(id: number, wave: number, variant = 0): number {
+  const turn = variant ? (mixSeed(Math.max(1, wave) * 53 + 11, variant) % 628) / 100 : 0;
+  return (id * 2.399 + wave + turn) % (Math.PI * 2);
 }
 
 export function dashVelocity(forward: { x: number; z: number }, right: { x: number; z: number }, input: { x: number; z: number }, strength = 17) {

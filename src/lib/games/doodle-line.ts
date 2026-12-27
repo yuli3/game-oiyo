@@ -250,9 +250,26 @@ export function seedForPuzzle(index: number): number {
   for (let seed = 0; ; seed += 1) if (puzzleIndexForSeed(seed) === target) return seed;
 }
 
-export function createLine(seed = 0): LineState {
+/**
+ * `variant` 0 = the page as drawn; an odd value mirrors it east-west for a replay (stage-variety). Raiders
+ * still walk north to south down each column, so the mirrored page keeps the same shortest stroke, mirrored
+ * (`actVariant`). Seeds and links still name the page.
+ */
+export function createLine(seed = 0, variant = 0): LineState {
   const puzzle = PUZZLES[puzzleIndexForSeed(seed)] ?? PUZZLES[0];
-  return stamp(puzzle, 0);
+  if (!(variant & 1)) return stamp(puzzle, 0);
+  const flip = (c: number) => COLS - 1 - c;
+  return stamp({
+    ...puzzle,
+    start: [flip(puzzle.start[0]), puzzle.start[1]],
+    stones: puzzle.stones.map(([c, r]) => [flip(c), r] as const),
+    threats: puzzle.threats.map(flip).sort((a, b) => a - b),
+  }, 0);
+}
+
+/** A pen move mirrored the same way as `createLine`. */
+export function actVariant(act: Act, variant: number): Act {
+  return variant & 1 && (act === "E" || act === "W") ? (act === "E" ? "W" : "E") : act;
 }
 
 export function makeLine(input: {

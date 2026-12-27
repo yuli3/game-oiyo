@@ -1,3 +1,4 @@
+import { forgeRandom, forgeUnique } from "./puzzle-forge";
 /**
  * 의도 (2026-10-15 세운): 잉크 생태계는 그림을 잘 그리는 게임이 아니다.
  * 원은 서쪽 빈 연못에 포자를 낳고, 직선은 동쪽 빈 연못에 다리를 세운다.
@@ -257,9 +258,37 @@ export function seedForPuzzle(index: number): number {
   for (let seed = 0; ; seed += 1) if (puzzleIndexForSeed(seed) === target) return seed;
 }
 
-export function createPond(seed = 0): PondState {
-  const puzzle = PUZZLES[puzzleIndexForSeed(seed)] ?? PUZZLES[0];
-  return stamp(puzzle, 0);
+/** Shortest season of each hand-made stage, in stage order; a forged pond keeps the same length. */
+export const PUZZLE_PAR: readonly number[] = [3, 3, 3, 6, 5, 6, 6, 7, 7, 7, 6, 6, 6, 7, 7, 7, 7, 8, 8, 8];
+
+/**
+ * A fresh pond for stage `index` (stage-variety): a random start and a goal reached in exactly the stage's
+ * shortest season, by one line only. `variant` 0, or a forge that finds nothing, keeps the hand-made pond.
+ */
+export function pondVariant(index: number, variant: number): PondDef {
+  const base = PUZZLES[index] ?? PUZZLES[0];
+  if (!variant) return base;
+  const par = PUZZLE_PAR[index] ?? 3;
+  const blank = [9, 9, 9, 9, 9];
+  const found = forgeUnique(
+    forgeRandom(mixSeed(index * 7_919 + variant)),
+    (rand) => {
+      const cells = Array.from({ length: POND }, () => { const r = rand(); return r < 0.5 ? EMPTY : r < 0.85 ? SPORE : LEGS; });
+      return makePond({ cells, goal: blank });
+    },
+    ACTS,
+    stepPond,
+    (state) => state.cells.join(""),
+    par,
+    (state) => state.status === "play",
+  );
+  if (!found) return base;
+  return { id: base.id, cells: [...found.start.cells], goal: [...found.goal.cells] };
+}
+
+export function createPond(seed = 0, variant = 0): PondState {
+  const index = puzzleIndexForSeed(seed);
+  return stamp(variant ? pondVariant(index, variant) : PUZZLES[index] ?? PUZZLES[0], 0);
 }
 
 export function makePond(input: {

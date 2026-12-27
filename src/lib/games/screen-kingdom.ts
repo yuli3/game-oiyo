@@ -12,6 +12,8 @@
  * 성채와 집을 맞바꾼 뒤 서쪽으로 돌아오는 왕국, 집을 한 칸 서쪽으로 옮기고 제자리로 돌아오는 왕국이 있다.
  */
 
+import { forgePar, forgeStrip, isForged, nextForgeSeed, startRun } from "./strip-forge";
+
 export const STEP_CAP = 8;
 export const LEN = 5;
 const GAP = 0.86;
@@ -150,14 +152,42 @@ export function puzzleIndexForSeed(seed: number): number {
   return mixSeed(seed) % REALMS.length;
 }
 
+/** The board after this one: hand-made seeds start a forged run, forged seeds move one round up (harder). */
 export function nextSeed(seed: number): number {
-  const current = Number.isFinite(seed) ? Math.trunc(seed) : 0;
-  return mixSeed(current + 1);
+  return nextForgeSeed(seed, mixSeed);
 }
 
+/** A first board for a new visitor: round one of a random forged run. */
+export function freshSeed(roll: number): number {
+  return startRun(roll);
+}
+
+/** Seeds below FORGE_BASE name the four hand-made realms; higher seeds forge a fresh one (see strip-forge.ts). */
 export function createKingdom(seed = 0): KingdomState {
+  if (isForged(seed)) {
+    const forged = forgeKingdom(Math.trunc(seed));
+    if (forged) return forged;
+  }
   const realm = REALMS[puzzleIndexForSeed(seed)] ?? REALMS[0];
   return stamp(realm, 0);
+}
+
+function forgeKingdom(seed: number): KingdomState | null {
+  const never = Array<number>(LEN).fill(-1);
+  return forgeStrip<KingdomState, Act>({
+    seed,
+    par: forgePar(seed),
+    start: (rand) => {
+      const cells = Array.from({ length: LEN }, () => Math.floor(rand() * 3));
+      if (cells.every((cell) => cell === YARD)) return null;
+      return stamp({ id: "forge", cells, mark: Math.floor(rand() * LEN), goal: never, goalMark: -1 }, 0);
+    },
+    acts: ACTS,
+    step: stepKingdom,
+    aim: (start, end) => stamp({ id: `forged-${seed}`, cells: start.cells, mark: start.mark, goal: end.cells, goalMark: end.mark }, 0),
+    key: (state) => `${state.cells.join("")}:${state.mark}`,
+    outcome: (state) => state.status,
+  });
 }
 
 export function makeKingdom(input: {

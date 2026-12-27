@@ -7,6 +7,7 @@
  * More air means more time to spin. Every pipe's mark comes from an autopilot that pumps every pass
  * and spins as much as each air allows.
  */
+import { wobble } from "./stage-variety";
 
 export const PIPE_SLUG = "snow-halfpipe";
 export const STAGE_COUNT = 30;
@@ -217,19 +218,21 @@ export function pilot(pipe: Pipe, opts: { pumpMiss?: number; greed?: number; sto
   return r;
 }
 
-function shape(stage: number) {
+function shape(stage: number, variant = 0) {
+  const w = (k: number, pct: number) => wobble(stage, variant, k, pct);
   return {
     half: 140,
-    depth: 150 + Math.min(60, stage * 2),
+    depth: (150 + Math.min(60, stage * 2)) * w(1, 0.08),
     friction: 0.05 + stage * 0.002,
-    pump: Math.max(55, 85 - stage * 0.8),
+    pump: Math.max(55, 85 - stage * 0.8) * w(2, 0.05),
     hits: 5 + Math.floor(stage / 6),
     frac: Math.min(0.88, 0.6 + stage * 0.01),
   };
 }
 
-export function buildPipe(stage: number): Pipe {
-  const sh = shape(stage);
+/** `variant` 0 = the stage as shipped; other values wobble its tuning a little, and the marks are re-measured (stage-variety). */
+export function buildPipe(stage: number, variant = 0): Pipe {
+  const sh = shape(stage, variant);
   const pipe: Pipe = { stage, half: sh.half, depth: sh.depth, friction: sh.friction, pump: sh.pump, hits: sh.hits, goal: 0, par: 0 };
   pipe.par = pilot(pipe).score;
   pipe.goal = Math.max(5, Math.round(pipe.par * sh.frac));
@@ -237,3 +240,40 @@ export function buildPipe(stage: number): Pipe {
 }
 
 export const PIPES: Pipe[] = Array.from({ length: STAGE_COUNT }, (_, i) => buildPipe(i));
+
+/**
+ * Replay variants per stage for `buildPipe` (stage-variety), found offline: on each, the careful pilot still
+ * takes 3 stars, the human-like pilots in snow-halfpipe.test.ts still win, and the sloppy and lazy ones still lose.
+ */
+export const PIPE_VARIANTS: readonly (readonly number[])[] = [
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 317, 370, 423, 476, 529],
+  [264, 423, 476, 529, 582, 635],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+  [211, 264, 317, 370, 423, 476],
+];

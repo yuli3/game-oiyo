@@ -236,8 +236,22 @@ export function seedForPuzzle(index: number): number {
   for (let seed = 0; ; seed += 1) if (puzzleIndexForSeed(seed) === target) return seed;
 }
 
-export function createPilot(seed = 0): PilotState {
-  return makeState(PUZZLES[puzzleIndexForSeed(seed)]);
+/**
+ * `variant` 0 = the approach as drawn; an odd value mirrors the wings for a replay (stage-variety): the bank
+ * and a stuck ball flip sides. Wings, nose and thrust follow the same rules either way, so the shortest
+ * approach keeps its length, with bank moves mirrored (`actionVariant`). Seeds and links still name it.
+ */
+export function createPilot(seed = 0, variant = 0): PilotState {
+  const puzzle = PUZZLES[puzzleIndexForSeed(seed)];
+  if (!(variant & 1)) return makeState(puzzle);
+  const flip = (t: Trim): Trim => (t === 0 ? 0 : (-t as Trim));
+  return makeState({ ...puzzle, bank: flip(puzzle.bank), stuck: puzzle.dead === "bank" ? flip(puzzle.stuck) : puzzle.stuck });
+}
+
+/** A control mirrored the same way as `createPilot`. */
+export function actionVariant(action: Action, variant: number): Action {
+  if (!(variant & 1)) return action;
+  return action === "bank+" ? "bank-" : action === "bank-" ? "bank+" : action;
 }
 
 export function makePilot(input: {

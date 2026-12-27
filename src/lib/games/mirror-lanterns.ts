@@ -9,6 +9,7 @@
  * `>` `<` `^` `v` amber lights, `R` `L` `U` `D` blue lights,
  * `a` amber lantern, `b` blue lantern, `x` night flower (must stay dark).
  */
+import { flipGrid } from "./stage-variety";
 
 export const MIRROR_SLUG = "mirror-lanterns";
 
@@ -198,3 +199,12 @@ export const LEVELS: readonly Level[] = [
 ];
 
 export const LEVEL_COUNT = LEVELS.length;
+
+/**
+ * Level `index` turned for a replay (stage-variety): bit 1 mirrors left-right, bit 2 flips top-bottom.
+ * Light bends the same way in a mirrored garden, so the fewest taps stay the same. 0 = as drawn.
+ */
+export function levelVariant(index: number, variant = 0): Level {
+  const l = LEVELS[index];
+  return variant & 3 ? { ...l, rows: flipGrid(l.rows, variant, "<>RLmnfgst", "^vUDmnfgst") } : l;
+}

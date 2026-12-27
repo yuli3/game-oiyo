@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { CENTER, STAGE_COUNT, WELL_R, YONGAL_SLUG, YONGAL_STAGES, drop, moonX, newWell, starsFor, stepWell, swingX, type Well } from "../../lib/games/yongal-scoop";
+import { CENTER, STAGE_COUNT, WELL_R, YONGAL_SLUG, YONGAL_STAGES, buildStage, YONGAL_VARIANTS, drop, moonX, newWell, starsFor, stepWell, swingX, type Well } from "../../lib/games/yongal-scoop";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -93,7 +94,7 @@ export default function YongalScoop({ locale: pageLocale }: { locale?: string })
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const st = YONGAL_STAGES[stage];
+  const [st, setSt] = useState(YONGAL_STAGES[0]);
 
   useRunRecord(YONGAL_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -105,7 +106,9 @@ export default function YongalScoop({ locale: pageLocale }: { locale?: string })
 
   const start = useCallback((s: number) => {
     setStage(s);
-    wRef.current = newWell(YONGAL_STAGES[s]);
+    const rolled = rollStage((i, r) => buildStage(i, pickVariant(YONGAL_VARIANTS[i], r)), s);
+    setSt(rolled);
+    wRef.current = newWell(rolled);
     started.current = false;
     taps.current = 0;
     parts.current = [];

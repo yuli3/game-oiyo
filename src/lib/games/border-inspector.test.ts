@@ -41,7 +41,7 @@ describe('Border Inspector Desk (#138)', () => {
     expect(state.credits).toBe(105);
   });
 
-  it('issues Ministry Citation when approving an invalid applicant and fires after max citations', () => {
+  it('issues a citation when approving an invalid applicant and fires after max citations', () => {
     let state = createInitialBorderState();
     // Wrongfully deny applicant #0
     state = stampApplicantDecision(state, 'denied');

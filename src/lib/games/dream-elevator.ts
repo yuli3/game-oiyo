@@ -1,3 +1,4 @@
+import { firstShortest } from "./puzzle-forge";
 /**
  * 의도 (2026-10-15 세운): 꿈의 엘리베이터는 손에 든 물건으로 다음 층의 꿈을 쓴다.
  * 돌은 중력, 티끌은 작아짐, 시계는 멈춤이다. 그 꿈이 층의 봉인과 같을 때만 더 올라간다.
@@ -296,8 +297,54 @@ export function seedForPuzzle(index: number): number {
   for (let seed = 0; ; seed += 1) if (puzzleIndexForSeed(seed) === target) return seed;
 }
 
-export function createDream(seed = 0): DreamState {
-  return makeState(PUZZLES[puzzleIndexForSeed(seed)]);
+/** Shortest ride of each hand-made stage, in stage order; a forged dream keeps the same length. */
+export const PUZZLE_PAR: readonly number[] = [6, 9, 9, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 10, 10, 10, 11, 11, 11, 12];
+
+const forged = new Map<number, PuzzleDef[]>();
+
+/** Every landing order and seal row ridden in exactly `par` moves by one line only, counted like the stage tests (built once per length). */
+function dreamsAtPar(par: number): PuzzleDef[] {
+  const known = forged.get(par);
+  if (known) return known;
+  const relics: Relic[] = ["stone", "mote", "hour"];
+  const orders: (Relic | null)[][] = [];
+  const items: (Relic | null)[] = ["stone", "mote", "hour", null];
+  const permute = (k: number) => {
+    if (k === items.length) { orders.push([...items]); return; }
+    for (let i = k; i < items.length; i += 1) {
+      [items[k], items[i]] = [items[i], items[k]];
+      permute(k + 1);
+      [items[k], items[i]] = [items[i], items[k]];
+    }
+  };
+  permute(0);
+  const dreams: PuzzleDef[] = [];
+  const key = (st: DreamState) => [st.floor, st.hand ?? "-", st.slots.map((x) => x ?? "-").join(","), st.laws.map((x) => x ?? "-").join(",")].join("|");
+  for (const slots of orders) for (const a of relics) for (const b of relics) for (const c of relics) {
+    const def: PuzzleDef = { id: "forge", hand: null, slots, seals: ["lobby", a, b, c] };
+    const wins = firstShortest(makeState(def), ACTS, stepDream, key, (st) => st.status);
+    if (wins.length === 1 && wins[0] === par) dreams.push(def);
+  }
+  forged.set(par, dreams);
+  return dreams;
+}
+
+/**
+ * A fresh dream for stage `index` (stage-variety): any landing order and seal row ridden in exactly the stage's
+ * shortest ride by one line only. There are only 648 such boards, so they are listed once and `variant` picks one.
+ * `variant` 0 keeps the hand-made dream.
+ */
+export function dreamVariant(index: number, variant: number): PuzzleDef {
+  const base = PUZZLES[index] ?? PUZZLES[0];
+  if (!variant) return base;
+  const dreams = dreamsAtPar(PUZZLE_PAR[index] ?? 6);
+  if (!dreams.length) return base;
+  return { ...dreams[mixSeed(index * 7_919 + variant) % dreams.length], id: base.id };
+}
+
+export function createDream(seed = 0, variant = 0): DreamState {
+  const index = puzzleIndexForSeed(seed);
+  return makeState(variant ? dreamVariant(index, variant) : PUZZLES[index]);
 }
 
 export function makeDream(input: {

@@ -15,6 +15,7 @@ import {
   coolHeat,
   dashVelocity,
   demonForSpawn,
+  spawnAngle,
   eliminationScore,
   shotIntervalMs,
   splashDamage,
@@ -22,6 +23,7 @@ import {
   type DemonKind,
   type InfernalWeaponId,
 } from "../../lib/games/infernal-velocity";
+import { freshVariant } from "../../lib/games/stage-variety";
 
 export interface InfernalResult { score: number; kills: number; wave: number; accuracy: number }
 export interface InfernalSceneCopy {
@@ -213,7 +215,7 @@ function InfernalWorld({ controls, setHud, onFinish, coarse, muted }: {
     dash: 1, dashHeld: false, jumpHeld: false, swapHeld: false, lastShot: 0, lastHit: 0,
     weapon: "scattergun" as InfernalWeaponId, ammo: 8, reserve: 56, heat: 0,
     health: 100, score: 0, kills: 0, wave: 1, combo: 0, shots: 0, hits: 0,
-    spawnLeft: waveBudget(1), spawnClock: 0, id: 1, ended: false, shake: 0, elapsed: 0,
+    spawnLeft: waveBudget(1), spawnClock: 0, id: 1, run: freshVariant(), ended: false, shake: 0, elapsed: 0,
   });
   const audio = useRef<ReturnType<typeof createInfernalAudio> | null>(null);
 
@@ -349,8 +351,8 @@ function InfernalWorld({ controls, setHud, onFinish, coarse, muted }: {
 
     s.spawnClock -= delta;
     if (s.spawnLeft > 0 && s.spawnClock <= 0 && demons.current.length < (coarse ? 9 : 15)) {
-      const kind = demonForSpawn(s.wave, waveBudget(s.wave) - s.spawnLeft);
-      const angle = (s.id * 2.399 + s.wave) % (Math.PI * 2);
+      const kind = demonForSpawn(s.wave, waveBudget(s.wave) - s.spawnLeft, s.run);
+      const angle = spawnAngle(s.id, s.wave, s.run);
       const distance = 20 + (s.id % 8);
       demons.current.push({ id: s.id++, kind, position: new Vector3(camera.position.x + Math.cos(angle) * distance, .1, camera.position.z + Math.sin(angle) * distance), health: DEMON_HEALTH[kind], phase: Math.random() * 6, nextAttack: s.elapsed + 1.2 });
       s.spawnLeft--; s.spawnClock = Math.max(.18, .72 - s.wave * .035);

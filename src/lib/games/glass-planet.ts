@@ -313,8 +313,43 @@ export function seedForPuzzle(index: number): number {
   for (let seed = 0; ; seed += 1) if (puzzleIndexForSeed(seed) === target) return seed;
 }
 
-export function createGlassPlanet(seed = 0): PlanetState {
-  return makeState(PUZZLES[puzzleIndexForSeed(seed)]);
+const AXIS_ORDERS: readonly (readonly [AxisBit, AxisBit, AxisBit])[] = [[1, 2, 4], [1, 4, 2], [2, 1, 4], [2, 4, 1], [4, 1, 2], [4, 2, 1]];
+
+/**
+ * The same planet turned (stage-variety): `variant` picks one of the cube's 48 symmetries that keep opposite
+ * corners opposite (swap the axes, then flip any of them). The walk, its traps and its single shortest line all
+ * turn with it, so the stage keeps its length; only where things sit and which way to go change. Returns the board
+ * and the corner the walker starts on. `variant` 0 keeps the hand-made planet.
+ */
+export function planetVariant(index: number, variant: number): { puzzle: PuzzleDef; start: number } {
+  const base = PUZZLES[index] ?? PUZZLES[0];
+  if (!variant) return { puzzle: base, start: 0 };
+  const k = mixSeed(index * 7_919 + variant) % 47 + 1; // 1..47, never the plain board
+  const flip = k % 8;
+  const order = AXIS_ORDERS[Math.floor(k / 8)];
+  const turnBit = (bit: AxisBit): AxisBit => order[bit === 1 ? 0 : bit === 2 ? 1 : 2];
+  const turn = (cell: number) => ((cell & 1 ? order[0] : 0) | (cell & 2 ? order[1] : 0) | (cell & 4 ? order[2] : 0)) ^ flip;
+  const outer: OuterTag[] = Array.from({ length: 8 }, () => empty);
+  const inner: InnerTag[] = Array.from({ length: 8 }, () => empty);
+  for (let cell = 0; cell < 8; cell += 1) {
+    outer[turn(cell)] = base.outer[cell];
+    inner[turn(cell)] = base.inner[cell];
+  }
+  const turnEdges = (mask: number) => {
+    let out = ALL_EDGES;
+    for (let cell = 0; cell < 8; cell += 1)
+      for (const bit of [1, 2, 4] as const) if (!edgeOpen(mask, cell, bit)) out &= ~(1 << edgeKey(turn(cell), turnBit(bit)));
+    return out;
+  };
+  return {
+    puzzle: { id: base.id, outer, inner, outerEdges: turnEdges(base.outerEdges), innerEdges: turnEdges(base.innerEdges) },
+    start: turn(0),
+  };
+}
+
+export function createGlassPlanet(seed = 0, variant = 0): PlanetState {
+  const { puzzle, start } = planetVariant(puzzleIndexForSeed(seed), variant);
+  return makeState(puzzle, start);
 }
 
 export function makePlanet(input: {

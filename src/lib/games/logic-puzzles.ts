@@ -70,6 +70,7 @@ export function validateHitori(values: number[][], dark: boolean[][]): HitoriVal
 }
 
 // null = white cell; number = black clue cell. Bulbs are meaningful only on white cells.
+/** null = open cell, 0..4 = numbered wall, -1 = plain wall. */
 export type AkariSpec = Array<Array<number | null>>;
 export type AkariEvaluation = {
   lit: boolean[][];
@@ -106,7 +107,8 @@ export function evaluateAkari(spec: AkariSpec, bulbs: boolean[][]): AkariEvaluat
   let cluesValid = true;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const clue = spec[y][x];
-    if (clue === null) continue;
+    // null = open cell, a negative number = plain wall with no clue
+    if (clue === null || clue < 0) continue;
     const adjacent = dirs.filter(([dx, dy]) => bulbs[y + dy]?.[x + dx]).length;
     clueErrors[y][x] = adjacent !== clue;
     cluesValid &&= !clueErrors[y][x];

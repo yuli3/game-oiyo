@@ -36,6 +36,7 @@ import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
 import ConstellationShepherdScene, { type SkyGlide } from "./ConstellationShepherdScene";
+import { freshVariant } from "../../lib/games/stage-variety";
 
 interface Copy {
   title: string;
@@ -497,7 +498,7 @@ export default function ConstellationShepherd({ locale = "en" }: { locale?: Loca
     setCleared(done);
     const fromUrl = readSeed() || seedForPuzzle(nextOpenStage(done, PUZZLE_COUNT));
     if (fromUrl === 0) return;
-    const next = createConstellation(fromUrl);
+    const next = createConstellation(fromUrl, freshVariant());
     setSeed(fromUrl);
     setDraft(String(fromUrl));
     setState(next);
@@ -585,7 +586,7 @@ export default function ConstellationShepherd({ locale = "en" }: { locale?: Loca
   }, [arm, note]);
 
   const load = useCallback((value: number) => {
-    const next = createConstellation(value);
+    const next = createConstellation(value, freshVariant());
     glideSerial.current += 1;
     setSeed(value);
     setDraft(String(value));

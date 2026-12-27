@@ -9,6 +9,8 @@
  * 카메라 0 은 월드 +z 에서 원점을 보므로, 화면 오른쪽이 칸의 오른쪽이고 화면 위가 칸의 위다.
  */
 
+import { turnCell, turnStep } from "./stage-variety";
+
 export const STEP_CAP = 8;
 export const SPACING = 1.15;
 
@@ -445,8 +447,22 @@ export function seedForPuzzle(index: number): number {
   for (let seed = 0; ; seed += 1) if (puzzleIndexForSeed(seed) === target) return seed;
 }
 
-export function createConstellation(seed = 0): SkyState {
-  return makeState(PUZZLES[puzzleIndexForSeed(seed)]);
+/**
+ * A step for a turned sky (stage-variety, `turnCell` on the 3×3 board). Ropes, pulls and crossings work the
+ * same in every direction, so a turned sky keeps a shortest walk of the same length.
+ */
+export function dirVariant(dir: Dir, variant: number): Dir {
+  const [dx, dy] = turnStep(dir === "right" ? 1 : dir === "left" ? -1 : 0, dir === "down" ? 1 : dir === "up" ? -1 : 0, variant);
+  return dx > 0 ? "right" : dx < 0 ? "left" : dy > 0 ? "down" : "up";
+}
+
+/** `variant` 0 = the sky as drawn; other values turn it (stage-variety). Seeds and links still name the sky. */
+export function createConstellation(seed = 0, variant = 0): SkyState {
+  const puzzle = PUZZLES[puzzleIndexForSeed(seed)];
+  const v = variant & 7;
+  if (!v) return makeState(puzzle);
+  const t = (c: number) => turnCell(c, 3, v);
+  return makeState({ ...puzzle, shepherd: t(puzzle.shepherd), stars: puzzle.stars.map((st) => ({ ...st, at: t(st.at), goal: t(st.goal) })), figure: puzzle.figure.map(t) });
 }
 
 export function makeSky(input: {

@@ -36,6 +36,7 @@ import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-u
 import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
 import CloudSculptorScene, { type CloudGlide } from "./CloudSculptorScene";
 import { CLOUD_SCULPTOR_UI_SPRITES } from "../../lib/games/sprites";
+import { freshVariant } from "../../lib/games/stage-variety";
 
 interface Copy {
   title: string;
@@ -550,7 +551,7 @@ export default function CloudSculptor({ locale = "en" }: { locale?: Locale }) {
     setCleared(done);
     const fromUrl = readSeed() || seedForPuzzle(nextOpenStage(done, PUZZLE_COUNT));
     if (fromUrl === 0) return;
-    const next = createCloud(fromUrl);
+    const next = createCloud(fromUrl, freshVariant());
     setSeed(fromUrl);
     setDraft(String(fromUrl));
     setState(next);
@@ -630,7 +631,7 @@ export default function CloudSculptor({ locale = "en" }: { locale?: Locale }) {
   }, [arm, begin]);
 
   const load = useCallback((value: number) => {
-    const next = createCloud(value);
+    const next = createCloud(value, freshVariant());
     glideSerial.current += 1;
     setSeed(value);
     setDraft(String(value));

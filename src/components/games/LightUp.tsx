@@ -4,12 +4,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useOutcomeRecord } from "../../lib/games/use-run-record";
 import { GameContainer } from '../ui/game/GamePrimitives';
 import { evaluateAkari } from '../../lib/games/logic-puzzles';
-import { createLightUp, explainLightUpHint, hintLightUp, LIGHT_UP_SPEC, parseLightUp, serializeLightUp, toggleLightUp, undoLightUp, type LightUpHint, type LightUpState } from '../../lib/games/light-up';
+import { createLightUp, explainLightUpHint, hintLightUp, parseLightUp, serializeLightUp, toggleLightUp, undoLightUp, type LightUpHint, type LightUpState } from '../../lib/games/light-up';
 import { LIGHT_UP_SPRITES, LIGHT_UP_UI_SPRITES } from '../../lib/games/sprites';
 import { usePrefersReducedMotion } from '../../lib/games/reduced-motion';
 import { Maximize2, Minimize2, Volume2, VolumeX, Share2, Check } from 'lucide-react';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import { celebrate } from '../../lib/games/celebration';
+import { freshVariant } from '../../lib/games/stage-variety';
 import { createShareCardCanvas, copyShareCardToClipboard, downloadShareCard } from '../../lib/games/share-card';
 import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-unified';
 import { shareCardLabel } from '../../lib/games/share-labels';
@@ -53,12 +54,12 @@ function TiltLightUpButton({
 
 const SAVE = 'oiyo:light-up:v1';
 const COPY = {
- ko: { title: '라이트 업', sub: '빛의 논리 극장', desc: '모든 방을 밝히되 전구끼리 마주 보지 않게 배치하세요.', newGame: '새 무대', undo: '되돌리기', hint: '빛 힌트', sound: '소리', pause: '일시정지', resume: '계속하기', moves: '수', bulbs: '전구', dark: '어두운 칸', win: '모든 조명이 켜졌어요', next: '다음 무대', restored: '저장된 무대를 불러왔어요' },
- en: { title: 'Light Up', sub: 'The theatre of illumination', desc: 'Light every room without letting two bulbs see each other.', newGame: 'New stage', undo: 'Undo', hint: 'Light hint', sound: 'Sound', pause: 'Pause', resume: 'Resume', moves: 'Moves', bulbs: 'Bulbs', dark: 'Dark cells', win: 'Every light is on', next: 'Next stage', restored: 'Your saved stage is ready' },
- ja: { title: '美術館', sub: '光の論理劇場', desc: '電球同士を向かい合わせず、すべての部屋を照らします。', newGame: '新しい舞台', undo: '戻す', hint: '光のヒント', sound: 'サウンド', pause: '一時停止', resume: '続ける', moves: '手数', bulbs: '電球', dark: '暗いマス', win: 'すべての光が灯りました', next: '次の舞台', restored: '保存した舞台を復元しました' },
- zh: { title: '点灯', sub: '光之逻辑剧场', desc: '点亮所有房间，同时避免灯泡互相照射。', newGame: '新舞台', undo: '撤销', hint: '光提示', sound: '声音', pause: '暂停', resume: '继续', moves: '步数', bulbs: '灯泡', dark: '暗格', win: '所有灯光都亮了', next: '下一舞台', restored: '已恢复保存的舞台' },
- fr: { title: 'Light Up', sub: "Le théâtre de lumière", desc: 'Éclairez chaque pièce sans que deux ampoules se voient.', newGame: 'Nouvelle scène', undo: 'Annuler', hint: 'Indice', sound: 'Son', pause: 'Pause', resume: 'Reprendre', moves: 'Coups', bulbs: 'Ampoules', dark: 'Cases sombres', win: 'Toutes les lumières brillent', next: 'Scène suivante', restored: 'Votre scène a été restaurée' },
- es: { title: 'Light Up', sub: 'El teatro de la luz', desc: 'Ilumina cada sala sin que dos bombillas se vean.', newGame: 'Nuevo escenario', undo: 'Deshacer', hint: 'Pista de luz', sound: 'Sonido', pause: 'Pausa', resume: 'Continuar', moves: 'Movimientos', bulbs: 'Bombillas', dark: 'Casillas oscuras', win: 'Todas las luces están encendidas', next: 'Siguiente escenario', restored: 'Tu escenario fue restaurado' }
+ ko: { level: '단계', title: '라이트 업', sub: '빛의 논리 극장', desc: '모든 방을 밝히되 전구끼리 마주 보지 않게 배치하세요.', newGame: '새 무대', undo: '되돌리기', hint: '빛 힌트', sound: '소리', pause: '일시정지', resume: '계속하기', moves: '수', bulbs: '전구', dark: '어두운 칸', win: '모든 조명이 켜졌어요', next: '다음 무대', restored: '저장된 무대를 불러왔어요' },
+ en: { level: 'Level', title: 'Light Up', sub: 'The theatre of illumination', desc: 'Light every room without letting two bulbs see each other.', newGame: 'New stage', undo: 'Undo', hint: 'Light hint', sound: 'Sound', pause: 'Pause', resume: 'Resume', moves: 'Moves', bulbs: 'Bulbs', dark: 'Dark cells', win: 'Every light is on', next: 'Next stage', restored: 'Your saved stage is ready' },
+ ja: { level: 'レベル', title: '美術館', sub: '光の論理劇場', desc: '電球同士を向かい合わせず、すべての部屋を照らします。', newGame: '新しい舞台', undo: '戻す', hint: '光のヒント', sound: 'サウンド', pause: '一時停止', resume: '続ける', moves: '手数', bulbs: '電球', dark: '暗いマス', win: 'すべての光が灯りました', next: '次の舞台', restored: '保存した舞台を復元しました' },
+ zh: { level: '关卡', title: '点灯', sub: '光之逻辑剧场', desc: '点亮所有房间，同时避免灯泡互相照射。', newGame: '新舞台', undo: '撤销', hint: '光提示', sound: '声音', pause: '暂停', resume: '继续', moves: '步数', bulbs: '灯泡', dark: '暗格', win: '所有灯光都亮了', next: '下一舞台', restored: '已恢复保存的舞台' },
+ fr: { level: 'Niveau', title: 'Light Up', sub: "Le théâtre de lumière", desc: 'Éclairez chaque pièce sans que deux ampoules se voient.', newGame: 'Nouvelle scène', undo: 'Annuler', hint: 'Indice', sound: 'Son', pause: 'Pause', resume: 'Reprendre', moves: 'Coups', bulbs: 'Ampoules', dark: 'Cases sombres', win: 'Toutes les lumières brillent', next: 'Scène suivante', restored: 'Votre scène a été restaurée' },
+ es: { level: 'Nivel', title: 'Light Up', sub: 'El teatro de la luz', desc: 'Ilumina cada sala sin que dos bombillas se vean.', newGame: 'Nuevo escenario', undo: 'Deshacer', hint: 'Pista de luz', sound: 'Sonido', pause: 'Pausa', resume: 'Continuar', moves: 'Movimientos', bulbs: 'Bombillas', dark: 'Casillas oscuras', win: 'Todas las luces están encendidas', next: 'Siguiente escenario', restored: 'Tu escenario fue restaurado' }
 };
 
 const HINT: Record<keyof typeof COPY, Record<LightUpHint['reason'], string>> = {
@@ -127,6 +128,8 @@ export default function LightUp({ locale = 'ko' }: { locale?: string }) {
      setState(saved);
      setRestored(true);
      setPaused(true);
+   } else {
+     setState(createLightUp(freshVariant(), 1));
    }
  }, []);
 
@@ -163,16 +166,17 @@ export default function LightUp({ locale = 'ko' }: { locale?: string }) {
  };
 
  const fresh = useCallback(() => {
-   setState(createLightUp(state.seed + 1));
+   // a lit board moves up a level; a skipped one deals another board at the same level
+   setState(createLightUp(freshVariant(), state.won ? state.level + 1 : state.level));
    setPaused(false);
    setRestored(false);
    setFreshBulb(null);
    MobileHapticsPro.selectionClick();
- }, [state.seed]);
+ }, [state.won, state.level]);
 
- const ev = evaluateAkari(LIGHT_UP_SPEC, state.bulbs);
+ const ev = evaluateAkari(state.grid, state.bulbs);
  const bulbs = state.bulbs.flat().filter(Boolean).length;
- const dark = ev.lit.flat().filter((lit, i) => LIGHT_UP_SPEC[Math.floor(i / 7)][i % 7] === null && !lit).length;
+ const dark = ev.lit.flat().filter((lit, i) => state.grid[Math.floor(i / state.size)][i % state.size] === null && !lit).length;
 
  const handleShareCard = useCallback(async () => {
    const canvas = createShareCardCanvas({
@@ -197,16 +201,17 @@ export default function LightUp({ locale = 'ko' }: { locale?: string }) {
  }, [state.moves, state.hints, bulbs]);
 
  const focus = (e: React.KeyboardEvent, index: number) => {
-   const r = Math.floor(index / 7);
-   const c = index % 7;
+   const size = state.size;
+   const r = Math.floor(index / size);
+   const c = index % size;
    let n = index;
-   if (e.key === 'ArrowUp') n = Math.max(0, r - 1) * 7 + c;
-   else if (e.key === 'ArrowDown') n = Math.min(6, r + 1) * 7 + c;
-   else if (e.key === 'ArrowLeft') n = r * 7 + Math.max(0, c - 1);
-   else if (e.key === 'ArrowRight') n = r * 7 + Math.min(6, c + 1);
+   if (e.key === 'ArrowUp') n = Math.max(0, r - 1) * size + c;
+   else if (e.key === 'ArrowDown') n = Math.min(size - 1, r + 1) * size + c;
+   else if (e.key === 'ArrowLeft') n = r * size + Math.max(0, c - 1);
+   else if (e.key === 'ArrowRight') n = r * size + Math.min(size - 1, c + 1);
    else return;
    e.preventDefault();
-   while (n >= 0 && n < 49 && LIGHT_UP_SPEC[Math.floor(n / 7)][n % 7] !== null) {
+   while (n >= 0 && n < size * size && state.grid[Math.floor(n / size)][n % size] !== null) {
      n += e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
    }
    setActive(n);
@@ -226,25 +231,26 @@ export default function LightUp({ locale = 'ko' }: { locale?: string }) {
    <GameContainer title={t.title} subtitle={t.sub} resetLabel={t.newGame} onReset={fresh}>
     <div className="mx-auto max-w-lg space-y-5">
      <p className="text-center text-sm text-muted-foreground">{t.desc}</p>
-     <div className="grid grid-cols-3 gap-2">
+     <div className="grid grid-cols-4 gap-2">
+      <Stat label={t.level} value={state.level} />
       <Stat label={t.moves} value={state.moves} />
       <Stat label={t.bulbs} value={bulbs} />
       <Stat label={t.dark} value={dark} />
      </div>
      {restored && <p className="rounded-xl border border-border bg-muted/40 p-3 text-center text-xs font-bold text-foreground" role="status">{t.restored}</p>}
      <div className="relative mx-auto w-full max-w-100 rounded-3xl border border-border bg-card p-2 shadow-2xl">
-      <div className="grid grid-cols-7 gap-1" role="grid" aria-label={t.title}>
-       {LIGHT_UP_SPEC.flatMap((row, r) => row.map((wall, c) => {
-        const i = r * 7 + c;
+      <div className="grid grid-cols-(--board-cols) gap-1" style={{ '--board-cols': `repeat(${state.size}, minmax(0, 1fr))` } as React.CSSProperties} role="grid" aria-label={t.title}>
+       {state.grid.flatMap((row, r) => row.map((wall, c) => {
+        const i = r * state.size + c;
         if (wall !== null) {
           return (
             <div
               key={i}
               role="gridcell"
-              aria-label={`wall ${wall}`}
-              className={`aspect-square rounded-lg border border-border/40 bg-muted flex items-center justify-center font-black text-foreground ${ev.clueErrors[r][c] ? 'ring-2 ring-destructive' : ''}`}
+              aria-label={wall >= 0 ? `wall ${wall}` : 'wall'}
+              className={`aspect-square rounded-lg border border-foreground/40 bg-foreground/85 flex items-center justify-center font-black text-background ${ev.clueErrors[r][c] ? 'ring-2 ring-destructive' : ''}`}
             >
-              {wall}
+              {wall >= 0 ? wall : ''}
             </div>
           );
         }
@@ -272,7 +278,7 @@ export default function LightUp({ locale = 'ko' }: { locale?: string }) {
               }
               act(s => toggleLightUp(s, i));
             }}
-            className={`aspect-square min-h-10 rounded-lg border transition-all focus-visible:ring-2 focus-visible:ring-primary ${
+            className={`aspect-square ${state.size > 8 ? 'min-h-8' : 'min-h-10'} rounded-lg border transition-all focus-visible:ring-2 focus-visible:ring-primary ${
               error
                 ? 'bg-destructive/20 border-destructive text-destructive'
                 : bulb
@@ -306,7 +312,7 @@ export default function LightUp({ locale = 'ko' }: { locale?: string }) {
      {hint && (
        <p className="rounded-xl border border-primary/30 bg-primary/10 p-3 text-center text-xs font-bold text-foreground" role="status">
          {HINT[locale as keyof typeof COPY]?.[hint.reason] ?? HINT.en[hint.reason]}
-         {hint.cells.length ? ` · ${hint.cells.map(i => `${Math.floor(i / 7) + 1},${i % 7 + 1}`).join(' / ')}` : ''}
+         {hint.cells.length ? ` · ${hint.cells.map(i => `${Math.floor(i / state.size) + 1},${i % state.size + 1}`).join(' / ')}` : ''}
        </p>
      )}
      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">

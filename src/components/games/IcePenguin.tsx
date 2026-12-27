@@ -10,7 +10,8 @@ import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games
 import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
-import { LEVELS, LEVEL_COUNT, PENGUIN_SLUG, initial, parse, slide, starsFor, type Dir, type PState } from "../../lib/games/ice-penguin";
+import { levelVariant, LEVELS, LEVEL_COUNT, PENGUIN_SLUG, initial, parse, slide, starsFor, type Dir, type PState } from "../../lib/games/ice-penguin";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -233,7 +234,7 @@ export default function IcePenguin({ locale: pageLocale }: { locale?: string }) 
   const { isImmersive, containerRef, togglePortal } = useArcadePortal({ locale: locale as Locale });
 
   const [index, setIndex] = useState(0);
-  const level = LEVELS[index];
+  const [level, setLevel] = useState(LEVELS[0]);
   const parsed = useMemo(() => parse(level), [level]);
   const [history, setHistory] = useState<PState[]>(() => [initial(parse(LEVELS[0]))]);
   const [status, setStatus] = useState<"play" | "won" | "sank">("play");
@@ -259,7 +260,9 @@ export default function IcePenguin({ locale: pageLocale }: { locale?: string }) 
 
   const load = useCallback((i: number) => {
     setIndex(i);
-    setHistory([initial(parse(LEVELS[i]))]);
+    const rolled = rollStage(levelVariant, i);
+    setLevel(rolled);
+    setHistory([initial(parse(rolled))]);
     setStatus("play");
     setFacing("down");
     anim.current = null;

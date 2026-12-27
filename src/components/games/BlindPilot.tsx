@@ -43,6 +43,7 @@ import {
 import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 import BlindPilotScene, { type PilotGlide } from "./BlindPilotScene";
 import { BLIND_PILOT_UI_SPRITES } from "../../lib/games/sprites";
+import { freshVariant } from "../../lib/games/stage-variety";
 
 interface Copy {
   title: string;
@@ -893,7 +894,7 @@ export default function BlindPilot({ locale = "en" }: { locale?: Locale }) {
     setCleared(done);
     const fromUrl = readSeed() || seedForPuzzle(nextOpenStage(done, PUZZLE_COUNT));
     if (fromUrl === 0) return;
-    const next = createPilot(fromUrl);
+    const next = createPilot(fromUrl, freshVariant());
     setSeed(fromUrl);
     setDraft(String(fromUrl));
     setState(next);
@@ -978,7 +979,7 @@ export default function BlindPilot({ locale = "en" }: { locale?: Locale }) {
   }, [arm, begin]);
 
   const load = useCallback((value: number) => {
-    const next = createPilot(value);
+    const next = createPilot(value, freshVariant());
     glideSerial.current += 1;
     setSeed(value);
     setDraft(String(value));

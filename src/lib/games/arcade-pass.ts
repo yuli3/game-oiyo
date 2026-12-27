@@ -273,20 +273,6 @@ export const MISSION_CATALOG: Array<{
     xpReward: 50,
   },
   {
-    id: "cosmic-score-3000",
-    gameSlug: "cosmic-merge",
-    title: {
-      ko: "코스믹 머지에서 3,000점 이상 달성",
-      en: "Score 3,000+ points in Cosmic Merge",
-      ja: "コズミックマージで3,000点以上を獲得",
-      zh: "在宇宙合成中取得3,000分以上",
-      fr: "Marquer 3 000+ points dans Cosmic Merge",
-      es: "Consigue 3.000+ puntos en Cosmic Merge",
-    },
-    goal: 3000,
-    xpReward: 50,
-  },
-  {
     id: "wordle-solve",
     gameSlug: "five-letter-guess",
     title: {
@@ -452,20 +438,6 @@ export const MISSION_CATALOG: Array<{
       es: "Elimina al menos 1 pila de fichas en Hexa Sort 3D",
     },
     goal: 1,
-    xpReward: 50,
-  },
-  {
-    id: "blockblast-combo",
-    gameSlug: "grid-clear",
-    title: {
-      ko: "그리드 클리어에서 2연쇄 콤보 이상 달성",
-      en: "Achieve a 2+ combo chain in Grid Clear",
-      ja: "グリッドクリアで2連鎖以上を達成",
-      zh: "在格子消除中达成2连击以上Combo",
-      fr: "Réussir un combo de 2+ dans Grid Clear",
-      es: "Consigue un combo de 2 o más en Grid Clear",
-    },
-    goal: 2,
     xpReward: 50,
   },
   {

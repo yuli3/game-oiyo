@@ -12,9 +12,10 @@ import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from 
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawBackdrop, drawParticles, drawSprite, spawnBurst, stepParticles, type BackdropSpec, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
 import {
-  BURNT, FIELD_H, FIELD_W, GOLDEN, GOLDEN_END, HALF_W, HOTTEOK_SLUG, LEVELS, STAGE_COUNT, SURFACE, THICK, downSide, flick, newGriddle, readyToServe, starsFor, stepGriddle,
+  BURNT, FIELD_H, FIELD_W, GOLDEN, GOLDEN_END, HALF_W, HOTTEOK_SLUG, LEVELS, STAGE_COUNT, buildLevel, SURFACE, THICK, downSide, flick, newGriddle, readyToServe, starsFor, stepGriddle,
   type Griddle, type Hotteok,
 } from "../../lib/games/hotteok-flip";
+import { rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -111,7 +112,7 @@ export default function HotteokFlip({ locale: pageLocale }: { locale?: string })
   const cues = useRef<CuePlayer<CoreCue> | null>(null);
   const haptics = useRef<Haptics | null>(null);
 
-  const level = LEVELS[stage];
+  const [level, setLevel] = useState(LEVELS[0]);
   useRunRecord(HOTTEOK_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
   const sfx = useCallback((cue: CoreCue) => {
@@ -122,7 +123,9 @@ export default function HotteokFlip({ locale: pageLocale }: { locale?: string })
 
   const start = useCallback((s: number) => {
     setStage(s);
-    gRef.current = newGriddle(s);
+    const rolled = rollStage(buildLevel, s);
+    setLevel(rolled);
+    gRef.current = newGriddle(s, rolled);
     press.current = null;
     parts.current = [];
     pops.current = [];

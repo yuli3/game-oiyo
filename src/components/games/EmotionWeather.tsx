@@ -17,7 +17,9 @@ import {
   stepTown,
   type Act,
   type TownState,
+  freshSeed,
 } from "../../lib/games/emotion-weather";
+import { freshVariant } from "../../lib/games/stage-variety";
 import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 import { loadHighScore, saveHighScore } from "../../lib/games/game-save";
 import EmotionWeatherScene, { type TownGlide } from "./EmotionWeatherScene";
@@ -523,8 +525,8 @@ export default function EmotionWeather({ locale = "en" }: { locale?: Locale }) {
   }, []);
 
   useEffect(() => {
-    const fromUrl = readSeed();
-    if (fromUrl === 0) return;
+    // no seed in the link: start a fresh run (round one, three moves) instead of the same board every visit
+    const fromUrl = readSeed() || freshSeed(freshVariant());
     const next = createTown(fromUrl);
     setSeed(fromUrl);
     setDraft(String(fromUrl));

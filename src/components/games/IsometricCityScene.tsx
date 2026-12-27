@@ -76,6 +76,7 @@ import {
   upgradeCell,
   upgradeCost,
 } from "../../lib/games/isometric-city";
+import { freshVariant } from "../../lib/games/stage-variety";
 import { CITY_GOALS, CITY_GOAL_COUNT, CITY_GOAL_SLUG, cityGoalMet, cityGoalText, cityGoalValue } from "../../lib/games/isometric-city-goals";
 import { loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { shareCardLabel } from "../../lib/games/share-labels";
@@ -160,7 +161,7 @@ function reasonMessage(reason: ReturnType<typeof placementReason>, copy: Isometr
 }
 
 export default function IsometricCityScene({ copy, locale = "en" }: Props) {
-  const [city, setCity] = useState<CityState>(() => createStarterCity());
+  const [city, setCity] = useState<CityState>(() => createStarterCity(freshVariant()));
   const [hydrated, setHydrated] = useState(false);
   const [tool, setTool] = useState<BuildTool>("residential");
   const [hovered, setHovered] = useState<GridPoint | null>(null);
@@ -350,7 +351,7 @@ export default function IsometricCityScene({ copy, locale = "en" }: Props) {
   const toggleTime = () => setCity((current) => jumpToTime(current, night ? 9 * 60 : 21 * 60));
   const reset = () => {
     if (!window.confirm(copy.resetConfirm)) return;
-    const fresh = createStarterCity();
+    const fresh = createStarterCity(freshVariant());
     setCity(fresh);
     setSelected(null);
     setHovered(null);

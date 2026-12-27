@@ -1,3 +1,4 @@
+import { forgeRandom, forgeSolvable } from "./puzzle-forge";
 /**
  * 의도 (2026-10-15 세운): 박물관의 밤은 사람이 아니라 전시품이 움직이는 짧은 잠입이다.
  * 빨간 카메라는 이번 밤 내내 한 좌대만 보고, 관람 시선은 걸음마다 다음 박자로 돈다.
@@ -241,8 +242,43 @@ export function seedForPuzzle(index: number): number {
   for (let seed = 0; ; seed += 1) if (puzzleIndexForSeed(seed) === target) return seed;
 }
 
-export function createNight(seed = 0): NightState {
-  const puzzle = PUZZLES[puzzleIndexForSeed(seed)] ?? PUZZLES[0];
+/** Shortest night of each hand-made stage, in stage order; a forged night keeps the same length. */
+export const PUZZLE_PAR: readonly number[] = [4, 3, 4, 3, 5, 5, 6, 6, 7, 7, 6, 6, 6, 7, 7, 7, 7, 8, 8, 8];
+
+/**
+ * A fresh night for stage `index` (stage-variety): a new start, goal, camera and visitor round, won in exactly
+ * the stage's shortest night by one line only. `variant` 0 keeps the hand-made night; a forge that finds nothing
+ * mirrors it.
+ */
+export function nightVariant(index: number, variant: number): NightDef {
+  const base = PUZZLES[index] ?? PUZZLES[0];
+  if (!variant) return base;
+  const found = forgeSolvable(
+    forgeRandom(mixSeed(index * 7_919 + variant)),
+    (rand) => {
+      const start = Math.floor(rand() * HALL);
+      const goal = Math.floor(rand() * HALL);
+      if (goal === start) return null;
+      const camera = base.camera.length ? [Math.floor(rand() * HALL)] : [];
+      const visitors = base.visitors.map(() => [Math.floor(rand() * HALL)]);
+      return makeState({ id: base.id, start, goal, camera, visitors }, start, 0);
+    },
+    ACTS,
+    stepNight,
+    (state) => `${playerAt(state.seats)}:${state.phase}`,
+    (state) => state.status,
+    PUZZLE_PAR[index] ?? 3,
+    4_000,
+  );
+  if (found) return { id: base.id, start: playerAt(found.seats), goal: found.goal, camera: found.camera, visitors: found.visitors };
+  // No new night found: the hand-made one mirrored east to west keeps the same single shortest line, turned around.
+  const flip = (cell: number) => HALL - 1 - cell;
+  return { id: base.id, start: flip(base.start), goal: flip(base.goal), camera: base.camera.map(flip), visitors: base.visitors.map((beat) => beat.map(flip)) };
+}
+
+export function createNight(seed = 0, variant = 0): NightState {
+  const index = puzzleIndexForSeed(seed);
+  const puzzle = variant ? nightVariant(index, variant) : PUZZLES[index] ?? PUZZLES[0];
   return makeState(puzzle, puzzle.start, 0);
 }
 

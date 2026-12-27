@@ -11,7 +11,8 @@ import { useRunRecord } from "../../lib/games/use-run-record";
 import { finaleLabel, loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { normalizeGameLocale } from "../../lib/games/game-text";
 import { drawParticles, drawSprite, spawnBurst, stepParticles, type PixelArt, type PixelParticle } from "../../lib/games/pixel-kit";
-import { LAP, RACES, SKATE_SLUG, STAGE_COUNT, STRAIGHT, newSkater, rightLeg, segAt, starsFor, stepSkater, stroke, type Side, type Skater } from "../../lib/games/speed-skate";
+import { LAP, RACES, buildRace, SKATE_VARIANTS, SKATE_SLUG, STAGE_COUNT, STRAIGHT, newSkater, rightLeg, segAt, starsFor, stepSkater, stroke, type Side, type Skater } from "../../lib/games/speed-skate";
+import { pickVariant, rollStage } from "../../lib/games/stage-variety";
 import type { Locale } from "../../lib/i18n";
 
 type L = "ko" | "en" | "ja" | "zh" | "fr" | "es";
@@ -115,7 +116,7 @@ export default function SpeedSkate({ locale: pageLocale }: { locale?: string }) 
   const haptics = useRef<Haptics | null>(null);
   const copyRef = useRef(c);
   copyRef.current = c;
-  const race = RACES[stage];
+  const [race, setRace] = useState(RACES[0]);
 
   useRunRecord(SKATE_SLUG, Boolean(over?.won), over?.stars ?? 0, "score", `stage-${stage + 1}`);
 
@@ -127,7 +128,9 @@ export default function SpeedSkate({ locale: pageLocale }: { locale?: string }) 
 
   const start = useCallback((st: number) => {
     setStage(st);
-    sRef.current = newSkater(RACES[st]);
+    const rolled = rollStage((i, r) => buildRace(i, pickVariant(SKATE_VARIANTS[i], r)), st);
+    setRace(rolled);
+    sRef.current = newSkater(rolled);
     started.current = false;
     input.current = [];
     parts.current = [];

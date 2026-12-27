@@ -1,3 +1,4 @@
+import { mixSeed } from "./stage-variety";
 import {
   solveFabrikChain2D,
   type PendulumBody2D,
@@ -75,8 +76,12 @@ export interface GrapplingBossState {
 export const ARENA_WIDTH = 800;
 export const ARENA_HEIGHT = 500;
 
-export function createArenaAnchors(): ArenaAnchor[] {
-  return [
+/**
+ * Grapple points for one fight. `variant` (stage-variety) nudges every point up to 24px sideways and 14px up or
+ * down, and sometimes mirrors the arena, so the swing lines differ each fight; 0 is the original arena.
+ */
+export function createArenaAnchors(variant = 0): ArenaAnchor[] {
+  const base: ArenaAnchor[] = [
     { id: "anchor-1", x: 150, y: 80, radius: 14 },
     { id: "anchor-2", x: 300, y: 70, radius: 14 },
     { id: "anchor-3", x: 450, y: 70, radius: 14 },
@@ -85,6 +90,14 @@ export function createArenaAnchors(): ArenaAnchor[] {
     { id: "platform-left", x: 200, y: 220, radius: 12 },
     { id: "platform-right", x: 550, y: 220, radius: 12 },
   ];
+  if (!variant) return base;
+  const mirror = mixSeed(611, variant) % 2 === 1;
+  return base.map((a, i) => {
+    const k = mixSeed(613 + i * 31, variant);
+    const x = (mirror ? 750 - a.x : a.x) + (k % 49) - 24;
+    const y = a.y + (Math.floor(k / 49) % 29) - 14;
+    return { ...a, x, y: Math.max(28, y) };
+  });
 }
 
 export function createBossTentacles(): BossTentacle[] {
@@ -149,9 +162,9 @@ export function bossTierStats(tier: number): BossTierStats {
   };
 }
 
-export function initializeGrapplingBoss(tier = 1): GrapplingBossState {
+export function initializeGrapplingBoss(tier = 1, variant = 0): GrapplingBossState {
   const stats = bossTierStats(tier);
-  const anchors = createArenaAnchors();
+  const anchors = createArenaAnchors(variant);
   const tentacles = createBossTentacles();
 
   const player: PendulumBody2D = {
@@ -452,7 +465,7 @@ export function stepGrapplingBoss(
   return nextState;
 }
 
-export function runGrapplingBossMonteCarloAudit(trials = 20, tier = 1): {
+export function runGrapplingBossMonteCarloAudit(trials = 20, tier = 1, variant = 0): {
   survivedTrials: number;
   averageDamageDealt: number;
   averageSurvivalTimeSec: number;
@@ -462,7 +475,7 @@ export function runGrapplingBossMonteCarloAudit(trials = 20, tier = 1): {
   let totalTime = 0;
 
   for (let i = 0; i < trials; i++) {
-    let sim = initializeGrapplingBoss(tier);
+    let sim = initializeGrapplingBoss(tier, variant ? variant + i * 7919 : 0);
     let simTime = 0;
     const dt = 0.5;
 

@@ -48,6 +48,7 @@ import {
   type MallowIsleSave,
   type PlayerPose,
 } from "../../lib/games/mallow-isle";
+import { freshVariant } from "../../lib/games/stage-variety";
 import { MALLOW_ART } from "../../lib/games/mallow-isle-art";
 import { ISLE_GRID_START, isleCellWorld, type IsleCell } from "../../lib/games/mallow-isle-grid";
 import MallowIsleGrid from "./MallowIsleGrid";
@@ -356,7 +357,8 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
 
   const reset = useCallback(() => {
     if (!window.confirm(copy.resetConfirm)) return;
-    setSave(createDefaultMallowSave());
+    // stage-variety: a new island gets its own hills and a turned starting garden
+    setSave(createDefaultMallowSave(freshVariant()));
     setTool("roam");
   }, [copy.resetConfirm]);
 

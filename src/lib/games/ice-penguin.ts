@@ -4,6 +4,7 @@
  * igloo door. Snow stops you, cracked ice breaks behind you, arrows turn you, water sinks you.
  * 30 stages; each one is checked by a breadth-first solver that also gives the par.
  */
+import { flipGrid } from "./stage-variety";
 
 export const PENGUIN_SLUG = "ice-penguin";
 
@@ -186,3 +187,12 @@ export const LEVELS: readonly Level[] = [
 ];
 
 export const LEVEL_COUNT = LEVELS.length;
+
+/**
+ * Level `index` turned for a replay (stage-variety): bit 1 mirrors left-right, bit 2 flips top-bottom.
+ * Sliding works the same in every direction, so the shortest solution keeps its length. 0 = as drawn.
+ */
+export function levelVariant(index: number, variant = 0): Level {
+  const l = LEVELS[index];
+  return variant & 3 ? { ...l, rows: flipGrid(l.rows, variant, "<>", "^v") } : l;
+}

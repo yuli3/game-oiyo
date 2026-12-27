@@ -10,6 +10,8 @@
  * chart here can never be read as the price of a real stock or coin.
  */
 
+import { mixSeed } from "./stage-variety";
+
 export const LS_SLUG = "long-short-arena";
 export const HISTORY = 24; // candles shown before trading opens
 export const TICKS = 60; // candles the player trades through
@@ -552,6 +554,33 @@ export const LS_STAGES: StageSpec[] = [
     scenario: { seed: 10010, regimes: { chip: flat(0.002), ev: flat(0.002), coin: flat(0.002) }, events: [{ t: 20, asset: "all", kind: "rate_hike", jump: -0.12 }, { t: 21, asset: "coin", kind: "hack", jump: -0.15 }, { t: 42, asset: "all", kind: "rate_cut", jump: 0.09 }], shifts: [{ t: 21, asset: "chip", drift: -0.005, volMult: 1.5 }, { t: 21, asset: "ev", drift: -0.006, volMult: 1.5 }, { t: 43, asset: "chip", drift: 0.004 }, { t: 43, asset: "ev", drift: 0.005 }] },
   },
 ];
+
+/**
+ * Chart variants per stage, found offline: on each, the stage's lesson in long-short.test.ts still clears it
+ * and the hindsight player still reaches three times the goal.
+ */
+export const LS_VARIANTS: readonly (readonly number[])[] = [
+  [211, 264, 317, 370, 423, 476, 529, 582],
+  [211, 264, 317, 370, 423, 476, 529, 582],
+  [211, 264, 317, 370, 423, 476, 529, 582],
+  [370, 423, 476, 635, 741, 900, 1006, 1112],
+  [211, 264, 317, 370, 423, 476, 529, 582],
+  [211, 264, 317, 370, 423, 476, 529, 582],
+  [211, 264, 317, 370, 423, 476, 529, 582],
+  [211, 264, 317, 370, 423, 476, 529, 582],
+  [211, 264, 317, 370, 423, 476, 529, 582],
+  [264, 370, 423, 476, 529, 582, 635, 741],
+];
+
+/**
+ * A stage's chart for one play. The trend, headlines and shifts that teach the lesson stay; `variant` (stage-variety)
+ * re-rolls the noise between them. 0 is the original chart. Only variants from LS_VARIANTS are dealt to players.
+ */
+export function stageScenario(stage: number, variant = 0): Scenario {
+  const base = LS_STAGES[stage].scenario;
+  return variant ? { ...base, seed: mixSeed(base.seed, variant) } : base;
+}
+
 
 export function starsFor(bp: number, goalBp: number): number {
   if (bp >= goalBp * 3) return 3;

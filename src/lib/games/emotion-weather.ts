@@ -12,6 +12,8 @@
  * 가뭄을 일부러 남기는 마을이 있다.
  */
 
+import { forgePar, forgeStrip, isForged, nextForgeSeed, startRun } from "./strip-forge";
+
 export const STEP_CAP = 8;
 export const LEN = 5;
 const GAP = 0.86;
@@ -150,14 +152,42 @@ export function puzzleIndexForSeed(seed: number): number {
   return mixSeed(seed) % TOWNS.length;
 }
 
+/** The board after this one: hand-made seeds start a forged run, forged seeds move one round up (harder). */
 export function nextSeed(seed: number): number {
-  const current = Number.isFinite(seed) ? Math.trunc(seed) : 0;
-  return mixSeed(current + 1);
+  return nextForgeSeed(seed, mixSeed);
 }
 
+/** A first board for a new visitor: round one of a random forged run. */
+export function freshSeed(roll: number): number {
+  return startRun(roll);
+}
+
+/** Seeds below FORGE_BASE name the four hand-made towns; higher seeds forge a fresh one (see strip-forge.ts). */
 export function createTown(seed = 0): TownState {
+  if (isForged(seed)) {
+    const forged = forgeTown(Math.trunc(seed));
+    if (forged) return forged;
+  }
   const town = TOWNS[puzzleIndexForSeed(seed)] ?? TOWNS[0];
   return stamp(town, 0);
+}
+
+function forgeTown(seed: number): TownState | null {
+  const never = Array<number>(LEN).fill(-1);
+  return forgeStrip<TownState, Act>({
+    seed,
+    par: forgePar(seed),
+    start: (rand) => {
+      const cells = Array.from({ length: LEN }, () => Math.floor(rand() * 3));
+      if (!cells.includes(WET) && !cells.includes(DRY)) return null;
+      return stamp({ id: "forge", cells, goal: never }, 0);
+    },
+    acts: ACTS,
+    step: stepTown,
+    aim: (start, end) => stamp({ id: `forged-${seed}`, cells: start.cells, goal: end.cells }, 0),
+    key: (state) => state.cells.join(""),
+    outcome: (state) => state.status,
+  });
 }
 
 export function makeTown(input: {
