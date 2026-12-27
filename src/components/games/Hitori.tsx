@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useOutcomeRecord } from "../../lib/games/use-run-record";
 import { GameContainer } from '../ui/game/GamePrimitives';
 import {
+  createDailyHitori,
   createHitori,
   explainHitoriHint,
   hintHitori,
@@ -87,7 +88,8 @@ export default function Hitori({ locale = 'ko' }: { locale?: string }) {
   const t = COPY[locale as keyof typeof COPY] ?? COPY.en;
   const hintCopy = HINT_COPY[locale as keyof typeof COPY] ?? HINT_COPY.en;
   const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal({ locale: (locale as any) || 'ko' });
-  const [state, setState] = useState<HitoriState>(() => createHitori());
+  const [isDaily, setIsDaily] = useState(true);
+  const [state, setState] = useState<HitoriState>(() => createDailyHitori());
   const [paused, setPaused] = useState(false);
   useOutcomeRecord("hitori", state.won ? "w" : null);
   const [sound, setSound] = useState<boolean>(() => {
@@ -180,8 +182,18 @@ export default function Hitori({ locale = 'ko' }: { locale?: string }) {
     });
   };
 
+  const startDaily = () => {
+    MobileHapticsPro.medium();
+    setIsDaily(true);
+    setState(createDailyHitori());
+    setPaused(false);
+    setRestored(false);
+    setHint(null);
+  };
+
   const fresh = () => {
     MobileHapticsPro.medium();
+    setIsDaily(false);
     // a cleared board moves up a level; a skipped one deals another board at the same level
     setState(createHitori(freshVariant(), state.won ? state.level + 1 : state.level));
     setPaused(false);
@@ -232,6 +244,14 @@ export default function Hitori({ locale = 'ko' }: { locale?: string }) {
     >
       <GameContainer title={t.title} subtitle={t.sub} resetLabel={t.newGame} onReset={fresh}>
         <div className="mx-auto max-w-md space-y-5">
+          <div className="flex items-center justify-center gap-2">
+            <button type="button" data-daily-toggle="daily" aria-pressed={isDaily} onClick={startDaily} className={`min-h-11 rounded-xl border px-3 text-xs font-black transition-colors ${isDaily ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-muted'}`}>
+              {locale === 'ko' ? '오늘의 퍼즐 (Daily)' : 'Daily Puzzle'}
+            </button>
+            <button type="button" data-daily-toggle="practice" aria-pressed={!isDaily} onClick={fresh} className={`min-h-11 rounded-xl border px-3 text-xs font-black transition-colors ${!isDaily ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-muted'}`}>
+              {t.newGame}
+            </button>
+          </div>
           <p className="text-center text-sm text-muted-foreground">{t.desc}</p>
           
           {/* Stats Bar */}
