@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {createLightUp,explainLightUpHint,hintLightUp,lightUpSizeForLevel,lightUpSolution,parseLightUp,serializeLightUp,toggleLightUp,undoLightUp} from './light-up';
+import {createDailyLightUp,createLightUp,dailyLightUpSeed,explainLightUpHint,hintLightUp,lightUpSizeForLevel,lightUpSolution,parseLightUp,serializeLightUp,toggleLightUp,undoLightUp} from './light-up';
 import {countLightUpSolutions} from './logic-forge';
 const firstWall=(s:ReturnType<typeof createLightUp>)=>s.grid.flat().findIndex(v=>v!==null);
 const firstOpen=(s:ReturnType<typeof createLightUp>)=>s.grid.flat().findIndex(v=>v===null);
@@ -11,4 +11,5 @@ describe('light up engine',()=>{
  it('gives a non-mutating explanatory hint',()=>{const s=createLightUp(4),before=structuredClone(s.bulbs),hint=explainLightUpHint(s),next=hintLightUp(s);expect(['clue','dark']).toContain(hint.reason);expect(next.hints).toBe(1);expect(next.moves).toBe(0);expect(next.bulbs).toEqual(before);});
  it('undoes and restores replay',()=>{const s0=createLightUp(2,4),s=toggleLightUp(s0,firstOpen(s0));expect(undoLightUp(s).moves).toBe(0);expect(parseLightUp(serializeLightUp(s))).toEqual(s);});
  it('rejects invalid and old saves',()=>{expect(parseLightUp('nope')).toBeNull();expect(parseLightUp('{"v":1,"seed":0,"history":[]}')).toBeNull();});
+ it('deals identical daily puzzles on the same day and new ones on the next day',()=>{const d1=new Date(2026,11,28,9,0),d2=new Date(2026,11,28,23,30),d3=new Date(2026,11,29,0,5);expect(dailyLightUpSeed(d1)).toBe(dailyLightUpSeed(d2));expect(dailyLightUpSeed(d1)).not.toBe(dailyLightUpSeed(d3));expect(createDailyLightUp(d1).grid).toEqual(createDailyLightUp(d2).grid);expect(createDailyLightUp(d1).grid).not.toEqual(createDailyLightUp(d3).grid);});
 });

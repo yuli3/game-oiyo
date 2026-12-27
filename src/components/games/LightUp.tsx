@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useOutcomeRecord } from "../../lib/games/use-run-record";
 import { GameContainer } from '../ui/game/GamePrimitives';
 import { evaluateAkari } from '../../lib/games/logic-puzzles';
-import { createLightUp, explainLightUpHint, hintLightUp, parseLightUp, serializeLightUp, toggleLightUp, undoLightUp, type LightUpHint, type LightUpState } from '../../lib/games/light-up';
+import { createDailyLightUp, createLightUp, explainLightUpHint, hintLightUp, parseLightUp, serializeLightUp, toggleLightUp, undoLightUp, type LightUpHint, type LightUpState } from '../../lib/games/light-up';
 import { LIGHT_UP_SPRITES, LIGHT_UP_UI_SPRITES } from '../../lib/games/sprites';
 import { usePrefersReducedMotion } from '../../lib/games/reduced-motion';
 import { Maximize2, Minimize2, Volume2, VolumeX, Share2, Check } from 'lucide-react';
@@ -74,7 +74,8 @@ const HINT: Record<keyof typeof COPY, Record<LightUpHint['reason'], string>> = {
 export default function LightUp({ locale = 'ko' }: { locale?: string }) {
  const t = COPY[locale as keyof typeof COPY] ?? COPY.en;
  const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal({ locale: (locale as any) || 'ko' });
- const [state, setState] = useState<LightUpState>(() => createLightUp());
+ const [isDaily, setIsDaily] = useState(true);
+ const [state, setState] = useState<LightUpState>(() => createDailyLightUp());
  const [paused, setPaused] = useState(false);
  useOutcomeRecord("light-up", state.won ? "w" : null);
  const [sound, setSound] = useState<boolean>(() => {
@@ -165,7 +166,18 @@ export default function LightUp({ locale = 'ko' }: { locale?: string }) {
    });
  };
 
+ const startDaily = useCallback(() => {
+   setIsDaily(true);
+   setState(createDailyLightUp());
+   setPaused(false);
+   setRestored(false);
+   setHint(null);
+   setFreshBulb(null);
+   MobileHapticsPro.selectionClick();
+ }, []);
+
  const fresh = useCallback(() => {
+   setIsDaily(false);
    // a lit board moves up a level; a skipped one deals another board at the same level
    setState(createLightUp(freshVariant(), state.won ? state.level + 1 : state.level));
    setPaused(false);
@@ -230,6 +242,14 @@ export default function LightUp({ locale = 'ko' }: { locale?: string }) {
   >
    <GameContainer title={t.title} subtitle={t.sub} resetLabel={t.newGame} onReset={fresh}>
     <div className="mx-auto max-w-lg space-y-5">
+     <div className="flex items-center justify-center gap-2">
+      <button type="button" data-daily-toggle="daily" aria-pressed={isDaily} onClick={startDaily} className={`min-h-11 rounded-xl border px-3 text-xs font-black transition-colors ${isDaily ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-muted'}`}>
+       {locale === 'ko' ? '오늘의 퍼즐 (Daily)' : 'Daily Puzzle'}
+      </button>
+      <button type="button" data-daily-toggle="practice" aria-pressed={!isDaily} onClick={fresh} className={`min-h-11 rounded-xl border px-3 text-xs font-black transition-colors ${!isDaily ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-muted'}`}>
+       {t.newGame}
+      </button>
+     </div>
      <p className="text-center text-sm text-muted-foreground">{t.desc}</p>
      <div className="grid grid-cols-4 gap-2">
       <Stat label={t.level} value={state.level} />
