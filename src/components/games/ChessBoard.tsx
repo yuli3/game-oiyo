@@ -569,9 +569,11 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
             targets={canvasTargets}
             lastMove={lastMove}
             moveSerial={moveHistory.length}
+            capture={lastCapture}
             checkKing={checkKing}
             mate={gameEnd?.reason === 'checkmate'}
             reducedMotion={reducedMotion}
+            locale={locale}
             onSquareClick={handleSquareClick}
             onFallback2D={() => setView3d(false)}
             orbitHint={locale === 'ko' ? '드래그 회전 · 휠 확대' : 'Drag to orbit · Scroll to zoom'}

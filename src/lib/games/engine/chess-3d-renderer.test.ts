@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CHESS_3D_THEMES,
   buildStauntonPieceMesh,
   invertMat4,
   lookAtMat4,
   multiplyMat4,
+  orthoMat4,
   perspectiveMat4,
   screenToBoardSquare,
+  type Chess3DThemeId,
   type ChessPieceKind,
 } from './chess-3d-renderer';
 
@@ -66,5 +69,21 @@ describe('OIYO Engine v1.0 — Chess3DRenderer math & Staunton meshes', () => {
     const vp = multiplyMat4(proj, view);
     const inv = invertMat4(vp)!;
     expect(screenToBoardSquare(0.99, 0.99, inv)).toBeNull();
+  });
+
+  it('builds valid light-space ortho projection and 3 AAA theme presets', () => {
+    const ortho = orthoMat4(-6.4, 6.4, -6.4, 6.4, 2, 26);
+    expect(ortho[0]).toBeCloseTo(1 / 6.4);
+    expect(ortho[5]).toBeCloseTo(1 / 6.4);
+    expect(ortho[15]).toBe(1);
+
+    const ids: Chess3DThemeId[] = ['clubroom', 'obsidian', 'celadon'];
+    for (const id of ids) {
+      const theme = CHESS_3D_THEMES[id];
+      expect(theme.id).toBe(id);
+      expect(theme.trimMetallic).toBeGreaterThan(0.8);
+      expect(theme.lightTileRoughness).toBeGreaterThan(0.1);
+      expect(theme.darkTileRoughness).toBeGreaterThan(0.1);
+    }
   });
 });
