@@ -107,7 +107,8 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
     const reducedMotion = usePrefersReducedMotion();
 
     const [game, setGame] = useState<ReversiState>(createReversi);
-    const [mode, setMode] = useState<GameMode>('local');
+    // Default to AI so solo visitors get an immediate opponent instead of bouncing on a dead hotseat turn.
+    const [mode, setMode] = useState<GameMode>('ai');
     const [level, setLevel] = useState<AiLevel>(2);
     const [thinking, setThinking] = useState(false);
     const [record, setRecord] = useState<GameRecord | null>(null);
