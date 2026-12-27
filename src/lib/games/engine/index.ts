@@ -27,6 +27,21 @@ export {
 } from './webgpu-particles';
 export { STYLE_SHADERS, getStyleShader, type StyleShaderId, type StyleShaderPreset } from './style-shaders';
 export { AudioBank, type AudioContextLike, type PlaySfxOptions } from './audio-bank';
+export { loadGlbMeshes, parseGlb, type GlbPrimitiveMesh } from './glb-loader';
+export {
+  buildBoxMesh,
+  buildDiscMesh,
+  buildTabletopStageMesh,
+  enableAnisotropy,
+  invertMat4,
+  lookAtMat4,
+  mergeMeshes,
+  multiplyMat4,
+  orthoMat4,
+  perspectiveMat4,
+  revolveProfile,
+  type MeshData,
+} from './pbr-3d';
 
 // Existing tested modules unified under the v1.0 engine contract.
 export {
