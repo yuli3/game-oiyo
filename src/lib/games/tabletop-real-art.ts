@@ -74,9 +74,32 @@ const KAYA_LATE = [0.38, 0.19, 0.045];
  * seen from the player's seat. Deterministic for a given `seed`.
  */
 export function paintKayaBoard(out: Uint8ClampedArray, w: number, h: number, seed = 7): void {
+  paintWood(out, w, h, { seed });
+}
+
+export interface WoodOptions {
+  /** Linear-light early-wood and late-wood colours. Default: kaya. */
+  early?: readonly number[];
+  late?: readonly number[];
+  /** Grain lines across the full width. */
+  lines?: number;
+  seed?: number;
+  /** Bevel the outer edge (a whole board) or not (one inlaid square). */
+  bevel?: boolean;
+  /** Apply the window light and varnish sheen (off for a square that the whole board lights). */
+  lit?: boolean;
+}
+
+/** Straight-grain wood lit from the top-left window, into an RGBA buffer; the grain runs top to bottom. */
+export function paintWood(out: Uint8ClampedArray, w: number, h: number, opts: WoodOptions = {}): void {
+  const early = opts.early ?? KAYA_EARLY;
+  const lateC = opts.late ?? KAYA_LATE;
+  const seed = opts.seed ?? 7;
+  const withBevel = opts.bevel ?? true;
+  const lit = opts.lit ?? true;
   const s = Math.max(w, h);
   // Grain lines across the board, their spacing stretched by low-frequency noise.
-  const lines = 54;
+  const lines = opts.lines ?? 54;
   // Low-frequency fields (grain wander, colour patches) on a coarse grid, read back bilinearly: a few hundred
   // noise calls instead of millions, so a 1024 px board paints in well under a second on a phone.
   const step = 8;
@@ -131,25 +154,94 @@ export function paintKayaBoard(out: Uint8ClampedArray, w: number, h: number, see
       const fibre = valueNoise2(nx * 900, ny * 22, seed + 3) - 0.5;
       const pore = hash2(x, y >> 3, seed + 4);
       const patch = sample(patchGrid, x, y);
-      let r = KAYA_EARLY[0] + (KAYA_LATE[0] - KAYA_EARLY[0]) * late;
-      let g = KAYA_EARLY[1] + (KAYA_LATE[1] - KAYA_EARLY[1]) * late;
-      let b = KAYA_EARLY[2] + (KAYA_LATE[2] - KAYA_EARLY[2]) * late;
+      let r = early[0] + (lateC[0] - early[0]) * late;
+      let g = early[1] + (lateC[1] - early[1]) * late;
+      let b = early[2] + (lateC[2] - early[2]) * late;
       const tone = 1 + patch * 0.16 + fibre * 0.05 - (pore > 0.985 ? 0.05 : 0);
       r *= tone;
       g *= tone * (1 - patch * 0.04);
       b *= tone * (1 - patch * 0.1);
       // Window light from the top left, falling off across the board, and a broad varnish sheen.
-      const light = 0.84 + 0.22 * (1 - (nx * 0.55 + ny * 0.45));
-      const sheen = sample(sheenGrid, x, y) * (0.6 + fibre);
+      const light = lit ? 0.84 + 0.22 * (1 - (nx * 0.55 + ny * 0.45)) : 1;
+      const sheen = lit ? sample(sheenGrid, x, y) * (0.6 + fibre) : 0;
       // Darker, rounded edges (the bevel a real board has), a few pixels wide.
       const edge = Math.min(x, y, w - 1 - x, h - 1 - y) / s;
-      const bevel = edge < 0.012 ? 0.62 + 0.38 * Math.pow(edge / 0.012, 0.6) : 1;
+      const bevel = withBevel && edge < 0.012 ? 0.62 + 0.38 * Math.pow(edge / 0.012, 0.6) : 1;
       const k = light * bevel;
       const i = (y * w + x) * 4;
       out[i] = encodeByte(r * k + sheen);
       out[i + 1] = encodeByte(g * k + sheen * 0.92);
       out[i + 2] = encodeByte(b * k + sheen * 0.75);
       out[i + 3] = 255;
+    }
+  }
+}
+
+/**
+ * Green baize, as on a tournament reversi board: fine fibre noise, a faint nap and the same window light.
+ */
+export function paintFelt(out: Uint8ClampedArray, w: number, h: number, seed = 21): void {
+  const s = Math.max(w, h);
+  for (let y = 0; y < h; y += 1) {
+    const ny = y / s;
+    for (let x = 0; x < w; x += 1) {
+      const nx = x / s;
+      const fibre = hash2(x, y, seed) - 0.5;
+      const nap = valueNoise2(nx * 160, ny * 160, seed + 1) - 0.5;
+      const cloud = valueNoise2(nx * 6, ny * 6, seed + 2) - 0.5;
+      const light = 0.82 + 0.26 * (1 - (nx * 0.55 + ny * 0.45));
+      const k = light * (1 + fibre * 0.16 + nap * 0.12 + cloud * 0.08);
+      const i = (y * w + x) * 4;
+      out[i] = encodeByte(0.018 * k);
+      out[i + 1] = encodeByte(0.15 * k);
+      out[i + 2] = encodeByte(0.06 * k);
+      out[i + 3] = 255;
+    }
+  }
+}
+
+const MAPLE_EARLY = [0.72, 0.5, 0.27];
+const MAPLE_LATE = [0.56, 0.36, 0.17];
+const WALNUT_EARLY = [0.13, 0.055, 0.024];
+const WALNUT_LATE = [0.065, 0.026, 0.011];
+
+/**
+ * An inlaid 8x8 board: maple and walnut squares, each its own veneer with the grain turned a quarter on alternate
+ * squares. Square (r, c) is dark when (r + c) is odd.
+ */
+export function paintInlayBoard(out: Uint8ClampedArray, n: number, cells = 8, seed = 31): void {
+  const cell = Math.ceil(n / cells);
+  const tile = new Uint8ClampedArray(cell * cell * 4);
+  for (let r = 0; r < cells; r += 1) {
+    for (let c = 0; c < cells; c += 1) {
+      const dark = (r + c) % 2 === 1;
+      paintWood(tile, cell, cell, {
+        early: dark ? WALNUT_EARLY : MAPLE_EARLY,
+        late: dark ? WALNUT_LATE : MAPLE_LATE,
+        lines: 9 + Math.floor(hash01(r * 8 + c + seed) * 5),
+        seed: seed + r * 13 + c * 7,
+        bevel: false,
+        lit: false,
+      });
+      const turn = (r + c) % 2 === 1;
+      const x0 = c * cell;
+      const y0 = r * cell;
+      for (let ty = 0; ty < cell; ty += 1) {
+        const y = y0 + ty;
+        if (y >= n) break;
+        for (let tx = 0; tx < cell; tx += 1) {
+          const x = x0 + tx;
+          if (x >= n) break;
+          const src = turn ? (tx * cell + ty) * 4 : (ty * cell + tx) * 4;
+          // board-wide window light on top of each veneer's own
+          const light = 0.9 + 0.16 * (1 - ((x / n) * 0.55 + (y / n) * 0.45));
+          const i = (y * n + x) * 4;
+          out[i] = Math.min(255, tile[src] * light);
+          out[i + 1] = Math.min(255, tile[src + 1] * light);
+          out[i + 2] = Math.min(255, tile[src + 2] * light);
+          out[i + 3] = 255;
+        }
+      }
     }
   }
 }

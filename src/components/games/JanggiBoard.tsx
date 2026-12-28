@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, useCallback, type CSSProperties } from 'react';
 import { Maximize2, Minimize2, Volume2, VolumeX, Share2, Check } from 'lucide-react';
 import type { Locale } from '../../lib/i18n';
+import RealBoardBackdrop from './RealBoardBackdrop';
 import { celebrate } from '../../lib/games/celebration';
 import { JANGGI_BOARD_UI_SPRITES } from '../../lib/games/sprites';
 import {
@@ -411,16 +412,9 @@ const JanggiBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
 
             {(paused || restored) && <div className="mb-3 rounded-xl border border-border bg-muted/40 p-3 text-center text-xs font-bold text-foreground" role="status">{restored ? `${x.restored} · ` : ''}{x.paused}</div>}
 
-            <div className="relative aspect-9/10 w-full max-w-[360px] mx-auto border-2 border-border bg-muted/20 rounded-lg overflow-hidden">
-                {/* Board Lines (Grid) */}
-                <div className="absolute inset-0 grid grid-cols-8 grid-rows-9 pointer-events-none p-[5.5%]">
-                    {Array.from({ length: 72 }).map((_, i) => (
-                        <div key={i} className="border-r border-b border-border/70" />
-                    ))}
-                    {/* Palace Lines Simplified */}
-                    <div className="absolute top-[5%] left-[38.9%] w-[22.2%] h-[20%] border-2 border-border/50" />
-                    <div className="absolute bottom-[5%] left-[38.9%] w-[22.2%] h-[20%] border-2 border-border/50" />
-                </div>
+            <div className="relative aspect-9/10 w-full max-w-[360px] mx-auto border-4 border-foreground/25 rounded-lg overflow-hidden shadow-lg">
+                {/* Board: lit wood with ink lines and palace diagonals */}
+                <RealBoardBackdrop kind="janggi" />
 
                 {/* Pieces */}
                 <div className={`relative grid grid-cols-9 grid-rows-10 w-full h-full ${!reducedMotion ? 'transition-opacity' : ''} ${thinking ? 'opacity-80' : ''}`}>

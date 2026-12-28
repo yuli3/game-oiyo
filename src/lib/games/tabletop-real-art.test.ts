@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paintKayaBoard, paintStone, paintStoneShadow, valueNoise2 } from './tabletop-real-art';
+import { paintFelt, paintInlayBoard, paintKayaBoard, paintStone, paintStoneShadow, valueNoise2 } from './tabletop-real-art';
 
 describe('real-board art (kaya board, slate and shell stones)', () => {
   it('value noise stays in [0, 1] and is deterministic', () => {
@@ -49,5 +49,27 @@ describe('real-board art (kaya board, slate and shell stones)', () => {
     const centre = ((side / 2) * side + side / 2) * 4;
     expect(px[centre + 3]).toBeGreaterThan(80);
     expect(px[3]).toBeLessThan(10);
+  });
+
+  it('paints green baize for reversi', () => {
+    const n = 64;
+    const px = new Uint8ClampedArray(n * n * 4);
+    paintFelt(px, n, n);
+    for (let i = 0; i < px.length; i += 4) {
+      expect(px[i + 1]).toBeGreaterThan(px[i]);
+      expect(px[i + 1]).toBeGreaterThan(px[i + 2]);
+    }
+  });
+
+  it('paints an inlaid board whose odd squares are darker (walnut) than even ones (maple)', () => {
+    const n = 128;
+    const px = new Uint8ClampedArray(n * n * 4);
+    paintInlayBoard(px, n);
+    const at = (r: number, c: number) => {
+      const i = ((r * 16 + 8) * n + (c * 16 + 8)) * 4;
+      return px[i] + px[i + 1] + px[i + 2];
+    };
+    expect(at(0, 0)).toBeGreaterThan(at(0, 1) + 120);
+    expect(at(3, 3)).toBeGreaterThan(at(3, 4) + 120);
   });
 });

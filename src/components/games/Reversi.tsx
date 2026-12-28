@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Check, Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
 import { GameContainer } from '../ui/game/GamePrimitives';
+import RealBoardBackdrop from './RealBoardBackdrop';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import type { Locale } from '../../lib/i18n';
 import { createReversi, playReversi, restoreReversi, reversiAnalysis, reversiBestMove, reversiFlips, reversiMoveReview, reversiMoves, type ReversiMoveReview, type ReversiState } from '../../lib/games/reversi';
@@ -580,7 +581,8 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                     </div>
                 </div>
 
-            <div className="relative mx-auto grid aspect-square w-full max-w-[352px] grid-cols-8 grid-rows-8 overflow-hidden rounded-xl border-2 border-primary bg-primary/70 shadow-inner" role="grid" aria-label={t.board}>
+            <div className="relative mx-auto grid aspect-square w-full max-w-[352px] grid-cols-8 grid-rows-8 overflow-hidden rounded-xl border-4 border-foreground/25 shadow-lg" role="grid" aria-label={t.board}>
+                <RealBoardBackdrop kind="reversi" />
                 {game.board.map((cell, i) => (
                     <button
                         key={i}
@@ -595,8 +597,8 @@ const Reversi: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                         role="gridcell"
                         aria-label={t.square(Math.floor(i / SIZE) + 1, (i % SIZE) + 1, cell === 1 ? t.black : cell === 2 ? t.white : validMoves.includes(i) ? t.turn : t.board)}
                         aria-disabled={game.status === 'over' || paused || thinking || (mode === 'ai' && game.current === 2)}
-                        className={`relative flex min-h-10 min-w-10 items-center justify-center border border-primary-foreground/25 ${!reducedMotion ? 'transition-colors' : ''} ${
-                            validMoves.includes(i) ? 'bg-primary/60 hover:bg-primary/40 cursor-pointer' : 'bg-primary/80'
+                        className={`relative flex min-h-10 min-w-10 items-center justify-center ${!reducedMotion ? 'transition-colors' : ''} ${
+                            validMoves.includes(i) ? 'bg-background/10 hover:bg-background/25 cursor-pointer' : 'bg-transparent'
                         } ${previewFlips.includes(i) ? 'ring-2 ring-chart-4/90' : ''}`}
                     >
                         {validMoves.includes(i) && (

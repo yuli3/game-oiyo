@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef, type CSSProperties } f
 import { Maximize2, Minimize2, Share2, Volume2, VolumeX } from 'lucide-react';
 import { useCardTiltPro, MobileHapticsPro } from '../../lib/games/engine-suite-unified';
 import { GameContainer } from '../ui/game/GamePrimitives';
+import RealBoardBackdrop from './RealBoardBackdrop';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
 import type { Locale } from '../../lib/i18n';
 import { celebrate } from '../../lib/games/celebration';
@@ -449,10 +450,10 @@ const Checkers: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
             </div>
 
             <div className="pb-2">
-            <div className="grid grid-cols-8 grid-rows-8 aspect-square w-full border-4 border-foreground/20 shadow-lg overflow-hidden rounded-lg" role="grid" aria-label={t.boardLabel} aria-disabled={paused}>
+            <div className="relative grid grid-cols-8 grid-rows-8 aspect-square w-full border-4 border-foreground/25 shadow-lg overflow-hidden rounded-lg" role="grid" aria-label={t.boardLabel} aria-disabled={paused}>
+                <RealBoardBackdrop kind="checkers" />
                 {board.map((piece, i) => {
                     const r = Math.floor(i / SIZE), c = i % SIZE;
-                    const isDark = (r + c) % 2 === 1;
                     const isSelected = selected === i;
                     const isDestination = selected !== null && availableMoves.some((move) => move.from === selected && move.to === i);
                     return (
@@ -467,9 +468,7 @@ const Checkers: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                             role="gridcell"
                             aria-selected={isSelected}
                             aria-label={`${String.fromCharCode(65 + c)}${8 - r}, ${piece ? `${piece.player === 1 ? t.red : t.black}${piece.isKing ? ` ${t.king}` : ''}` : t.empty}${isSelected ? `, ${t.selectedLabel}` : ''}${isDestination ? `, ${t.destinationLabel}` : ''}`}
-                            className={`relative flex min-h-11 min-w-11 items-center justify-center cursor-pointer transition-colors motion-reduce:transition-none focus-visible:z-20 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-4px] focus-visible:outline-primary ${
-                                isDark ? 'bg-muted/80' : 'bg-card'
-                            }`}
+                            className={`relative flex min-h-11 min-w-11 items-center justify-center cursor-pointer transition-colors motion-reduce:transition-none focus-visible:z-20 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-4px] focus-visible:outline-primary bg-transparent`}
                         >
                             {isSelected && <div className="absolute inset-0 bg-primary/20 ring-4 ring-primary ring-inset z-10" />}
                             {isDestination && <div className="absolute w-3 h-3 rounded-full bg-primary/70 z-10" />}
