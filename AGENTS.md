@@ -14,6 +14,7 @@
   - **G0 (작업지시서)**: 작업지시서(`03-work-order-template.md`) 기반으로 착수하며, 승인 없는 임의 스펙 변경 금지.
   - **G1 (로직·브랜치)**: `main` 직접 push 금지. 작업자별 `<agent>/<slug>` 브랜치 및 Draft PR을 통해 검수·승인 후 병합. 순수 로직 Vitest 통과.
   - **G2 (렌더링·에셋)**: 단순 HTML DOM 버튼 격자 판 금지. 2D 보드/퍼즐은 `pixi.js` 8 캔버스, 2D 물리는 `matter-js`, 3D는 `three` 렌더링 필수. 유니코드 기호(●▮) 대신 `public/assets/sprites/<slug>/` 규격 WebP 에셋 등록 필수.
+  - **실물 느낌 (2026-12-28 세운)**: 판과 말이 있는 게임은 company-brain `projects/game/studio-standard/35-real-look-workflow-2026-12-28.md`의 순서·부품·검수 사진을 따른다. 재질은 `src/lib/games/tabletop-real-art.ts`를 재사용한다.
   - **G3 (게임 필)**: 공용 `src/lib/games/` 키트 필수 연동 (`game-audio.ts` 절차적 6종 사운드, `haptics.ts` 모바일 진동, `juice.ts` 튕김/흔들림, `arcade-portal.ts` 100dvh 전체화면 몰입).
   - **G4 (실기기 검증)**: 375px/320px 모바일 터치/드래그(`touch-action: none`, 44px 이상) 검증 및 30점 만점 채점(G1 10점, G2 18점, G3 24점, G4 28점) 통과 필수.
 
