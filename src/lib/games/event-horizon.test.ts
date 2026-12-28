@@ -6,8 +6,11 @@ import {
   formatEarthTime,
   galaxyMergerStarPos,
   helicalPlanetPosition,
+  moonOffsetPosition,
   orbitalSpeedFractionC,
   schwarzschildRadiusKm,
+  solveKeplerAnomaly,
+  sunGalacticPosition,
 } from './event-horizon';
 
 describe('OIYO Event Horizon Lab — astrophysics & cosmic motion math', () => {
@@ -57,5 +60,22 @@ describe('OIYO Event Horizon Lab — astrophysics & cosmic motion math', () => {
     const dEnd = Math.hypot(end1.x - end0.x, end1.y - end0.y, end1.z - end0.z);
     expect(dStart).toBeGreaterThan(5);
     expect(dEnd).toBeLessThan(1.5);
+  });
+
+  it('solves Keplerian ellipses and models Sun vertical galactic bobbing + Moon sub-helix', () => {
+    // Kepler equation M = E - e sin(E)
+    const e = 0.5;
+    const M = 1.2;
+    const E = solveKeplerAnomaly(M, e);
+    expect(E - e * Math.sin(E)).toBeCloseTo(M, 4);
+
+    // Sun bobs up and down vertically through the galactic plane over time
+    const ys = [0.2, 1.0, 2.0, 3.0, 4.0].map((t) => sunGalacticPosition(t, true, true, 1).y);
+    expect(Math.max(...ys)).toBeGreaterThan(0.5);
+    expect(Math.min(...ys)).toBeLessThan(-0.5);
+
+    // Moon traces finite sub-helix around Earth
+    const m0 = moonOffsetPosition(0.5, true);
+    expect(Math.hypot(m0.x, m0.y, m0.z)).toBeGreaterThan(0.5);
   });
 });
