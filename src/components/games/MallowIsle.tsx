@@ -279,7 +279,9 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
     }
     MobileHapticsPro.success();
     setStarted(true);
-  }, []);
+    // On a laptop the tools sit below the fold: bring the whole board into view.
+    if (!isImmersive) containerRef.current?.scrollIntoView({ block: "start" });
+  }, [containerRef, isImmersive]);
 
   const toggleAudio = useCallback(() => {
     MobileHapticsPro.click();
@@ -293,7 +295,7 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
     <div className="flex flex-col gap-4">
       <section
         ref={containerRef}
-        className={`relative overflow-hidden border border-border bg-card shadow-xl select-none ${
+        className={`relative scroll-mt-20 overflow-hidden border border-border bg-card shadow-xl select-none ${
           isImmersive ? "fixed inset-0 z-50 w-screen h-dvh p-2 sm:p-4 flex flex-col justify-between m-0 rounded-none border-none" : "rounded-2xl"
         }`}
       >
@@ -324,7 +326,7 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
             </button>
           </div>
         </div>
-        <div className={isImmersive ? "relative flex-1 min-h-0 w-full" : "relative h-[calc(100dvh-11rem)] min-h-125 max-h-230 w-full sm:h-[78vh] sm:min-h-160"}>
+        <div className={isImmersive ? "relative flex-1 min-h-0 w-full" : "relative h-[calc(100dvh-11rem)] min-h-125 max-h-230 w-full sm:h-[min(78vh,calc(100dvh-9.5rem))] sm:min-h-120"}>
           {started ? (
             <Suspense
               fallback={(

@@ -2793,12 +2793,12 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
       es: "Mallow Isle es un juego 3D original de OIYO que une vida isleña tranquila y modelado táctil del terreno. Isla, animales, plantas, nubes y música son procedurales, sin recursos ni grabaciones externas.",
     },
     how: {
-      ko: "산책 도구에서는 WASD나 화살표로 토끼를 움직이고 드래그로 낮은 3인칭 카메라를 돌립니다. 올리기·내리기는 땅을 누르거나 드래그해 지형을 빚고, 나무·꽃·벤치는 원하는 풀밭을 눌러 배치합니다. 포근함 100%의 나만의 섬을 만들어보세요.",
-      en: "With Roam selected, move the rabbit using WASD or arrows and drag to turn the low third-person camera. Raise and Lower sculpt while you press or drag; Tree, Flowers and Bench place a decoration on open grass. Shape your own island toward 100% Cozy.",
-      ja: "散歩ではWASDまたは矢印でうさぎを動かし、ドラッグで低い三人称カメラを回します。盛る・下げるは押すかドラッグして地形を作り、木・花・ベンチは空いた草地を押して配置します。居心地100%の島を作りましょう。",
-      zh: "选择散步后，用WASD或方向键移动小兔，拖动旋转低位第三人称镜头。抬高与压低可在按住或拖动时塑造地形；树木、鲜花与长椅可放在空草地上。把自己的岛屿布置到100%温馨吧。",
-      fr: "En mode Flâner, déplacez le lapin avec ZQSD ou les flèches et glissez pour tourner la caméra basse. Monter et Baisser sculptent en appuyant ou glissant ; Arbre, Fleurs et Banc se posent sur l'herbe libre. Créez votre île jusqu'à 100 % de douceur.",
-      es: "Con Pasear seleccionado, mueve el conejo con WASD o flechas y arrastra para girar la cámara baja. Elevar y Bajar moldean al pulsar o arrastrar; Árbol, Flores y Banco se colocan en césped libre. Lleva tu isla al 100 % de calidez.",
+      ko: "이웃이 부탁한 반짝이는 자리를 눌러 꽃·나무·벤치를 놓아 주세요. 하나를 들어주면 다음 부탁이 이어집니다. 산책 도구에서는 화면의 화살표나 WASD로 토끼를 움직이고 드래그로 낮은 3인칭 카메라를 돌립니다. 올리기·내리기는 땅을 누르거나 드래그해 지형을 빚고, 나무·꽃·벤치는 원하는 풀밭을 눌러 배치합니다. 포근함 100%의 나만의 섬을 만들어보세요.",
+      en: "Press the glowing spot a neighbour asks about to place flowers, a tree or a bench; each favour brings the next one. With Roam selected, move the rabbit using the on-screen arrows or WASD and drag to turn the low third-person camera. Raise and Lower sculpt while you press or drag; Tree, Flowers and Bench place a decoration on open grass. Shape your own island toward 100% Cozy.",
+      ja: "住民に頼まれた光る場所を押して、花・木・ベンチを置きましょう。一つかなえると次のお願いが届きます。散歩では画面の矢印またはWASDでうさぎを動かし、ドラッグで低い三人称カメラを回します。盛る・下げるは押すかドラッグして地形を作り、木・花・ベンチは空いた草地を押して配置します。居心地100%の島を作りましょう。",
+      zh: "点击邻居拜托的发光位置，放上鲜花、树木或长椅；完成一个，就会有下一个请求。选择散步后，用屏幕上的箭头或WASD键移动小兔，拖动旋转低位第三人称镜头。抬高与压低可在按住或拖动时塑造地形；树木、鲜花与长椅可放在空草地上。把自己的岛屿布置到100%温馨吧。",
+      fr: "Touchez l'endroit lumineux demandé par un voisin pour y poser des fleurs, un arbre ou un banc ; chaque service rendu en amène un autre. En mode Flâner, déplacez le lapin avec les flèches à l'écran ou WASD et glissez pour tourner la caméra basse. Monter et Baisser sculptent en appuyant ou glissant ; Arbre, Fleurs et Banc se posent sur l'herbe libre. Créez votre île jusqu'à 100 % de douceur.",
+      es: "Pulsa el punto brillante que te pide un vecino para poner flores, un árbol o un banco; cada favor trae el siguiente. Con Pasear seleccionado, mueve el conejo con las flechas en pantalla o WASD y arrastra para girar la cámara baja. Elevar y Bajar moldean al pulsar o arrastrar; Árbol, Flores y Banco se colocan en césped libre. Lleva tu isla al 100 % de calidez.",
     },
     rules: {
       ko: [
