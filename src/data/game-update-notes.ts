@@ -136,15 +136,15 @@ export const GAME_UPDATE_NOTES: Record<string, GameUpdateNote> = {
     },
   },
   "mallow-isle": {
-    date: "2026-12-08",
-    pr: 251,
+    date: "2026-12-28",
+    pr: 334,
     lines: {
-      ko: ["채워 나갈 섬 목표 20개가 생겼고, 목표마다 달성 카드가 떠요.", "땅을 다듬고 심을 때 소리가 나고, 바람 부는 초원 소리가 깔려요.", "섬은 이 기기에 저장되고, 키보드로도 가꿀 수 있어요."],
-      en: ["20 island goals to tick off, each with its own clear card.", "Sculpting and planting have sounds over a breezy meadow.", "Your island saves on this device, and you can build by keyboard."],
-      ja: ["20個の島の目標が加わり、達成するたびにカードが出ます。", "地形づくりや植え付けに音が付き、風の吹く草原の音が流れます。", "島はこの端末に保存され、キーボードでも作れます。"],
-      zh: ["新增 20 个小岛目标，每完成一个都会弹出卡片。", "塑造地形和种植都有音效，背景是微风吹拂的草地。", "小岛保存在本设备上，也可以用键盘建造。"],
-      fr: ["20 objectifs d'île à cocher, chacun avec sa carte de réussite.", "Modeler et planter ont leurs sons, sur fond de prairie venteuse.", "Votre île est gardée sur cet appareil et se construit aussi au clavier."],
-      es: ["20 objetivos de isla por cumplir, cada uno con su tarjeta de logro.", "Moldear y plantar tienen sonido, con una pradera con brisa de fondo.", "Tu isla se guarda en este dispositivo y también se construye con teclado."],
+      ko: ["자리를 비워도 자라는 방치형 게임이 됐어요. 돌아오면 모아 둔 것을 받아요.", "섬이 여덟 개로 늘었고, 이웃 10마리의 의뢰를 들어주며 등대를 켜요.", "수집품 56가지와 배 여행이 생겼어요. 꾸며 둔 섬은 그대로 첫 섬이 돼요."],
+      en: ["Now an idle game: the islands grow while you're away.", "Eight islands, ten neighbours and 48 story requests to light the way.", "56 finds and boat trips. The island you decorated is still your first."],
+      ja: ["留守のあいだも育つ放置ゲームになりました。戻ったら集まった分を受け取れます。", "島が八つに増え、10匹の住民の依頼に応えて灯台をともします。", "収集品56種類と船旅が加わりました。飾った島はそのまま最初の島になります。"],
+      zh: ["变成了放置游戏：你不在时小岛也会生长，回来就能领取收获。", "小岛增加到八座，帮10位邻居完成委托，点亮灯塔。", "新增56种收集品和乘船出行。以前布置的小岛就是你的第一座岛。"],
+      fr: ["C'est maintenant un jeu idle : les îles poussent en votre absence.", "Huit îles, dix voisins et 48 demandes pour rallumer les phares.", "56 trouvailles et des sorties en bateau. Votre île décorée reste la première."],
+      es: ["Ahora es un juego idle: las islas crecen cuando no estás.", "Ocho islas, diez vecinos y 48 encargos para encender los faros.", "56 hallazgos y viajes en barco. La isla que decoraste sigue siendo la primera."],
     },
   },
   "spirit-vale": {

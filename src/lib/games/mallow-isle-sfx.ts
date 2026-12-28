@@ -8,6 +8,12 @@
 //   erase     tidying a decoration away: two straw-broom strokes
 //   blocked   no room there (crowded, shoreline, full): a muted double knock on wood
 //   goal      an island goal reached: three bell notes climbing
+//   sell      goods sold: a handful of coins into a wooden tray
+//   grow      a bed gets better: a rising pluck; doubled adds a small chord
+//   water     the watering can: a soft patter
+//   find      something picked up: two glassy notes; a new one gets a third
+//   light     a lighthouse lit: a warm swell, then the bell
+//   sail      the boat leaves: canvas and a wave
 //   allGoals  every goal reached: a longer bell phrase with a sparkle tail
 // Ambience: a sea breeze with a slow, soft pad chord and a rare bird, quiet under play.
 // One AudioContext per island; sound is decoration, so every call swallows audio errors.
@@ -25,6 +31,12 @@ export interface MallowIsleSfx {
   blocked(): void;
   goal(): void;
   allGoals(): void;
+  sell(): void;
+  grow(doubled?: boolean): void;
+  water(): void;
+  find(isNew?: boolean): void;
+  light(): void;
+  sail(): void;
   setAmbience(on: boolean): void;
   setMuted(muted: boolean): void;
   close(): void;
@@ -256,6 +268,42 @@ export function createMallowIsleSfx(resolveCtor: () => Ctor | undefined = defaul
     allGoals() {
       [783.99, 1046.5, 1318.51, 1567.98, 2093].forEach((f, i) => bell(i * 0.13, f, 0.045, 1.0));
       for (let i = 0; i < 10; i += 1) hiss(0.7 + i * 0.06, 0.05, 0.04, 3000 + i * 250, 2);
+    },
+    sell() {
+      [1760, 2093, 1864.66, 2349.32].forEach((f, i) => {
+        tone("sine", f, f * 0.99, i * 0.045, 0.16, 0.045);
+        tone("sine", f * 1.51, f * 1.5, i * 0.045, 0.07, 0.016);
+        hiss(i * 0.045, 0.02, 0.05, 3800, 3);
+      });
+      tone("triangle", 330, 262, 0.17, 0.1, 0.05);
+    },
+    grow(doubled = false) {
+      tone("triangle", 523.25, 659.25, 0, 0.1, 0.06);
+      tone("sine", 1046.5, 1318.51, 0.02, 0.12, 0.03);
+      hiss(0, 0.04, 0.06, 2200, 2);
+      if (doubled) [783.99, 987.77, 1174.66].forEach((f, i) => bell(0.09 + i * 0.07, f, 0.045, 0.5));
+    },
+    water() {
+      for (let i = 0; i < 9; i += 1) {
+        hiss(i * 0.055, 0.09, 0.13, 2400 + ((i * 7) % 5) * 380, 2.4);
+        tone("sine", 900 + ((i * 5) % 7) * 90, 640, i * 0.055 + 0.01, 0.06, 0.055);
+      }
+    },
+    find(isNew = false) {
+      bell(0, 1318.51, 0.05, 0.5);
+      bell(0.1, 1760, 0.05, 0.6);
+      if (isNew) { bell(0.2, 2217.46, 0.045, 0.8); for (let i = 0; i < 6; i += 1) hiss(0.24 + i * 0.05, 0.04, 0.04, 3400 + i * 300, 2); }
+    },
+    light() {
+      // The lamp catches: breath, warm swell, then the harbour bell answers.
+      hiss(0, 0.5, 0.14, 500, 0.8, "bandpass", 1600, 0.2);
+      [261.63, 392, 523.25].forEach((f, i) => tone("triangle", f, f, 0.18 + i * 0.09, 1.3, 0.045));
+      [1046.5, 1567.98, 2093].forEach((f, i) => bell(0.75 + i * 0.16, f, 0.045, 0.9));
+    },
+    sail() {
+      hiss(0, 0.6, 0.18, 420, 0.7, "bandpass", 1100, 0.22);
+      hiss(0.32, 0.55, 0.12, 1300, 0.7, "bandpass", 520, 0.16);
+      tone("sine", 330, 440, 0.06, 0.4, 0.035);
     },
     setAmbience(on) {
       ambienceWanted = on;

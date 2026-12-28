@@ -22,10 +22,10 @@ export function modelRandom(seed: number): () => number {
   };
 }
 
-type Part = THREE.BufferGeometry;
+export type Part = THREE.BufferGeometry;
 
 /** Colours a part from `low` to `high` along its own height, and drops what merging does not need. */
-function paint(source: Part, low: string, high = low, shift = 0): Part {
+export function paint(source: Part, low: string, high = low, shift = 0): Part {
   const geometry = source.index ? source.toNonIndexed() : source;
   geometry.deleteAttribute("uv");
   geometry.computeBoundingBox();
@@ -44,7 +44,7 @@ function paint(source: Part, low: string, high = low, shift = 0): Part {
   return geometry;
 }
 
-function merge(parts: Part[]): Part {
+export function merge(parts: Part[]): Part {
   const merged = mergeGeometries(parts, false);
   parts.forEach((part) => part.dispose());
   merged.computeBoundingSphere();
@@ -55,7 +55,7 @@ const bump = (x: number, y: number, z: number) =>
   Math.sin(x * 3.1 + y * 1.7) * 0.5 + Math.sin(y * 4.3 - z * 2.9) * 0.3 + Math.sin(z * 5.3 + x * 4.1) * 0.2;
 
 /** A ball pushed in and out by a smooth noise: foliage, rocks and cloud puffs. */
-function lumpy(radius: number, detail: number, amount: number, seed: number, faceted = false): Part {
+export function lumpy(radius: number, detail: number, amount: number, seed: number, faceted = false): Part {
   const raw = new THREE.IcosahedronGeometry(radius, detail);
   raw.deleteAttribute("uv");
   raw.deleteAttribute("normal");
@@ -72,10 +72,10 @@ function lumpy(radius: number, detail: number, amount: number, seed: number, fac
   return geometry;
 }
 
-interface Puff { x: number; y: number; z: number; r: number }
+export interface Puff { x: number; y: number; z: number; r: number }
 
 /** Leaves laid over a set of puffs. Each is a small folded diamond that faces outward and takes the light of the crown. */
-function leaves(puffs: Puff[], count: number, size: number, palette: readonly string[], random: () => number): Part {
+export function leaves(puffs: Puff[], count: number, size: number, palette: readonly string[], random: () => number): Part {
   const positions: number[] = [];
   const normals: number[] = [];
   const colors: number[] = [];
@@ -121,7 +121,7 @@ function leaves(puffs: Puff[], count: number, size: number, palette: readonly st
   return geometry;
 }
 
-function limb(from: [number, number, number], to: [number, number, number], r0: number, r1: number, low: string, high: string): Part {
+export function limb(from: [number, number, number], to: [number, number, number], r0: number, r1: number, low: string, high: string): Part {
   const a = new THREE.Vector3(...from);
   const b = new THREE.Vector3(...to);
   const geometry = paint(new THREE.CylinderGeometry(r1, r0, a.distanceTo(b), 9, 3), low, high);
@@ -133,7 +133,7 @@ function limb(from: [number, number, number], to: [number, number, number], r0: 
 export interface TreeModel { trunk: Part; crown: Part; pivot: number }
 
 /** 0 = round leafy tree, 1 = pink blossom tree, 2 = pine. */
-export function buildTree(variant: number, detail: "high" | "low"): TreeModel {
+export function buildTree(variant: number, detail: "high" | "low", foliage?: readonly string[]): TreeModel {
   const random = modelRandom(71 + variant * 13);
   const rich = detail === "high";
   if (variant % 3 === 2) {
@@ -152,7 +152,7 @@ export function buildTree(variant: number, detail: "high" | "low"): TreeModel {
       }
       cone.computeVertexNormals();
       cone.translate(0, y, 0);
-      crown.push(paint(cone, C.pine[0], C.pine[1]));
+      crown.push(paint(cone, foliage?.[0] ?? C.pine[0], foliage?.[1] ?? C.pine[1]));
     }
     return { trunk: limb([0, 0, 0], [0, 1.1, 0], 0.2, 0.15, C.barkDark, C.bark), crown: merge(crown), pivot: 1.25 };
   }
@@ -166,7 +166,7 @@ export function buildTree(variant: number, detail: "high" | "low"): TreeModel {
     }
   }
   puffs.push({ x: 0.08, y: 1.25, z: 0, r: 0.6 });
-  const tones = blossom ? C.blossom : C.leaf;
+  const tones = foliage ?? (blossom ? C.blossom : C.leaf);
   const crown = puffs.map((puff, i) => paint(lumpy(puff.r * 0.96, rich ? 3 : 2, 0.07, i * 2.1), tones[0], tones[1], -0.03).translate(puff.x, puff.y, puff.z));
   crown.push(leaves(puffs, rich ? 3_000 : 1_100, rich ? 0.075 : 0.11, tones, random));
   const trunk = merge([
@@ -178,7 +178,7 @@ export function buildTree(variant: number, detail: "high" | "low"): TreeModel {
   return { trunk, crown: merge(crown), pivot: 1.95 };
 }
 
-function flower(x: number, z: number, height: number, size: number, petal: string, random: () => number): Part[] {
+export function flower(x: number, z: number, height: number, size: number, petal: string, random: () => number): Part[] {
   const lean = (random() - 0.5) * 0.18;
   const top: [number, number, number] = [x + lean, height, z + lean * 0.5];
   const parts = [limb([x, 0, z], top, 0.022, 0.018, C.stem, C.leafPale)];
@@ -208,7 +208,7 @@ export function buildFlowers(variant: number): Part {
   return merge(parts);
 }
 
-const box = (w: number, h: number, d: number, r = 0.04) => new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.2, h / 2.2, d / 2.2));
+export const box = (w: number, h: number, d: number, r = 0.04) => new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.2, h / 2.2, d / 2.2));
 
 export function buildBench(): Part {
   const parts: Part[] = [];
@@ -303,7 +303,7 @@ export function buildCloud(seed: number): Part {
 }
 
 /** An arched panel: doors, windows and their frames. */
-function arch(width: number, height: number, depth: number): Part {
+export function arch(width: number, height: number, depth: number): Part {
   const shape = new THREE.Shape();
   const half = width / 2;
   shape.moveTo(-half, 0);
@@ -314,7 +314,7 @@ function arch(width: number, height: number, depth: number): Part {
   return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 1, curveSegments: 10 });
 }
 
-function tiledSlope(width: number, length: number, random: () => number): Part[] {
+export function tiledSlope(width: number, length: number, random: () => number, tones: readonly string[] = C.roofTiles): Part[] {
   const parts: Part[] = [];
   const rows = Math.round(length / 0.22);
   const columns = Math.round(width / 0.27);
@@ -322,8 +322,8 @@ function tiledSlope(width: number, length: number, random: () => number): Part[]
     for (let column = 0; column < columns; column += 1) {
       const x = (column + 0.5 + (row % 2 ? 0.25 : -0.25)) * (width / columns) - width / 2;
       const tile = box(width / columns - 0.012, 0.055, 0.32, 0.026);
-      const tone = Math.floor(random() * C.roofTiles.length);
-      parts.push(paint(tile, C.roofTiles[tone], C.roofTiles[tone], (random() - 0.5) * 0.05).rotateX(0.1).translate(x, 0.04 + random() * 0.012, (row + 0.5) * (length / rows)));
+      const tone = Math.floor(random() * tones.length);
+      parts.push(paint(tile, tones[tone], tones[tone], (random() - 0.5) * 0.05).rotateX(0.1).translate(x, 0.04 + random() * 0.012, (row + 0.5) * (length / rows)));
     }
   }
   return parts;
@@ -428,12 +428,12 @@ export function buildCottage(): CottageModel {
 }
 
 /** One tuft of grass: five bent blades, dark at the root and light at the tip. */
-export function buildGrassTuft(): Part {
+export function buildGrassTuft(root: string = C.grassLow, tip: string = C.grassTip): Part {
   const random = modelRandom(9);
   const positions: number[] = [];
   const colors: number[] = [];
-  const low = new THREE.Color(C.grassLow).multiplyScalar(0.86);
-  const high = new THREE.Color(C.grassTip);
+  const low = new THREE.Color(root).multiplyScalar(0.86);
+  const high = new THREE.Color(tip);
   for (let i = 0; i < 6; i += 1) {
     const angle = (i / 6) * Math.PI * 2 + random();
     const x = Math.cos(angle) * 0.07;

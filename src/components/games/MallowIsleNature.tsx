@@ -6,7 +6,6 @@ import { MALLOW_ART } from "../../lib/games/mallow-isle-art";
 import {
   buildBench,
   buildCloud,
-  buildCottage,
   buildFence,
   buildFlowers,
   buildGrassTuft,
@@ -15,6 +14,9 @@ import {
   buildTree,
   modelRandom,
 } from "../../lib/games/mallow-isle-models";
+import { LIGHTHOUSE_SPOT, SPOT_RADIUS } from "../../lib/games/mallow-isle-idle";
+import { buildIsleTree, buildLandmark, buildSails } from "../../lib/games/mallow-isle-place-models";
+import { isleTheme, type IsleTheme } from "../../lib/games/mallow-isle-themes";
 import { COTTAGE_SPOT, islePathX } from "../../lib/games/mallow-isle-wishes";
 
 /** The scenery of Mallow Isle: sky, sea, ground cover, cottage and plants. Models come from mallow-isle-models.ts. */
@@ -34,7 +36,7 @@ const NOISE_GLSL = /* glsl */ `
 `;
 
 /** Matte vertex-coloured surface with a soft light rim, shared by everything built in mallow-isle-models. */
-function createSoftMaterial(): THREE.MeshStandardMaterial {
+export function createSoftMaterial(): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -49,13 +51,13 @@ function createSoftMaterial(): THREE.MeshStandardMaterial {
 }
 
 /** Grass, path, sand and bare rock drawn per pixel, so the coarse sculpting grid does not show in the colour. */
-export function createGroundMaterial(): THREE.MeshStandardMaterial {
+export function createGroundMaterial(theme: IsleTheme): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ roughness: 0.96, metalness: 0 });
   const color = (hex: string) => ({ value: new THREE.Color(hex) });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
-      uGrassLow: color(C.grassLow), uGrassHigh: color(C.grassHigh), uGrassTip: color(C.grassTip),
-      uSand: color(C.sand), uPath: color(C.path), uRockA: color(C.rock[0]), uRockB: color(C.rock[1]),
+      uGrassLow: color(theme.ground.low), uGrassHigh: color(theme.ground.high), uGrassTip: color(theme.ground.tip),
+      uSand: color(theme.ground.sand), uPath: color(theme.ground.path), uRockA: color(theme.ground.rock[0]), uRockB: color(theme.ground.rock[1]),
     });
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vIsle; varying vec3 vIsleNormal;")
@@ -88,15 +90,15 @@ export function createGroundMaterial(): THREE.MeshStandardMaterial {
   return material;
 }
 
-function createSeaMaterial(): THREE.ShaderMaterial {
+function createSeaMaterial(theme: IsleTheme): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
-      uShallow: { value: new THREE.Color("#a5e6d6") },
-      uSea: { value: new THREE.Color(C.sea) },
-      uDeep: { value: new THREE.Color(C.seaDeep) },
-      uFoam: { value: new THREE.Color(C.foam) },
-      uHaze: { value: new THREE.Color(C.haze) },
+      uShallow: { value: new THREE.Color(theme.sea.shallow) },
+      uSea: { value: new THREE.Color(theme.sea.sea) },
+      uDeep: { value: new THREE.Color(theme.sea.deep) },
+      uFoam: { value: new THREE.Color(theme.sea.foam) },
+      uHaze: { value: new THREE.Color(theme.sky.haze) },
     },
     vertexShader: /* glsl */ `
       varying vec2 vSea;
@@ -129,12 +131,12 @@ function createSeaMaterial(): THREE.ShaderMaterial {
   });
 }
 
-function Sky() {
+function Sky({ theme }: { theme: IsleTheme }) {
   const geometry = useMemo(() => {
     const dome = new THREE.SphereGeometry(150, 24, 18);
-    const top = new THREE.Color(C.skyTop);
-    const mid = new THREE.Color(C.sky);
-    const haze = new THREE.Color(C.haze);
+    const top = new THREE.Color(theme.sky.top);
+    const mid = new THREE.Color(theme.sky.mid);
+    const haze = new THREE.Color(theme.sky.haze);
     const color = new THREE.Color();
     const position = dome.getAttribute("position");
     const colors = new Float32Array(position.count * 3);
@@ -146,16 +148,34 @@ function Sky() {
     }
     dome.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     return dome;
-  }, []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  }, [theme]);
+  const stars = useMemo(() => {
+    if (!theme.stars) return null;
+    const random = modelRandom(909);
+    const points: number[] = [];
+    for (let i = 0; i < 260; i += 1) {
+      const turn = random() * Math.PI * 2;
+      const lift = 0.16 + random() * 1.3;
+      points.push(Math.cos(turn) * Math.cos(lift) * 140, Math.sin(lift) * 140, Math.sin(turn) * Math.cos(lift) * 140);
+    }
+    return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  }, [theme]);
+  useEffect(() => () => { geometry.dispose(); stars?.dispose(); }, [geometry, stars]);
   return (
-    <mesh geometry={geometry} renderOrder={-2}>
-      <meshBasicMaterial vertexColors side={THREE.BackSide} fog={false} depthWrite={false} toneMapped={false} />
-    </mesh>
+    <>
+      <mesh geometry={geometry} renderOrder={-2}>
+        <meshBasicMaterial vertexColors side={THREE.BackSide} fog={false} depthWrite={false} toneMapped={false} />
+      </mesh>
+      {stars && (
+        <points geometry={stars} renderOrder={-1}>
+          <pointsMaterial color={C.sparkle} size={2.4} sizeAttenuation={false} fog={false} transparent opacity={0.85} depthWrite={false} toneMapped={false} />
+        </points>
+      )}
+    </>
   );
 }
 
-function Clouds({ coarse, still }: { coarse: boolean; still: boolean }) {
+function Clouds({ theme, coarse, still }: { theme: IsleTheme; coarse: boolean; still: boolean }) {
   const group = useRef<THREE.Group>(null);
   const models = useMemo(() => [1, 2, 3].map(buildCloud), []);
   useEffect(() => () => models.forEach((model) => model.dispose()), [models]);
@@ -175,7 +195,7 @@ function Clouds({ coarse, still }: { coarse: boolean; still: boolean }) {
     <group ref={group}>
       {banks.map((bank, i) => (
         <mesh key={i} geometry={models[bank.model]} position={[bank.x, bank.y, bank.z]} rotation-y={bank.turn} scale={bank.scale}>
-          <meshBasicMaterial vertexColors fog={false} toneMapped={false} />
+          <meshBasicMaterial vertexColors color={theme.cloud} fog={false} toneMapped={false} />
         </mesh>
       ))}
     </group>
@@ -183,12 +203,12 @@ function Clouds({ coarse, still }: { coarse: boolean; still: boolean }) {
 }
 
 /** Grass tufts and little white flowers scattered once; only their height follows the ground when it is sculpted. */
-function GroundCover({ heights, coarse, still }: { heights: number[]; coarse: boolean; still: boolean }) {
+function GroundCover({ heights, spots: beds, theme, coarse, still }: SceneryProps & { theme: IsleTheme }) {
   const grass = useRef<THREE.InstancedMesh>(null);
   const daisies = useRef<THREE.InstancedMesh>(null);
   const spots = useMemo(() => {
     const random = modelRandom(1_234);
-    const total = coarse ? 1_500 : 5_200;
+    const total = Math.round((coarse ? 1_500 : 5_200) * theme.grass);
     const list: { x: number; z: number; turn: number; size: number }[] = [];
     while (list.length < total) {
       const x = (random() * 2 - 1) * 12;
@@ -196,12 +216,14 @@ function GroundCover({ heights, coarse, still }: { heights: number[]; coarse: bo
       if (Math.hypot(x, z) > 11.6) continue;
       if (z > -0.3 && Math.abs(x - islePathX(z)) < 0.62) continue;
       if (Math.hypot(x - COTTAGE_SPOT.x, z - COTTAGE_SPOT.z) < 1.5) continue;
+      if (Math.hypot(x - LIGHTHOUSE_SPOT[0], z - LIGHTHOUSE_SPOT[1]) < 1.1) continue;
+      if (beds.some(([bx, bz]) => Math.abs(x - bx) < 1.35 && Math.abs(z - bz) < 1.1)) continue;
       list.push({ x, z, turn: random() * 6.28, size: 0.75 + random() * 0.75 });
     }
     return list;
-  }, [coarse]);
-  const daisyCount = coarse ? 70 : 170;
-  const tuft = useMemo(buildGrassTuft, []);
+  }, [beds, coarse, theme]);
+  const daisyCount = Math.min(spots.length, coarse ? 70 : 170);
+  const tuft = useMemo(() => buildGrassTuft(theme.ground.low, theme.ground.tip), [theme]);
   const time = useMemo(() => ({ value: 0 }), []);
   const material = useMemo(() => {
     const blades = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
@@ -243,7 +265,7 @@ function GroundCover({ heights, coarse, still }: { heights: number[]; coarse: bo
   });
   return (
     <>
-      <instancedMesh ref={grass} args={[tuft, material, spots.length]} receiveShadow frustumCulled={false} />
+      <instancedMesh key={spots.length} ref={grass} args={[tuft, material, spots.length]} receiveShadow frustumCulled={false} />
       <instancedMesh ref={daisies} args={[undefined, undefined, daisyCount]} frustumCulled={false}>
         <coneGeometry args={[0.055, 0.03, 7]} />
         <meshStandardMaterial color={C.cloud} emissive={C.pollen[1]} emissiveIntensity={0.12} roughness={0.9} />
@@ -290,27 +312,37 @@ const FENCES: readonly (readonly (readonly [number, number])[])[] = [
   [[-0.4, -0.1], [-2, -0.3], [-3.6, 0.2]],
 ];
 
-function Cottage({ heights, soft, still }: { heights: number[]; soft: THREE.Material; still: boolean }) {
-  const model = useMemo(buildCottage, []);
+/** The house at the end of the path. Each island has its own; the mill's sails turn and the chimneys smoke. */
+const SMOKE: Partial<Record<number, readonly [number, number, number, number]>> = { 0: [0.95, 3.45, -0.42, 1], 1: [0.95, 3.4, -0.45, 1], 4: [0.7, 0.3, 1.1, 2.6], 5: [-0.7, 1.9, -0.3, 0.8] };
+function Landmark({ heights, soft, still, island, night }: { heights: number[]; soft: THREE.Material; still: boolean; island: number; night: boolean }) {
+  const model = useMemo(() => buildLandmark(island), [island]);
+  const sails = useMemo(() => (island === 3 ? buildSails() : null), [island]);
   const smoke = useRef<THREE.Group>(null);
-  useEffect(() => () => { model.house.dispose(); model.glass.dispose(); }, [model]);
+  const wheel = useRef<THREE.Mesh>(null);
+  useEffect(() => () => { model.solid.dispose(); model.glow?.dispose(); sails?.dispose(); }, [model, sails]);
   const y = sampleTerrainHeight(heights, COTTAGE_SPOT.x, COTTAGE_SPOT.z);
-  useFrame((state) => {
-    if (still || !smoke.current) return;
+  const from = SMOKE[island];
+  useFrame((state, delta) => {
+    if (still) return;
+    if (wheel.current) wheel.current.rotation.z -= delta * 0.55;
+    if (!smoke.current || !from) return;
     smoke.current.children.forEach((puff, i) => {
       const t = (state.clock.elapsedTime * 0.16 + i / 4) % 1;
-      puff.position.set(0.95 + t * t * 0.9, 3.45 + t * 1.7, -0.42 + Math.sin(t * 5 + i) * 0.1);
-      puff.scale.setScalar(0.1 + t * 0.3);
-      ((puff as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = Math.sin(t * Math.PI) * 0.6;
+      puff.position.set(from[0] + t * t * 0.9 + (i - 1.5) * (from[3] - 1) * 0.35, from[1] + t * 1.7, from[2] + Math.sin(t * 5 + i) * 0.1);
+      puff.scale.setScalar((0.1 + t * 0.3) * from[3]);
+      ((puff as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = Math.sin(t * Math.PI) * (from[3] > 2 ? 0.34 : 0.6);
     });
   });
   return (
     <group position={[COTTAGE_SPOT.x, y - 0.06, COTTAGE_SPOT.z]} rotation-y={-0.35}>
-      <mesh castShadow receiveShadow geometry={model.house} material={soft} />
-      <mesh geometry={model.glass}>
-        <meshStandardMaterial color={C.windowGlow} emissive={C.focus} emissiveIntensity={0.4} roughness={0.4} />
-      </mesh>
-      {!still && (
+      <mesh castShadow receiveShadow geometry={model.solid} material={soft} />
+      {model.glow && (
+        <mesh geometry={model.glow}>
+          <meshStandardMaterial color={C.windowGlow} emissive={C.focus} emissiveIntensity={night ? 1.1 : 0.4} roughness={0.4} />
+        </mesh>
+      )}
+      {sails && <mesh ref={wheel} castShadow geometry={sails} material={soft} position={[0, 2.95, 1.28]} />}
+      {!still && from && (
         <group ref={smoke}>
           {[0, 1, 2, 3].map((i) => (
             <mesh key={i}>
@@ -324,8 +356,42 @@ function Cottage({ heights, soft, still }: { heights: number[]; soft: THREE.Mate
   );
 }
 
-function Rocks({ heights, soft }: { heights: number[]; soft: THREE.Material }) {
-  const rocks = useMemo(() => [2, 5, 9].map((seed) => buildRock(seed)), []);
+/** The trees of islands two to eight: scattered once, clear of the path, the beds and the view from the beach. */
+function Grove({ heights, spots, theme, models, coarse, still }: { heights: number[]; spots: readonly (readonly [number, number])[]; theme: IsleTheme; models: IsleModels; coarse: boolean; still: boolean }) {
+  const shapes = useMemo(() => theme.trees.map(({ shape, leaf }) => buildIsleTree(shape, coarse ? "low" : "high", leaf)), [theme, coarse]);
+  useEffect(() => () => shapes.forEach((tree) => { tree.trunk.dispose(); tree.crown.dispose(); }), [shapes]);
+  const trees = useMemo(() => {
+    const random = modelRandom(400 + theme.terrain);
+    const list: Decoration[] = [];
+    for (let tries = 0; list.length < theme.treeCount && tries < 900; tries += 1) {
+      const angle = random() * Math.PI * 2;
+      const r = 5.4 + random() * 5.4;
+      const [x, z] = [Math.cos(angle) * r, Math.sin(angle) * r];
+      if (z > 5 && Math.abs(x) < 7.6) continue;
+      if (Math.hypot(x - COTTAGE_SPOT.x, z - COTTAGE_SPOT.z) < 3.4 || Math.hypot(x - LIGHTHOUSE_SPOT[0], z - LIGHTHOUSE_SPOT[1]) < 2.7) continue;
+      if (spots.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < SPOT_RADIUS + 1.2)) continue;
+      // Keep the lighthouse in view from the beach.
+      if (z < 4 && Math.abs((x - 1.5) * -14.2 - (z - 8) * -9.9) / 17.3 < 1.1 && x < 0) continue;
+      if (list.some((tree) => Math.hypot(tree.x - x, tree.z - z) < 1.9)) continue;
+      list.push({ id: `grove-${list.length}`, type: "tree", x, z, rotation: random() * 6.28, variant: list.length, scale: 0.8 + random() * 0.45 } as Decoration);
+    }
+    return list;
+  }, [spots, theme]);
+  if (!shapes.length) return null;
+  const grove = { ...models, trees: shapes };
+  return (
+    <>
+      {trees.map((tree) => (
+        <group key={tree.id} position={[tree.x, sampleTerrainHeight(heights, tree.x, tree.z), tree.z]} scale={(tree as Decoration & { scale: number }).scale}>
+          <DecorationShape decoration={{ ...tree, variant: tree.variant % shapes.length }} models={grove} coarse={coarse} still={still} />
+        </group>
+      ))}
+    </>
+  );
+}
+
+function Rocks({ heights, soft, island }: { heights: number[]; soft: THREE.Material; island: number }) {
+  const rocks = useMemo(() => [2, 5, 9].map((seed) => buildRock(seed, island < 5)), [island]);
   const islets = useMemo(() => [1, 4].map(buildIslet), []);
   useEffect(() => () => [...rocks, ...islets].forEach((model) => model.dispose()), [rocks, islets]);
   const spots = useMemo(() => {
@@ -344,43 +410,54 @@ function Rocks({ heights, soft }: { heights: number[]; soft: THREE.Material }) {
         <mesh key={i} castShadow receiveShadow geometry={rocks[rock.model]} material={soft}
           position={[rock.x, sampleTerrainHeight(heights, rock.x, rock.z) + rock.size * 0.2, rock.z]} rotation-y={rock.turn} scale={rock.size} />
       ))}
-      {([[-24, -34, 1.7, 0], [27, -30, 1.9, 1], [7, -48, 2.2, 0], [-42, -9, 2, 1], [38, 2, 1.7, 0], [-30, 27, 1.6, 1], [26, 31, 1.6, 0]] as const).map(([x, z, size, model], i) => (
+      {island !== 7 && ([[-24, -34, 1.7, 0], [27, -30, 1.9, 1], [7, -48, 2.2, 0], [-42, -9, 2, 1], [38, 2, 1.7, 0], [-30, 27, 1.6, 1], [26, 31, 1.6, 0]] as const).map(([x, z, size, model], i) => (
         <mesh key={`islet-${i}`} geometry={islets[model]} material={soft} position={[x, -0.3, z]} rotation-y={i * 1.4} scale={size} />
       ))}
     </>
   );
 }
 
-function Petals({ coarse }: { coarse: boolean }) {
+/** What floats in the air: petals, falling leaves, snow, fireflies, or little puffs of cloud. */
+const DRIFT = {
+  petals: { colors: [C.blossom[2], C.blossom[1], C.leaf[1]], size: 0.055, fall: 0.32, wind: 1, glow: false, many: 1 },
+  steam: { colors: ["#e98544", "#f0bd55", "#c9502f"], size: 0.08, fall: 0.36, wind: 0.8, glow: false, many: 1 },
+  leaves: { colors: ["#c4c26a", "#a1a94e", "#d9a95a"], size: 0.07, fall: 0.4, wind: 0.8, glow: false, many: 0.9 },
+  snow: { colors: ["#ffffff", "#f1f8ff", "#ffffff"], size: 0.045, fall: 0.75, wind: 0.35, glow: false, many: 5 },
+  fireflies: { colors: ["#ffe08a", "#ffd166", "#fff3c4"], size: 0.05, fall: -0.1, wind: 0.22, glow: true, many: 1.6 },
+  puffs: { colors: ["#ffffff", "#fbe2f3", "#e6f0ff"], size: 0.11, fall: -0.08, wind: 0.4, glow: true, many: 1 },
+} as const;
+function DriftThings({ theme, coarse }: { theme: IsleTheme; coarse: boolean }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const count = coarse ? 16 : 34;
+  const look = DRIFT[theme.drift];
+  const count = Math.round((coarse ? 16 : 34) * look.many);
   const seeds = useMemo(() => {
     const random = modelRandom(8);
     return Array.from({ length: count }, () => ({ x: random() * 26 - 13, y: random() * 5, z: random() * 24 - 12, speed: 0.5 + random() * 0.5, phase: random() * 6 }));
   }, [count]);
   useEffect(() => {
     const color = new THREE.Color();
-    seeds.forEach((_, i) => mesh.current?.setColorAt(i, color.set(i % 3 === 2 ? C.leaf[1] : C.blossom[i % 2 ? 1 : 2])));
+    seeds.forEach((_, i) => mesh.current?.setColorAt(i, color.set(look.colors[i % 3])));
     if (mesh.current?.instanceColor) mesh.current.instanceColor.needsUpdate = true;
-  }, [seeds]);
+  }, [seeds, look]);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   useFrame((state) => {
     if (!mesh.current) return;
     const t = state.clock.elapsedTime;
     seeds.forEach((seed, i) => {
-      const x = ((((seed.x + t * seed.speed) + 13) % 26) + 26) % 26 - 13;
-      const y = 5.6 - (((seed.y + t * seed.speed * 0.32) % 5) + 5) % 5 + Math.sin(t * 1.4 + seed.phase) * 0.25;
-      dummy.position.set(x, y, seed.z + Math.sin(t * 0.7 + seed.phase) * 0.8);
+      const x = ((((seed.x + t * seed.speed * look.wind) + 13) % 26) + 26) % 26 - 13;
+      const y = 5.6 - (((seed.y + t * seed.speed * look.fall) % 5) + 5) % 5 + Math.sin(t * 1.4 + seed.phase) * 0.25;
+      dummy.position.set(x, look.glow ? 0.9 + (y - 0.6) * 0.62 : y, seed.z + Math.sin(t * 0.7 + seed.phase) * 0.8);
       dummy.rotation.set(t * 1.3 + seed.phase, t * 0.9, t * 1.1);
+      dummy.scale.setScalar(theme.drift === "fireflies" ? 0.35 + 0.65 * Math.abs(Math.sin(t * 1.1 + seed.phase * 3)) : 1);
       dummy.updateMatrix();
       mesh.current!.setMatrixAt(i, dummy.matrix);
     });
     mesh.current.instanceMatrix.needsUpdate = true;
   });
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, count]} frustumCulled={false}>
-      <circleGeometry args={[0.055, 6]} />
-      <meshBasicMaterial side={THREE.DoubleSide} toneMapped={false} />
+    <instancedMesh key={`${theme.id}-${count}`} ref={mesh} args={[undefined, undefined, count]} frustumCulled={false}>
+      {look.glow ? <sphereGeometry args={[look.size, 8, 6]} /> : <circleGeometry args={[look.size, 6]} />}
+      <meshBasicMaterial side={THREE.DoubleSide} transparent opacity={look.glow ? 0.9 : 1} toneMapped={false} />
     </instancedMesh>
   );
 }
@@ -498,9 +575,13 @@ export function DecorationShape({ decoration, models, coarse, still }: { decorat
   );
 }
 
+interface SceneryProps { heights: number[]; spots: readonly (readonly [number, number])[]; coarse: boolean; still: boolean }
+
 /** Everything around the player that is not placed by hand. */
-export function IsleScenery({ heights, soft, coarse, still }: { heights: number[]; soft: THREE.Material; coarse: boolean; still: boolean }) {
-  const sea = useMemo(createSeaMaterial, []);
+export function IsleScenery({ heights, spots, models, island, coarse, still }: SceneryProps & { models: IsleModels; island: number }) {
+  const theme = useMemo(() => isleTheme(island), [island]);
+  const soft = models.soft;
+  const sea = useMemo(() => createSeaMaterial(theme), [theme]);
   useEffect(() => () => sea.dispose(), [sea]);
   useFrame((state) => {
     if (!still) sea.uniforms.uTime.value = state.clock.elapsedTime;
@@ -509,17 +590,18 @@ export function IsleScenery({ heights, soft, coarse, still }: { heights: number[
   useEffect(() => () => fences.forEach((fence) => fence.dispose()), [fences]);
   return (
     <>
-      <Sky />
-      <Clouds coarse={coarse} still={still} />
+      <Sky theme={theme} />
+      <Clouds theme={theme} coarse={coarse} still={still} />
       <mesh rotation-x={-Math.PI / 2} position-y={0.08} material={sea}>
         <circleGeometry args={[140, 64]} />
       </mesh>
-      <Rocks heights={heights} soft={soft} />
+      <Rocks heights={heights} soft={soft} island={island} />
       <PathStones heights={heights} />
-      <GroundCover heights={heights} coarse={coarse} still={still} />
-      {fences.map((fence, i) => <mesh key={i} castShadow receiveShadow geometry={fence} material={soft} />)}
-      <Cottage heights={heights} soft={soft} still={still} />
-      {!still && <Petals coarse={coarse} />}
+      {theme.grass > 0 && <GroundCover heights={heights} spots={spots} theme={theme} coarse={coarse} still={still} />}
+      {island === 0 && fences.map((fence, i) => <mesh key={i} castShadow receiveShadow geometry={fence} material={soft} />)}
+      <Landmark heights={heights} soft={soft} still={still} island={island} night={theme.stars} />
+      <Grove heights={heights} spots={spots} theme={theme} models={models} coarse={coarse} still={still} />
+      {!still && <DriftThings theme={theme} coarse={coarse} />}
       {!still && <Gulls />}
     </>
   );

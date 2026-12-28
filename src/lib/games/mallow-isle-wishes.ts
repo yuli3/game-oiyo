@@ -9,7 +9,7 @@ import { mixSeed } from "./stage-variety";
 
 export type Neighbour = "fox" | "bear" | "cat";
 export const NEIGHBOUR_HOME: Record<Neighbour, readonly [number, number]> = {
-  fox: [-3.8, 1.5],
+  fox: [-1.5, 1.3],
   bear: [4.7, 2.8],
   cat: [2.8, -5.6],
 };
@@ -27,6 +27,8 @@ export interface IsleWish {
 export const COTTAGE_SPOT = { x: 2.8, z: -1.2, radius: 2.35 } as const;
 /** How close to the mark still counts. */
 export const WISH_REACH = 1.9;
+/** Marks stay this far from the middle of a growing bed. */
+const BED_ROOM = 1.8;
 export const WISH_STORE_KEY = "oiyo:mallow-isle:wishes:v1";
 
 /** The path from the beach to the cottage door, as x for a given z. The ground shader draws the same line. */
@@ -41,7 +43,7 @@ function onPathOrHouse(x: number, z: number): boolean {
 }
 
 /** The next request for this island, or null when there is no room left for it. */
-export function makeIsleWish(decorations: Decoration[], number: number): IsleWish | null {
+export function makeIsleWish(decorations: Decoration[], number: number, beds: readonly (readonly [number, number])[] = []): IsleWish | null {
   const seed = mixSeed(6_113, number + 1);
   const who = ORDER[number % ORDER.length];
   const want = number < 3 ? FIRST_WANTS[number] : FIRST_WANTS[seed % 3];
@@ -56,7 +58,7 @@ export function makeIsleWish(decorations: Decoration[], number: number): IsleWis
       const reach = 1.7 + ring * 0.75;
       const x = Number((homeX + Math.cos(angle) * reach).toFixed(2));
       const z = Number((homeZ + Math.sin(angle) * reach).toFixed(2));
-      if (onPathOrHouse(x, z) || explainPlaceDecoration(decorations, want, x, z)) continue;
+      if (beds.some(([bx, bz]) => Math.hypot(bx - x, bz - z) < BED_ROOM) || onPathOrHouse(x, z) || explainPlaceDecoration(decorations, want, x, z)) continue;
       return { number, who, want, x, z };
     }
   }
