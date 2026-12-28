@@ -39,6 +39,7 @@ import {
   createDefaultMallowSave,
   loadMallowIsle,
   movePlayer,
+  steerPlayer,
   sampleTerrainHeight,
   storeMallowIsle,
   terrainWorldPosition,
@@ -1018,7 +1019,7 @@ function MoveButton({ label, onChange }: { label: string; onChange: (value: numb
   return (
     <button
       type="button"
-      className={`grid size-12 place-items-center text-lg font-black ${PAPER}`}
+      className={`grid size-12 touch-none select-none place-items-center text-lg font-black ${PAPER}`}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         onChange(1);
@@ -1108,7 +1109,7 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
     const steering = Math.hypot(input.x, input.z) > 0.01;
     if (steering) walkTo.current = null;
     let walking = steering;
-    if (steering) pose.current = keepOutOfCottage(movePlayer(pose.current, input.x, input.z, controls.yaw, delta));
+    if (steering) pose.current = keepOutOfCottage(steerPlayer(pose.current, input.x, input.z, controls.yaw, delta));
     else if (walkTo.current) {
       const [dx, dz] = [walkTo.current.x - pose.current.x, walkTo.current.z - pose.current.z];
       const before = pose.current;
