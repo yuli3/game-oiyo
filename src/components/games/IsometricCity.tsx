@@ -232,7 +232,7 @@ const COPY: Record<Locale, Copy> = {
 
 function PreviewCity() {
   return (
-    <div className="relative h-72 overflow-hidden rounded-[2rem] border border-border bg-muted shadow-2xl sm:h-80">
+    <div className="relative h-44 overflow-hidden rounded-[2rem] border border-border bg-muted shadow-2xl sm:h-80">
       <img src="/games/isometric-city-social.png" alt="" className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-muted to-transparent" />
       <span className="absolute right-5 top-5 rounded-full border border-border bg-card/85 px-3 py-1 text-[10px] font-black tracking-[.2em] text-foreground backdrop-blur">LIVE CITY SYSTEMS</span>
@@ -292,26 +292,35 @@ export default function IsometricCity({ locale }: { locale: Locale }) {
     setPhase("loading");
     window.setTimeout(() => setPhase("playing"), 160);
   }, []);
+  // The briefing is taller than the city on phones, so bring the city's top back into view when it appears.
+  useEffect(() => {
+    if (phase !== "playing" || isImmersive) return;
+    const top = containerRef.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) containerRef.current?.scrollIntoView({ block: "start" });
+  }, [phase]);
   const [beginCity, isStarting] = useThrottle(begin, 650);
 
   return (
     <section
       ref={containerRef}
       data-game-surface
-      className={`relative select-none ${
+      className={`relative scroll-mt-20 select-none ${
         isImmersive
           ? "arcade-shell fixed inset-0 z-50 flex h-dvh w-screen flex-col overflow-y-auto overscroll-none bg-background p-2"
           : "overflow-hidden rounded-[2rem] border border-border bg-card shadow-xl"
       }`}
     >
       <div className="absolute right-4 top-4 z-40 flex items-center gap-2">
-        <TiltCityButton
-          onClick={handleShareScore}
-          title={pickText(locale, { ko: "도시 공유", en: "Share City", ja: "街をシェア", zh: "分享城市", fr: "Partager la ville", es: "Compartir ciudad" })}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card/85 text-foreground shadow-sm backdrop-blur transition hover:bg-muted"
-        >
-          {isCopied ? <Check size={16} className="text-primary" /> : <Share2 size={16} />}
-        </TiltCityButton>
+        {/* the running city has its own share button */}
+        {phase !== "playing" && (
+          <TiltCityButton
+            onClick={handleShareScore}
+            title={pickText(locale, { ko: "도시 공유", en: "Share City", ja: "街をシェア", zh: "分享城市", fr: "Partager la ville", es: "Compartir ciudad" })}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card/85 text-foreground shadow-sm backdrop-blur transition hover:bg-muted"
+          >
+            {isCopied ? <Check size={16} className="text-primary" /> : <Share2 size={16} />}
+          </TiltCityButton>
+        )}
         <TiltCityButton
           onClick={togglePortal}
           title={isImmersive ? portalLabels.exit : portalLabels.enter}
@@ -327,9 +336,9 @@ export default function IsometricCity({ locale }: { locale: Locale }) {
           <Scene copy={copy.scene} locale={locale} />
         </Suspense>
       ) : (
-        <div className="grid gap-8 p-5 sm:p-8 lg:grid-cols-[1.02fr_.98fr] lg:items-center lg:p-10">
+        <div className="grid gap-5 p-5 sm:gap-8 sm:p-8 lg:grid-cols-[1.02fr_.98fr] lg:items-center lg:p-10">
           <div className="order-2 lg:order-1">
-            <div className="flex items-center gap-3 mb-3">
+            <div className="mb-3 hidden items-center gap-3 sm:flex">
               <img src={ISOMETRIC_CITY_UI_SPRITES.building} alt="City Skyscraper" className="w-14 h-14 object-contain drop-shadow-md" />
               <img src={ISOMETRIC_CITY_UI_SPRITES.park} alt="Green Park" className="w-14 h-14 object-contain drop-shadow-md" />
               <img src={ISOMETRIC_CITY_UI_SPRITES.hall} alt="City Hall" className="w-14 h-14 object-contain drop-shadow-md" />
@@ -337,15 +346,6 @@ export default function IsometricCity({ locale }: { locale: Locale }) {
             <p className="text-[10px] font-black tracking-[.24em] text-primary">{copy.eyebrow}</p>
             <h2 className="mt-3 text-4xl font-black tracking-[-.04em] text-foreground sm:text-6xl">{copy.title}</h2>
             <p className="mt-4 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">{copy.subtitle}</p>
-            <div className="mt-7 grid gap-3 sm:grid-cols-3">
-              {[Building2, Route, CloudSun].map((Icon, index) => (
-                <div key={copy.features[index].title} className="rounded-2xl border border-border bg-card/75 p-4">
-                  <Icon size={18} className="text-primary" aria-hidden="true" />
-                  <h3 className="mt-3 text-xs font-black text-foreground">{copy.features[index].title}</h3>
-                  <p className="mt-1 text-[11px] leading-5 text-muted-foreground">{copy.features[index].body}</p>
-                </div>
-              ))}
-            </div>
             <div className="mt-7 flex items-center gap-4">
               <TiltCityButton
                 disabled={phase === "loading" || isStarting}
@@ -361,6 +361,15 @@ export default function IsometricCity({ locale }: { locale: Locale }) {
               <Users size={14} aria-hidden="true" /> {copy.localOnly}
             </p>
             {unsupported && <p role="alert" className="mt-3 text-sm font-bold text-destructive">{copy.unavailable}</p>}
+            <div className="mt-7 grid gap-3 sm:grid-cols-3">
+              {[Building2, Route, CloudSun].map((Icon, index) => (
+                <div key={copy.features[index].title} className="rounded-2xl border border-border bg-card/75 p-4">
+                  <Icon size={18} className="text-primary" aria-hidden="true" />
+                  <h3 className="mt-3 text-xs font-black text-foreground">{copy.features[index].title}</h3>
+                  <p className="mt-1 text-[11px] leading-5 text-muted-foreground">{copy.features[index].body}</p>
+                </div>
+              ))}
+            </div>
           </div>
           <div className="order-1 lg:order-2"><PreviewCity /></div>
         </div>

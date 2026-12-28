@@ -394,10 +394,11 @@ export default function IsometricCityScene({ copy, locale = "en" }: Props) {
       </Canvas>
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 p-2.5 sm:p-4">
-        <div className="flex items-start justify-between gap-2">
+        {/* the page's fullscreen button sits in the top right corner: keep that corner free */}
+        <div className="flex flex-col items-start gap-1.5 pr-14 sm:flex-row sm:justify-between sm:gap-2">
           <div className="pointer-events-auto rounded-2xl border border-white/65 bg-white/88 px-3 py-2 shadow-lg shadow-black/5 backdrop-blur-xl">
             <div className="flex items-center gap-2">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#526b48] text-white"><Sparkles size={14} /></span>
+              <span className="grid h-7 shrink-0 w-7 place-items-center rounded-lg bg-[#526b48] text-white"><Sparkles size={14} /></span>
               <div>
                 <p className="text-[9px] font-black tracking-[.18em] text-[#83907d]">
                   {copy.cityName} · {copy.day} {clock.day} · {clock.text}
