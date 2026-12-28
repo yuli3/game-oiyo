@@ -42,6 +42,23 @@ export function parsePlayerLines(playerInputs: string[]): string[] {
     .filter((line) => line !== "");
 }
 
+export interface PartyCheck {
+  /** Players written in this party box. */
+  count: number;
+  /** Lines that do not fit, by their position among the filled lines of this box (1-based). */
+  bad: { line: number; text: string }[];
+}
+
+/** Live check of every party box: how many players it holds and which lines are wrong. */
+export function checkParties(playerInputs: string[], games: number): PartyCheck[] {
+  return playerInputs.map((input) => {
+    const lines = parsePlayerLines([input]);
+    const bad = lines.flatMap((text, index) =>
+      Array.from(text).length === games && Array.from(text).every(isRoleChar) ? [] : [{ line: index + 1, text }]);
+    return { count: lines.length, bad };
+  });
+}
+
 const PARTY_SIZES: PartySize[] = ["4", "8", "16"];
 const isRoleChar = (char: string) => DEALER_CHARS.includes(char) || SUPPORTER_CHARS.includes(char);
 

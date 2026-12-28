@@ -1,4 +1,5 @@
 import type { AimMode } from './aim-trainer';
+import { drawBulletHoles, drawPaperTarget, drawRangeWall, type BulletHole } from './aim-range-art';
 
 export interface HitSpark {
   x: number;
@@ -292,7 +293,7 @@ export interface CanvasTarget {
 }
 
 /**
- * High-DPI 120fps Canvas renderer for Aim Trainer firing arena.
+ * Canvas renderer for Aim Trainer's quick play: a timber shooting range with paper targets.
  */
 export function renderAimField(
   ctx: CanvasRenderingContext2D,
@@ -310,7 +311,7 @@ export function renderAimField(
   ripples: RippleRing[],
   labels: FloatingLabel[],
   shakeOffset: { x: number; y: number },
-  extras: { shards?: PlateShard[]; flashes?: HitFlash[]; reducedMotion?: boolean } = {}
+  extras: { shards?: PlateShard[]; flashes?: HitFlash[]; holes?: BulletHole[]; density?: number; reducedMotion?: boolean } = {}
 ): void {
   ctx.save();
   ctx.clearRect(0, 0, width, height);
@@ -318,33 +319,10 @@ export function renderAimField(
   // Apply camera recoil shake
   ctx.translate(shakeOffset.x, shakeOffset.y);
 
-  // 1. High-Tech Cyber Range Grid
-  ctx.fillStyle = '#080b12';
-  ctx.fillRect(0, 0, width, height);
-
-  // Grid lines
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.07)';
-  ctx.lineWidth = 1;
-  const gridSize = 40;
-  ctx.beginPath();
-  for (let x = gridSize; x < width; x += gridSize) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, height);
-  }
-  for (let y = gridSize; y < height; y += gridSize) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(width, y);
-  }
-  ctx.stroke();
-
-  // Radar range circles
-  const cx = width / 2;
-  const cy = height / 2;
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
-  ctx.beginPath();
-  ctx.arc(cx, cy, Math.min(width, height) * 0.38, 0, Math.PI * 2);
-  ctx.arc(cx, cy, Math.min(width, height) * 0.20, 0, Math.PI * 2);
-  ctx.stroke();
+  // 1. The range: a timber wall and the holes left in it. In recovery mode the lamps go out for a moment.
+  const lightsOut = mode === 'recovery' && recoveryObscured;
+  drawRangeWall(ctx, width, height, lightsOut);
+  if (!lightsOut) drawBulletHoles(ctx, extras.holes ?? [], width, height);
 
   // Top Progress Bar
   const theme = MODE_COLORS[mode] ?? MODE_COLORS.gridshot;
@@ -357,16 +335,8 @@ export function renderAimField(
   ctx.fillRect(0, 0, width * clampedRatio, 4);
   ctx.shadowBlur = 0;
 
-  // 2. Recovery Obscured Scanlines
-  if (mode === 'recovery' && recoveryObscured) {
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.95)';
-    ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = '#f43f5e';
-    ctx.shadowColor = 'rgba(244, 63, 94, 0.8)';
-    ctx.shadowBlur = 8;
-    ctx.font = 'bold 15px ui-monospace, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('⚡ SENSORS REBOOTING... ⚡', cx, cy);
+  // 2. Lamps out: nothing to shoot at until they come back on.
+  if (lightsOut) {
     ctx.restore();
     return;
   }
@@ -378,81 +348,21 @@ export function renderAimField(
     const tx = (trackingTarget.x / 100) * width;
     const ty = (trackingTarget.y / 100) * height;
     const r = trackingTarget.size / 2;
-    const color = isTrackingLocked ? '#10b981' : theme.primary;
-    const glow = isTrackingLocked ? 'rgba(16, 185, 129, 0.8)' : theme.glow;
 
-    ctx.save();
-    ctx.shadowColor = glow;
-    ctx.shadowBlur = isTrackingLocked ? 20 : 12;
-
-    // Outer reticle ring
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.5;
+    drawPaperTarget(ctx, tx, ty, r, extras.density);
+    // A ring in the mode colour, green while the pointer holds the target.
+    ctx.strokeStyle = isTrackingLocked ? '#34d399' : theme.primary;
+    ctx.lineWidth = isTrackingLocked ? 5 : 3;
     ctx.beginPath();
-    ctx.arc(tx, ty, r + pulse, 0, Math.PI * 2);
+    ctx.arc(tx, ty, r + 4 + pulse, 0, Math.PI * 2);
     ctx.stroke();
-
-    // Crosshair tick notches
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(tx - r - 6, ty); ctx.lineTo(tx - r + 3, ty);
-    ctx.moveTo(tx + r - 3, ty); ctx.lineTo(tx + r + 6, ty);
-    ctx.moveTo(tx, ty - r - 6); ctx.lineTo(tx, ty - r + 3);
-    ctx.moveTo(tx, ty + r - 3); ctx.lineTo(tx, ty + r + 6);
-    ctx.stroke();
-
-    // Inner target core
-    ctx.fillStyle = isTrackingLocked ? 'rgba(16, 185, 129, 0.35)' : 'rgba(168, 85, 247, 0.25)';
-    ctx.beginPath();
-    ctx.arc(tx, ty, r * 0.65, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Central core dot
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(tx, ty, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
   } else {
     for (const tg of targets) {
       const tx = (tg.x / 100) * width;
       const ty = (tg.y / 100) * height;
       const r = (tg.size / 2) * (extras.reducedMotion ? 1 : targetPopScale(now - tg.born));
 
-      ctx.save();
-      ctx.shadowColor = theme.glow;
-      ctx.shadowBlur = 12;
-
-      // Outer ring
-      ctx.strokeStyle = theme.primary;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(tx, ty, r, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Middle ring
-      ctx.strokeStyle = theme.secondary;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(tx, ty, r * 0.6, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Crosshair notches
-      ctx.strokeStyle = theme.primary;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(tx - r, ty); ctx.lineTo(tx - r * 0.6, ty);
-      ctx.moveTo(tx + r * 0.6, ty); ctx.lineTo(tx + r, ty);
-      ctx.moveTo(tx, ty - r); ctx.lineTo(tx, ty - r * 0.6);
-      ctx.moveTo(tx, ty + r * 0.6); ctx.lineTo(tx, ty + r);
-      ctx.stroke();
-
-      // Center Bullseye core
-      ctx.fillStyle = theme.primary;
-      ctx.beginPath();
-      ctx.arc(tx, ty, r * 0.25, 0, Math.PI * 2);
-      ctx.fill();
+      drawPaperTarget(ctx, tx, ty, r, extras.density);
 
       // In Precision mode: shrinking countdown arc timer
       if (mode === 'precision' && ttl > 0) {
@@ -464,8 +374,6 @@ export function renderAimField(
         ctx.arc(tx, ty, r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ttlRatio);
         ctx.stroke();
       }
-
-      ctx.restore();
     }
   }
 
@@ -484,14 +392,14 @@ export function renderAimField(
     ctx.restore();
   }
 
-  // 4b. Plate shards: spinning triangles in the mode colour, edged in white.
+  // 4b. Scraps of the target, spinning as they fall.
   for (const sh of extras.shards ?? []) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, (sh.life / sh.maxLife) * 1.6));
     ctx.translate(sh.x, sh.y);
     ctx.rotate(sh.angle);
     ctx.fillStyle = sh.color;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.strokeStyle = 'rgba(40, 28, 16, 0.5)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(sh.size * 0.6, 0);
@@ -531,13 +439,15 @@ export function renderAimField(
 
   // 6. Floating Reaction Labels
   ctx.textAlign = 'center';
-  ctx.font = 'bold 12px ui-monospace, monospace';
+  ctx.font = 'bold 14px ui-monospace, monospace';
   for (const lb of labels) {
     ctx.save();
     ctx.fillStyle = lb.color;
     ctx.globalAlpha = Math.max(0, lb.life / lb.maxLife);
-    ctx.shadowColor = lb.color;
-    ctx.shadowBlur = 6;
+    ctx.strokeStyle = 'rgba(12, 8, 4, 0.85)';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(lb.text, lb.x, lb.y);
     ctx.fillText(lb.text, lb.x, lb.y);
     ctx.restore();
   }

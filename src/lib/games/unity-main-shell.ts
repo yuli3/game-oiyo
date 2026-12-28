@@ -131,7 +131,6 @@ export function initUnityMainShell(shell: HTMLElement): void {
   let ready = false;
   let noBridgeTimer = 0;
   let stallTimer = 0;
-  let resultTimer = 0;
   let lastShare = "";
 
   const track = (event: string, extra: Record<string, unknown> = {}) => {
@@ -279,7 +278,6 @@ export function initUnityMainShell(shell: HTMLElement): void {
   };
 
   function hideResult() {
-    window.clearTimeout(resultTimer);
     if (resultBox) resultBox.hidden = true;
   }
   const showResult = (result: PrototypeResult, previousBest: number) => {
@@ -295,8 +293,6 @@ export function initUnityMainShell(shell: HTMLElement): void {
     resultDetail.hidden = lines.length === 0;
     lastShare = result.score ? `${name} ${fill(ui.score, { v: numberFormat.format(result.score) })}` : `${name} ${title}`;
     resultBox.hidden = false;
-    window.clearTimeout(resultTimer);
-    resultTimer = window.setTimeout(hideResult, 8000);
   };
 
   window.addEventListener("message", (event) => {

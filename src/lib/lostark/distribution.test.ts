@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateSupporterInfo, generateDistribution, inferDistributionSettings, parsePlayerLines } from './distribution';
+import { checkParties, calculateSupporterInfo, generateDistribution, inferDistributionSettings, parsePlayerLines } from './distribution';
 
 const party = ['ㄷㄷㄷㅍ', 'ㄷㄷㅍㅍ', 'ㅍㄷㄷㄷ', 'ㄷㄷㄷㄷ'];
 
@@ -64,5 +64,15 @@ describe('lostark distribution settings inference', () => {
     expect(inferDistributionSettings([['ㄷㄷㄷㅍ', 'ㄷㅍ', 'ㄷㄷㄷㄷ', 'ㄷㄷㄷㄷ'].join('\n')], '1-3', '16')).toBeNull();
     expect(inferDistributionSettings([['ㄷㄷㄷX', 'ㄷㄷㄷㅍ', 'ㄷㄷㄷㄷ', 'ㄷㄷㄷㄷ'].join('\n')], '1-3', '8')).toBeNull();
     expect(inferDistributionSettings([''], '1-3', '16')).toBeNull();
+  });
+});
+
+describe('checkParties', () => {
+  it('counts players per party box and names the wrong line', () => {
+    expect(checkParties(['ㄷㄷㄷㅍ\nㄷㄷㅍㄷ', 'ㄷㄷㄷ\n\n1. DDDS', ''], 4)).toEqual([
+      { count: 2, bad: [] },
+      { count: 2, bad: [{ line: 1, text: 'ㄷㄷㄷ' }] },
+      { count: 0, bad: [] },
+    ]);
   });
 });
