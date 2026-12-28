@@ -169,6 +169,11 @@ export function cozyScore(save: Pick<MallowIsleSave, "decorations" | "sculpted">
   return Math.min(100, 18 + decorationComfort(save.decorations) + Math.min(20, save.sculpted * 2));
 }
 
+/** Steer as the player sees it: forward walks away from the camera, which stands at (sin yaw, cos yaw) from the rabbit. */
+export function steerPlayer(pose: PlayerPose, right: number, forward: number, cameraYaw: number, delta: number): PlayerPose {
+  return movePlayer(pose, right, -forward, cameraYaw, delta);
+}
+
 export function movePlayer(
   pose: PlayerPose,
   inputX: number,

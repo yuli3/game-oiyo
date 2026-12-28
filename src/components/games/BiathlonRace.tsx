@@ -50,6 +50,8 @@ export default function BiathlonRace({ locale: pageLocale }: { locale?: string }
 
   const [view, setView] = useState<View>("title");
   const [flat, setFlat] = useState(false);
+  // A phone short of graphics memory drops the picture. The first time we ask again for less; only then the 2D game steps in.
+  const [light, setLight] = useState(false);
   // The picture stands in for the course until the visitor moves, so a passer-by's phone does no work.
   const [awake, setAwake] = useState(false);
   const [ready, setReady] = useState(false);
@@ -181,7 +183,16 @@ export default function BiathlonRace({ locale: pageLocale }: { locale?: string }
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true ? 1 : 0;
     const coarse = window.matchMedia?.("(pointer: coarse)").matches === true;
     const fixed = new URLSearchParams(window.location.search).has("hq");
-    const lost = () => { if (!dead) setFlat(true); };
+    const lost = () => {
+      if (dead) return;
+      if (light) { setFlat(true); return; }
+      setReady(false);
+      if (viewRef.current !== "title" && viewRef.current !== "list") setView("title");
+      setLight(true);
+    };
+    // A long press on an iPhone selects the nearest text and cancels the touch, which would let go of the poles.
+    const keepTouch = (e: TouchEvent) => { if (viewRef.current === "play" && e.cancelable) e.preventDefault(); };
+    canvas.addEventListener("touchstart", keepTouch, { passive: false });
     canvas.addEventListener("webglcontextlost", lost);
     const watch = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([e]) => {
       seen = e.isIntersecting;
@@ -193,7 +204,7 @@ export default function BiathlonRace({ locale: pageLocale }: { locale?: string }
       return { t: h[0], hr: h[1], mine: h[3], rival: h[4], phase: h[6], leg: h[7], shot: h[8], penalty: h[9], wind: h[10], hits: h[11], misses: h[12], stars: h[13], won: h[14] > 0, rangeT: h[15] };
     };
     const size = () => {
-      const r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.6 : 1.75) * scale;
+      const r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, light ? 1.1 : coarse ? 1.6 : 1.75) * scale;
       const w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     };
@@ -237,7 +248,7 @@ export default function BiathlonRace({ locale: pageLocale }: { locale?: string }
         if (slow > 0.027 && scale > 0.5) { scale = Math.max(0.5, scale * 0.85); slow = 0.018; }
       }
     };
-    void loadCore(canvas).then((made) => {
+    void loadCore(canvas, light).then((made) => {
       if (dead) { made.bridge.dispose(); return; }
       engine.current = made;
       setUp(stageRef.current);
@@ -253,10 +264,11 @@ export default function BiathlonRace({ locale: pageLocale }: { locale?: string }
       cancelAnimationFrame(raf);
       watch?.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("touchstart", keepTouch);
       engine.current?.bridge.dispose();
       engine.current = null;
     };
-  }, [awake, setUp]);
+  }, [awake, light, setUp]);
 
   const press = useCallback(() => {
     const e = engine.current;
@@ -313,6 +325,7 @@ export default function BiathlonRace({ locale: pageLocale }: { locale?: string }
     <div ref={containerRef} data-game={BIATHLON_SLUG} data-juice="off" className={isImmersive ? "arcade-shell fixed inset-0 z-50 flex h-dvh w-screen flex-col overscroll-none bg-nordic-night p-2" : "mx-auto flex w-full max-w-6xl scroll-mt-16 flex-col"}>
       <div className={`nordic-stage relative w-full select-none overflow-hidden rounded-2xl border border-nordic-rim bg-nordic-night text-nordic-ink ${isImmersive ? "nordic-stage-full" : ""}`}>
         <canvas
+          key={light ? "light" : "full"}
           ref={canvasRef}
           role="img"
           aria-label={`${c.how1}. ${c.how2}. ${c.how3}.`}

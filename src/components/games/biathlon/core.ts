@@ -4,7 +4,6 @@
  */
 const PORTRAIT_SLOT = 2;
 const SHADOW_SLOT = 3;
-const SHADOW_SIZE = 2048;
 
 export interface Core {
   memory: WebAssembly.Memory;
@@ -29,8 +28,10 @@ export interface Bridge {
   dispose(): void;
 }
 
-export function makeBridge(canvas: HTMLCanvasElement): Bridge | null {
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
+/** `light` asks the phone for less graphics memory: a smaller shadow map and no smoothing of edges. */
+export function makeBridge(canvas: HTMLCanvasElement, light = false): Bridge | null {
+  const SHADOW_SIZE = light ? 1024 : 2048;
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: !light, powerPreference: light ? 'default' : 'high-performance' });
   if (!gl) return null;
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
   const parallel = gl.getExtension('KHR_parallel_shader_compile');
@@ -223,8 +224,8 @@ export function makeBridge(canvas: HTMLCanvasElement): Bridge | null {
   };
 }
 
-export async function loadCore(canvas: HTMLCanvasElement, url = '/games/biathlon/core.wasm'): Promise<{ core: Core; bridge: Bridge }> {
-  const bridge = makeBridge(canvas);
+export async function loadCore(canvas: HTMLCanvasElement, light = false, url = '/games/biathlon/core.wasm'): Promise<{ core: Core; bridge: Bridge }> {
+  const bridge = makeBridge(canvas, light);
   if (!bridge) throw new Error('webgl2');
   const res = await fetch(url);
   if (!res.ok) throw new Error(`core ${res.status}`);
