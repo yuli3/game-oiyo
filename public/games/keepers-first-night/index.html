@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>The Keeper's First Night</title><meta name="claude:search" content="A 3D browser game set at a lighthouse. You aim the beam at night, lead boats between the rocks to the pier, collect oil, sound a horn and get through a storm until sunrise. Dark blue sea and warm lamp light, in English and Korean.">
+<style>
+@font-face{font-family:K;src:url(f/k.woff2) format("woff2");font-weight:400}@font-face{font-family:K;src:url(f/kb.woff2) format("woff2");font-weight:700}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#081421;color:#f4ead6;font:400 17px/1.6 K,serif;word-break:keep-all;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}button:focus-visible{outline:2px solid #ffd58a;outline-offset:3px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#081421}#load div{width:180px;height:2px;background:#ffffff22}#bar{height:2px;background:#ffd58a;transform:scaleX(0);transform-origin:0}
+#sheet{position:fixed;left:max(6vw,24px);bottom:max(9vh,28px);max-width:min(30rem,calc(100vw - 48px));opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .5s,transform .5s;text-shadow:0 1px 14px #04101c,0 0 3px #04101c}
+#sheet.on{opacity:1;transform:none;pointer-events:auto}.page #sheet,.end #sheet{padding:1.5rem 1.7rem;background:#081421d9;border-radius:4px}
+h1{font-size:clamp(2.3rem,6vw,4.4rem);line-height:1.08;margin-bottom:.8rem;text-wrap:balance}h2{font-size:1.7rem;line-height:1.25;margin:.1rem 0 .4rem}small{color:#c9bfa9;font-size:.86rem;display:block}#sheet p{margin-bottom:.8rem}.how{color:#ffd58a}
+.go{margin:.4rem 0 .5rem;padding:.7rem 1.5rem;background:#ffcf7d;color:#1b1a16;font-weight:700;border-radius:3px;min-height:46px}.go:hover{background:#ffe0a6}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;text-shadow:0 1px 8px #04101c}.play #hud{opacity:1}.end #sheet{background:#081421c9}
+#top{position:absolute;top:max(18px,env(safe-area-inset-top));left:22px;display:flex;gap:26px;align-items:center}#clock{font-weight:700;font-size:1.25rem}
+#lamps{display:flex;gap:7px}#lamps i{width:11px;height:16px;border-radius:5px 5px 3px 3px;background:#ffffff26}#lamps i.a{background:#ffcf7d;box-shadow:0 0 12px #ffb84d}
+#oil{display:flex;gap:9px;align-items:center;font-size:.95rem}#oil div{width:min(150px,24vw);height:7px;background:#ffffff26;border-radius:4px;overflow:hidden}#oil #oilb{width:100%;height:100%;background:#ffcf7d;transform-origin:0;border-radius:4px}#oil.low #oilb{background:#ff7d5c}
+.pop{animation:p .5s}@keyframes p{40%{transform:scale(1.25)}}
+#act{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));display:flex;gap:14px}#act button{pointer-events:none;width:76px;height:76px;border-radius:50%;background:#081421b8;box-shadow:inset 0 0 0 2px #ffffff30;font-size:.92rem;touch-action:none}.play #act button{pointer-events:auto}#act button:active{background:#ffcf7d;color:#1b1a16}
+#hornb{background:conic-gradient(#3b4a57 calc(var(--k,1)*360deg),#081421b8 0)!important}#hornb.call{box-shadow:0 0 0 3px #ff7d5c;animation:p .7s infinite}@media(hover:hover){#focb{display:none}}
+#set{position:fixed;top:max(14px,env(safe-area-inset-top));right:18px;display:flex;gap:6px}#set button{padding:.45rem .7rem;font-size:.9rem;min-height:44px;color:#e4dac4;text-shadow:0 1px 8px #04101c}
+@media(max-width:640px){#top{gap:14px;top:58px;left:18px}body{font-size:16px}.page #sheet,.title #sheet{left:16px;right:16px;max-width:none}#set{left:8px;right:auto;top:6px}}
+#tip{position:absolute;left:18px;right:18px;top:clamp(92px,14vh,130px);text-align:center;color:#ffd58a;font-size:1.12rem;text-wrap:balance}#finger{position:absolute;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;background:#ffffff38;box-shadow:0 0 0 2.5px #fff,0 0 18px #ffd58a;opacity:0}
+@media(min-width:641px){#tip{top:auto;bottom:26px}}
+</style></head><body class="title"><canvas id="c" tabindex="-1"></canvas>
+<div id="hud"><div id="top"><span id="clock"></span><span id="lamps"></span><span id="oil"><span id="oilt"></span><div><div id="oilb"></div></div></span><span id="saved"><b id="savedn">0</b> <span id="savedt"></span></span></div><div id="tip"></div><div id="finger"></div><div id="act"><button id="focb"><span></span></button><button id="hornb"><span></span></button></div></div>
+<div id="sheet"></div><div id="set"><button id="snd"></button><button id="lang"></button></div><div id="load"><div><div id="bar"></div></div></div><script src="game.js"></script></body></html>
