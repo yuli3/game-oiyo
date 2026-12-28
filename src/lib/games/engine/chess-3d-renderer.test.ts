@@ -10,6 +10,7 @@ import {
   screenToBoardSquare,
   type Chess3DThemeId,
   type ChessPieceKind,
+  triangulatePolygon,
 } from './chess-3d-renderer';
 
 describe('OIYO Engine v1.0 — Chess3DRenderer math & Staunton meshes', () => {
@@ -81,9 +82,29 @@ describe('OIYO Engine v1.0 — Chess3DRenderer math & Staunton meshes', () => {
     for (const id of ids) {
       const theme = CHESS_3D_THEMES[id];
       expect(theme.id).toBe(id);
-      expect(theme.trimMetallic).toBeGreaterThan(0.8);
+      // The clubroom set is all wood (a maple stringer); the other two keep a brass trim.
+      if (id === 'clubroom') expect(theme.trimMetallic).toBe(0);
+      else expect(theme.trimMetallic).toBeGreaterThan(0.8);
       expect(theme.lightTileRoughness).toBeGreaterThan(0.1);
       expect(theme.darkTileRoughness).toBeGreaterThan(0.1);
     }
+  });
+
+  it('triangulates a concave silhouette (the knight head) into n - 2 triangles', () => {
+    const square: [number, number][] = [[0, 0], [1, 0], [1, 1], [0.5, 0.4], [0, 1]];
+    const tris = triangulatePolygon(square);
+    expect(tris.length).toBe((square.length - 2) * 3);
+  });
+
+  it('builds a knight taller than its base with a head narrower than the base', () => {
+    const mesh = buildStauntonPieceMesh('n');
+    let maxY = 0;
+    let maxHeadX = 0;
+    for (let i = 0; i < mesh.positions.length; i += 3) {
+      maxY = Math.max(maxY, mesh.positions[i + 1]);
+      if (mesh.positions[i + 1] > 0.4) maxHeadX = Math.max(maxHeadX, Math.abs(mesh.positions[i]));
+    }
+    expect(maxY).toBeGreaterThan(0.95);
+    expect(maxHeadX).toBeLessThan(0.2);
   });
 });

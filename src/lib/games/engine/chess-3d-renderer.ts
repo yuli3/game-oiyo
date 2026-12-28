@@ -65,26 +65,28 @@ export interface Chess3DThemePreset {
 }
 
 export const CHESS_3D_THEMES: Record<Chess3DThemeId, Chess3DThemePreset> = {
+  // Real tournament set (2026-12-28, "실사 느낌"): maple and walnut inlaid squares, a walnut frame with a thin
+  // maple stringer, boxwood and ebony pieces with a satin lacquer, green baize under each piece.
   clubroom: {
     id: 'clubroom',
-    bg: [0.055, 0.042, 0.036],
-    frame: [0.16, 0.095, 0.055],
-    trim: [0.82, 0.63, 0.28],
-    trimMetallic: 0.92,
-    trimRoughness: 0.22,
-    lightTile: [0.84, 0.77, 0.65],
-    lightTileRoughness: 0.24,
-    darkTile: [0.22, 0.12, 0.068],
-    darkTileRoughness: 0.42,
-    whitePiece: [0.95, 0.90, 0.80],
-    whiteRoughness: 0.19,
-    blackPiece: [0.09, 0.08, 0.085],
-    blackMetallic: 0.06,
-    blackRoughness: 0.16,
-    feltColor: [0.36, 0.06, 0.08],
-    keyColor: [1.08, 0.94, 0.78],
-    fillColor: [0.58, 0.72, 0.96],
-    rimColor: [0.85, 0.90, 1.0],
+    bg: [0.05, 0.038, 0.032],
+    frame: [0.13, 0.062, 0.03],
+    trim: [0.62, 0.42, 0.2],
+    trimMetallic: 0.0,
+    trimRoughness: 0.4,
+    lightTile: [0.72, 0.5, 0.27],
+    lightTileRoughness: 0.48,
+    darkTile: [0.17, 0.075, 0.032],
+    darkTileRoughness: 0.52,
+    whitePiece: [0.8, 0.58, 0.3],
+    whiteRoughness: 0.32,
+    blackPiece: [0.026, 0.017, 0.013],
+    blackMetallic: 0.0,
+    blackRoughness: 0.26,
+    feltColor: [0.04, 0.16, 0.07],
+    keyColor: [1.06, 0.95, 0.82],
+    fillColor: [0.6, 0.7, 0.88],
+    rimColor: [0.85, 0.88, 0.95],
   },
   obsidian: {
     id: 'obsidian',
@@ -177,18 +179,133 @@ export function screenToBoardSquare(ndcX: number, ndcY: number, invViewProj: Arr
 
 // ─── Procedural 3D Staunton Mesh Builders ────────────────────────────────────────────────────────────
 
+// Side silhouette of a carved Staunton knight head, (z, y) with the muzzle toward -z. Counter-clockwise seen from +x.
+const KNIGHT_PROFILE: readonly (readonly [number, number])[] = [
+  [-0.16, 0.28], [-0.1, 0.36], [-0.05, 0.44], [-0.06, 0.52], [-0.12, 0.56], [-0.2, 0.55], [-0.27, 0.565],
+  [-0.305, 0.62], [-0.285, 0.685], [-0.22, 0.765], [-0.14, 0.86], [-0.07, 0.93], [-0.02, 0.965], [0.03, 1.045],
+  [0.06, 0.95], [0.09, 0.86], [0.15, 0.76], [0.19, 0.64], [0.21, 0.52], [0.2, 0.4], [0.18, 0.28],
+];
+
+/** Ear-clipping triangulation of a simple polygon (counter-clockwise); returns index triples. */
+export function triangulatePolygon(pts: readonly (readonly [number, number])[]): number[] {
+  const idx = pts.map((_, i) => i);
+  const out: number[] = [];
+  const cross = (o: readonly [number, number], a: readonly [number, number], b: readonly [number, number]) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  let area = 0;
+  for (let i = 0; i < pts.length; i += 1) {
+    const p = pts[i];
+    const q = pts[(i + 1) % pts.length];
+    area += p[0] * q[1] - q[0] * p[1];
+  }
+  if (area < 0) idx.reverse();
+  let guard = 0;
+  while (idx.length > 3 && guard < 10000) {
+    guard += 1;
+    let clipped = false;
+    for (let i = 0; i < idx.length; i += 1) {
+      const ia = idx[(i + idx.length - 1) % idx.length];
+      const ib = idx[i];
+      const ic = idx[(i + 1) % idx.length];
+      const A = pts[ia];
+      const B = pts[ib];
+      const Cc = pts[ic];
+      if (cross(A, B, Cc) <= 1e-9) continue;
+      let inside = false;
+      for (const j of idx) {
+        if (j === ia || j === ib || j === ic) continue;
+        const P = pts[j];
+        if (cross(A, B, P) > 0 && cross(B, Cc, P) > 0 && cross(Cc, A, P) > 0) { inside = true; break; }
+      }
+      if (inside) continue;
+      out.push(ia, ib, ic);
+      idx.splice(i, 1);
+      clipped = true;
+      break;
+    }
+    if (!clipped) break;
+  }
+  if (idx.length === 3) out.push(idx[0], idx[1], idx[2]);
+  return out;
+}
+
+/** A carved knight: the head silhouette extruded across the piece with chamfered cheeks, on a turned base. */
 function buildKnightMesh(): MeshData {
   const base = revolveProfile([
-    [0.01, 0.0], [0.33, 0.0], [0.33, 0.08], [0.28, 0.14], [0.23, 0.22], [0.20, 0.28], [0.01, 0.28],
-  ], 24);
-  const lowerNeck = buildBoxMesh(0.24, 0.26, 0.30, 0, 0.39, 0.02);
-  const upperNeck = buildBoxMesh(0.21, 0.28, 0.28, 0, 0.62, 0.05);
-  const head = buildBoxMesh(0.20, 0.22, 0.32, 0, 0.80, -0.04);
-  const muzzle = buildBoxMesh(0.15, 0.14, 0.22, 0, 0.72, -0.22);
-  const mane = buildBoxMesh(0.10, 0.44, 0.14, 0, 0.62, 0.17);
-  const earL = buildBoxMesh(0.06, 0.14, 0.08, -0.06, 0.96, 0.04);
-  const earR = buildBoxMesh(0.06, 0.14, 0.08, 0.06, 0.96, 0.04);
-  return mergeMeshes([base, lowerNeck, upperNeck, head, muzzle, mane, earL, earR]);
+    [0.01, 0.0], [0.33, 0.0], [0.33, 0.08], [0.28, 0.14], [0.23, 0.22], [0.2, 0.28], [0.01, 0.29],
+  ], 28);
+  const prof = KNIGHT_PROFILE;
+  const n = prof.length;
+  // Outward 2D normal per edge and per vertex (averaged), for the walls and the cheek inset.
+  const edgeN: [number, number][] = [];
+  for (let i = 0; i < n; i += 1) {
+    const [z0, y0] = prof[i];
+    const [z1, y1] = prof[(i + 1) % n];
+    const dz = z1 - z0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dz, dy) || 1;
+    edgeN.push([dy / len, -dz / len]);
+  }
+  const vertN = prof.map((_, i) => {
+    const a = edgeN[(i + n - 1) % n];
+    const b = edgeN[i];
+    const zz = a[0] + b[0];
+    const yy = a[1] + b[1];
+    const len = Math.hypot(zz, yy) || 1;
+    return [zz / len, yy / len] as const;
+  });
+  const INSET = 0.034;
+  const inset = prof.map(([z, y], i) => [z - vertN[i][0] * INSET, y - vertN[i][1] * INSET] as const);
+  const HALF = 0.1; // flat neck band half-width
+  const CHEEK = 0.15; // outer cheek plane
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  const quad = (p: number[][], nrm: number[][]) => {
+    const o = positions.length / 3;
+    for (let k = 0; k < 4; k += 1) { positions.push(...p[k]); normals.push(...nrm[k]); }
+    // Wind so the face points along its normal.
+    const ax = p[1][0] - p[0][0], ay = p[1][1] - p[0][1], az = p[1][2] - p[0][2];
+    const bx = p[2][0] - p[0][0], by = p[2][1] - p[0][1], bz = p[2][2] - p[0][2];
+    const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
+    const m = nrm[0];
+    if (cx * m[0] + cy * m[1] + cz * m[2] >= 0) indices.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    else indices.push(o, o + 2, o + 1, o, o + 3, o + 2);
+  };
+  const unit = (x: number, y: number, z: number) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+  for (let i = 0; i < n; i += 1) {
+    const j = (i + 1) % n;
+    const [z0, y0] = prof[i];
+    const [z1, y1] = prof[j];
+    const [iz0, iy0] = inset[i];
+    const [iz1, iy1] = inset[j];
+    const nw0 = [0, vertN[i][1], vertN[i][0]];
+    const nw1 = [0, vertN[j][1], vertN[j][0]];
+    // flat band across the neck
+    quad([[-HALF, y0, z0], [HALF, y0, z0], [HALF, y1, z1], [-HALF, y1, z1]], [nw0, nw0, nw1, nw1]);
+    // chamfered cheeks on both sides
+    for (const sx of [-1, 1]) {
+      const c0 = unit(sx * 0.9, vertN[i][1], vertN[i][0]);
+      const c1 = unit(sx * 0.9, vertN[j][1], vertN[j][0]);
+      quad([[sx * HALF, y0, z0], [sx * CHEEK, iy0, iz0], [sx * CHEEK, iy1, iz1], [sx * HALF, y1, z1]], [c0, c0, c1, c1]);
+    }
+  }
+  // the two flat cheek faces
+  const tris = triangulatePolygon(inset);
+  for (const sx of [-1, 1]) {
+    const o = positions.length / 3;
+    for (const [z, y] of inset) { positions.push(sx * CHEEK, y, z); normals.push(sx, 0, 0); }
+    for (let t = 0; t < tris.length; t += 3) {
+      const A = inset[tris[t]], B = inset[tris[t + 1]], Cc = inset[tris[t + 2]];
+      // In (z, y) the triangle is counter-clockwise; seen from +x that is clockwise in (y, z) → flip by side.
+      const crossX = (B[1] - A[1]) * (Cc[0] - A[0]) - (B[0] - A[0]) * (Cc[1] - A[1]);
+      const forward = crossX * sx >= 0;
+      if (forward) indices.push(o + tris[t], o + tris[t + 1], o + tris[t + 2]);
+      else indices.push(o + tris[t], o + tris[t + 2], o + tris[t + 1]);
+    }
+  }
+  const head: MeshData = { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint16Array(indices) };
+  return mergeMeshes([base, head]);
 }
 
 export function buildStauntonPieceMesh(kind: ChessPieceKind): MeshData {
@@ -364,6 +481,20 @@ float fbm(vec2 p) {
   return v;
 }
 
+// Wood grain for one board square or the frame: straight late-wood lines along one axis, wandering a little,
+// with fine fibres and pores. Returns 0 (early wood) .. 1 (late wood line).
+float woodGrain(vec2 p, float seed) {
+  float wander = fbm(vec2(p.x * 0.35 + seed, p.y * 1.2)) * 1.1;
+  float u = p.y * 4.2 + wander + seed * 3.7;
+  float f = fract(u);
+  float id = floor(u);
+  float width = 0.12 + hash21(vec2(id, seed)) * 0.22;
+  float late = smoothstep(1.0 - width, 1.0, f) * (0.45 + 0.55 * hash21(vec2(seed, id)));
+  float fibre = noise2(vec2(p.x * 1.5, p.y * 38.0)) - 0.5;
+  float soft = fbm(vec2(p.x * 0.8, p.y * 9.0 + seed));
+  return clamp(late * 0.55 + (soft - 0.5) * 0.5 + fibre * 0.08, 0.0, 1.0);
+}
+
 float D_GGX(float NdotH, float rough) {
   float a = rough * rough;
   float a2 = a * a;
@@ -474,30 +605,36 @@ void main() {
     } else {
       float micro = fbm(vWorldPos.xz * 7.5 + vec2(vLocalPos.y * 4.0));
       base *= mix(0.95, 1.04, micro);
+      // Turned wood: grain streaks run up the piece and bend round its curves; faint on ebony, visible on boxwood.
+      float ang = atan(vLocalPos.z, vLocalPos.x);
+      float streak = noise2(vec2(ang * 5.0 + fbm(vLocalPos.xz * 6.0) * 2.0, vLocalPos.y * 1.6 + length(vLocalPos.xz) * 9.0));
+      float ring = smoothstep(0.62, 0.95, fract(length(vLocalPos.xz) * 26.0 + vLocalPos.y * 3.0 + streak * 1.5));
+      base *= mix(1.0, 0.86, ring * 0.7 + (streak - 0.5) * 0.25);
       rough = clamp(rough + (micro - 0.5) * 0.08, 0.10, 0.88);
       // Subtle height-based crevice AO near the base.
       ao *= mix(0.76, 1.0, smoothstep(0.0, 0.24, vLocalPos.y));
     }
-  } else if (uMode == 1) {
-    // Light marble / celadon veins + delicate micro-bump.
-    float w = fbm(vWorldPos.xz * 2.2);
-    float vein = pow(abs(sin((vWorldPos.x * 2.8 + vWorldPos.z * 1.9 + w * 4.5))), 6.0);
-    base = mix(base, base * 0.82, vein * 0.35);
-    rough = clamp(rough + vein * 0.09, 0.12, 0.85);
-    float bump = vein * 0.025;
+  } else if (uMode == 1 || uMode == 2) {
+    // Inlaid wood squares (maple light, walnut dark). Each square is its own veneer: the grain direction turns
+    // a quarter on alternate squares and each gets its own offset, as on a real inlaid board.
+    vec2 cellId = floor(vWorldPos.xz + 0.5);
+    float seed = hash21(cellId + vec2(uMode == 1 ? 3.1 : 7.7, 1.3)) * 9.0;
+    bool turn = mod(cellId.x + cellId.y, 2.0) > 0.5;
+    vec2 p = turn ? vWorldPos.zx : vWorldPos.xz;
+    float g = woodGrain(p, seed);
+    float tint = fbm(vWorldPos.xz * 0.9 + seed) - 0.5;
+    vec3 lateTone = uMode == 1 ? vec3(0.78, 0.6, 0.46) : vec3(0.55, 0.42, 0.34);
+    base *= mix(vec3(1.0), lateTone, g) * (1.0 + tint * 0.18);
+    rough = clamp(rough + g * 0.1, 0.16, 0.9);
+    float bump = g * 0.012;
     N = normalize(N - vec3(dFdx(bump), 0.0, dFdy(bump)) * 3.0);
     float edge = max(abs(vLocalPos.x), abs(vLocalPos.z));
-    ao *= mix(1.0, 0.74, smoothstep(0.45, 0.495, edge));
-  } else if (uMode == 2) {
-    // Dark walnut wood-grain / slate texture + micro-normal bump.
-    float g = sin(vWorldPos.x * 15.0 + fbm(vWorldPos.xz * 2.4) * 5.2) * 0.5 + 0.5;
-    base *= mix(0.88, 1.08, g);
-    rough = clamp(rough + (0.5 - g) * 0.14, 0.16, 0.90);
-    float bump = g * 0.02;
-    N = normalize(N - vec3(dFdx(bump), 0.0, dFdy(bump)) * 3.5);
-    float edge = max(abs(vLocalPos.x), abs(vLocalPos.z));
-    ao *= mix(1.0, 0.72, smoothstep(0.45, 0.495, edge));
+    ao *= mix(1.0, 0.7, smoothstep(0.462, 0.495, edge));
   } else if (uMode == 3) {
+    // Walnut frame: grain runs along each side of the frame.
+    bool alongX = abs(vWorldPos.z) > abs(vWorldPos.x);
+    float g3 = woodGrain(alongX ? vWorldPos.zx * vec2(1.0, 0.7) : vWorldPos.xz * vec2(1.0, 0.7), 4.2);
+    base *= mix(vec3(1.0), vec3(0.6, 0.5, 0.42), g3);
     float grain = fbm(vWorldPos.xz * 4.0);
     base *= mix(0.94, 1.05, grain);
     rough = clamp(rough + (grain - 0.5) * 0.07, 0.12, 0.85);
@@ -531,6 +668,7 @@ void main() {
   float G1 = G_Smith(NdotV, NdotL1, rough);
   vec3 spec1 = (D1 * G1 * F1) / max(0.001, 4.0 * NdotV * NdotL1);
   vec3 kD1 = (vec3(1.0) - F1) * (1.0 - metallic);
+  if (uMode == 6) spec1 *= 0.2;
 
   // Warm wrap subsurface feel on ivory/porcelain white pieces.
   float wrapL1 = clamp((dot(N, L1) + sssWrap) / (1.0 + sssWrap), 0.0, 1.0);
@@ -555,6 +693,9 @@ void main() {
   vec3 R = reflect(-V, N);
   vec3 envSpec = sampleStudioIBL(R, rough);
   vec3 F_ibl = F_Schlick(NdotV, F0);
+  // The table is oiled, not glossy: keep its grazing reflection from washing it out to white.
+  if (uMode == 6) F_ibl *= 0.3;
+  if (uMode == 1 || uMode == 2) F_ibl *= 0.55;
   vec3 kD_ibl = (vec3(1.0) - F_ibl) * (1.0 - metallic);
   vec3 envDiff = mix(vec3(0.18, 0.16, 0.16), vec3(0.46, 0.45, 0.44), N.y * 0.5 + 0.5) * base;
   vec3 ibl = (kD_ibl * envDiff * 0.58 + envSpec * F_ibl * mix(0.95, 0.25, rough)) * ao * mix(0.45, 1.0, shadow);
@@ -660,8 +801,8 @@ export class Chess3DRenderer {
   private targetAzimuth = 0;
   private polar = 0.78;
   private targetPolar = 0.78;
-  private distance = 14.2;
-  private targetDistance = 14.2;
+  private distance = 15.0;
+  private targetDistance = 15.0;
 
   private state: Chess3DRenderState;
   private lastSerial = 0;
@@ -762,6 +903,7 @@ export class Chess3DRenderer {
       gl.shaderSource(sh, src);
       gl.compileShader(sh);
       if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        if (typeof console !== 'undefined') console.warn('[chess-3d] shader compile failed:', gl.getShaderInfoLog(sh));
         gl.deleteShader(sh);
         return null;
       }
@@ -894,7 +1036,7 @@ export class Chess3DRenderer {
   resetCamera(): void {
     this.targetAzimuth = this.state.flipped ? Math.PI : 0;
     this.targetPolar = 0.78;
-    this.targetDistance = 14.2;
+    this.targetDistance = 15.0;
   }
 
   pickSquare(clientX: number, clientY: number): [number, number] | null {
