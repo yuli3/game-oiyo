@@ -8,6 +8,7 @@ describe("gameDisplayName", () => {
     expect(gameDisplayName("texas-holdem", "fr")).toBe("Texas Hold'em");
     expect(gameDisplayName("living-maze", "ko")).toBe("살아 있는 미로");
     expect(gameDisplayName("whale-city", "en")).toBe("City on a Whale");
+    expect(gameDisplayName("steel-dock", "fr")).toBe("Opération Quai d'acier");
   });
 
   it("localizes difficulty, puzzle size and aim-trainer dimensions", () => {
