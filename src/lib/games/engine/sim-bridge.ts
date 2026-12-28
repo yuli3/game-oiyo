@@ -31,15 +31,15 @@ export class WasmMemoryViews {
     return current;
   }
 
-  private getView<T extends ArrayBufferView>(
+  private getView<T extends ArrayBufferView & { readonly length: number }>(
     key: string,
     Ctor: TypedArrayCtor<T>,
     byteOffset: number,
     length: number,
   ): T {
     const buffer = this.sync();
-    const cached = this.cache.get(key) as T | undefined;
-    if (cached && cached.byteOffset === byteOffset && cached.byteLength === length * (cached as unknown as { BYTES_PER_ELEMENT: number }).BYTES_PER_ELEMENT) {
+    const cached = this.cache.get(key);
+    if (cached instanceof Ctor && cached.byteOffset === byteOffset && cached.length === length) {
       return cached;
     }
     const view = new Ctor(buffer, byteOffset, length);
