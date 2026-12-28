@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { GOMOKU_SIZE, type GomokuCell } from '../../lib/games/gomoku';
 import { JUICE, createHitstop, createShake } from '../../lib/games/juice';
+import { kayaBoardCanvas, stoneCanvas, stoneShadowCanvas } from '../../lib/games/tabletop-real-art';
 import { GOMOKU_STAR_POINTS, gomokuDrop, gomokuPointCenter, gomokuZoomOrigin, gomokuZoomScale } from '../../lib/games/gomoku-board-geometry';
 
 // ─── Gomoku board on a 2D canvas (2026-12-07, indie bar) ───────────────────────────────────────────────────────────
-// Art direction "a kaya board on a rainy veranda": warm kaya wood with a fine straight grain, ink lines and star
-// points, slate and shell stones with a soft shadow. It draws and gives feedback only; the rules stay in
+// Art direction (2026-12-28, "실사 느낌"): a real straight-grain kaya board under window light, thin lacquer lines,
+// slate and clam-shell stones lit per pixel with soft shadows (lib/games/tabletop-real-art.ts). It draws and gives feedback only; the rules stay in
 // lib/games/gomoku.ts and Gomoku.tsx, which lays its role="grid" of transparent buttons over the canvas for
 // pointer, keyboard and screen-reader play.
 // Feel: a stone drops in with a small overshoot and a ripple; a four or an open three sends a wider ring; a wrong
@@ -39,13 +40,7 @@ export interface GomokuBoardCanvasProps {
 
 const C = {
   wood: '#dcb468',
-  woodLight: '#e8c983',
-  woodDark: '#b98c45',
-  ink: '#3a2a16',
-  slateHi: '#6b6f76',
-  slate: '#1d1f23',
-  shellHi: '#ffffff',
-  shell: '#d9d3c4',
+  ink: '#1c1209',
   mark: '#d9480f',
   aim: '#c2410c',
   hint: '#eab308',
@@ -55,12 +50,6 @@ const C = {
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
 interface Ring { x: number; y: number; start: number; dur: number; width: number; color: string; reach: number }
-
-function grain(n: number): number {
-  let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-}
 
 export default function GomokuBoardCanvas(props: GomokuBoardCanvasProps) {
   const boxRef = useRef<HTMLDivElement | null>(null);
@@ -119,41 +108,22 @@ export default function GomokuBoardCanvas(props: GomokuBoardCanvasProps) {
     let idle = 0;
     let disposed = false;
 
+    // Real slate and shell stones and a kaya board (lib/games/tabletop-real-art.ts), painted once per size.
+    const spritePx = Math.max(8, Math.round(radius * 2 * dpr));
+    const shadow = stoneShadowCanvas(radius * dpr);
     const drawStone = (ctx: CanvasRenderingContext2D, index: number, stone: 1 | 2, alpha = 1, lift = 0, scale = 1) => {
       const { x, y } = gomokuPointCenter(index, size);
       const r = radius * scale;
-      // shadow on the board, further away while the stone is still falling
-      ctx.globalAlpha = 0.3 * alpha * (1 - lift * 0.6);
-      ctx.fillStyle = '#000';
-      ctx.beginPath();
-      ctx.ellipse(x + r * (0.12 + lift * 0.3), y + r * (0.16 + lift * 0.45), r * 0.98, r * 0.92, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // soft shadow on the board, away from the window light, further and fainter while the stone falls
+      if (shadow.canvas) {
+        const side = (shadow.side / dpr) * scale * (1 + lift * 0.25);
+        ctx.globalAlpha = alpha * (1 - lift * 0.55);
+        ctx.drawImage(shadow.canvas, x + r * (0.14 + lift * 0.35) - side / 2, y + r * (0.18 + lift * 0.5) - side / 2, side, side);
+      }
       ctx.globalAlpha = alpha;
       const cy = y - lift * cell * 0.5;
-      const g = ctx.createRadialGradient(x - r * 0.35, cy - r * 0.4, r * 0.08, x, cy, r);
-      if (stone === 1) {
-        g.addColorStop(0, C.slateHi);
-        g.addColorStop(0.45, '#2f3237');
-        g.addColorStop(1, C.slate);
-      } else {
-        g.addColorStop(0, C.shellHi);
-        g.addColorStop(0.7, '#efebe2');
-        g.addColorStop(1, C.shell);
-      }
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(x, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      if (stone === 2) {
-        // the faint growth lines of a clam-shell stone
-        ctx.strokeStyle = 'rgba(160, 150, 130, 0.16)';
-        ctx.lineWidth = Math.max(0.5, r * 0.04);
-        for (let k = 1; k <= 3; k += 1) {
-          ctx.beginPath();
-          ctx.arc(x + r * 0.9, cy + r * 0.2, r * (0.5 + k * 0.35), Math.PI * 0.85, Math.PI * 1.25);
-          ctx.stroke();
-        }
-      }
+      const sprite = stoneCanvas(stone === 1 ? 'slate' : 'shell', spritePx, index * 7 + 3);
+      if (sprite) ctx.drawImage(sprite, x - r, cy - r, r * 2, r * 2);
       ctx.globalAlpha = 1;
     };
 
@@ -161,26 +131,17 @@ export default function GomokuBoardCanvas(props: GomokuBoardCanvasProps) {
       const p = propsRef.current;
       const ctx = sctx;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      // kaya wood: a warm base with fine straight grain
-      const base = ctx.createLinearGradient(0, 0, size, size);
-      base.addColorStop(0, C.woodLight);
-      base.addColorStop(1, C.wood);
-      ctx.fillStyle = base;
-      ctx.fillRect(0, 0, size, size);
-      for (let i = 0; i < 70; i += 1) {
-        const x = grain(i) * size;
-        ctx.globalAlpha = 0.05 + grain(i + 99) * 0.08;
-        ctx.strokeStyle = C.woodDark;
-        ctx.lineWidth = 0.6 + grain(i + 7) * 1.6;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.bezierCurveTo(x + (grain(i + 3) - 0.5) * 14, size * 0.33, x + (grain(i + 5) - 0.5) * 14, size * 0.66, x + (grain(i + 11) - 0.5) * 10, size);
-        ctx.stroke();
+      // kaya wood: straight grain lit by the window, painted per pixel once per size
+      const wood = kayaBoardCanvas(view.width);
+      if (wood) ctx.drawImage(wood, 0, 0, size, size);
+      else {
+        ctx.fillStyle = C.wood;
+        ctx.fillRect(0, 0, size, size);
       }
-      ctx.globalAlpha = 1;
       // ink lines and star points
       ctx.strokeStyle = C.ink;
-      ctx.lineWidth = Math.max(1, cell * 0.04);
+      ctx.globalAlpha = 0.82;
+      ctx.lineWidth = Math.max(0.8, cell * 0.035);
       const first = cell / 2;
       const last = size - cell / 2;
       ctx.beginPath();
@@ -190,13 +151,14 @@ export default function GomokuBoardCanvas(props: GomokuBoardCanvasProps) {
         ctx.moveTo(at, first); ctx.lineTo(at, last);
       }
       ctx.stroke();
-      ctx.lineWidth = Math.max(1.5, cell * 0.07);
+      ctx.lineWidth = Math.max(1.2, cell * 0.06);
       ctx.strokeRect(first, first, last - first, last - first);
+      ctx.globalAlpha = 1;
       ctx.fillStyle = C.ink;
       for (const s of GOMOKU_STAR_POINTS) {
         const { x, y } = gomokuPointCenter(s, size);
         ctx.beginPath();
-        ctx.arc(x, y, Math.max(2, cell * 0.1), 0, Math.PI * 2);
+        ctx.arc(x, y, Math.max(1.8, cell * 0.085), 0, Math.PI * 2);
         ctx.fill();
       }
       // stones (the falling one is drawn by the frame loop)

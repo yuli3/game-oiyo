@@ -10,6 +10,7 @@ import {
   screenToBoardSquare,
   type Chess3DThemeId,
   type ChessPieceKind,
+  triangulatePolygon,
 } from './chess-3d-renderer';
 
 describe('OIYO Engine v1.0 — Chess3DRenderer math & Staunton meshes', () => {
@@ -81,9 +82,49 @@ describe('OIYO Engine v1.0 — Chess3DRenderer math & Staunton meshes', () => {
     for (const id of ids) {
       const theme = CHESS_3D_THEMES[id];
       expect(theme.id).toBe(id);
-      expect(theme.trimMetallic).toBeGreaterThan(0.8);
+      // The clubroom set is all wood (a maple stringer); the other two keep a brass trim.
+      if (id === 'clubroom') expect(theme.trimMetallic).toBe(0);
+      else expect(theme.trimMetallic).toBeGreaterThan(0.8);
       expect(theme.lightTileRoughness).toBeGreaterThan(0.1);
       expect(theme.darkTileRoughness).toBeGreaterThan(0.1);
     }
+  });
+
+  it('triangulates a concave silhouette (the knight head) into n - 2 triangles', () => {
+    const square: [number, number][] = [[0, 0], [1, 0], [1, 1], [0.5, 0.4], [0, 1]];
+    const tris = triangulatePolygon(square);
+    expect(tris.length).toBe((square.length - 2) * 3);
+  });
+
+  it('builds a knight taller than its base with a head narrower than the base', () => {
+    const mesh = buildStauntonPieceMesh('n');
+    let maxY = 0;
+    let maxHeadX = 0;
+    for (let i = 0; i < mesh.positions.length; i += 3) {
+      maxY = Math.max(maxY, mesh.positions[i + 1]);
+      if (mesh.positions[i + 1] > 0.4) maxHeadX = Math.max(maxHeadX, Math.abs(mesh.positions[i]));
+    }
+    expect(maxY).toBeGreaterThan(0.95);
+    expect(maxHeadX).toBeLessThan(0.2);
+  });
+
+  it('faces the knight outward: triangles wind along their normals and the closed head has volume', () => {
+    const { positions: p, normals: nn, indices } = buildStauntonPieceMesh('n');
+    let agree = 0;
+    let total = 0;
+    let volume = 0;
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = [indices[i] * 3, indices[i + 1] * 3, indices[i + 2] * 3];
+      const u = [0, 1, 2].map((k) => p[b + k] - p[a + k]);
+      const v = [0, 1, 2].map((k) => p[c + k] - p[a + k]);
+      const x = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const area = Math.hypot(x[0], x[1], x[2]);
+      if (area < 1e-9) continue;
+      total += 1;
+      if ([0, 1, 2].reduce((sum, k) => sum + x[k] * (nn[a + k] + nn[b + k] + nn[c + k]), 0) > 0) agree += 1;
+      volume += (p[a] * x[0] + p[a + 1] * x[1] + p[a + 2] * x[2]) / 6;
+    }
+    expect(agree / total).toBeGreaterThan(0.97);
+    expect(volume).toBeGreaterThan(0.05);
   });
 });
