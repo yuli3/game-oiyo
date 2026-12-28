@@ -48,6 +48,7 @@ import {
   createHitFlash,
   updateHitFlashes,
 } from "../../lib/games/aim-trainer-canvas";
+import { addBulletHole, rangeWallCanvas, type BulletHole } from "../../lib/games/aim-range-art";
 import { createAimSfx, type AimSfx } from "../../lib/games/aim-sfx";
 import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 
@@ -567,6 +568,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
 
   // refs that must not trigger re-render
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const holesRef = useRef<BulletHole[]>([]);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const startRef = useRef(0);
   const idRef = useRef(0);
@@ -719,6 +721,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
     ripplesRef.current = [];
     shardsRef.current = [];
     flashesRef.current = [];
+    holesRef.current = [];
     floatingLabelsRef.current = [];
     recoilShakeRef.current = 0;
     streakRef.current = 0;
@@ -759,7 +762,9 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
     setCountdown(3);
     setPhase("countdown");
     sfx().tick();
-  }, [isImmersive, togglePortal, stop, sfx]);
+    // Paint the wall while the countdown shows, so the first frame of play is not late.
+    if (mode !== "flash") window.setTimeout(rangeWallCanvas, 60);
+  }, [isImmersive, togglePortal, stop, sfx, mode]);
 
   useEffect(() => {
     if (phase !== "countdown") return;
@@ -910,7 +915,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
             ripplesRef.current,
             floatingLabelsRef.current,
             shakeOffset,
-            { shards: shardsRef.current, flashes: flashesRef.current, reducedMotion }
+            { shards: shardsRef.current, flashes: flashesRef.current, holes: holesRef.current, density: dpr, reducedMotion }
           );
           ctx.restore();
         }
@@ -972,6 +977,13 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
       }
     }
 
+    // Every shot leaves a hole in the wall; behind a hit it shows once the paper is gone.
+    holesRef.current = addBulletHole(holesRef.current, {
+      x: (clickX / rect.width) * 100,
+      y: (clickY / rect.height) * 100,
+      seed: Math.round(clickX * 7 + clickY * 13),
+    });
+
     if (hitIndex !== -1) {
       const hitTg = currentTargets[hitIndex];
       const reactionTime = Math.round(performance.now() - hitTg.born);
@@ -987,11 +999,17 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
       const hitColor = MODE_COLORS[mode]?.primary ?? "#38bdf8";
       const hitPxX = (hitTg.x / 100) * rect.width;
       const hitPxY = (hitTg.y / 100) * rect.height;
-      sparksRef.current.push(...createHitSparks(hitPxX, hitPxY, hitColor, 12));
-      if (!reducedMotion) shardsRef.current.push(...createPlateShards(hitPxX, hitPxY, hitTg.size / 2, hitColor, 7));
+      sparksRef.current.push(...createHitSparks(hitPxX, hitPxY, "#f2d6a2", 12));
+      if (!reducedMotion) {
+        // The paper tears: mostly cream scraps, a few from the black bull.
+        shardsRef.current.push(
+          ...createPlateShards(hitPxX, hitPxY, hitTg.size / 2, "#f6ecd4", 7),
+          ...createPlateShards(hitPxX, hitPxY, hitTg.size / 4, "#26221f", 4),
+        );
+      }
       // The white impact disc is target-sized (well under the WCAG flash area) but still skipped under reduced motion.
       if (!reducedMotion) flashesRef.current.push(createHitFlash(hitPxX, hitPxY, hitTg.size / 2));
-      ripplesRef.current.push(createRipple(hitPxX, hitPxY, hitColor, 40));
+      ripplesRef.current.push(createRipple(hitPxX, hitPxY, "rgba(255, 240, 210, 0.55)", 40));
       floatingLabelsRef.current.push(createFloatingLabel(`${reactionTime}ms`, hitPxX, hitPxY - 12, hitColor));
 
       if (mode === "recovery") {

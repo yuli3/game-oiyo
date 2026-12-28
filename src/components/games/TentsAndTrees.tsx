@@ -796,6 +796,14 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
         cellRefs.current[next]?.focus();
     };
 
+    // The long rule is for people who have not solved one yet. It stays put on the solving screen, so the board does not jump.
+    const [showRules, setShowRules] = useState(true);
+    const hasSolved = clearedStages.length > 0 || Boolean(streak && streak.played > 0);
+    useEffect(() => {
+        if (!validation.complete) setShowRules(!hasSolved);
+        // Decided once per puzzle, not at the moment of solving.
+    }, [puzzle, streak === null]);
+
     return (
         <div
             ref={containerRef}
@@ -810,7 +818,9 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
             <GameContainer title={t.title} subtitle={a11y.subtitle} resetLabel={a11y.reset} onReset={() => newPuzzle(mode, difficulty)}>
                 <div className="flex flex-col items-center">
                     <p className="text-sm font-medium text-muted-foreground mb-2 text-center leading-relaxed">{t.desc}</p>
-                    <p className="text-xs text-muted-foreground mb-4 text-center max-w-xs leading-relaxed">{t.note}</p>
+                    {showRules && (
+                        <p className="text-xs text-muted-foreground mb-3 text-center max-w-xs leading-relaxed">{t.note}</p>
+                    )}
 
                     <div className="mb-3 inline-flex flex-wrap justify-center gap-1">
                         {(['daily', 'stage', 'free', 'chaos'] as const).map((m) => (
@@ -823,59 +833,6 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                                 {m === 'stage' ? sc.tab : t[m]}
                             </button>
                         ))}
-                        <button type="button" onClick={() => {
-                            track('hint_used', mode);
-                            const tents: Pos[] = [];
-                            for (let rr = 0; rr < puzzle.size; rr++) for (let cc = 0; cc < puzzle.size; cc++) if (marks[rr][cc] === 'tent') tents.push([rr, cc]);
-                            const err = explainTentsHint(tents, puzzle);
-                            if (err.cells.length > 0) {
-                                setHint(err);
-                                setSmartDeduction(null);
-                            } else {
-                                const deduction = findSmartDeduction(marks, puzzle);
-                                setSmartDeduction(deduction);
-                                setHint(null);
-                            }
-                        }} disabled={playLocked} className="min-h-11 rounded-lg border border-border px-3 text-xs font-bold text-muted-foreground hover:bg-muted disabled:opacity-40">
-                            {HINT_LABEL[locale as keyof typeof HINT_LABEL] ?? HINT_LABEL.en}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleAutoGrass}
-                            disabled={playLocked}
-                            className="min-h-11 rounded-lg border border-border px-3 text-xs font-bold text-muted-foreground hover:bg-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                        >
-                            🌱 {t.autoGrass}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setIsCalendarOpen(true)}
-                            className="min-h-11 rounded-lg border border-border px-3 text-xs font-bold text-muted-foreground hover:bg-muted flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                            aria-label={sc.calendar}
-                        >
-                            <Calendar className="size-3.5" />
-                            <span>{sc.calendar}</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={toggleMute}
-                            aria-pressed={!muted}
-                            aria-label={muted ? portalLabels.unmute : portalLabels.mute}
-                            title={`${muted ? portalLabels.unmute : portalLabels.mute} (M)`}
-                            className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-border text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                        >
-                            {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={togglePortal}
-                            aria-pressed={isImmersive}
-                            aria-label={isImmersive ? portalLabels.exit : portalLabels.enter}
-                            title={`${isImmersive ? portalLabels.exit : portalLabels.enter} (F)`}
-                            className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-border text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                        >
-                            {isImmersive ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
-                        </button>
                     </div>
 
                 {mode === 'free' && (
@@ -932,18 +889,6 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                     </div>
                 )}
 
-                {mode === 'daily' && streak && (streak.played > 0 || solvedToday) && (
-                    <p className="mb-3 text-center text-xs font-bold text-muted-foreground">
-                        🔥 {t.streak} {streak.currentStreak} · {t.best} {streak.maxStreak}
-                        {solvedToday && <span className="ml-2 text-success">{t.doneToday}</span>}
-                    </p>
-                )}
-                {mode === 'daily' && solvedToday && (
-                    <p className="mb-3 text-center text-xs font-bold text-muted-foreground">
-                        {nextDailyCopy(nextMinutes)}
-                    </p>
-                )}
-
                 <div className="w-full max-w-sm">
                     <TentsBoardPixi
                         size={size}
@@ -968,6 +913,62 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                         ariaLabel={t.title}
                         onTap={(r, c) => { setActiveCell(r * size + c); handleCellClick(r, c); }}
                     />
+                </div>
+                {/* tools and streak sit under the board, so the board stays near the top on phones and does not move when the puzzle is solved */}
+                <div className="mt-3 inline-flex flex-wrap justify-center gap-1">
+                        <button type="button" onClick={() => {
+                            track('hint_used', mode);
+                            const tents: Pos[] = [];
+                            for (let rr = 0; rr < puzzle.size; rr++) for (let cc = 0; cc < puzzle.size; cc++) if (marks[rr][cc] === 'tent') tents.push([rr, cc]);
+                            const err = explainTentsHint(tents, puzzle);
+                            if (err.cells.length > 0) {
+                                setHint(err);
+                                setSmartDeduction(null);
+                            } else {
+                                const deduction = findSmartDeduction(marks, puzzle);
+                                setSmartDeduction(deduction);
+                                setHint(null);
+                            }
+                        }} disabled={playLocked} className="min-h-11 rounded-lg border border-border px-3 text-xs font-bold text-muted-foreground hover:bg-muted disabled:opacity-40">
+                            {HINT_LABEL[locale as keyof typeof HINT_LABEL] ?? HINT_LABEL.en}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleAutoGrass}
+                            disabled={playLocked}
+                            className="min-h-11 rounded-lg border border-border px-3 text-xs font-bold text-muted-foreground hover:bg-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        >
+                            🌱 {t.autoGrass}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setIsCalendarOpen(true)}
+                            className="min-h-11 rounded-lg border border-border px-3 text-xs font-bold text-muted-foreground hover:bg-muted flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            aria-label={sc.calendar}
+                        >
+                            <Calendar className="size-3.5" />
+                            <span>{sc.calendar}</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={toggleMute}
+                            aria-pressed={!muted}
+                            aria-label={muted ? portalLabels.unmute : portalLabels.mute}
+                            title={`${muted ? portalLabels.unmute : portalLabels.mute} (M)`}
+                            className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-border text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        >
+                            {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={togglePortal}
+                            aria-pressed={isImmersive}
+                            aria-label={isImmersive ? portalLabels.exit : portalLabels.enter}
+                            title={`${isImmersive ? portalLabels.exit : portalLabels.enter} (F)`}
+                            className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-border text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        >
+                            {isImmersive ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+                        </button>
                 </div>
                 {skinToast && (
                     <p role="status" className="mt-2 rounded-full bg-warning px-4 py-1.5 text-sm font-black text-warning-foreground">{skinCopy.unlocked} · {skinCopy.names[skinToast]}</p>
@@ -1211,6 +1212,17 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                         <p className="text-xs font-bold text-primary">💡 {smartDeduction.message}</p>
                     ) : null}
                 </div>
+                {mode === 'daily' && streak && (streak.played > 0 || solvedToday) && (
+                    <p className="mb-3 text-center text-xs font-bold text-muted-foreground">
+                        🔥 {t.streak} {streak.currentStreak} · {t.best} {streak.maxStreak}
+                        {solvedToday && <span className="ml-2 text-success">{t.doneToday}</span>}
+                    </p>
+                )}
+                {mode === 'daily' && solvedToday && (
+                    <p className="mb-3 text-center text-xs font-bold text-muted-foreground">
+                        {nextDailyCopy(nextMinutes)}
+                    </p>
+                )}
             </div>
         </GameContainer>
 

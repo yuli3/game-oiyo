@@ -45,6 +45,7 @@ export interface TentsBoardPixiProps {
 
 const HINT = 24;
 const PAD = 6;
+const NIGHT = { ground: 0x1c2b3a, meadow: 0x2f4a45, meadowDark: 0x294039, lamp: 0xffc861, hint: 0xf4e3b8, treeTint: 0x8fa6b8 };
 const COLORS = {
   meadow: 0x9bd08a,
   meadowDark: 0x86c276,
@@ -114,15 +115,25 @@ export default function TentsBoardPixi(props: TentsBoardPixiProps) {
       const p = propsRef.current;
       layout();
       board.clear();
-      board.roundRect(0, 0, width, HINT + PAD * 2 + cell * p.size, 16).fill({ color: 0xe8f3df });
+      board.roundRect(0, 0, width, HINT + PAD * 2 + cell * p.size, 16).fill({ color: p.complete ? NIGHT.ground : 0xe8f3df });
       for (let r = 0; r < p.size; r += 1) {
         for (let c = 0; c < p.size; c += 1) {
           const { x, y } = cellXY(r, c);
           const key = `${r}:${c}`;
           const mark = p.marks[r]?.[c] ?? 'empty';
-          const base = p.banned.has(key) ? COLORS.banned : mark === 'grass' ? COLORS.grass : (r + c) % 2 === 0 ? COLORS.meadow : COLORS.meadowDark;
+          const base = p.complete ? ((r + c) % 2 === 0 ? NIGHT.meadow : NIGHT.meadowDark) : p.banned.has(key) ? COLORS.banned : mark === 'grass' ? COLORS.grass : (r + c) % 2 === 0 ? COLORS.meadow : COLORS.meadowDark;
           board.roundRect(x + 1, y + 1, cell - 2, cell - 2, Math.max(4, cell * 0.18)).fill({ color: base });
-          if (mark === 'tent') board.roundRect(x + 1, y + 1, cell - 2, cell - 2, Math.max(4, cell * 0.18)).stroke({ color: COLORS.tentGlow, width: 2 });
+          if (mark === 'tent' && !p.complete) board.roundRect(x + 1, y + 1, cell - 2, cell - 2, Math.max(4, cell * 0.18)).stroke({ color: COLORS.tentGlow, width: 2 });
+        }
+      }
+      // solved: night falls on the camp and every tent is lit from inside
+      if (p.complete) {
+        for (let r = 0; r < p.size; r += 1) {
+          for (let c = 0; c < p.size; c += 1) {
+            if (p.marks[r]?.[c] !== 'tent') continue;
+            const { x, y } = cellXY(r, c);
+            for (let k = 5; k >= 1; k -= 1) board.circle(x + cell / 2, y + cell * 0.58, cell * 0.17 * k).fill({ color: NIGHT.lamp, alpha: 0.13 });
+          }
         }
       }
       // row and column hints, coloured by how each line stands
@@ -131,7 +142,7 @@ export default function TentsBoardPixi(props: TentsBoardPixiProps) {
         fontFamily: 'Inter, system-ui, sans-serif',
         fontSize: Math.max(13, Math.min(17, cell * 0.5)),
         fontWeight: '900',
-        fill: status === 'satisfied' ? COLORS.hintOk : status === 'exceeded' ? COLORS.hintBad : COLORS.hintText,
+        fill: propsRef.current.complete ? NIGHT.hint : status === 'satisfied' ? COLORS.hintOk : status === 'exceeded' ? COLORS.hintBad : COLORS.hintText,
       });
       p.colLabels.forEach((label, c) => {
         const t = new Text({ text: label, style: hintStyle(p.colStatus[c]) });
@@ -178,6 +189,7 @@ export default function TentsBoardPixi(props: TentsBoardPixiProps) {
           s.scale.set(fit / Math.max(tex.width, tex.height));
           s.position.set(x + cell / 2, y + cell / 2);
           s.label = key;
+          if (p.complete && p.trees.has(key)) s.tint = NIGHT.treeTint;
           if (mark === 'tent' && !p.trees.has(key) && p.tentHue !== 0) {
             const f = new ColorMatrixFilter();
             f.hue(p.tentHue, false);
