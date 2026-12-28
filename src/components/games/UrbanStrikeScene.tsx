@@ -93,7 +93,6 @@ interface Props {
   copy: UrbanStrikeSceneCopy;
   onFinish: (result: MatchResult) => void;
   muted: boolean;
-  onToggleMute: () => void;
   /** Operation 1-20 (stage range 2026-11-22). */
   op?: number;
 }
@@ -188,7 +187,10 @@ const initialHud = (): HudState => ({
   killfeed: [],
 });
 
-export default function UrbanStrikeScene({ copy, onFinish, muted, onToggleMute, op = 1 }: Props) {
+/** How long bots leave an idle newcomer alone; the first move or shot shortens it to 2.5 s. */
+const OPENING_GRACE_S = 12;
+
+export default function UrbanStrikeScene({ copy, onFinish, muted, op = 1 }: Props) {
   const controls = useRef<Controls>(initialControls());
   const [hud, setHud] = useState<HudState>(initialHud);
   const [coarse, setCoarse] = useState(false);
@@ -326,17 +328,8 @@ export default function UrbanStrikeScene({ copy, onFinish, muted, onToggleMute, 
         style={{ opacity: hud.damageFlash * 0.24 }}
       />
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-3 sm:p-5">
+      <header className="pointer-events-none absolute inset-x-0 top-0 flex flex-col-reverse items-start gap-2 p-3 pr-28 sm:flex-row sm:justify-between sm:gap-4 sm:p-5">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={(event) => { event.stopPropagation(); onToggleMute(); }}
-            aria-pressed={muted}
-            className="pointer-events-auto relative z-30 flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-white/10 bg-black/45 text-sm backdrop-blur-sm"
-          >
-            <span aria-hidden="true">{muted ? "🔇" : "🔊"}</span>
-            <span className="sr-only">{copy.sound}</span>
-          </button>
           <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/45 px-3 py-2 backdrop-blur-sm">
             <span className="size-2 rounded-full bg-lime-400 shadow-[0_0_9px_#a3e635]" />
             <span className="font-mono text-[10px] font-black tracking-[.18em] text-slate-300">{copy.objective}</span>
@@ -355,7 +348,7 @@ export default function UrbanStrikeScene({ copy, onFinish, muted, onToggleMute, 
           </div>
         </div>
 
-        <div className="w-32 space-y-1 text-right sm:w-52">
+        <div className="absolute right-3 top-16 w-32 space-y-1 text-right sm:static sm:mt-12 sm:w-52">
           {hud.killfeed.map((entry) => (
             <div key={entry.id} className="truncate rounded bg-black/45 px-2 py-1 font-mono text-[9px] backdrop-blur-sm">
               <span className={entry.blue ? "text-sky-300" : "text-red-300"}>{entry.killer}</span>
@@ -439,7 +432,7 @@ export default function UrbanStrikeScene({ copy, onFinish, muted, onToggleMute, 
         <>
           <div
             aria-label="movement control"
-            className="absolute bottom-24 left-4 z-30 size-28 rounded-full border border-white/15 bg-black/30"
+            className="absolute bottom-36 left-4 z-30 size-28 rounded-full border border-white/15 bg-black/30"
             onPointerDown={startMove}
             onPointerMove={moveStick}
             onPointerUp={endMove}
@@ -455,7 +448,7 @@ export default function UrbanStrikeScene({ copy, onFinish, muted, onToggleMute, 
             onPointerUp={() => { lookPointer.current = null; }}
             onPointerCancel={() => { lookPointer.current = null; }}
           />
-          <div className="absolute bottom-24 right-4 z-30 grid grid-cols-3 gap-2">
+          <div className="absolute bottom-36 right-4 z-30 grid grid-cols-3 gap-2">
             <TouchButton label={copy.reload} onDown={() => press("reload", true)} onUp={() => press("reload", false)}>R</TouchButton>
             <TouchButton label={copy.jump} onDown={() => press("jump", true)} onUp={() => press("jump", false)}>{copy.jump}</TouchButton>
             <TouchButton label={copy.crouch} onDown={() => press("crouch", true)} onUp={() => press("crouch", false)}>{copy.crouch}</TouchButton>
@@ -602,6 +595,9 @@ function CombatScene({ controls, active, coarse, copy, setHud, onFinish, muted, 
   const recoilYaw = useRef(0);
   const reload = useRef<{ started: number; duration: number } | null>(null);
   const respawnUntil = useRef(0);
+  /** Bots hold fire on the player until this time: while a newcomer finds the controls, and just after a respawn. */
+  const graceUntil = useRef<number | null>(null);
+  const engaged = useRef(false);
   const hitUntil = useRef(0);
   const headshotUntil = useRef(0);
   const damageUntil = useRef(0);
@@ -931,6 +927,12 @@ function CombatScene({ controls, active, coarse, copy, setHud, onFinish, muted, 
       else (tracer.line.material as LineBasicMaterial).opacity = Math.max(0, (tracer.expires - now) / 0.065);
     }
 
+    if (graceUntil.current === null) graceUntil.current = now + OPENING_GRACE_S;
+    if (!engaged.current && (input.forward || input.backward || input.left || input.right || input.fire)) {
+      engaged.current = true;
+      graceUntil.current = Math.min(graceUntil.current, now + 2.5);
+    }
+
     let enemiesAtObjective = 0;
     for (let index = 0; index < bots.current.length; index += 1) {
       const bot = bots.current[index];
@@ -962,7 +964,7 @@ function CombatScene({ controls, active, coarse, copy, setHud, onFinish, muted, 
       }
       if (bot.position.length() < 5.2) enemiesAtObjective += 1;
 
-      if (distanceToPlayer < 43 && now >= bot.nextShot && respawnUntil.current <= now) {
+      if (distanceToPlayer < 43 && now >= bot.nextShot && respawnUntil.current <= now && graceUntil.current <= now) {
         bot.nextShot = now + (0.52 + ((index * 0.17 + elapsed.current * 0.13) % 0.5)) * opStats.fireIntervalScale;
         audio.current?.enemyShot(bot.position);
         const accuracyChance = Math.max(0.12, 0.40 - distanceToPlayer * 0.0075 - (input.sprint ? 0.1 : 0)) * opStats.accuracyScale;
@@ -980,6 +982,7 @@ function CombatScene({ controls, active, coarse, copy, setHud, onFinish, muted, 
             streak.current = 0;
             health.current = 0;
             respawnUntil.current = now + 2.2;
+            graceUntil.current = respawnUntil.current + 1.5;
             addFeed(bot.name, "YOU", false);
           }
         }

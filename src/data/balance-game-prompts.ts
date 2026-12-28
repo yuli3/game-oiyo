@@ -1,7 +1,6 @@
 // 68 balance-game (양자택일) prompts. Originally created for our own ahoxy.com
 // asset (vs.ahoxy.com) and ported here as an original game.oiyo.net implementation —
-// content is ours, not third-party. Korean-only by nature (idiom-heavy prompts);
-// other locales get translated UI chrome only, see BalanceGame.tsx.
+// content is ours, not third-party. Other locales: balance-game-prompts-i18n.ts.
 export interface BalancePrompt {
   id: number;
   a: string;

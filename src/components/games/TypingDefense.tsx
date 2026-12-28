@@ -243,7 +243,11 @@ export default function TypingDefense({ locale: pageLocale }: { locale?: string 
   const start = () => {
     if (state.status !== "play") load(state.wave);
     setRunning(true);
-    window.setTimeout(() => inputRef.current?.focus(), 30);
+    window.setTimeout(() => {
+      inputRef.current?.focus({ preventScroll: true });
+      // Words enter at the top of the board, so bring the whole game into view, not just the input under it.
+      if (!isImmersive) containerRef.current?.scrollIntoView({ block: "start" });
+    }, 30);
   };
 
   const onSubmit = () => {
@@ -276,7 +280,7 @@ export default function TypingDefense({ locale: pageLocale }: { locale?: string 
     <div
       ref={containerRef}
       data-game="typing-defense"
-      className={isImmersive ? "arcade-shell fixed inset-0 z-50 flex h-dvh w-screen flex-col gap-2 overflow-y-auto overscroll-none bg-background p-3" : "mx-auto w-full max-w-md space-y-2"}
+      className={isImmersive ? "arcade-shell fixed inset-0 z-50 flex h-dvh w-screen flex-col gap-2 overflow-y-auto overscroll-none bg-background p-3" : "mx-auto w-full max-w-md scroll-mt-20 space-y-2"}
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge variant="secondary">{fill(c.wave, state.wave + 1)} / {WAVE_COUNT}</Badge>
