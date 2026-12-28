@@ -78,6 +78,9 @@ export const MALLOW_ART = {
     brush: "#fff5ca",
     focus: "#ffd166",
     tidy: "#d87878",
+    // The idle game: coins and watering
+    coin: "#d59a26",
+    water: "#3f9fc4",
   },
   /** The clay every solid uses. */
   clay: { roughness: 0.92, metalness: 0 },

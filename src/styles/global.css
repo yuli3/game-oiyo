@@ -1194,3 +1194,10 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
 @media (prefers-reduced-motion: reduce) {
   .abyss-warn { animation: none; }
 }
+
+/* Mallow Isle idle game: "+12" rising from a bed at harvest, and cards settling in. */
+@keyframes mallow-gain { from { transform: translateY(6px) scale(0.8); opacity: 0; } 18% { transform: translateY(0) scale(1.1); opacity: 1; } to { transform: translateY(-34px) scale(1); opacity: 0; } }
+.mallow-gain { animation: mallow-gain 1.15s ease-out both; }
+@keyframes mallow-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.09); } }
+.mallow-ready { animation: mallow-glow 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .mallow-gain, .mallow-ready { animation: none; } }

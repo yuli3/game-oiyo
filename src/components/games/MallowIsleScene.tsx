@@ -1,4 +1,4 @@
-import { Html, Sparkles } from "@react-three/drei";
+import { Sparkles } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { usePlayFrameloop } from "../../lib/games/play-frameloop";
 import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
@@ -47,20 +47,51 @@ import {
   type IsleTool,
   type MallowIsleSave,
   type PlayerPose,
+  createIslandTerrain,
 } from "../../lib/games/mallow-isle";
+import {
+  DEFAULT_SPOTS,
+  FIND_COUNT,
+  ISLANDS,
+  LIGHTHOUSE_SPOT,
+  MILESTONES,
+  QUEST_COUNT,
+  SPOT_RADIUS,
+  chooseSpots,
+  deliverOrder,
+  finishQuest,
+  growSpot,
+  growStore,
+  pickSparkle,
+  questAt,
+  questReady,
+  readLetters,
+  sellGoods,
+  sendBoat,
+  shortNumber,
+  skipOrder,
+  thankCoins,
+  totalFinds,
+  waterSpot,
+  welcomeBoat,
+  type FoundThing,
+} from "../../lib/games/mallow-isle-idle";
+import type { IdleText } from "../../lib/games/mallow-isle-text";
+import { isleTheme } from "../../lib/games/mallow-isle-themes";
+import MallowIsleIdleHud, { EventCard, PrologueCard, ToastLine, WelcomeCard, type IdleActions, type IsleCard, type IsleToast, type PanelId } from "./MallowIsleIdleHud";
+import MallowIsleIdleWorld, { AnimalModel, type IdleWorldHandlers, type Spots } from "./MallowIsleIdleWorld";
+import { useMallowIdle } from "./useMallowIdle";
 import { freshVariant } from "../../lib/games/stage-variety";
 import { MALLOW_ART } from "../../lib/games/mallow-isle-art";
 import { ISLE_GRID_START, isleCellWorld, type IsleCell } from "../../lib/games/mallow-isle-grid";
 import {
   COTTAGE_SPOT,
-  NEIGHBOUR_HOME,
   isleWishGranted,
   isleWishText,
   loadWishCount,
   makeIsleWish,
   storeWishCount,
   type IsleWish,
-  type Neighbour,
 } from "../../lib/games/mallow-isle-wishes";
 import MallowIsleGrid from "./MallowIsleGrid";
 import { BlobShadow, DecorationShape, IsleScenery, createGroundMaterial, useIsleModels, type IsleModels } from "./MallowIsleNature";
@@ -128,6 +159,8 @@ interface Props {
   audioEnabled: boolean;
   onToggleAudio: () => void;
   locale?: string;
+  /** Every word of the idle game in the reader's language. */
+  idleText: IdleText;
 }
 
 interface Movement {
@@ -152,6 +185,11 @@ const TOOL_ICONS = {
   erase: Eraser,
 } satisfies Record<ToolId, typeof Footprints>;
 
+/** The view from the beach: the house, the beds and the lighthouse at once. */
+const OPEN_VIEW: CameraControls = { yaw: 0.06, pitch: 0.4, distance: 9.6 };
+const PHONE_VIEW: CameraControls = { yaw: 0, pitch: 0.72, distance: 15.5 };
+const LANDING: PlayerPose = { x: 0, z: 6.2, heading: Math.PI };
+
 function useCoarsePointer(): boolean {
   const [coarse, setCoarse] = useState(false);
   useEffect(() => {
@@ -169,23 +207,44 @@ function yawToward(from: { x: number; z: number }, to: { x: number; z: number },
   return Math.atan2(from.x - to.x, from.z - to.z) - (narrow ? 0.24 : 0.36);
 }
 
-export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, locale = "en" }: Props) {
+export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, locale = "en", idleText }: Props) {
   // The island comes back from oiyo:mallow-isle:v1 on mount; goal progress from stage-progress below.
   const [save, setSave] = useState<MallowIsleSave>(() => {
     if (typeof window === "undefined") return createDefaultMallowSave();
     return loadMallowIsle();
   });
-  // A first-time player starts with the thing the fox asks for in hand: one press on the mark and it blooms.
-  const [tool, setTool] = useState<ToolId>(() => (typeof window !== "undefined" && loadWishCount() === 0 ? "flowers" : "roam"));
+  const [tool, setTool] = useState<ToolId>("roam");
+  // The islands grow by themselves; decorating Mallow Isle by hand is one of the things to do there.
+  const idle = useMallowIdle(save.cozy);
+  const [mode, setMode] = useState<"idle" | "decorate">("idle");
+  const decorating = mode === "decorate";
+  const [island, setIsland] = useState(0);
+  const [panel, setPanel] = useState<PanelId | null>(null);
+  const [card, setCard] = useState<IsleCard | null>(null);
+  const [prologue, setPrologue] = useState(idle.first);
+  const [toast, setToast] = useState<IsleToast | null>(null);
+  const [sailing, setSailing] = useState(false);
+  const toastId = useRef(0);
+  const say = useCallback((next: Omit<IsleToast, "id">) => setToast({ ...next, id: (toastId.current += 1) }), []);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 2_900);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+  const spots: Spots = island === 0 ? idle.save.spots ?? DEFAULT_SPOTS : DEFAULT_SPOTS;
+  const homeSpots = idle.save.spots;
+  const walkTo = useRef<{ x: number; z: number } | null>(null);
   const [notice, setNotice] = useState<{ text: string; blocked: boolean } | null>(null);
   const [clockMinutes, setClockMinutes] = useState(9 * 60 + 20);
   const [lastSaved, setLastSaved] = useState(false);
   const coarse = useCoarsePointer();
   const movement = useRef<Movement>({ x: 0, z: 0 });
-  const cameraControls = useRef<CameraControls>({ yaw: -0.62, pitch: 0.12, distance: 8.6 });
-  const dragRef = useRef<{ id: number; x: number; y: number } | null>(null);
+  const cameraControls = useRef<CameraControls>({ ...OPEN_VIEW });
+  const dragRef = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const pinchRef = useRef(new Map<number, { x: number; y: number }>());
   const idRef = useRef(0);
   const lastShapeRef = useRef(0);
+  const containerRef = useRef<HTMLDivElement>(null);
   const saveRef = useRef(save);
   saveRef.current = save;
 
@@ -212,21 +271,18 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
 
   // Neighbour wishes (2026-12-28): one request at a time, on screen from the first second.
   const wishText = isleWishText(locale);
-  const pose = useRef<PlayerPose>({ x: 0, z: 5.1, heading: Math.PI });
+  const pose = useRef<PlayerPose>({ ...LANDING });
   const [wishCount, setWishCount] = useState(loadWishCount);
-  const [happy, setHappy] = useState<{ who: Neighbour; at: number } | null>(null);
+  const [happy, setHappy] = useState<{ who: string; at: number } | null>(null);
   const wish = useMemo(
     // The mark stays put while other things are placed or tidied; a new one is made only after a thank-you.
-    () => makeIsleWish(saveRef.current.decorations, wishCount),
-    [wishCount],
+    () => makeIsleWish(saveRef.current.decorations, wishCount, homeSpots ?? DEFAULT_SPOTS),
+    [wishCount, homeSpots],
   );
   const wishRef = useRef(wish);
   wishRef.current = wish;
-  // On a narrow phone screen the first mark would sit off to the side: open facing it.
   useEffect(() => {
-    if (!coarse || !wishRef.current || wishRef.current.number > 0) return;
-    cameraControls.current.yaw = yawToward(pose.current, wishRef.current, true);
-    cameraControls.current.distance = 9.6;
+    cameraControls.current = { ...(coarse ? PHONE_VIEW : OPEN_VIEW) };
   }, [coarse]);
 
   // Island goals (2026-11-22): 20 stages in order on top of the sandbox.
@@ -234,7 +290,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
   const [clearedGoals, setClearedGoals] = useState<number[]>([]);
   const [goalsLoaded, setGoalsLoaded] = useState(false);
   // The goal-clear card: which goal was reached (indie bar 4). Null while building.
-  const [clearCard, setClearCard] = useState<{ index: number; all: boolean } | null>(null);
+  const [clearCard, setClearCard] = useState<{ index: number; all: boolean; coins: number } | null>(null);
   useEffect(() => {
     setClearedGoals(loadClearedStages(ISLE_GOAL_SLUG, ISLE_GOAL_COUNT));
     setGoalsLoaded(true);
@@ -244,19 +300,20 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
   const goal = ISLE_GOALS[goalIndex];
   const goalValue = isleGoalValue(save, goal.metric);
   useEffect(() => {
-    if (!goalsLoaded) return;
+    if (!goalsLoaded || !decorating) return;
     const index = nextIsleGoalToClear(clearedGoals, save);
     if (index < 0) return;
     const next = markStageCleared(ISLE_GOAL_SLUG, index, ISLE_GOAL_COUNT);
     setClearedGoals(next);
     const all = next.length >= ISLE_GOAL_COUNT;
-    setClearCard({ index, all });
+    const thanks = idle.act((current, _now, comfort) => thankCoins(current, 4, comfort));
+    setClearCard({ index, all, coins: thanks?.coins ?? 0 });
     setNotice(null);
     hitstop.trigger(JUICE.hitstop.boss);
     if (all) sfxRef.current?.allGoals();
     else sfxRef.current?.goal();
     hapticsRef.current?.fire(all ? "win" : "success");
-  }, [save, clearedGoals, goalsLoaded, hitstop]);
+  }, [save, clearedGoals, goalsLoaded, hitstop, decorating, idle.act]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClockMinutes((value) => (value + 2) % 1_440), 1_600);
@@ -323,8 +380,13 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
       if (now - lastShapeRef.current < 80) return null;
       lastShapeRef.current = now;
     }
+    const placing = use === "tree" || use === "flowers" || use === "bench";
+    const taken = placing && ((homeSpots ?? DEFAULT_SPOTS).some(([sx, sz]) => Math.hypot(sx - x, sz - z) < SPOT_RADIUS + (use === "tree" ? 0.25 : 0))
+      || Math.hypot(LIGHTHOUSE_SPOT[0] - x, LIGHTHOUSE_SPOT[1] - z) < 1.5);
     const placedId = `mallow-${use}-${Date.now()}-${idRef.current++}`;
-    const outcome = applyIsleTool(saveRef.current, use, x, z, placedId);
+    const outcome: { save: MallowIsleSave; result: IsleActionResult } = taken
+      ? { save: saveRef.current, result: "crowded" }
+      : applyIsleTool(saveRef.current, use, x, z, placedId);
     const { save: next, result } = outcome;
     if (result === "none") return outcome;
     if (result === "shore" || result === "crowded" || result === "full") {
@@ -356,7 +418,8 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
     } else {
       const asked = wishRef.current;
       if (asked && isleWishGranted(asked, next)) {
-        setNotice({ text: wishText.thanks(wishText.names[asked.who]), blocked: false });
+        const thanks = idle.act((current, _now, comfort) => thankCoins(current, 3, comfort));
+        setNotice({ text: `${wishText.thanks(wishText.names[asked.who])} ${idleText.ui.decorationReward(shortNumber(thanks?.coins ?? 0, locale))}`, blocked: false });
         setHappy({ who: asked.who, at: now });
         setWishCount(asked.number + 1);
         storeWishCount(asked.number + 1);
@@ -369,7 +432,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
       hapticsRef.current?.fire("place");
     }
     return outcome;
-  }, [copy.notices, tool, wishText]);
+  }, [copy.notices, tool, wishText, homeSpots, idle.act, idleText, locale]);
 
   // Keyboard grid: the focused cell (null while the grid does not have focus) and its words for each result.
   const [gridCell, setGridCell] = useState<IsleCell>(ISLE_GRID_START);
@@ -411,37 +474,213 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
   const reset = useCallback(() => {
     if (!window.confirm(copy.resetConfirm)) return;
     // stage-variety: a new island gets its own hills and a turned starting garden
-    setSave(createDefaultMallowSave(freshVariant()));
+    const fresh = createDefaultMallowSave(freshVariant());
+    setSave(fresh);
+    // The beds move to where the new garden leaves room.
+    idle.act((current) => ({ save: { ...current, spots: chooseSpots(fresh.decorations) } }));
     setWishCount(0);
     storeWishCount(0);
     setTool("flowers");
-  }, [copy.resetConfirm]);
+  }, [copy.resetConfirm, idle.act]);
+
+  // ─── The idle game ───────────────────────────────────────────────────────────────────────────────────────────────
+
+  const travel = useCallback((to: number) => {
+    setPanel(null);
+    setCard(null);
+    setMode("idle");
+    setTool("roam");
+    setSailing(true);
+    sfxRef.current?.sail();
+    window.setTimeout(() => {
+      pose.current = { ...LANDING };
+      walkTo.current = null;
+      cameraControls.current = { ...(coarse ? PHONE_VIEW : OPEN_VIEW) };
+      setIsland(to);
+      window.setTimeout(() => setSailing(false), 260);
+    }, 320);
+  }, [coarse]);
+
+  const found = useCallback((thing: FoundThing) => {
+    say({ icon: `find:${thing.find}`, title: idleText.finds[Math.floor(thing.find / 7)][thing.find % 7], body: thing.isNew ? idleText.ui.foundNew : idleText.ui.foundAgain, coins: thing.coins });
+    sfxRef.current?.find(thing.isNew);
+    hapticsRef.current?.fire(thing.isNew ? "success" : "tap");
+    if (thing.isNew && containerRef.current) celebrate(containerRef.current, { preset: "leaves" });
+  }, [idleText, say]);
+
+  const actions = useMemo<IdleActions>(() => {
+    const refuse = () => { sfxRef.current?.blocked(); hapticsRef.current?.fire("fail"); };
+    return {
+      grow(spot, count) {
+        const before = idle.latest.current.levels[spot];
+        const done = idle.act((current) => { const next = growSpot(current, spot, count); return next && { save: next }; });
+        if (!done) return refuse();
+        const after = done.save.levels[spot];
+        const doubled = before === 0 || MILESTONES.some((at) => before < at && after >= at);
+        sfxRef.current?.grow(doubled);
+        hapticsRef.current?.fire(doubled ? "success" : "tap");
+        if (doubled) {
+          say({ icon: `good:${spot}`, title: `${idleText.goods[spot]} ${idleText.ui.level} ${after}`, body: before === 0 ? undefined : "×2" });
+          if (containerRef.current) celebrate(containerRef.current, { preset: "leaves" });
+        }
+      },
+      water(spot) {
+        const done = idle.act((current, now) => { const next = waterSpot(current, spot, now); return next && { save: next }; });
+        if (!done) return;
+        sfxRef.current?.water();
+        hapticsRef.current?.fire("tap");
+      },
+      sell() {
+        const done = idle.act((current) => { const sold = sellGoods(current); return sold.coins > 0 ? sold : null; });
+        if (!done) return refuse();
+        sfxRef.current?.sell();
+        hapticsRef.current?.fire("place");
+      },
+      growStore() {
+        const done = idle.act((current) => { const next = growStore(current); return next && { save: next }; });
+        if (!done) return refuse();
+        sfxRef.current?.grow(true);
+      },
+      deliver(slot) {
+        const done = idle.act((current, now, comfort) => deliverOrder(current, slot, now, comfort));
+        if (!done) return refuse();
+        setHappy({ who: done.order.who, at: performance.now() });
+        if (done.found) found(done.found);
+        else {
+          sfxRef.current?.goal();
+          say({ icon: `who:${done.order.who}`, title: wishText.thanks(idleText.neighbours[done.order.who].name), coins: done.order.coins });
+        }
+        hapticsRef.current?.fire("success");
+      },
+      skip(slot) {
+        idle.act((current, now) => { const next = skipOrder(current, slot, now); return next && { save: next }; });
+        sfxRef.current?.tool();
+      },
+      finishQuest() {
+        const at = idle.latest.current.quest;
+        if (at >= QUEST_COUNT) return;
+        const quest = questAt(at);
+        const done = idle.act((current, _now, comfort) => finishQuest(current, comfort));
+        if (!done) return refuse();
+        setHappy({ who: quest.who, at: performance.now() });
+        if (quest.need.type === "light") {
+          setPanel(null);
+          sfxRef.current?.light();
+          hapticsRef.current?.fire("win");
+          if (containerRef.current) celebrate(containerRef.current, { preset: "leaves" });
+          // Turn to the lighthouse first, then show the card.
+          cameraControls.current.yaw = yawToward(pose.current, { x: LIGHTHOUSE_SPOT[0], z: LIGHTHOUSE_SPOT[1] }, false);
+          window.setTimeout(() => setCard({ kind: "light", reward: done.reward, island: quest.island }), 1_500);
+        } else {
+          sfxRef.current?.goal();
+          hapticsRef.current?.fire("success");
+          say({ icon: `who:${quest.who}`, title: wishText.thanks(idleText.neighbours[quest.who].name), coins: done.reward.coins });
+        }
+      },
+      sendBoat(to, hours) {
+        const done = idle.act((current, now) => { const next = sendBoat(current, to, hours, now); return next && { save: next }; });
+        if (!done) return refuse();
+        sfxRef.current?.sail();
+      },
+      welcomeBoat() {
+        const to = idle.latest.current.trip?.island ?? 0;
+        const done = idle.act((current, now, comfort) => welcomeBoat(current, now, comfort));
+        if (!done) return;
+        setPanel(null);
+        setCard({ kind: "boat", found: done.found, island: to });
+        sfxRef.current?.find(done.found.some((thing) => thing.isNew));
+      },
+      readLetters(who) {
+        idle.act((current) => ({ save: readLetters(current, who) }));
+        sfxRef.current?.tool();
+      },
+      travel,
+    };
+  }, [found, idle, idleText, say, travel, wishText]);
+
+  const worldHandlers = useMemo<IdleWorldHandlers>(() => ({
+    onSpot(spot) {
+      if (idle.latest.current.levels[spot]) actions.water(spot);
+      else actions.grow(spot, 1);
+    },
+    onSparkle() {
+      const done = idle.act((current, _now, comfort) => pickSparkle(current, island, comfort));
+      if (done) found(done.found);
+    },
+    onNeighbour(who) {
+      const now = idle.latest.current;
+      if (now.quest < QUEST_COUNT && questAt(now.quest).who === who && questReady(now)) actions.finishQuest();
+      else setPanel("friends");
+    },
+    onLighthouse() {
+      const now = idle.latest.current;
+      if (now.quest < QUEST_COUNT && questAt(now.quest).island === island && questAt(now.quest).need.type === "light" && questReady(now)) actions.finishQuest();
+    },
+    onBoat() { setPanel("map"); },
+  }), [actions, found, idle, island]);
+
+  const quest = idle.save.quest < QUEST_COUNT ? questAt(idle.save.quest) : null;
+  const calling = decorating ? wish?.who ?? null
+    : quest && quest.island === island && questReady(idle.save) ? (quest.need.type === "light" ? "light" as const : quest.who) : null;
+
+  const startDecorating = useCallback(() => {
+    if (island !== 0) travel(0);
+    window.setTimeout(() => {
+      setPanel(null);
+      setMode("decorate");
+      setTool(wishRef.current?.want ?? "roam");
+      walkTo.current = null;
+      if (wishRef.current) cameraControls.current.yaw = yawToward(pose.current, wishRef.current, coarse);
+    }, island !== 0 ? 640 : 0);
+  }, [coarse, island, travel]);
+  const stopDecorating = useCallback(() => {
+    setMode("idle");
+    setTool("roam");
+    setClearCard(null);
+    setNotice(null);
+  }, []);
 
   const beginCameraDrag = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (tool !== "roam" || (event.target as HTMLElement).tagName !== "CANVAS") return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    pinchRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    dragRef.current = pinchRef.current.size === 1 ? { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false } : null;
   }, [tool]);
   const moveCamera = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const fingers = pinchRef.current;
+    if (fingers.size === 2 && fingers.has(event.pointerId)) {
+      const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+      const before = spread();
+      fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      cameraControls.current.distance = THREE.MathUtils.clamp((cameraControls.current.distance * before) / Math.max(1, spread()), 5.8, 19);
+      return;
+    }
     const drag = dragRef.current;
     if (!drag || drag.id !== event.pointerId) return;
+    // A press stays a press until the finger has really moved: the pointer is only held after that.
+    if (!drag.moved) {
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 7) return;
+      drag.moved = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
     cameraControls.current.yaw -= (event.clientX - drag.x) * 0.006;
     cameraControls.current.pitch = THREE.MathUtils.clamp(
       cameraControls.current.pitch + (event.clientY - drag.y) * 0.003,
       0.08,
-      0.42,
+      0.9,
     );
     drag.x = event.clientX;
     drag.y = event.clientY;
   }, []);
-  const endCameraDrag = useCallback(() => {
+  const endCameraDrag = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    pinchRef.current.delete(event.pointerId);
     dragRef.current = null;
   }, []);
   const zoomCamera = useCallback((event: ReactWheelEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).tagName !== "CANVAS") return;
     cameraControls.current.distance = THREE.MathUtils.clamp(
       cameraControls.current.distance + event.deltaY * 0.01,
       5.8,
-      12.5,
+      19,
     );
   }, []);
 
@@ -454,7 +693,6 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
   const description = copy.descriptions[tool];
   const WishIcon = WISH_ICON[wish?.want ?? "flowers"];
   const frameloop = usePlayFrameloop(true);
-  const containerRef = useRef<HTMLDivElement>(null);
   const [shareCardCopied, setShareCardCopied] = useState(false);
 
   const handleShareCard = useCallback(async () => {
@@ -463,13 +701,13 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
     }
     const canvas = createShareCardCanvas({
       title: "Mallow Isle 3D",
-      subtitle: `${copy.islandName} · ${copy.cozy} ${save.cozy}%`,
-      score: `${copy.cozy} ${save.cozy}%`,
+      subtitle: `${idleText.islands[island].name} · ${copy.cozy} ${save.cozy}%`,
+      score: `${idleText.ui.book} ${totalFinds(idle.latest.current)}/${FIND_COUNT}`,
       slug: "mallow-isle",
       customStats: [
-        { label: "DECORATIONS", value: goalText.decorations(save.decorations.length) },
-        { label: "GOALS", value: `${clearedGoals.length}/${ISLE_GOAL_COUNT}` },
-        { label: "TIME", value: `${hour}:${minute}` },
+        { label: idleText.ui.map, value: `${idle.latest.current.islands}/${ISLANDS.length}` },
+        { label: idleText.ui.coins, value: shortNumber(idle.latest.current.earned, locale) },
+        { label: copy.cozy, value: `${save.cozy}%` },
       ],
     });
     const ok = await copyShareCardToClipboard(canvas);
@@ -479,7 +717,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
     } else {
       downloadShareCard(canvas, `mallow-isle-cozy${save.cozy}.png`);
     }
-  }, [copy.cozy, copy.islandName, goalText, clearedGoals.length, hour, minute, save.cozy, save.decorations.length]);
+  }, [copy.cozy, idle.latest, idleText, island, locale, save.cozy]);
 
   const lastCozyRef = useRef(save.cozy);
   useEffect(() => {
@@ -488,6 +726,33 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
     }
     lastCozyRef.current = save.cozy;
   }, [save.cozy]);
+
+  const tools = (
+    <>
+          <button
+            type="button"
+            onClick={handleShareCard}
+            className={`grid size-11 place-items-center rounded-xl transition hover:brightness-105 ${PAPER}`}
+            aria-label={shareCardCopied ? goalText.copied : goalText.share}
+            title={shareCardCopied ? goalText.copied : goalText.share}
+          >
+            {shareCardCopied ? <Check className="size-5 text-(--mi-sage-edge)" /> : <Share2 className="size-5" />}
+          </button>
+          <button
+            type="button"
+            onClick={onToggleAudio}
+            className={`grid size-11 place-items-center rounded-xl transition hover:brightness-105 ${PAPER}`}
+            aria-label={audioEnabled ? copy.soundOff : copy.soundOn}
+            title={audioEnabled ? copy.soundOff : copy.soundOn}
+          >
+            {audioEnabled ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
+          </button>
+    </>
+  );
+  const openPanel = (next: PanelId | null) => {
+    setPanel(next);
+    if (next) sfxRef.current?.tool();
+  };
 
   return (
     <div
@@ -504,6 +769,8 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
         "--mi-blush": C.blush,
         "--mi-rose": C.rose,
         "--mi-rose-ink": C.roseInk,
+        "--mi-gold": C.coin,
+        "--mi-water": C.water,
       } as CSSProperties}
       onPointerDown={beginCameraDrag}
       onPointerMove={moveCamera}
@@ -515,16 +782,23 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
         frameloop={frameloop}
         shadows={coarse ? false : "soft"}
         dpr={coarse ? 1 : [1, 1.5]}
-        camera={{ fov: 48, near: 0.08, far: 180, position: [5, 5, 9] }}
+        camera={{ fov: 48, near: 0.2, far: 180, position: [1, 9, 20] }}
         gl={{ antialias: true, alpha: false, powerPreference: coarse ? "default" : "high-performance" }}
         onCreated={({ gl }) => {
           gl.outputColorSpace = THREE.SRGBColorSpace;
           gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.08;
           gl.shadowMap.type = THREE.PCFSoftShadowMap;
         }}
       >
         <MallowWorld
+          key={island}
+          island={island}
+          spots={spots}
+          idle={idle}
+          calling={calling}
+          handlers={decorating ? QUIET_HANDLERS : worldHandlers}
+          walkTo={walkTo}
+          locale={locale}
           save={save}
           tool={tool}
           movement={movement}
@@ -535,12 +809,12 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
           focusPoint={gridFocusPoint}
           pulse={pulse}
           pose={pose}
-          wish={wish}
+          wish={decorating ? wish : null}
           happy={happy}
         />
       </Canvas>
 
-      <MallowIsleGrid
+      {decorating && <MallowIsleGrid
         locale={locale}
         save={save}
         tool={tool === "roam" ? null : tool}
@@ -548,10 +822,27 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
         onFocusCell={focusGridCell}
         act={gridAct}
         resultText={gridResultText}
-      />
+      />}
 
       <div className="pointer-events-none absolute inset-0 border-12 border-(--mi-cream) opacity-10" />
 
+      {!decorating && (
+        <MallowIsleIdleHud
+          save={idle.save}
+          text={idleText}
+          locale={locale}
+          island={island}
+          comfort={save.cozy}
+          panel={panel}
+          onPanel={openPanel}
+          actions={actions}
+          onDecorate={startDecorating}
+          tools={tools}
+        />
+      )}
+      {!decorating && toast && <ToastLine toast={toast} locale={locale} />}
+
+      {decorating && <>
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3 sm:p-5">
         <div className={`max-w-[58%] px-3 py-2 backdrop-blur-md sm:px-4 ${PAPER}`}>
           <p className="truncate text-xs font-black uppercase tracking-[0.2em] text-(--mi-moss)">
@@ -579,28 +870,11 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
               <Wind className="size-3" aria-hidden="true" /> {copy.breeze} 2.4 m/s
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleShareCard}
-            className={`grid size-11 place-items-center transition hover:brightness-105 ${PAPER}`}
-            aria-label={shareCardCopied ? goalText.copied : goalText.share}
-            title={shareCardCopied ? goalText.copied : goalText.share}
-          >
-            {shareCardCopied ? <Check className="size-5 text-(--mi-sage-edge)" /> : <Share2 className="size-5" />}
-          </button>
-          <button
-            type="button"
-            onClick={onToggleAudio}
-            className={`grid size-11 place-items-center transition hover:brightness-105 ${PAPER}`}
-            aria-label={audioEnabled ? copy.soundOff : copy.soundOn}
-            title={audioEnabled ? copy.soundOff : copy.soundOn}
-          >
-            {audioEnabled ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
-          </button>
+          {tools}
           <button
             type="button"
             onClick={reset}
-            className={`grid size-11 place-items-center transition hover:brightness-105 ${PAPER}`}
+            className={`grid size-11 place-items-center rounded-xl transition hover:brightness-105 ${PAPER}`}
             aria-label={copy.reset}
             title={copy.reset}
           >
@@ -629,6 +903,8 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
         </button>
       )}
 
+      </>}
+
       {notice && (
         <div
           role="status"
@@ -653,6 +929,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
             <Sparkle className="mx-auto size-6 fill-(--mi-blush) text-(--mi-rose)" aria-hidden="true" />
             <p className="mt-1 text-lg font-black">{clearCard.all ? goalText.allDone : goalText.reached(clearCard.index + 1)}</p>
             <p className="mt-1 text-sm font-bold text-(--mi-moss)">{goalText.done(clearedGoals.length, ISLE_GOAL_COUNT)} · {copy.cozy} {save.cozy}%</p>
+            {clearCard.coins > 0 && <p className="mt-1 text-sm font-bold">{idleText.ui.decorationReward(shortNumber(clearCard.coins, locale))}</p>}
             <div className="mx-auto mt-2 grid max-w-60 grid-cols-10 gap-1" aria-hidden="true">
               {ISLE_GOALS.map((_, i) => (
                 <span key={i} className={`h-2 rounded-full ${clearedGoals.includes(i) ? "bg-(--mi-blush)" : "bg-(--mi-track)"}`} />
@@ -683,7 +960,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
         </div>
       )}
 
-      {coarse && (
+      {decorating && coarse && (
         <div className="pointer-events-auto absolute bottom-29.5 left-3 z-30 grid grid-cols-3 gap-1 sm:bottom-26">
           <span />
           <MoveButton label="↑" onChange={(value) => setMovement("z", value)} />
@@ -694,7 +971,12 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
         </div>
       )}
 
-      <div className="pointer-events-auto absolute inset-x-2 bottom-2 z-30 flex items-end justify-center sm:inset-x-5 sm:bottom-5">
+      {decorating && (
+        <button type="button" onClick={stopDecorating} data-isle-done className={`absolute right-3 bottom-29.5 z-30 inline-flex min-h-12 items-center gap-1.5 rounded-xl px-4 text-sm font-black transition hover:brightness-105 active:scale-95 sm:right-5 sm:bottom-6 ${PAPER}`}>
+          <Check className="size-5" aria-hidden="true" /> {idleText.ui.decorateDone}
+        </button>
+      )}
+      {decorating && <div className="pointer-events-auto absolute inset-x-2 bottom-2 z-30 flex items-end justify-center sm:inset-x-5 sm:bottom-5">
         <div className={`grid w-full grid-cols-4 gap-1 p-1 backdrop-blur-lg ${PAPER} sm:flex sm:w-auto sm:max-w-full sm:items-stretch sm:gap-2 sm:overflow-x-auto sm:p-2`}>
           {TOOL_ORDER.map((id) => {
             const Icon = TOOL_ICONS[id];
@@ -718,11 +1000,16 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
             );
           })}
         </div>
-      </div>
+      </div>}
 
-      <div className={`pointer-events-none absolute bottom-28 right-3 sm:bottom-23 z-20 flex items-center gap-1 text-xs font-bold text-white transition-opacity ${lastSaved ? "opacity-100" : "opacity-0"}`}>
+      {decorating && <div className={`pointer-events-none absolute bottom-44 right-3 sm:bottom-23 z-20 flex items-center gap-1 text-xs font-bold text-white transition-opacity ${lastSaved ? "opacity-100" : "opacity-0"}`}>
         <Save className="size-3" aria-hidden="true" /> {copy.saved}
-      </div>
+      </div>}
+
+      {prologue ? <PrologueCard text={idleText} onBegin={() => { setPrologue(false); sfxRef.current?.goal(); }} />
+        : idle.welcome ? <WelcomeCard welcome={idle.welcome} save={idle.save} text={idleText} locale={locale} onClose={() => { idle.closeWelcome(); sfxRef.current?.sell(); }} />
+          : card && <EventCard card={card} text={idleText} locale={locale} onClose={() => setCard(null)} onTravel={travel} />}
+      <div aria-hidden="true" className={`pointer-events-none absolute inset-0 z-70 bg-(--mi-cream) transition-opacity duration-300 ${sailing ? "opacity-100" : "opacity-0"}`} />
     </div>
   );
 }
@@ -746,6 +1033,8 @@ function MoveButton({ label, onChange }: { label: string; onChange: (value: numb
   );
 }
 
+const QUIET_HANDLERS: IdleWorldHandlers = { onSpot() {}, onSparkle() {}, onNeighbour() {}, onLighthouse() {}, onBoat() {} };
+
 /** The rabbit walks around the cottage, not through it. */
 function keepOutOfCottage(pose: PlayerPose): PlayerPose {
   const dx = pose.x - COTTAGE_SPOT.x;
@@ -766,14 +1055,23 @@ interface WorldProps {
   hitstop: Hitstop;
   pose: RefObject<PlayerPose>;
   wish: IsleWish | null;
-  happy: { who: Neighbour; at: number } | null;
+  happy: { who: string; at: number } | null;
+  island: number;
+  spots: Spots;
+  idle: ReturnType<typeof useMallowIdle>;
+  calling: Parameters<typeof MallowIsleIdleWorld>[0]["calling"];
+  handlers: IdleWorldHandlers;
+  walkTo: RefObject<{ x: number; z: number } | null>;
+  locale: string;
   /** The keyboard grid's focused cell on the island, or null when the grid does not have focus. */
   focusPoint: [number, number] | null;
   pulse: PressPulse | null;
 }
 
-function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hitstop, focusPoint, pulse, pose, wish, happy }: WorldProps) {
-  const { camera, scene } = useThree();
+function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hitstop, focusPoint, pulse, pose, wish, happy, island, spots, idle, calling, handlers, walkTo, locale }: WorldProps) {
+  const { camera, scene, gl } = useThree();
+  const theme = useMemo(() => isleTheme(island), [island]);
+  const heights = useMemo(() => (island === 0 ? save.heights : createIslandTerrain(theme.terrain)), [island, save.heights, theme]);
   const player = useRef<THREE.Group>(null);
   const models = useIsleModels(coarse);
   const cursor = useRef<THREE.Mesh>(null);
@@ -786,18 +1084,19 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
   const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
-    scene.background = new THREE.Color(C.sky);
-    scene.fog = new THREE.Fog(C.haze, 30, 130);
-  }, [scene]);
+    scene.background = new THREE.Color(theme.sky.mid);
+    scene.fog = new THREE.Fog(theme.sky.haze, 30, 130);
+    gl.toneMappingExposure = theme.light.exposure;
+  }, [gl, scene, theme]);
 
   useEffect(() => {
     if (!cursor.current || !hovered) return;
     cursor.current.position.set(
       hovered[0],
-      sampleTerrainHeight(save.heights, hovered[0], hovered[1]) + 0.035,
+      sampleTerrainHeight(heights, hovered[0], hovered[1]) + 0.035,
       hovered[1],
     );
-  }, [hovered, save.heights]);
+  }, [hovered, heights]);
 
   useFrame((state, rawDelta) => {
     // Hit-stop on a goal clear: the rabbit and the camera hold for a beat (off with reduced motion).
@@ -806,12 +1105,22 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
     const controls = cameraControls.current;
     const input = movement.current;
     if (!controls || !input) return;
-    pose.current = keepOutOfCottage(movePlayer(pose.current, input.x, input.z, controls.yaw, delta));
-    const height = sampleTerrainHeight(save.heights, pose.current.x, pose.current.z);
+    const steering = Math.hypot(input.x, input.z) > 0.01;
+    if (steering) walkTo.current = null;
+    let walking = steering;
+    if (steering) pose.current = keepOutOfCottage(movePlayer(pose.current, input.x, input.z, controls.yaw, delta));
+    else if (walkTo.current) {
+      const [dx, dz] = [walkTo.current.x - pose.current.x, walkTo.current.z - pose.current.z];
+      const before = pose.current;
+      pose.current = keepOutOfCottage(movePlayer(before, dx, dz, 0, Math.min(delta, Math.hypot(dx, dz) / 4.35)));
+      walking = true;
+      // Arrived, or the house is in the way.
+      if (Math.hypot(dx, dz) < 0.12 || Math.hypot(pose.current.x - before.x, pose.current.z - before.z) < delta * 0.5) walkTo.current = null;
+    }
+    const height = sampleTerrainHeight(heights, pose.current.x, pose.current.z);
     if (player.current) {
       player.current.position.set(pose.current.x, height + 0.08, pose.current.z);
-      player.current.rotation.y = THREE.MathUtils.damp(player.current.rotation.y, pose.current.heading, 12, delta);
-      const walking = Math.hypot(input.x, input.z) > 0.01;
+      player.current.rotation.y = player.current.rotation.y + Math.atan2(Math.sin(pose.current.heading - player.current.rotation.y), Math.cos(pose.current.heading - player.current.rotation.y)) * (1 - Math.exp(-12 * delta));
       // 2026-09-30 G2: 동작 줄이기면 걷기 들썩임을 뺀다.
       player.current.position.y += walking && !reducedMotion ? Math.abs(Math.sin(state.clock.elapsedTime * 10)) * 0.06 : 0;
     }
@@ -819,14 +1128,16 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
     const follow = reducedMotion ? 1 : 1 - Math.exp(-delta * 6);
     look.current.x += (goal.x - look.current.x) * follow;
     look.current.z += (goal.z - look.current.z) * follow;
-    const lookHeight = sampleTerrainHeight(save.heights, look.current.x, look.current.z);
+    const lookHeight = sampleTerrainHeight(heights, look.current.x, look.current.z);
     cameraPosition.set(
       look.current.x + Math.sin(controls.yaw) * controls.distance,
       lookHeight + 2.8 + controls.pitch * 7,
       look.current.z + Math.cos(controls.yaw) * controls.distance,
     );
     camera.position.lerp(cameraPosition, 1 - Math.exp(-delta * 4.8));
-    cameraTarget.set(look.current.x, lookHeight + 1.4, look.current.z);
+    // On a phone the bottom third is under the panel: aim a little nearer, so the rabbit stands above it.
+    const near = coarse ? controls.distance * 0.13 : 0;
+    cameraTarget.set(look.current.x + Math.sin(controls.yaw) * near, lookHeight + 1.4 - near * 0.4, look.current.z + Math.cos(controls.yaw) * near);
     camera.lookAt(cameraTarget);
   });
 
@@ -837,12 +1148,12 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
 
   return (
     <>
-      <hemisphereLight args={[C.skyLight, C.groundBounce, 1.35]} />
+      <hemisphereLight args={[theme.light.skyLight, theme.light.bounce, theme.light.fill]} />
       <directionalLight
         castShadow={!coarse}
-        position={[-13, 19, 9]}
-        intensity={2.9}
-        color={C.sun}
+        position={[...theme.light.at]}
+        intensity={theme.light.power}
+        color={theme.light.sun}
         shadow-mapSize-width={coarse ? 512 : 1536}
         shadow-mapSize-height={coarse ? 512 : 1536}
         shadow-camera-left={-20}
@@ -854,11 +1165,13 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
       />
       <ambientLight intensity={0.22} color={C.ambient} />
 
-      <IsleScenery heights={save.heights} soft={models.soft} coarse={coarse} still={reducedMotion} />
+      <IsleScenery heights={heights} spots={spots} models={models} island={island} coarse={coarse} still={reducedMotion} />
 
       <TerrainMesh
-        heights={save.heights}
+        heights={heights}
+        theme={theme}
         active={tool !== "roam"}
+        onWalk={tool === "roam" ? (x, z) => { walkTo.current = { x, z }; } : undefined}
         onPointerMove={updateCursor}
         onPointerLeave={() => {
           pointerDown.current = false;
@@ -883,14 +1196,14 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
         </mesh>
       )}
 
-      {focusPoint && <GridFocusMarker point={focusPoint} heights={save.heights} reducedMotion={reducedMotion} />}
-      {pulse && !reducedMotion && <PressPulseRing key={pulse.id} pulse={pulse} heights={save.heights} />}
+      {focusPoint && <GridFocusMarker point={focusPoint} heights={heights} reducedMotion={reducedMotion} />}
+      {pulse && !reducedMotion && <PressPulseRing key={pulse.id} pulse={pulse} heights={heights} />}
 
-      {save.decorations.map((decoration) => (
+      {island === 0 && save.decorations.map((decoration) => (
         <DecorationModel
           key={decoration.id}
           decoration={decoration}
-          heights={save.heights}
+          heights={heights}
           popIn={!reducedMotion && pulse?.placedId === decoration.id}
           models={models}
           coarse={coarse}
@@ -899,26 +1212,15 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
       ))}
 
       <group ref={player}>
-        <ChibiAnimal kind="rabbit" body={C.rabbit[0]} accent={C.rabbit[1]} scale={0.8} />
+        <AnimalModel kind="rabbit" soft={models.soft} scale={0.8} />
         {coarse && <BlobShadow size={1.7} />}
       </group>
-      {(["fox", "bear", "cat"] as const).map((kind, index) => (
-        <WanderingVillager
-          key={kind}
-          kind={kind}
-          heights={save.heights}
-          phase={0.3 + index * 2.1}
-          coarse={coarse}
-          still={reducedMotion}
-          wish={wish?.who === kind ? wish : null}
-          happyAt={happy?.who === kind ? happy.at : 0}
-          player={pose}
-        />
-      ))}
+      <MallowIsleIdleWorld save={idle.save} latest={idle.latest} island={island} spots={spots} heights={heights} soft={models.soft} comfort={save.cozy} coarse={coarse} still={reducedMotion}
+        locale={locale} calling={calling} happy={happy} player={pose} handlers={handlers} />
       {wish && (
         <WishMark
           wish={wish}
-          heights={save.heights}
+          heights={heights}
           still={reducedMotion}
           onPress={tool === "raise" || tool === "lower" || tool === "erase" ? undefined : () => actAt(wish.x, wish.z, wish.want)}
         />
@@ -930,6 +1232,9 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
 
 interface TerrainProps {
   heights: number[];
+  theme: ReturnType<typeof isleTheme>;
+  /** A press on the ground while looking around: the rabbit walks there. */
+  onWalk?: (x: number, z: number) => void;
   active: boolean;
   onPointerMove: (event: ThreeEvent<PointerEvent>) => void;
   onPointerLeave: () => void;
@@ -939,6 +1244,8 @@ interface TerrainProps {
 
 function TerrainMesh({
   heights,
+  theme,
+  onWalk,
   active,
   onPointerMove,
   onPointerLeave,
@@ -976,7 +1283,7 @@ function TerrainMesh({
   }, [heights]);
 
   useEffect(() => () => geometry.dispose(), [geometry]);
-  const material = useMemo(createGroundMaterial, []);
+  const material = useMemo(() => createGroundMaterial(theme), [theme]);
   useEffect(() => () => material.dispose(), [material]);
 
   return (
@@ -989,6 +1296,7 @@ function TerrainMesh({
       onPointerLeave={active ? onPointerLeave : undefined}
       onPointerDown={active ? onPointerDown : undefined}
       onPointerUp={active ? onPointerUp : undefined}
+      onClick={onWalk && ((event) => { if (event.delta <= 8) onWalk(event.point.x, event.point.z); })}
     />
   );
 }
@@ -1085,153 +1393,7 @@ function DecorationModel({ decoration, heights, popIn, models, coarse, still }: 
   return popIn ? <PopIn position={position}>{shape}</PopIn> : <group position={position}>{shape}</group>;
 }
 
-type AnimalKind = "rabbit" | "fox" | "bear" | "cat";
-
-function ChibiAnimal({
-  kind,
-  body,
-  accent,
-  scale = 1,
-}: {
-  kind: AnimalKind;
-  body: string;
-  accent: string;
-  scale?: number;
-}) {
-  const isRabbit = kind === "rabbit";
-  const isBear = kind === "bear";
-  return (
-    <group scale={scale}>
-      <mesh castShadow position-y={0.58} scale={[0.72, 0.9, 0.66]}>
-        <sphereGeometry args={[0.62, 28, 20]} />
-        <meshStandardMaterial color={body} roughness={0.88} />
-      </mesh>
-      <mesh castShadow position-y={1.35} scale={[0.88, 0.82, 0.78]}>
-        <sphereGeometry args={[0.66, 30, 22]} />
-        <meshStandardMaterial color={body} roughness={0.88} />
-      </mesh>
-      {isRabbit ? (
-        <>
-          {[-0.28, 0.28].map((x) => (
-            <group key={x} position={[x, 2.06, 0]} rotation-z={x * 0.22}>
-              <mesh castShadow scale={[0.23, 0.72, 0.22]}>
-                <sphereGeometry args={[0.62, 20, 14]} />
-                <meshStandardMaterial color={body} roughness={0.9} />
-              </mesh>
-              <mesh position={[0, 0.05, 0.13]} scale={[0.11, 0.52, 0.05]}>
-                <sphereGeometry args={[0.62, 10, 8]} />
-                <meshStandardMaterial color={accent} roughness={0.9} />
-              </mesh>
-            </group>
-          ))}
-        </>
-      ) : (
-        [-0.43, 0.43].map((x) => (
-          <mesh
-            key={x}
-            castShadow
-            position={[x, isBear ? 1.78 : 1.8, 0]}
-            rotation-z={x * (isBear ? 0.1 : 0.85)}
-          >
-            {isBear ? <sphereGeometry args={[0.23, 12, 10]} /> : <coneGeometry args={[0.24, 0.5, 14]} />}
-            <meshStandardMaterial color={body} roughness={0.9} />
-          </mesh>
-        ))
-      )}
-      {[-0.24, 0.24].map((x) => (
-        <mesh key={x} position={[x, 1.42, 0.56]} scale={[1, 1.18, 0.45]}>
-          <sphereGeometry args={[0.068, 12, 10]} />
-          <meshStandardMaterial color={C.eye} roughness={0.25} />
-        </mesh>
-      ))}
-      <mesh castShadow position={[0, 0.98, 0.02]} rotation-x={Math.PI / 2 - 0.08} scale={[1, 0.94, 1.25]}>
-        <torusGeometry args={[0.36, 0.105, 10, 28]} />
-        <meshStandardMaterial color={C.scarf[kind]} roughness={0.95} />
-      </mesh>
-      <mesh castShadow position={[0.17, 0.82, 0.41]} rotation={[-0.25, 0, 0.3]} scale={[0.11, 0.2, 0.05]}>
-        <sphereGeometry args={[1, 12, 8]} />
-        <meshStandardMaterial color={C.scarf[kind]} roughness={0.95} />
-      </mesh>
-      {[-0.37, 0.37].map((x) => (
-        <mesh key={`cheek-${x}`} position={[x, 1.24, 0.42]} scale={[1.2, 0.75, 0.5]}>
-          <sphereGeometry args={[0.085, 10, 8]} />
-          <meshStandardMaterial color={C.blush} roughness={1} />
-        </mesh>
-      ))}
-      {(kind === "rabbit" || kind === "bear") && (
-        <mesh castShadow position={[0, 0.42, -0.42]}>
-          <sphereGeometry args={[0.17, 12, 10]} />
-          <meshStandardMaterial color={body} roughness={0.95} />
-        </mesh>
-      )}
-      <mesh position={[0, 1.22, 0.62]} scale={[1.25, 0.8, 0.7]}>
-        <sphereGeometry args={[0.07, 8, 6]} />
-        <meshStandardMaterial color={accent} roughness={0.85} />
-      </mesh>
-      <mesh castShadow position={[-0.28, 0.08, 0.05]} scale={[0.7, 0.38, 0.9]}>
-        <sphereGeometry args={[0.34, 12, 8]} />
-        <meshStandardMaterial color={body} roughness={0.9} />
-      </mesh>
-      <mesh castShadow position={[0.28, 0.08, 0.05]} scale={[0.7, 0.38, 0.9]}>
-        <sphereGeometry args={[0.34, 12, 8]} />
-        <meshStandardMaterial color={body} roughness={0.9} />
-      </mesh>
-      {(kind === "fox" || kind === "cat") && (
-        <mesh castShadow position={[0.56, 0.62, -0.32]} rotation-z={-0.9} scale={[0.4, 0.88, 0.4]}>
-          <sphereGeometry args={[0.45, 12, 8]} />
-          <meshStandardMaterial color={kind === "fox" ? accent : body} roughness={0.9} />
-        </mesh>
-      )}
-    </group>
-  );
-}
-
 const WISH_ICON = { tree: TreePine, flowers: Flower2, bench: Armchair } as const;
-
-function WanderingVillager({ kind, heights, phase, coarse, still, wish, happyAt, player }: {
-  kind: Neighbour;
-  heights: number[];
-  phase: number;
-  coarse: boolean;
-  still: boolean;
-  wish: IsleWish | null;
-  /** Clock time (performance.now) of the last thank-you; the neighbour hops for a moment after it. */
-  happyAt: number;
-  player: RefObject<PlayerPose>;
-}) {
-  const group = useRef<THREE.Group>(null);
-  const [homeX, homeZ] = NEIGHBOUR_HOME[kind];
-  useFrame((state, delta) => {
-    if (!group.current) return;
-    const happy = happyAt > 0 && performance.now() - happyAt < 2_600;
-    const time = state.clock.elapsedTime * 0.25 + phase;
-    const roam = still ? 0 : 1;
-    const x = homeX + Math.sin(time) * 0.75 * roam;
-    const z = homeZ + Math.cos(time * 0.8) * 0.55 * roam;
-    const hop = still ? 0 : happy ? Math.abs(Math.sin(state.clock.elapsedTime * 9)) * 0.42 : Math.abs(Math.sin(time * 8)) * 0.025;
-    group.current.position.set(x, sampleTerrainHeight(heights, x, z) + hop, z);
-    // A neighbour with a wish, or a happy one, looks at the rabbit; otherwise it looks where it walks.
-    const facing = wish || happy
-      ? Math.atan2(player.current.x - x, player.current.z - z)
-      : Math.atan2(Math.cos(time) * 0.75, -Math.sin(time * 0.8) * 0.44);
-    const turn = Math.atan2(Math.sin(facing - group.current.rotation.y), Math.cos(facing - group.current.rotation.y));
-    group.current.rotation.y += turn * (still ? 1 : Math.min(1, delta * 5));
-  });
-  const Icon = wish ? WISH_ICON[wish.want] : null;
-  return (
-    <group ref={group}>
-      <ChibiAnimal kind={kind} body={C[kind][0]} accent={C[kind][1]} scale={0.7} />
-      {coarse && <BlobShadow size={1.5} />}
-      {Icon && (
-        <Html center position={[0, 2.15, 0]} zIndexRange={[15, 0]} pointerEvents="none">
-          <span className={`grid size-11 place-items-center rounded-full rounded-bl-none motion-safe:animate-bounce ${PAPER}`} aria-hidden="true">
-            <Icon className="size-6 text-(--mi-rose)" strokeWidth={2.4} />
-          </span>
-        </Html>
-      )}
-    </group>
-  );
-}
 
 /** The glowing spot a neighbour asked for: a ring on the ground and a soft column of light. Pressing any part of it grants the wish. */
 function WishMark({ wish, heights, still, onPress }: { wish: IsleWish; heights: number[]; still: boolean; onPress?: () => void }) {
