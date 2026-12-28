@@ -173,7 +173,8 @@ export interface Mech {
   moved: boolean;
   acted: boolean;
   /** enemies sit idle until they spot one of ours (5 cells), get hit, or a nearby friend raises the alarm; the turn
-   * the alarm goes up they only turn to face us (a "!" shows), so a careful approach earns one free volley */
+   * the alarm goes up they only turn to face us (a "!" shows), so a careful approach earns one free volley; a mech
+   * that gets hit wakes at once and fires back the same turn */
   alert?: number;
 }
 
@@ -657,7 +658,9 @@ export function raiseAlarm(b: Battle): void {
   for (const e of b.mechs) {
     if (e.side !== 'enemy' || !alive(e) || e.alert) continue;
     const hurt = PART_KEYS.some((k) => e.parts[k].hp < maxHp(e, k));
-    if (hurt || players.some((p) => dist(p.x, p.y, e.x, e.y) <= SPOT_RANGE && lineOfSight(b, p.x, p.y, e.x, e.y))) e.alert = b.turn;
+    // a hit wakes it at once (it fires back this enemy phase); being seen only turns it to face us
+    if (hurt) e.alert = b.turn - 1;
+    else if (players.some((p) => dist(p.x, p.y, e.x, e.y) <= SPOT_RANGE && lineOfSight(b, p.x, p.y, e.x, e.y))) e.alert = b.turn;
   }
   for (let pass = 0; pass < 3; pass += 1) {
     for (const e of b.mechs) {
@@ -723,6 +726,8 @@ export interface RunState {
   lastLoot: string[];
   /** a supply crate after each won battle: three parts, take one */
   supply: string[];
+  /** squad mechs that went down last battle: their rebuilt core starts the next one at 60% */
+  wounded?: boolean[];
 }
 
 export const START_SQUAD: readonly Loadout[] = [
@@ -739,8 +744,15 @@ export function createRun(seed: number): RunState {
   return { v: 1, seed, stage: 1, squad: START_SQUAD.map((l) => ({ ...l })), hangar: [rng.pick(spares).id, rng.pick(spares).id], status: 'hangar', lastLoot: [], supply: [] };
 }
 
+export const WOUNDED_CORE = 0.6;
 export function startBattle(run: RunState): Battle {
-  return createBattle(run.seed, run.stage, run.squad);
+  const hp = run.squad.map((l, i) => {
+    if (!run.wounded?.[i]) return null;
+    const r = Object.fromEntries(PART_KEYS.map((k) => [k, part(l[k]).hp])) as Record<PartKey, number>;
+    r.core = Math.ceil(part(l.core).hp * WOUNDED_CORE);
+    return r;
+  });
+  return createBattle(run.seed, run.stage, run.squad, hp);
 }
 
 function trimHangar(h: string[]): string[] {
@@ -769,6 +781,7 @@ export function finishBattle(run: RunState, b: Battle): RunState {
     status: stage > STAGE_COUNT ? 'won' : 'hangar',
     lastLoot: b.salvage.slice(),
     supply: stage > STAGE_COUNT ? [] : supplyCrate(run.seed, stage),
+    wounded: run.squad.map((_, i) => !alive(b.mechs.find((q) => q.id === `p${i}`)!)),
   };
 }
 

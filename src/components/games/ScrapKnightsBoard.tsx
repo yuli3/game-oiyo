@@ -16,6 +16,10 @@ export interface ScrapKnightsBoardProps {
   selectedId: string | null;
   reach: ReadonlySet<number>;
   targets: ReadonlySet<string>;
+  /** cells the picked weapon can hit from where the mech stands (its dead zone stays dark) */
+  rangeCells: ReadonlySet<number>;
+  /** an idle enemy's 5-cell lookout, shown when it is inspected */
+  watchCells: ReadonlySet<number>;
   focusCell: number;
   reducedMotion: boolean;
   ariaLabel: string;
@@ -30,7 +34,7 @@ const C = {
   line: 0x343a44,
   paint: 0xc9a227,
   rubble: [0x5b4f45, 0x6e6259, 0x4a423b],
-  boxes: [0xa8432d, 0x2f7f86, 0xc08a2b, 0x5b6b7a],
+  boxes: [0xa8432d, 0x2f7f86, 0xc08a2b, 0x3f7d4f],
   player: 0xe8743b,
   playerDark: 0xb4552a,
   enemy: 0x7d8ea6,
@@ -83,10 +87,13 @@ export default function ScrapKnightsBoard(props: ScrapKnightsBoardProps) {
     const tracers: Tracer[] = [];
     const pops: Pop[] = [];
     const alertMarks = new Map<string, Text>();
+    const callSigns = new Map<string, Text>();
 
     const layout = () => {
-      const w = Math.max(280, Math.min(wrap.clientWidth || 340, 440));
-      cell = Math.floor(w / BOARD_W);
+      const w = Math.max(252, Math.min(wrap.clientWidth || 340, 440));
+      // leave room under the board for the command bar on short phone screens
+      const byHeight = ((window.innerHeight || 760) - 300) / BOARD_H;
+      cell = Math.max(36, Math.floor(Math.min(w / BOARD_W, byHeight)));
       app.renderer.resize(cell * BOARD_W, cell * BOARD_H);
     };
     const center = (x: number, y: number) => ({ cx: x * cell + cell / 2, cy: y * cell + cell / 2 });
@@ -141,8 +148,9 @@ export default function ScrapKnightsBoard(props: ScrapKnightsBoardProps) {
       const S = (v: number) => v * s * scale;
       const acted = m.side === 'player' && m.acted;
       const a = acted ? 0.55 : 1;
-      // shadow
+      // shadow; enemies stand on a red ring so they never read as scenery
       g.ellipse(cx, cy + S(17), S(15), S(4)).fill({ color: 0x000000, alpha: 0.35 });
+      if (m.side === 'enemy') g.ellipse(cx, cy + S(17), S(17), S(5)).stroke({ color: 0xef4444, width: Math.max(1.5, S(2)), alpha: 0.9 });
       // legs: hover pad, tank treads or two legs
       const legs = part(m.parts.legs.id);
       const lc = col('legs', dark);
@@ -182,10 +190,16 @@ export default function ScrapKnightsBoard(props: ScrapKnightsBoardProps) {
       g.roundRect(cx - S(6), cy - S(17), S(12), S(9), S(3)).fill({ color: hc, alpha: a });
       if (m.parts.head.hp > 0) g.rect(cx - S(4), cy - S(14), S(8), S(2.4)).fill({ color: visor, alpha: a });
       if (head.scope && m.parts.head.hp > 0) g.moveTo(cx + S(4), cy - S(17)).lineTo(cx + S(7), cy - S(23)).stroke({ color: hc, width: Math.max(1, S(1.4)), alpha: a });
-      // core hit points under the mech
-      const frac = Math.max(0, m.parts.core.hp / maxHp(m, 'core'));
-      g.rect(cx - S(12), cy + S(20), S(24), S(3)).fill({ color: 0x000000, alpha: 0.5 });
-      g.rect(cx - S(12), cy + S(20), S(24) * frac, S(3)).fill({ color: frac > 0.5 ? 0x4ade80 : frac > 0.25 ? 0xfacc15 : 0xef4444 });
+      // five pips under the mech: head, core, left arm, right arm, legs (the core pip is wider)
+      const keys: PartKey[] = ['head', 'core', 'armL', 'armR', 'legs'];
+      let px = cx - S(14);
+      for (const k of keys) {
+        const w = k === 'core' ? S(8) : S(4.2);
+        const f = Math.max(0, m.parts[k].hp / maxHp(m, k));
+        const colr = m.parts[k].hp <= 0 ? 0x52525b : f > 0.5 ? 0x4ade80 : f > 0.25 ? 0xfacc15 : 0xef4444;
+        g.rect(px, cy + S(20), w, S(3.4)).fill({ color: colr });
+        px += w + S(1.4);
+      }
     };
 
     const play = (events: BattleEvent[]) => {
@@ -255,6 +269,14 @@ export default function ScrapKnightsBoard(props: ScrapKnightsBoardProps) {
         const x = k % BOARD_W, y = Math.floor(k / BOARD_W);
         overlay.roundRect(x * cell + 3, y * cell + 3, cell - 6, cell - 6, 6).fill({ color: C.reach, alpha: 0.22 }).stroke({ color: C.reach, alpha: 0.55, width: 1.5 });
       }
+      for (const k of p.watchCells) {
+        const x = k % BOARD_W, y = Math.floor(k / BOARD_W);
+        overlay.rect(x * cell + 1, y * cell + 1, cell - 2, cell - 2).fill({ color: 0xfacc15, alpha: 0.12 });
+      }
+      for (const k of p.rangeCells) {
+        const x = k % BOARD_W, y = Math.floor(k / BOARD_W);
+        overlay.rect(x * cell + 1, y * cell + 1, cell - 2, cell - 2).fill({ color: C.target, alpha: 0.2 });
+      }
       if (p.focusCell >= 0) {
         const x = p.focusCell % BOARD_W, y = Math.floor(p.focusCell / BOARD_W);
         overlay.roundRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2, 6).stroke({ color: C.focus, width: 3 });
@@ -283,9 +305,20 @@ export default function ScrapKnightsBoard(props: ScrapKnightsBoardProps) {
           }
           mark.visible = !!m.alert;
           mark.position.set(cx + cell * 0.36, cy - cell * 0.36);
+          let tag = callSigns.get(m.id);
+          if (!tag) {
+            tag = new Text({ text: m.name, style: new TextStyle({ fontFamily: 'Inter, system-ui, sans-serif', fontSize: Math.max(11, cell * 0.24), fontWeight: '900', fill: '#fecaca', stroke: { color: '#111827', width: 3 } }) });
+            tag.anchor.set(0.5);
+            labelLayer.addChild(tag);
+            callSigns.set(m.id, tag);
+          }
+          if (tag.text !== m.name) tag.text = m.name;
+          tag.visible = true;
+          tag.position.set(cx - cell * 0.38, cy - cell * 0.36);
         }
       }
       for (const [id, mark] of alertMarks) if (!live.has(id)) mark.visible = false;
+      for (const [id, tag] of callSigns) if (!live.has(id)) tag.visible = false;
       for (const [k, v] of flash) { if (v <= 1) flash.delete(k); else if (!frozen) flash.set(k, v - 1); }
       // tracers
       fxLayer.clear();

@@ -5,7 +5,7 @@ import ScrapKnightsBoard from './ScrapKnightsBoard';
 import type { Locale } from '../../lib/i18n';
 import {
   BOARD_H, BOARD_W, PART_KEYS, STAGE_COUNT, alive, attack, autoFit, battleText, beginEnemyPhase, beginPlayerTurn,
-  canAim, createRun, enemyAct, equip, finishBattle, idx, isBossStage, loadoutCapacity, loadoutWeight, maxHp, mechAt,
+  SPOT_RANGE, canAim, createRun, dist, inRange, lineOfSight, enemyAct, equip, finishBattle, idx, isBossStage, loadoutCapacity, loadoutWeight, maxHp, mechAt,
   moveMech, outcome, part, partScore, reachable, runScore, slotOf, startBattle, takeSupply, targetsFrom, waitMech,
   weaponOf, type Battle, type BattleEvent, type Mech, type PartKey, type RunState, type WeaponKind,
 } from '../../lib/games/scrap-knights';
@@ -26,7 +26,7 @@ type Copy = {
   supplyHint: string; loot: (list: string) => string; noLoot: string; spare: string; noSpare: string; fitted: string;
   weight: (w: number, cap: number) => string; overload: string; endTurn: string; wait: string; cancel: string;
   enemyTurn: string; yourTurn: (n: number) => string; pickMech: string; pickMove: string; pickTarget: string;
-  aimAt: string; noAim: string; win: string; lose: string; runWon: string; runLost: (n: number) => string;
+  aimAt: string; noAim: string; fire: string; undo: string; splash: string; pickWeapon: string; win: string; lose: string; runWon: string; runLost: (n: number) => string;
   best: (n: number) => string; again: string; nextStage: string; sound: string; mute: string; full: string; exitFull: string;
   part: Record<PartKey, string>; weapon: Record<WeaponKind, string>; hp: string; dmg: string; range: string; move: string; wt: string; cap: string; armor: string;
   broken: string; squad: (n: number) => string; enemy: (c: string) => string; warden: string; boardLabel: string;
@@ -38,12 +38,12 @@ const COPY: Record<Locale, Copy> = {
     title: '고철 기사단', tagline: '부품을 갈아 끼우는 턴제 메카 전술',
     story: '녹슨 부두에 멈춘 하역 로봇들이 폭주했어요. 고철로 기계를 엮은 기사단이 부두 12구역을 되찾으러 나갑니다.',
     newRun: '새 원정', resume: '이어 하기',
-    how: ['내 기체를 누르고 파란 칸으로 옮겨요.', '무기를 고르고 빨간 테두리의 적을 눌러 쏴요. 리벳총은 노릴 부위를 고를 수 있어요.', '팔을 부수면 그 무기가, 다리를 부수면 발이 묶여요. 몸통이 부서지면 쓰러져요.', '이기면 적이 남긴 부품과 보급 상자로 격납고에서 기체를 고쳐 끼워요.'],
+    how: ['내 기체를 누르고 파란 칸으로 옮겨요.', '무기를 고르면 쏠 수 있는 칸이 붉게 보여요. 리벳총은 2칸부터, 박격포는 3칸부터 닿고, 리벳총은 노릴 부위를 고를 수 있어요.', '팔을 부수면 그 무기가, 다리를 부수면 발이 묶여요. 몸통이 부서지면 쓰러져요.', '이기면 적이 남긴 부품과 보급 상자로 격납고에서 기체를 고쳐 끼워요.'],
     stage: (n) => `${n}구역`, boss: '감독관 출현', hangar: '격납고', sortie: '출격', autoFit: '자동 장착', supply: '보급 상자',
     supplyHint: '하나만 가져갈 수 있어요', loot: (l) => `건진 부품: ${l}`, noLoot: '건진 부품이 없어요', spare: '예비 부품', noSpare: '맞는 예비 부품이 없어요', fitted: '장착 중',
     weight: (w, c) => `무게 ${w}/${c}`, overload: '과적: 이동 감소', endTurn: '턴 끝', wait: '대기', cancel: '취소',
     enemyTurn: '적 차례', yourTurn: (n) => `${n}턴 · 내 차례`, pickMech: '움직일 기체를 누르세요', pickMove: '파란 칸으로 옮기거나 무기를 고르세요', pickTarget: '빨간 테두리의 적을 누르세요',
-    aimAt: '어디를 노릴까요?', noAim: '머리가 부서져 부위를 고를 수 없어요', win: '구역 확보!', lose: '기사단 전멸', runWon: '부두 12구역을 모두 되찾았어요!', runLost: (n) => `${n}구역까지 확보했어요`,
+    aimAt: '어디를 노릴까요?', noAim: '머리가 부서져 부위를 고를 수 없어요', fire: '발사', undo: '되돌리기', splash: '주의: 옆에 있는 우리 기체도 맞아요', pickWeapon: '쏠 무기를 고르세요', win: '구역 확보!', lose: '기사단 전멸', runWon: '부두 12구역을 모두 되찾았어요!', runLost: (n) => `${n}구역까지 확보했어요`,
     best: (n) => `최고 ${n}구역`, again: '다시 원정', nextStage: '격납고로', sound: '소리 켜기', mute: '소리 끄기', full: '전체 화면', exitFull: '전체 화면 끝내기',
     part: { head: '머리', core: '몸통', armL: '왼팔', armR: '오른팔', legs: '다리' },
     weapon: { rivet: '리벳총', scatter: '산탄총', hammer: '해머', mortar: '박격포' },
@@ -54,12 +54,12 @@ const COPY: Record<Locale, Copy> = {
     title: 'Scrap Knights', tagline: 'Turn-based mech tactics with swappable parts',
     story: 'The loader robots of the rusted docks have gone rogue. A crew of knights in scrap-built mechs sets out to take back all 12 yards.',
     newRun: 'New run', resume: 'Continue',
-    how: ['Tap your mech, then a blue cell to move.', 'Pick a weapon and tap an enemy ringed in red. The rivet gun lets you choose the part.', 'Break an arm and that weapon is gone; break the legs and it crawls. A broken core is a wreck.', 'Win, and fit salvaged parts and supply crates in the hangar.'],
+    how: ['Tap your mech, then a blue cell to move.', 'Pick a weapon and the cells it can hit glow red. Rivet guns reach from 2 cells, mortars from 3, and the rivet gun lets you choose the part.', 'Break an arm and that weapon is gone; break the legs and it crawls. A broken core is a wreck.', 'Win, and fit salvaged parts and supply crates in the hangar.'],
     stage: (n) => `Yard ${n}`, boss: 'The Warden appears', hangar: 'Hangar', sortie: 'Sortie', autoFit: 'Auto-fit', supply: 'Supply crate',
     supplyHint: 'You can take one', loot: (l) => `Salvaged: ${l}`, noLoot: 'Nothing salvaged', spare: 'Spare parts', noSpare: 'No spare fits here', fitted: 'Fitted',
     weight: (w, c) => `Weight ${w}/${c}`, overload: 'Overloaded: slower', endTurn: 'End turn', wait: 'Hold', cancel: 'Cancel',
     enemyTurn: 'Enemy turn', yourTurn: (n) => `Turn ${n} · your move`, pickMech: 'Tap a mech to command', pickMove: 'Move to a blue cell or pick a weapon', pickTarget: 'Tap an enemy ringed in red',
-    aimAt: 'Aim where?', noAim: 'Head broken: cannot pick a part', win: 'Yard secured!', lose: 'Squad wiped out', runWon: 'All 12 yards are ours again!', runLost: (n) => `You secured ${n} yards`,
+    aimAt: 'Aim where?', noAim: 'Head broken: cannot pick a part', fire: 'Fire', undo: 'Undo move', splash: 'Careful: it also hits our mech next to the target', pickWeapon: 'Pick a weapon', win: 'Yard secured!', lose: 'Squad wiped out', runWon: 'All 12 yards are ours again!', runLost: (n) => `You secured ${n} yards`,
     best: (n) => `Best: yard ${n}`, again: 'New run', nextStage: 'To the hangar', sound: 'Sound on', mute: 'Sound off', full: 'Full screen', exitFull: 'Exit full screen',
     part: { head: 'Head', core: 'Core', armL: 'Left arm', armR: 'Right arm', legs: 'Legs' },
     weapon: { rivet: 'Rivet gun', scatter: 'Scatter gun', hammer: 'Hammer', mortar: 'Mortar' },
@@ -70,12 +70,12 @@ const COPY: Record<Locale, Copy> = {
     title: 'スクラップ騎士団', tagline: 'パーツを付け替えるターン制メカ戦術',
     story: '錆びた埠頭の荷役ロボットが暴走した。廃材で組んだメカの騎士団が、12の区画を取り戻しに出撃する。',
     newRun: '新しい遠征', resume: '続きから',
-    how: ['自機をタップし、青いマスへ移動。', '武器を選び、赤い枠の敵をタップして攻撃。リベット銃は狙う部位を選べます。', '腕を壊せばその武器が、脚を壊せば足が止まる。胴体が壊れたら撃破。', '勝てば敵が残した部品と補給箱で、格納庫で機体を組み替えます。'],
+    how: ['自機をタップし、青いマスへ移動。', '武器を選ぶと撃てるマスが赤く光ります。リベット銃は2マス、迫撃砲は3マスから届き、リベット銃は狙う部位を選べます。', '腕を壊せばその武器が、脚を壊せば足が止まる。胴体が壊れたら撃破。', '勝てば敵が残した部品と補給箱で、格納庫で機体を組み替えます。'],
     stage: (n) => `第${n}区画`, boss: '監督機が出現', hangar: '格納庫', sortie: '出撃', autoFit: '自動装備', supply: '補給箱',
     supplyHint: 'ひとつだけ持っていけます', loot: (l) => `回収した部品: ${l}`, noLoot: '回収なし', spare: '予備パーツ', noSpare: '合う予備パーツがありません', fitted: '装備中',
     weight: (w, c) => `重量 ${w}/${c}`, overload: '過積載: 移動低下', endTurn: 'ターン終了', wait: '待機', cancel: 'キャンセル',
     enemyTurn: '敵のターン', yourTurn: (n) => `${n}ターン · 自分の番`, pickMech: '動かす機体をタップ', pickMove: '青いマスへ移動するか武器を選択', pickTarget: '赤い枠の敵をタップ',
-    aimAt: 'どこを狙う？', noAim: '頭部が壊れて部位を選べません', win: '区画確保！', lose: '騎士団全滅', runWon: '12区画すべてを取り戻した！', runLost: (n) => `${n}区画まで確保`,
+    aimAt: 'どこを狙う？', noAim: '頭部が壊れて部位を選べません', fire: '発射', undo: '移動を戻す', splash: '注意: 隣にいる味方にも当たります', pickWeapon: '使う武器を選択', win: '区画確保！', lose: '騎士団全滅', runWon: '12区画すべてを取り戻した！', runLost: (n) => `${n}区画まで確保`,
     best: (n) => `最高 第${n}区画`, again: 'もう一度', nextStage: '格納庫へ', sound: '音をオン', mute: '音をオフ', full: '全画面', exitFull: '全画面を終了',
     part: { head: '頭部', core: '胴体', armL: '左腕', armR: '右腕', legs: '脚部' },
     weapon: { rivet: 'リベット銃', scatter: '散弾銃', hammer: 'ハンマー', mortar: '迫撃砲' },
@@ -86,12 +86,12 @@ const COPY: Record<Locale, Copy> = {
     title: '废铁骑士团', tagline: '可替换零件的回合制机甲战术',
     story: '锈蚀码头的装卸机器人失控了。一支驾驶废铁拼装机甲的骑士团出发，要夺回全部12个货场。',
     newRun: '新的远征', resume: '继续',
-    how: ['点击己方机甲，再点蓝色格子移动。', '选择武器，点击红圈里的敌人开火。铆钉枪可以选择瞄准的部位。', '打坏手臂，那件武器就没了；打坏腿，它就寸步难行。机身被毁即被击倒。', '获胜后，用敌人留下的零件和补给箱在机库里改装机甲。'],
+    how: ['点击己方机甲，再点蓝色格子移动。', '选择武器后，能打到的格子会泛红。铆钉枪从2格起、迫击炮从3格起才打得到，铆钉枪还能选瞄准部位。', '打坏手臂，那件武器就没了；打坏腿，它就寸步难行。机身被毁即被击倒。', '获胜后，用敌人留下的零件和补给箱在机库里改装机甲。'],
     stage: (n) => `第${n}货场`, boss: '监工机出现', hangar: '机库', sortie: '出击', autoFit: '自动装配', supply: '补给箱',
     supplyHint: '只能拿一件', loot: (l) => `回收零件：${l}`, noLoot: '没有回收到零件', spare: '备用零件', noSpare: '没有合适的备用零件', fitted: '已装配',
     weight: (w, c) => `重量 ${w}/${c}`, overload: '超重：移动减少', endTurn: '结束回合', wait: '待命', cancel: '取消',
     enemyTurn: '敌方回合', yourTurn: (n) => `第${n}回合 · 我方`, pickMech: '点击要指挥的机甲', pickMove: '移到蓝色格子或选择武器', pickTarget: '点击红圈里的敌人',
-    aimAt: '瞄准哪里？', noAim: '头部损坏，无法选择部位', win: '货场拿下！', lose: '骑士团全灭', runWon: '12个货场全部夺回！', runLost: (n) => `夺回了${n}个货场`,
+    aimAt: '瞄准哪里？', noAim: '头部损坏，无法选择部位', fire: '开火', undo: '撤回移动', splash: '注意：旁边的己方机甲也会被波及', pickWeapon: '选择武器', win: '货场拿下！', lose: '骑士团全灭', runWon: '12个货场全部夺回！', runLost: (n) => `夺回了${n}个货场`,
     best: (n) => `最佳：第${n}货场`, again: '再来一次', nextStage: '回机库', sound: '打开声音', mute: '关闭声音', full: '全屏', exitFull: '退出全屏',
     part: { head: '头部', core: '机身', armL: '左臂', armR: '右臂', legs: '腿部' },
     weapon: { rivet: '铆钉枪', scatter: '霰弹枪', hammer: '重锤', mortar: '迫击炮' },
@@ -102,12 +102,12 @@ const COPY: Record<Locale, Copy> = {
     title: 'Chevaliers de la ferraille', tagline: 'Tactique de mechas au tour par tour, pièces interchangeables',
     story: 'Les robots de manutention des docks rouillés se sont emballés. Un ordre de chevaliers aux mechas de récupération part reprendre les 12 quais.',
     newRun: 'Nouvelle expédition', resume: 'Continuer',
-    how: ['Touchez votre mecha, puis une case bleue pour bouger.', 'Choisissez une arme et touchez un ennemi cerclé de rouge. Le pistolet à rivets permet de viser une pièce.', 'Un bras cassé, c’est une arme perdue ; des jambes cassées, il rampe. Un noyau cassé, il tombe.', 'Victoire : montez les pièces récupérées et la caisse de ravitaillement au hangar.'],
+    how: ['Touchez votre mecha, puis une case bleue pour bouger.', 'Choisissez une arme : les cases qu’elle atteint rougissent. Le pistolet à rivets porte dès 2 cases, le mortier dès 3, et le pistolet permet de viser une pièce.', 'Un bras cassé, c’est une arme perdue ; des jambes cassées, il rampe. Un noyau cassé, il tombe.', 'Victoire : montez les pièces récupérées et la caisse de ravitaillement au hangar.'],
     stage: (n) => `Quai ${n}`, boss: 'Le Surveillant arrive', hangar: 'Hangar', sortie: 'Sortie', autoFit: 'Équiper auto', supply: 'Caisse de ravitaillement',
     supplyHint: 'Vous pouvez en prendre une', loot: (l) => `Récupéré : ${l}`, noLoot: 'Rien de récupéré', spare: 'Pièces de rechange', noSpare: 'Aucune pièce ne convient', fitted: 'Monté',
     weight: (w, c) => `Poids ${w}/${c}`, overload: 'Surcharge : plus lent', endTurn: 'Fin du tour', wait: 'Attendre', cancel: 'Annuler',
     enemyTurn: 'Tour ennemi', yourTurn: (n) => `Tour ${n} · à vous`, pickMech: 'Touchez un mecha', pickMove: 'Allez sur une case bleue ou choisissez une arme', pickTarget: 'Touchez un ennemi cerclé de rouge',
-    aimAt: 'Viser où ?', noAim: 'Tête cassée : impossible de viser', win: 'Quai sécurisé !', lose: 'Escouade détruite', runWon: 'Les 12 quais sont repris !', runLost: (n) => `${n} quais sécurisés`,
+    aimAt: 'Viser où ?', noAim: 'Tête cassée : impossible de viser', fire: 'Tirer', undo: 'Annuler', splash: 'Attention : touche aussi notre mecha voisin', pickWeapon: 'Choisissez une arme', win: 'Quai sécurisé !', lose: 'Escouade détruite', runWon: 'Les 12 quais sont repris !', runLost: (n) => `${n} quais sécurisés`,
     best: (n) => `Record : quai ${n}`, again: 'Nouvelle expédition', nextStage: 'Au hangar', sound: 'Son activé', mute: 'Son coupé', full: 'Plein écran', exitFull: 'Quitter le plein écran',
     part: { head: 'Tête', core: 'Noyau', armL: 'Bras gauche', armR: 'Bras droit', legs: 'Jambes' },
     weapon: { rivet: 'Pistolet à rivets', scatter: 'Fusil à dispersion', hammer: 'Marteau', mortar: 'Mortier' },
@@ -118,12 +118,12 @@ const COPY: Record<Locale, Copy> = {
     title: 'Caballeros de chatarra', tagline: 'Táctica de mechas por turnos con piezas intercambiables',
     story: 'Los robots de carga del muelle oxidado se han descontrolado. Una orden de caballeros en mechas de chatarra sale a recuperar los 12 patios.',
     newRun: 'Nueva expedición', resume: 'Continuar',
-    how: ['Toca tu mecha y luego una casilla azul para moverte.', 'Elige un arma y toca un enemigo con aro rojo. La remachadora deja elegir la pieza.', 'Rompe un brazo y pierde esa arma; rompe las piernas y se arrastra. Si el núcleo se rompe, cae.', 'Si ganas, monta en el hangar las piezas recuperadas y la caja de suministros.'],
+    how: ['Toca tu mecha y luego una casilla azul para moverte.', 'Elige un arma y las casillas a su alcance se tiñen de rojo. La remachadora alcanza desde 2 casillas, el mortero desde 3, y la remachadora deja elegir la pieza.', 'Rompe un brazo y pierde esa arma; rompe las piernas y se arrastra. Si el núcleo se rompe, cae.', 'Si ganas, monta en el hangar las piezas recuperadas y la caja de suministros.'],
     stage: (n) => `Patio ${n}`, boss: 'Aparece el Capataz', hangar: 'Hangar', sortie: 'Salida', autoFit: 'Equipar auto', supply: 'Caja de suministros',
     supplyHint: 'Puedes llevarte una', loot: (l) => `Recuperado: ${l}`, noLoot: 'Nada recuperado', spare: 'Piezas de repuesto', noSpare: 'No hay pieza que encaje', fitted: 'Montado',
     weight: (w, c) => `Peso ${w}/${c}`, overload: 'Sobrecarga: más lento', endTurn: 'Fin de turno', wait: 'Esperar', cancel: 'Cancelar',
     enemyTurn: 'Turno enemigo', yourTurn: (n) => `Turno ${n} · te toca`, pickMech: 'Toca un mecha', pickMove: 'Muévete a una casilla azul o elige un arma', pickTarget: 'Toca un enemigo con aro rojo',
-    aimAt: '¿Dónde apuntar?', noAim: 'Cabeza rota: no puedes elegir pieza', win: '¡Patio asegurado!', lose: 'Escuadra destruida', runWon: '¡Los 12 patios vuelven a ser nuestros!', runLost: (n) => `Aseguraste ${n} patios`,
+    aimAt: '¿Dónde apuntar?', noAim: 'Cabeza rota: no puedes elegir pieza', fire: 'Disparar', undo: 'Deshacer', splash: 'Cuidado: también alcanza a nuestro mecha de al lado', pickWeapon: 'Elige un arma', win: '¡Patio asegurado!', lose: 'Escuadra destruida', runWon: '¡Los 12 patios vuelven a ser nuestros!', runLost: (n) => `Aseguraste ${n} patios`,
     best: (n) => `Récord: patio ${n}`, again: 'Nueva expedición', nextStage: 'Al hangar', sound: 'Activar sonido', mute: 'Silenciar', full: 'Pantalla completa', exitFull: 'Salir de pantalla completa',
     part: { head: 'Cabeza', core: 'Núcleo', armL: 'Brazo izq.', armR: 'Brazo der.', legs: 'Piernas' },
     weapon: { rivet: 'Remachadora', scatter: 'Escopeta', hammer: 'Martillo', mortar: 'Mortero' },
@@ -190,6 +190,7 @@ export default function ScrapKnights({ locale = 'ko' }: { locale?: Locale }) {
   const [focusCell, setFocusCell] = useState(-1);
   const [reducedMotion, setReducedMotion] = useState(false);
   const fxRef = useRef<((events: BattleEvent[]) => void) | null>(null);
+  const undoRef = useRef<{ id: string; battle: Battle } | null>(null);
   const cueRef = useRef<ReturnType<typeof createScrapKnightsSfx> | null>(null);
   const hapticsRef = useRef<ReturnType<typeof createHaptics> | null>(null);
   const runRef = useRef(run);
@@ -309,11 +310,28 @@ export default function ScrapKnights({ locale = 'ko' }: { locale?: Locale }) {
     return new Set(arms.flatMap((a) => targetsFrom(battle, me, a).map((t) => t.id)));
   }, [battle, me, arm, busy]);
 
+  const rangeCells = useMemo(() => {
+    const out = new Set<number>();
+    if (!battle || !me || !arm || me.acted || busy) return out;
+    const w = weaponOf(me, arm);
+    if (!w) return out;
+    for (let y = 0; y < BOARD_H; y += 1) for (let x = 0; x < BOARD_W; x += 1) if (inRange(battle, w, me.x, me.y, x, y)) out.add(idx(x, y));
+    return out;
+  }, [battle, me, arm, busy]);
+  const watchCells = useMemo(() => {
+    const out = new Set<number>();
+    const e = battle?.mechs.find((m) => m.id === inspect && m.side === 'enemy' && alive(m) && !m.alert);
+    if (!battle || !e) return out;
+    for (let y = 0; y < BOARD_H; y += 1) for (let x = 0; x < BOARD_W; x += 1) if (dist(x, y, e.x, e.y) <= SPOT_RANGE && lineOfSight(battle, e.x, e.y, x, y)) out.add(idx(x, y));
+    return out;
+  }, [battle, inspect]);
+
   const fire = useCallback((targetId: string, aim?: PartKey) => {
     if (!battle || !me) return;
-    const useArm = arm ?? (['armL', 'armR'] as const).find((a) => targetsFrom(battle, me, a).some((t) => t.id === targetId));
+    const useArm = arm;
     if (!useArm) return;
     const r = attack(battle, me.id, useArm, targetId, aim);
+    undoRef.current = null;
     if (r.battle === battle) return;
     playEvents(r.events);
     setBattle(r.battle);
@@ -326,13 +344,14 @@ export default function ScrapKnights({ locale = 'ko' }: { locale?: Locale }) {
 
   const chooseTarget = useCallback((t: Mech) => {
     if (!battle || !me) return;
-    const useArm = arm ?? (['armL', 'armR'] as const).find((a) => targetsFrom(battle, me, a).some((q) => q.id === t.id));
-    if (!useArm) return;
-    const w = weaponOf(me, useArm);
-    if (w?.kind === 'rivet' && canAim(me)) { setArm(useArm); setAimTarget(t.id); cue('tap'); return; }
-    setArm(useArm);
-    fire(t.id);
-  }, [arm, battle, cue, fire, me]);
+    const usable = (['armL', 'armR'] as const).filter((a) => targetsFrom(battle, me, a).some((q) => q.id === t.id));
+    if (!usable.length) return;
+    // keep the picked weapon if it reaches; otherwise prefer the rivet gun (it can aim)
+    const keep = arm && usable.includes(arm) ? arm : usable.find((a) => weaponOf(me, a)?.kind === 'rivet') ?? usable[0];
+    setArm(keep);
+    setAimTarget(t.id);
+    cue('tap');
+  }, [arm, battle, cue, me]);
 
   const onTap = useCallback((x: number, y: number) => {
     if (!battle || busy || outcome(battle)) return;
@@ -355,6 +374,7 @@ export default function ScrapKnights({ locale = 'ko' }: { locale?: Locale }) {
     if (me && reach.has(idx(x, y))) {
       const r = moveMech(battle, me.id, x, y);
       if (r.battle !== battle) {
+        undoRef.current = { id: me.id, battle };
         playEvents(r.events);
         setBattle(r.battle);
         persist(run, r.battle);
@@ -362,8 +382,19 @@ export default function ScrapKnights({ locale = 'ko' }: { locale?: Locale }) {
     }
   }, [battle, busy, buzz, chooseTarget, cue, me, persist, playEvents, reach, run, targets]);
 
+  const undoMove = useCallback(() => {
+    const u = undoRef.current;
+    if (!u || !me || u.id !== me.id || me.acted) return;
+    setBattle(u.battle);
+    persist(run, u.battle);
+    undoRef.current = null;
+    setAimTarget(null);
+    cue('tap');
+  }, [cue, me, persist, run]);
+
   const hold = useCallback(() => {
     if (!battle || !me) return;
+    undoRef.current = null;
     const b = waitMech(battle, me.id);
     setBattle(b);
     setSelected(null);
@@ -384,10 +415,13 @@ export default function ScrapKnights({ locale = 'ko' }: { locale?: Locale }) {
     const newlyAlert = b.mechs.some((m) => m.side === 'enemy' && m.alert === b.turn && !battle.mechs.find((q) => q.id === m.id)?.alert);
     playEvents(start.events);
     setBattle(b);
+    undoRef.current = null;
     if (newlyAlert) { cue('alarm'); await wait(500); }
-    setBanner(c.enemyTurn);
-    await wait(500);
-    setBanner(null);
+    if (start.order.length) {
+      setBanner(c.enemyTurn);
+      await wait(500);
+      setBanner(null);
+    }
     for (const id of start.order) {
       if (outcome(b)) break;
       const r = enemyAct(b, id);
@@ -580,11 +614,11 @@ export default function ScrapKnights({ locale = 'ko' }: { locale?: Locale }) {
   } else if (screen === 'battle' && battle) {
     const inspected = battle.mechs.find((m) => m.id === inspect && alive(m)) ?? null;
     const aimMech = battle.mechs.find((m) => m.id === aimTarget) ?? null;
-    const hint = busy ? c.enemyTurn : !me ? c.pickMech : arm ? c.pickTarget : c.pickMove;
+    const hint = busy ? c.enemyTurn : !me ? c.pickMech : aimTarget ? c.pickWeapon : arm ? c.pickTarget : c.pickMove;
     body = (
       <div className="space-y-2">
         <div className="relative">
-          <ScrapKnightsBoard battle={battle} selectedId={selected} reach={reach} targets={targets} focusCell={focusCell} reducedMotion={reducedMotion} ariaLabel={c.boardLabel} onTap={onTap} fxRef={fxRef} />
+          <ScrapKnightsBoard battle={battle} selectedId={selected} reach={reach} targets={targets} rangeCells={rangeCells} watchCells={watchCells} focusCell={focusCell} reducedMotion={reducedMotion} ariaLabel={c.boardLabel} onTap={onTap} fxRef={fxRef} />
           {banner && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <p className="rounded-xl bg-scrap-night/80 px-4 py-2 text-xl font-black text-scrap-brass shadow-lg">{banner}</p>
@@ -608,26 +642,52 @@ export default function ScrapKnights({ locale = 'ko' }: { locale?: Locale }) {
           <p className="min-w-0 flex-1 text-xs text-muted-foreground" aria-live="polite">{busy ? c.enemyTurn : `${c.yourTurn(battle.turn)} · ${hint}`}</p>
           <Button size="lg" className="h-11 shrink-0" disabled={busy || !!outcome(battle)} onClick={() => void endTurn()}>{c.endTurn}</Button>
         </div>
-        {aimMech && me ? (
-          <div className="rounded-xl border border-scrap-alarm/40 bg-scrap-alarm/5 p-2">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-black"><Crosshair className="mr-1 inline size-4" aria-hidden />{c.aimAt} · {mechName(c, aimMech)}</p>
-              <Button variant="ghost" size="icon" className="size-11" onClick={() => setAimTarget(null)} aria-label={c.cancel}><X className="size-5" /></Button>
+        {aimMech && me ? (() => {
+          const usable = (['armL', 'armR'] as const).filter((q) => targetsFrom(battle, me, q).some((t) => t.id === aimMech.id));
+          const w = arm ? weaponOf(me, arm) : null;
+          const aimed = w?.kind === 'rivet' && canAim(me);
+          const splash = w?.kind === 'mortar' && battle.mechs.some((o) => o.side === 'player' && alive(o) && dist(o.x, o.y, aimMech.x, aimMech.y) === 1);
+          return (
+            <div className="rounded-xl border border-scrap-alarm/40 bg-scrap-alarm/5 p-2">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-black"><Crosshair className="mr-1 inline size-4" aria-hidden />{mechName(c, aimMech)}</p>
+                <Button variant="ghost" size="icon" className="size-11" onClick={() => setAimTarget(null)} aria-label={c.cancel}><X className="size-5" /></Button>
+              </div>
+              <div className="grid grid-cols-2 gap-1">
+                {usable.map((q) => {
+                  const wq = weaponOf(me, q)!;
+                  return (
+                    <button key={q} type="button" onClick={() => setArm(q)} className={`min-h-11 rounded-lg border px-2 text-left text-xs ${arm === q ? 'border-scrap-alarm bg-scrap-alarm/10' : 'border-border'}`}>
+                      <span className="font-bold">{c.weapon[wq.kind]}</span> <span className="text-muted-foreground">{c.dmg} {wq.dmg}{wq.hits ? `×${wq.hits}` : ''}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {aimed ? (
+                <>
+                  <p className="mt-1 text-xs text-muted-foreground">{c.aimAt}</p>
+                  <div className="mt-1 grid grid-cols-5 gap-1">
+                    {PART_KEYS.map((k) => (
+                      <button key={k} type="button" onClick={() => fire(aimMech.id, k)} className="min-h-12 rounded-lg border border-border bg-background p-1 text-xs hover:border-scrap-alarm">
+                        <p className="font-bold">{c.part[k]}</p>
+                        <p className="text-muted-foreground">{aimMech.parts[k].hp <= 0 ? `→${c.part.core}` : `${aimMech.parts[k].hp}/${maxHp(aimMech, k)}`}</p>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  {w?.kind === 'rivet' && <p className="mt-1 text-xs text-muted-foreground">{c.noAim}</p>}
+                  {splash && <p className="mt-1 text-xs font-bold text-scrap-alarm">{c.splash}</p>}
+                  <Button variant="destructive" className="mt-1 h-11 w-full" disabled={!w} onClick={() => fire(aimMech.id)}><Crosshair className="mr-1 size-4" aria-hidden />{c.fire}</Button>
+                </>
+              )}
             </div>
-            <div className="mt-1 grid grid-cols-5 gap-1">
-              {PART_KEYS.map((k) => (
-                <button key={k} type="button" onClick={() => fire(aimMech.id, k)} className="min-h-14 rounded-lg border border-border bg-background p-1 text-xs hover:border-scrap-alarm">
-                  <p className="font-bold">{c.part[k]}</p>
-                  <p className="text-muted-foreground">{aimMech.parts[k].hp <= 0 ? `→${c.part.core}` : `${aimMech.parts[k].hp}/${maxHp(aimMech, k)}`}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : me ? (
+          );
+        })() : me ? (
           <div className="rounded-xl border border-scrap-rust/40 p-2">
             <p className="mb-1 text-sm font-black text-scrap-rust">{mechName(c, me)}</p>
-            {partsTable(me)}
-            <div className="mt-2 grid grid-cols-2 gap-1">
+            <div className="grid grid-cols-2 gap-1">
               {(['armL', 'armR'] as const).map((a) => {
                 const w = weaponOf(me, a);
                 const n = w ? targetsFrom(battle, me, a).length : 0;
@@ -642,8 +702,11 @@ export default function ScrapKnights({ locale = 'ko' }: { locale?: Locale }) {
             </div>
             <div className="mt-1 flex gap-1">
               <Button variant="secondary" className="h-11 flex-1" onClick={hold}><Hourglass className="mr-1 size-4" aria-hidden />{c.wait}</Button>
-              <Button variant="ghost" className="h-11 flex-1" onClick={() => { setSelected(null); setArm(null); }}>{c.cancel}</Button>
+              {undoRef.current?.id === me.id && me.moved && !me.acted
+                ? <Button variant="outline" className="h-11 flex-1" onClick={undoMove}><RotateCcw className="mr-1 size-4" aria-hidden />{c.undo}</Button>
+                : <Button variant="ghost" className="h-11 flex-1" onClick={() => { setSelected(null); setArm(null); }}>{c.cancel}</Button>}
             </div>
+            <div className="mt-2">{partsTable(me)}</div>
           </div>
         ) : inspected ? (
           <div className="rounded-xl border border-border p-2">
