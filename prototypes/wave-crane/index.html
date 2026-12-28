@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>파도 위의 크레인 · OIYO</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #132c42;
+      background: #f4f6f5;
+      font:
+        16px/1.45 system-ui,
+        sans-serif;
+      word-break: keep-all;
+    }
+    main {
+      max-width: 1060px;
+      margin: auto;
+      padding: 12px;
+    }
+    header,
+    nav,
+    aside,
+    section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-size: clamp(16px, 3vw, 26px);
+      margin: 0;
+    }
+    small {
+      font-weight: 750;
+      color: #386976;
+      letter-spacing: 2px;
+      font-size: 11px;
+    }
+    button {
+      border: 0;
+      background: #e1e9eb;
+      color: #15344a;
+      border-radius: 10px;
+      height: 48px;
+      min-width: 44px;
+      white-space: nowrap;
+      padding: 0 15px;
+      font: bold 16px system-ui;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+    }
+    button:active,
+    button.on {
+      background: #ffbe47;
+    }
+    button:focus-visible {
+      outline: 3px solid #ce5b27;
+    }
+    nav button {
+      height: 44px;
+      font-size: 14px;
+    }
+    #sea {
+      display: block;
+      width: 100%;
+      height: clamp(265px, 56vh, 565px);
+      border-radius: 14px;
+      touch-action: none;
+      cursor: grab;
+    }
+    aside {
+      justify-content: space-between;
+      padding: 10px 0;
+      font-size: 15px;
+      font-weight: 650;
+      flex-wrap: wrap;
+    }
+    section button {
+      flex: 1;
+      height: 60px;
+      color: white;
+      background: #14384c;
+    }
+    section button:nth-child(3),
+    #next {
+      background: #ffbb42;
+      color: #142e41;
+    }
+    section button.on {
+      color: #14384c;
+      background: #87dbc6;
+    }
+    p {
+      margin: 10px 0;
+      font-size: 14px;
+      color: #415b6b;
+    }
+    article {
+      position: relative;
+    }
+    #card {
+      position: absolute;
+      bottom: 8%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #102c40f5;
+      color: white;
+      text-align: center;
+      border-radius: 14px;
+      padding: 14px;
+      width: min(94%, 360px);
+    }
+    #card p {
+      color: white;
+    }
+    #card button {
+      margin: 3px;
+    }
+    strong {
+      font-size: 21px;
+    }
+    #hint {
+      font-weight: 650;
+    }
+    @media (max-width: 600px) {
+      main {
+        padding: 8px;
+      }
+      section,
+      nav {
+        gap: 4px;
+      }
+      button {
+        padding: 0 5px;
+        font-size: 14px;
+      }
+      aside {
+        font-size: 13px;
+      }
+      #sea {
+        height: 50svh;
+      }
+      #hint {
+        font-size: 13px;
+      }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      main {
+        display: grid;
+        grid-template-columns: 1fr 180px;
+        gap: 7px;
+      }
+      article {
+        grid-row: 1/5;
+      }
+      #sea {
+        height: calc(100svh - 24px);
+        min-height: 0;
+      }
+      header {
+        flex-wrap: wrap;
+        margin: 0;
+      }
+      small,
+      #hint {
+        display: none;
+      }
+      section {
+        flex-wrap: wrap;
+      }
+      section button {
+        height: 45px;
+        flex: 1 0 30%;
+        font-size: 14px;
+        padding: 0;
+      }
+      aside {
+        font-size: 12px;
+        padding: 0;
+      }
+      h1 {
+        font-size: 15px;
+      }
+    }
+    @media (max-width: 600px) {
+      section button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+      }
+      section b {
+        font-size: 18px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div>
+        <small>OIYO　/　HARBOR 01</small>
+        <h1>파도 위의 크레인</h1>
+      </div>
+      <nav>
+        <button id="mute" aria-label="효과음 끄기" aria-pressed="false">
+          소리</button
+        ><button id="pause">정지</button><button id="reset">재시도</button>
+      </nav>
+    </header>
+    <article>
+      <canvas
+        id="sea"
+        aria-label="두 줄에 걸린 렌즈를 배 위의 노란 받침에 내리세요"
+      ></canvas>
+      <div id="card" hidden role="status">
+        <strong id="result"></strong>
+        <p id="reason"></p>
+        <button id="next">다시 도전</button>
+      </div>
+    </article>
+    <aside>
+      <span id="stage"></span><span id="velocity"></span
+      ><span id="angle"></span>
+    </aside>
+    <section>
+      <button data-key="ArrowLeft"><b>↶</b> 왼쪽</button
+      ><button data-key="ArrowUp"><b>↑</b> 감기</button
+      ><button data-key="ArrowDown"><b>↓</b> 풀기</button
+      ><button data-key="slow"><b>미세</b> 하강</button
+      ><button data-key="ArrowRight"><b>↷</b> 오른쪽</button>
+    </section>
+    <p id="hint"></p>
+  </main>
+  <script src="physics.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      c = $("sea"),
+      g = c.getContext("2d"),
+      buttons = [...document.querySelectorAll("[data-key]")];
+    let s = start(),
+      paused = false,
+      keys = new Set(),
+      touch = new Map(),
+      drag = null,
+      last = 0,
+      acc = 0,
+      W,
+      H,
+      k;
+    function clear() {
+      keys.clear();
+      touch.clear();
+      drag = null;
+      buttons.forEach((b) => b.classList.remove("on"));
+    }
+    function reset(level = s.level) {
+      clear();
+      s = start(level);
+      paused = false;
+      acc = 0;
+      $("pause").textContent = "정지";
+      $("card").hidden = true;
+      $("stage").textContent = ["01　정지 부두", "02　너울", "03　쏠린 화물"][
+        level
+      ];
+      $("hint").textContent =
+        [
+          "↓ 풀기로 내리다가 받침 가까이에서 손을 떼고 미세 하강하세요. 충격 65 이하로 2초간 안착하세요.",
+          "배가 올라오면 충격이 커집니다. 배가 내려갈 때 속도를 맞추세요.",
+          "오른쪽으로 쏠린 렌즈를 왼쪽으로 기울여 ±5° 안으로 맞추세요.",
+        ][level] + "　화면 드래그 또는 방향키 · Shift 미세 하강";
+    }
+    function pause() {
+      if (!["play", "rest"].includes(s.phase)) return;
+      clear();
+      paused = !paused;
+      $("pause").textContent = paused ? "계속" : "정지";
+    }
+    $("pause").onclick = pause;
+    $("reset").onclick = () => reset();
+    $("next").onclick = () =>
+      reset(s.phase === "win" ? (s.level + 1) % 3 : s.level);
+    window.onblur = () => {
+      if (!paused) pause();
+    };
+    document.onvisibilitychange = () => {
+      if (document.hidden && !paused) pause();
+    };
+    for (const b of buttons) {
+      b.onpointerdown = (e) => {
+        b.setPointerCapture(e.pointerId);
+        touch.set(e.pointerId, b.dataset.key);
+        b.classList.add("on");
+      };
+      b.onlostpointercapture =
+        b.onpointercancel =
+        b.onpointerup =
+          (e) => {
+            touch.delete(e.pointerId);
+            b.classList.remove("on");
+          };
+    }
+    c.onpointerdown = (e) => {
+      if (!drag) {
+        c.setPointerCapture(e.pointerId);
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+      }
+    };
+    const clamp = (n) => Math.max(-1, Math.min(1, n));
+    c.onpointermove = (e) => {
+      if (drag?.id === e.pointerId) {
+        drag.dx = clamp((e.clientX - drag.x) / 76);
+        drag.dy = clamp((e.clientY - drag.y) / 76);
+      }
+    };
+    c.onlostpointercapture =
+      c.onpointerup =
+      c.onpointercancel =
+        (e) => {
+          if (drag?.id === e.pointerId) drag = null;
+        };
+    onkeydown = (e) => {
+      if (e.key.startsWith("Arrow") || e.key === "Shift") {
+        e.preventDefault();
+        keys.add(e.key);
+      }
+      if (!e.repeat && e.key === "Escape") pause();
+      if (e.key === "r") reset();
+    };
+    onkeyup = (e) => keys.delete(e.key);
+    function resize() {
+      W = c.clientWidth;
+      H = c.clientHeight;
+      let d = Math.min(2, devicePixelRatio);
+      c.width = W * d;
+      c.height = H * d;
+      k = Math.min(W / 455, H / 600);
+      g.setTransform(d * k, 0, 0, d * k, (d * W) / 2, d * (H / 2 - 300 * k));
+    }
+    new ResizeObserver(resize).observe(c);
+    resize();
+    function box(x, y, w, h, col) {
+      g.fillStyle = col;
+      g.fillRect(x, y, w, h);
+    }
+    function path(arr, col, stroke = 0) {
+      g.beginPath();
+      for (let i = 0; i < arr.length; i += 2) g.lineTo(arr[i], arr[i + 1]);
+      if (stroke) {
+        g.lineWidth = stroke;
+        g.strokeStyle = col;
+        g.stroke();
+      } else {
+        g.fillStyle = col;
+        g.fill();
+      }
+    }
+    function ring(x, y, r, col, w = 0) {
+      g.beginPath();
+      g.arc(x, y, r, 0, 7);
+      if (w) {
+        g.strokeStyle = col;
+        g.lineWidth = w;
+        g.stroke();
+      } else {
+        g.fillStyle = col;
+        g.fill();
+      }
+    }
+    function label(t, x, y, color = "#fff", size = 18) {
+      g.fillStyle = color;
+      g.font = "bold " + size + "px system-ui";
+      g.textAlign = "center";
+      g.fillText(t, x, y);
+    }
+    function gradient(a, b, ...colors) {
+      let v = g.createLinearGradient(0, a, 0, b);
+      colors.forEach((col, i) => v.addColorStop(i / (colors.length - 1), col));
+      return v;
+    }
+    function draw() {
+      const t = s.tick * DT,
+        d = s.deck,
+        w = W / k / 2,
+        h = H / k / 2,
+        z = s.tilt,
+        win = s.phase === "win",
+        gold = "#ffbc38",
+        ink = "#102f42";
+      box(
+        -w,
+        300 - h,
+        2 * w,
+        2 * h,
+        gradient(0, 404, "#4c91b3", "#fec69d", "#ffe2ac"),
+      );
+      ring(146, 235, 37, "#fff2c2");
+      for (let j = 0; j < 3; j++) {
+        let a = [-w, 460];
+        for (let x = -w; x < w + 12; x += 10)
+          a.push(
+            x,
+            308 +
+              36 * j +
+              28 * Math.sin(x / 69 + j) +
+              12 * Math.sin(x / 27) +
+              4 * Math.cos(x / 9),
+          );
+        a.push(w + 12, 460);
+        path(a, ["#94a7ae", "#648699", "#3e6879"][j]);
+      }
+      path([120, 411, 149, 380, 199, 368, 259, 390, 292, 420], ink);
+      path([168, 381, 178, 283, 198, 283, 208, 381], "#fff3d6");
+      box(174, 313, 28, 19, "#b74533");
+      box(170, 344, 35, 19, "#b74533");
+      box(172, 267, 32, 20, ink);
+      box(178, 270, 20, 12, win ? "#fff791" : "#548098");
+      path([166, 267, 188, 249, 210, 267], "#b74533");
+      if (win) path([188, 275, -w, 110, -w, 266], "#fff7a7bd");
+      box(-w, 404, 2 * w, h, gradient(404, 620, "#367f90", "#0d334e"));
+      for (let i = 0; i < 95; i++) {
+        let x = ((i * 97 + 13 * t) % (2 * w + 50)) - w - 25;
+        box(
+          x,
+          407 + ((i * 37) % 211) + Math.sin(t * 2 + i) * 3,
+          6 + (i % 31),
+          2,
+          "#ace6df69",
+        );
+      }
+      box(-214, 0, 36, 493, ink);
+      box(-208, 0, 22, 482, "#d0802c");
+      box(-w, 0, w + 133, 49, ink);
+      box(-w, 4, w + 128, 35, gold);
+      for (let x = -w; x < 110; x += 55)
+        path([x, 36, x + 24, 8, x + 50, 36], "#ac6829", 6);
+      box(-96, 24, 192, 32, ink);
+      box(-91, 28, 182, 22, "#dc8325");
+      g.save();
+      g.translate(0, d);
+      path([-160, 0, 166, 0, 138, 75, -126, 75], ink);
+      path([-149, 14, 155, 14, 138, 48, -134, 48], "#256c89");
+      box(-151, 12, 305, 6, "#f7e1b3");
+      box(94, -53, 58, 52, "#f3e2bc");
+      box(88, -58, 70, 7, ink);
+      box(130, -82, 4, 25, ink);
+      ring(132, -83, 5, "#fe6240");
+      for (let x = 100; x < 147; x += 17) box(x, -46, 13, 19, ink);
+      for (let x of [-113, 110]) {
+        ring(x, 30, 17, "#091e2c");
+        ring(x, 30, 8, "#426377");
+      }
+      box(-88, -6, 176, 8, win ? "#92ffbf" : gold);
+      for (let x of [-89, 79]) box(x, -19, 10, 19, gold);
+      for (let x = -70; x < 70; x += 21) box(x, 22, 12, 4, "#abd4d8");
+      g.restore();
+      for (let side of [-1, 1]) {
+        let x = side * 63;
+        path(
+          [
+            x,
+            45,
+            x * Math.cos(z) + 101 * Math.sin(z),
+            s.y + x * Math.sin(z) - 101 * Math.cos(z),
+          ],
+          ink,
+          5,
+        );
+        ring(x, 43, 12, ink);
+        ring(x, 43, 6, "#bbd2cc");
+      }
+      g.save();
+      g.translate(0, s.y);
+      g.rotate(z);
+      box(-69, -108, 138, 108, ink);
+      box(-64, -102, 128, 96, "#945729");
+      box(-57, -97, 114, 87, "#163e52");
+      for (let x of [-61, 56]) box(x, -100, 5, 94, gold);
+      const glow = g.createRadialGradient(0, -54, 4, 0, -54, 46);
+      glow.addColorStop(0, "#fffde7");
+      glow.addColorStop(0.55, "#ffd052");
+      glow.addColorStop(1, "#f47a26");
+      ring(0, -54, 47, glow);
+      for (let r = 16; r < 48; r += 7) ring(0, -54, r, "#b44f1e99", 2);
+      for (let x of [-61, 61])
+        for (let y of [-100, -9]) ring(x, y, 3, "#ffe39b");
+      g.restore();
+      let gap = d - s.y - 69 * Math.abs(Math.sin(z)),
+        risk = s.v - s.speed > LIMIT || Math.abs(z) > Math.PI / 36;
+      if (s.phase === "play") {
+        box(-80, s.y + 12, 160, 3, risk ? "#d64629" : "#159376");
+        if (gap > 65) label(Math.round(gap) + " cm", 0, s.y + 43, ink, 21);
+      }
+      if (s.phase === "play" && s.level) {
+        const u = -133;
+        box(u - 22, 304, 44, 115, ink);
+        box(u - 16, 360, 32, 2, "#e2ecf3");
+        for (const [offset, v, color] of [
+          [-13, s.v, gold],
+          [3, s.speed, "#85efeb"],
+        ])
+          box(u + offset, 361, 10, v * 0.39, color);
+        label("짐  배", u, 294, ink, 18);
+      }
+      if (s.phase === "rest") {
+        box(-80, d + 50, 160, 8, ink);
+        box(-80, d + 50, (160 * s.hold) / 240, 8, "#89f5be");
+      }
+      label(
+        paused
+          ? "일시정지"
+          : s.phase === "rest"
+            ? "안착 중…"
+            : s.level
+              ? s.speed > 0
+                ? "↓ 갑판 하강"
+                : "↑ 갑판 상승"
+              : "착지 충격 ≤ 65 cm/s",
+        0,
+        565,
+        "white",
+        22,
+      );
+      if (paused) {
+        box(-w, 300 - h, 2 * w, 2 * h, "#091f3666");
+        label("일시정지", 0, 300, "white", 32);
+      }
+      $("velocity").textContent =
+        "접근 " + Math.round(Math.max(0, s.v - s.speed)) + " cm/s";
+      $("velocity").style.color = risk ? "#a53218" : "#096857";
+      $("angle").textContent =
+        "기울기 " + ((z * 180) / Math.PI).toFixed(1) + "°";
+      if (!["play", "rest"].includes(s.phase) && $("card").hidden) {
+        $("card").hidden = false;
+        $("result").textContent = win
+          ? "등대 점등 성공"
+          : s.phase === "hit"
+            ? "충격이 너무 컸어요"
+            : "한쪽 모서리가 닿았어요";
+        $("reason").textContent =
+          "충격 " +
+          s.impact.toFixed(1) +
+          " cm/s · " +
+          s.angle.toFixed(1) +
+          "°" +
+          (win
+            ? ""
+            : s.phase === "hit"
+              ? "　더 일찍 손을 떼고 미세 하강하세요."
+              : "　기울기를 5° 이내로 줄이세요.");
+        $("next").textContent = win
+          ? s.level === 2
+            ? "처음부터"
+            : "다음 부두"
+          : "같은 파도로 재도전";
+        clear();
+      }
+    }
+    let audio,
+      muted = false;
+    $("mute").onclick = () => {
+      muted = !muted;
+      $("mute").textContent = muted ? "무음" : "소리";
+      $("mute").setAttribute("aria-pressed", String(muted));
+    };
+    function wake() {
+      if (muted || !window.AudioContext) return;
+      audio ??= new AudioContext();
+      if (audio.state === "suspended") audio.resume().catch(() => {});
+    }
+    addEventListener("pointerdown", wake);
+    addEventListener("keydown", wake);
+    function impactSound() {
+      if (muted || !audio || audio.state !== "running") return;
+      const now = audio.currentTime,
+        osc = audio.createOscillator(),
+        amp = audio.createGain();
+      const good = s.phase === "rest" || s.phase === "win";
+      osc.type = good ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(
+        s.phase === "win" ? 680 : good ? 190 : 110,
+        now,
+      );
+      osc.frequency.exponentialRampToValueAtTime(
+        s.phase === "win" ? 850 : 42,
+        now + 0.13,
+      );
+      amp.gain.setValueAtTime(0.0001, now);
+      amp.gain.exponentialRampToValueAtTime(0.12, now + 0.008);
+      amp.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+      osc.connect(amp).connect(audio.destination);
+      osc.start();
+      osc.stop(now + 0.36);
+    }
+    function frame(now) {
+      acc += paused ? 0 : Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const pressed = (x) =>
+        Number(keys.has(x) || Array.from(touch.values()).includes(x));
+      const x = drag?.dx ?? pressed("ArrowRight") - pressed("ArrowLeft");
+      const y =
+        drag?.dy ??
+        (pressed("slow") || pressed("Shift")
+          ? 0.22
+          : pressed("ArrowDown") - pressed("ArrowUp"));
+      while (acc >= DT) {
+        const before = s.phase;
+        step(s, x, y);
+        if (before !== s.phase) impactSound();
+        acc -= DT;
+      }
+      draw();
+      requestAnimationFrame(frame);
+    }
+    reset(0);
+    requestAnimationFrame(frame);
+  </script>
+</html>
