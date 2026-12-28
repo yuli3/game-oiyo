@@ -137,7 +137,7 @@ export const GAME_UPDATE_NOTES: Record<string, GameUpdateNote> = {
   },
   "mallow-isle": {
     date: "2026-12-28",
-    pr: 333,
+    pr: 334,
     lines: {
       ko: ["자리를 비워도 자라는 방치형 게임이 됐어요. 돌아오면 모아 둔 것을 받아요.", "섬이 여덟 개로 늘었고, 이웃 10마리의 의뢰를 들어주며 등대를 켜요.", "수집품 56가지와 배 여행이 생겼어요. 꾸며 둔 섬은 그대로 첫 섬이 돼요."],
       en: ["Now an idle game: the islands grow while you're away.", "Eight islands, ten neighbours and 48 story requests to light the way.", "56 finds and boat trips. The island you decorated is still your first."],
