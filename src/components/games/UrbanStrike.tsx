@@ -424,7 +424,7 @@ export default function UrbanStrike({ locale }: { locale: Locale }) {
         <div className={`w-full ${isImmersive ? "h-full" : "aspect-[16/10] min-h-[560px] max-h-[82vh]"}`}>
           <Suspense fallback={<Loading label={t.loading} />}>
             {phase === "playing" ? (
-              <Scene copy={t.scene} onFinish={finish} muted={muted} onToggleMute={toggleMute} op={op} />
+              <Scene copy={t.scene} onFinish={finish} muted={muted} op={op} />
             ) : (
               <Loading label={t.loading} />
             )}

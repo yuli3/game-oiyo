@@ -7,7 +7,8 @@ import {
 } from '../../lib/games/vote-batch';
 import { GameContainer } from '../ui/game/GamePrimitives';
 import { useArcadePortal } from '../../lib/games/arcade-portal';
-import { BALANCE_GAME_PROMPTS } from '../../data/balance-game-prompts';
+import { balancePromptsFor } from '../../data/balance-game-prompts-i18n';
+import type { Locale } from '../../lib/i18n';
 import { celebrate } from '../../lib/games/celebration';
 import { BALANCE_GAME_SPRITES } from '../../lib/games/sprites';
 import { recordBest } from '../../lib/games/records';
@@ -50,7 +51,7 @@ const BalanceGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
   const COPY = {
     ko: {
       title: '밸런스 게임', subtitle: '둘 중 하나만 고를 수 있다면?',
-      note: '이 게임은 한국어 전용 콘텐츠예요.', progress: (n: number, total: number) => `${n} / ${total}`,
+      progress: (n: number, total: number) => `${n} / ${total}`,
       restart: '처음부터 다시', done: '68문항을 모두 골랐어요!', doneSub: '당신의 선택 기록',
       pickA: 'A 선택', pickB: 'B 선택', myPicks: '내 선택 비율', vs: 'VS',
       crowd: '다른 사람들의 선택', crowdFirst: '이 질문에 처음 답했어요', crowdNote: (n: number) => `${n.toLocaleString()}명 참여 · 집계는 잠시 뒤 반영됩니다`,
@@ -58,7 +59,7 @@ const BalanceGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     },
     en: {
       title: 'Balance Game', subtitle: 'Which would you choose?',
-      note: 'This game’s prompts are Korean-only content.', progress: (n: number, total: number) => `${n} / ${total}`,
+      progress: (n: number, total: number) => `${n} / ${total}`,
       restart: 'Restart from the beginning', done: 'You’ve answered all 68!', doneSub: 'Your pick history',
       pickA: 'Pick A', pickB: 'Pick B', myPicks: 'My pick split', vs: 'VS',
       crowd: 'What everyone else picked', crowdFirst: 'You answered this first', crowdNote: (n: number) => `${n.toLocaleString()} answers · totals update shortly`,
@@ -66,7 +67,7 @@ const BalanceGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     },
     ja: {
       title: 'バランスゲーム', subtitle: 'どちらか一つを選ぶなら？',
-      note: 'このゲームは韓国語専用コンテンツです。', progress: (n: number, total: number) => `${n} / ${total}`,
+      progress: (n: number, total: number) => `${n} / ${total}`,
       restart: '最初からやり直す', done: '68問すべて選びました！', doneSub: 'あなたの選択履歴',
       pickA: 'Aを選ぶ', pickB: 'Bを選ぶ', myPicks: '選択の割合', vs: 'VS',
       crowd: 'みんなの選択', crowdFirst: 'この質問に最初に答えました', crowdNote: (n: number) => `${n.toLocaleString()}人が回答 · 集計は少し後に反映されます`,
@@ -74,7 +75,7 @@ const BalanceGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     },
     zh: {
       title: '二选一游戏', subtitle: '如果只能选一个？',
-      note: '本游戏为韩语专属内容。', progress: (n: number, total: number) => `${n} / ${total}`,
+      progress: (n: number, total: number) => `${n} / ${total}`,
       restart: '从头开始', done: '你已回答全部68题！', doneSub: '你的选择记录',
       pickA: '选择A', pickB: '选择B', myPicks: '我的选择比例', vs: 'VS',
       crowd: '其他人的选择', crowdFirst: '你是第一个回答的', crowdNote: (n: number) => `${n.toLocaleString()}人参与 · 统计稍后更新`,
@@ -82,7 +83,7 @@ const BalanceGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     },
     fr: {
       title: 'Jeu du dilemme', subtitle: 'Si vous ne pouviez choisir qu’un seul ?',
-      note: 'Ce jeu propose un contenu uniquement en coréen.', progress: (n: number, total: number) => `${n} / ${total}`,
+      progress: (n: number, total: number) => `${n} / ${total}`,
       restart: 'Recommencer depuis le début', done: 'Vous avez répondu aux 68 questions !', doneSub: 'Votre historique de choix',
       pickA: 'Choisir A', pickB: 'Choisir B', myPicks: 'Répartition de mes choix', vs: 'VS',
       crowd: 'Le choix des autres', crowdFirst: 'Vous avez répondu en premier', crowdNote: (n: number) => `${n.toLocaleString()} réponses · totaux mis à jour bientôt`,
@@ -90,7 +91,7 @@ const BalanceGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     },
     es: {
       title: 'Juego del dilema', subtitle: '¿Si solo pudieras elegir uno?',
-      note: 'Este juego tiene contenido solo en coreano.', progress: (n: number, total: number) => `${n} / ${total}`,
+      progress: (n: number, total: number) => `${n} / ${total}`,
       restart: 'Reiniciar desde el principio', done: '¡Has respondido las 68 preguntas!', doneSub: 'Tu historial de elecciones',
       pickA: 'Elegir A', pickB: 'Elegir B', myPicks: 'Mi reparto de elecciones', vs: 'VS',
       crowd: 'Lo que eligieron los demás', crowdFirst: 'Has respondido primero', crowdNote: (n: number) => `${n.toLocaleString()} respuestas · totales se actualizan pronto`,
@@ -98,7 +99,8 @@ const BalanceGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     },
   };
   const t = COPY[locale as keyof typeof COPY] ?? COPY.en;
-  const total = BALANCE_GAME_PROMPTS.length;
+  const prompts = balancePromptsFor((locale in COPY ? locale : 'en') as Locale);
+  const total = prompts.length;
   const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal({ locale: (locale as any) || 'ko' });
   const { shakeCssVars, addTrauma } = useGameJuicePro();
   const [dropKey, setDropKey] = useState(0);
@@ -198,7 +200,7 @@ const BalanceGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
     return () => { document.removeEventListener('visibilitychange', onHide); void flush(); };
   }, [flush]);
 
-  const currentPrompt = order[cursor] !== undefined ? BALANCE_GAME_PROMPTS[order[cursor]] : null;
+  const currentPrompt = order[cursor] !== undefined ? prompts[order[cursor]] : null;
   const finished = cursor >= order.length;
 
   const currentId = currentPrompt?.id;
@@ -352,7 +354,6 @@ const BalanceGame: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
 
       <GameContainer title={t.title} subtitle={t.subtitle} resetLabel={t.restart} onReset={restart}>
       <div className="flex flex-col items-center gap-5">
-        <p className="text-xs font-medium text-muted-foreground">{t.note}</p>
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
           <img src={BALANCE_GAME_SPRITES.scale} alt="" aria-hidden="true" className="h-5 w-5 object-contain" />
           <span>{t.progress(Math.min(cursor, total), total)}</span>

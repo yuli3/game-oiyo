@@ -1,4 +1,4 @@
-import { Sparkles } from "@react-three/drei";
+import { Html, Sparkles } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { usePlayFrameloop } from "../../lib/games/play-frameloop";
 import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
@@ -51,7 +51,19 @@ import {
 import { freshVariant } from "../../lib/games/stage-variety";
 import { MALLOW_ART } from "../../lib/games/mallow-isle-art";
 import { ISLE_GRID_START, isleCellWorld, type IsleCell } from "../../lib/games/mallow-isle-grid";
+import {
+  COTTAGE_SPOT,
+  NEIGHBOUR_HOME,
+  isleWishGranted,
+  isleWishText,
+  loadWishCount,
+  makeIsleWish,
+  storeWishCount,
+  type IsleWish,
+  type Neighbour,
+} from "../../lib/games/mallow-isle-wishes";
 import MallowIsleGrid from "./MallowIsleGrid";
+import { BlobShadow, DecorationShape, IsleScenery, createGroundMaterial, useIsleModels, type IsleModels } from "./MallowIsleNature";
 import { ISLE_GOALS, ISLE_GOAL_COUNT, ISLE_GOAL_SLUG, isleGoalText, isleGoalValue, nextIsleGoalToClear } from "../../lib/games/mallow-isle-goals";
 import { createMallowIsleSfx, type MallowIsleSfx } from "../../lib/games/mallow-isle-sfx";
 import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games/haptics";
@@ -152,19 +164,25 @@ function useCoarsePointer(): boolean {
   return coarse;
 }
 
+/** The camera angle that looks from the rabbit to a spot, a little to the side so the rabbit does not hide it. */
+function yawToward(from: { x: number; z: number }, to: { x: number; z: number }, narrow: boolean): number {
+  return Math.atan2(from.x - to.x, from.z - to.z) - (narrow ? 0.24 : 0.36);
+}
+
 export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, locale = "en" }: Props) {
   // The island comes back from oiyo:mallow-isle:v1 on mount; goal progress from stage-progress below.
   const [save, setSave] = useState<MallowIsleSave>(() => {
     if (typeof window === "undefined") return createDefaultMallowSave();
     return loadMallowIsle();
   });
-  const [tool, setTool] = useState<ToolId>("roam");
+  // A first-time player starts with the thing the fox asks for in hand: one press on the mark and it blooms.
+  const [tool, setTool] = useState<ToolId>(() => (typeof window !== "undefined" && loadWishCount() === 0 ? "flowers" : "roam"));
   const [notice, setNotice] = useState<{ text: string; blocked: boolean } | null>(null);
   const [clockMinutes, setClockMinutes] = useState(9 * 60 + 20);
   const [lastSaved, setLastSaved] = useState(false);
   const coarse = useCoarsePointer();
   const movement = useRef<Movement>({ x: 0, z: 0 });
-  const cameraControls = useRef<CameraControls>({ yaw: -0.62, pitch: 0.22, distance: 8.6 });
+  const cameraControls = useRef<CameraControls>({ yaw: -0.62, pitch: 0.12, distance: 8.6 });
   const dragRef = useRef<{ id: number; x: number; y: number } | null>(null);
   const idRef = useRef(0);
   const lastShapeRef = useRef(0);
@@ -191,6 +209,25 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
   useEffect(() => {
     sfxRef.current?.setMuted(!audioEnabled);
   }, [audioEnabled]);
+
+  // Neighbour wishes (2026-12-28): one request at a time, on screen from the first second.
+  const wishText = isleWishText(locale);
+  const pose = useRef<PlayerPose>({ x: 0, z: 5.1, heading: Math.PI });
+  const [wishCount, setWishCount] = useState(loadWishCount);
+  const [happy, setHappy] = useState<{ who: Neighbour; at: number } | null>(null);
+  const wish = useMemo(
+    // The mark stays put while other things are placed or tidied; a new one is made only after a thank-you.
+    () => makeIsleWish(saveRef.current.decorations, wishCount),
+    [wishCount],
+  );
+  const wishRef = useRef(wish);
+  wishRef.current = wish;
+  // On a narrow phone screen the first mark would sit off to the side: open facing it.
+  useEffect(() => {
+    if (!coarse || !wishRef.current || wishRef.current.number > 0) return;
+    cameraControls.current.yaw = yawToward(pose.current, wishRef.current, true);
+    cameraControls.current.distance = 9.6;
+  }, [coarse]);
 
   // Island goals (2026-11-22): 20 stages in order on top of the sandbox.
   const goalText = isleGoalText(locale);
@@ -317,13 +354,22 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
       sfxRef.current?.erase();
       hapticsRef.current?.fire("tap");
     } else {
-      setNotice({ text: copy.notices.placed, blocked: false });
+      const asked = wishRef.current;
+      if (asked && isleWishGranted(asked, next)) {
+        setNotice({ text: wishText.thanks(wishText.names[asked.who]), blocked: false });
+        setHappy({ who: asked.who, at: now });
+        setWishCount(asked.number + 1);
+        storeWishCount(asked.number + 1);
+        sfxRef.current?.goal();
+      } else {
+        setNotice({ text: copy.notices.placed, blocked: false });
+      }
       setPulse({ x, z, kind: "place", id: pulseIdRef.current++, placedId });
       sfxRef.current?.place(use === "tree" || use === "flowers" || use === "bench" ? use : "tree");
       hapticsRef.current?.fire("place");
     }
     return outcome;
-  }, [copy.notices, tool]);
+  }, [copy.notices, tool, wishText]);
 
   // Keyboard grid: the focused cell (null while the grid does not have focus) and its words for each result.
   const [gridCell, setGridCell] = useState<IsleCell>(ISLE_GRID_START);
@@ -355,11 +401,20 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
     hapticsRef.current?.fire("tap");
   }, []);
 
+  // The card turns the camera to the mark and puts the asked-for thing in hand.
+  const showWish = useCallback(() => {
+    if (!wish) return;
+    chooseTool(wish.want);
+    cameraControls.current.yaw = yawToward(pose.current, wish, coarse);
+  }, [chooseTool, coarse, wish]);
+
   const reset = useCallback(() => {
     if (!window.confirm(copy.resetConfirm)) return;
     // stage-variety: a new island gets its own hills and a turned starting garden
     setSave(createDefaultMallowSave(freshVariant()));
-    setTool("roam");
+    setWishCount(0);
+    storeWishCount(0);
+    setTool("flowers");
   }, [copy.resetConfirm]);
 
   const beginCameraDrag = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
@@ -397,6 +452,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
   const hour = Math.floor(clockMinutes / 60).toString().padStart(2, "0");
   const minute = (clockMinutes % 60).toString().padStart(2, "0");
   const description = copy.descriptions[tool];
+  const WishIcon = WISH_ICON[wish?.want ?? "flowers"];
   const frameloop = usePlayFrameloop(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const [shareCardCopied, setShareCardCopied] = useState(false);
@@ -447,6 +503,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
         "--mi-track": C.meadowTrack,
         "--mi-blush": C.blush,
         "--mi-rose": C.rose,
+        "--mi-rose-ink": C.roseInk,
       } as CSSProperties}
       onPointerDown={beginCameraDrag}
       onPointerMove={moveCamera}
@@ -477,6 +534,9 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
           hitstop={hitstop}
           focusPoint={gridFocusPoint}
           pulse={pulse}
+          pose={pose}
+          wish={wish}
+          happy={happy}
         />
       </Canvas>
 
@@ -509,6 +569,7 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
               ? goalText.allDone
               : `${goalText.goal} ${goalIndex + 1}/${ISLE_GOAL_COUNT} · ${goalText.metric(goal.metric)} ${Math.min(goalValue, goal.target)}/${goal.target}`}
           </p>
+          {!allGoalsDone && goal.metric === "cozy" && <p className="text-xs text-(--mi-moss)">{wishText.raise}</p>}
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5">
@@ -548,16 +609,31 @@ export default function MallowIsleScene({ copy, audioEnabled, onToggleAudio, loc
         </div>
       </header>
 
-      <div className={`pointer-events-none absolute left-3 top-28 z-20 hidden max-w-56 p-3 text-xs leading-relaxed backdrop-blur-md sm:block ${PAPER}`}>
+      <div className={`pointer-events-none absolute left-5 top-38 z-20 hidden max-w-56 p-3 text-xs leading-relaxed backdrop-blur-md sm:block ${PAPER}`}>
         <p className="font-bold">{tool === "roam" ? copy.walkHint : copy.sculptHint}</p>
         <p className="mt-1 text-(--mi-moss)">{description}</p>
       </div>
+
+      {wish && !clearCard && (
+        <button
+          type="button"
+          onClick={showWish}
+          data-isle-wish={wish.want}
+          className={`absolute inset-x-3 top-37 z-20 mx-auto flex min-h-11 max-w-sm items-center gap-2.5 rounded-2xl px-3 py-2 text-left backdrop-blur-md transition hover:brightness-105 active:scale-98 sm:top-5 sm:max-w-88 ${PAPER}`}
+        >
+          <WishIcon className="size-6 shrink-0 text-(--mi-rose)" strokeWidth={2.4} aria-hidden="true" />
+          <span className="min-w-0 flex-1 text-sm font-bold leading-snug">
+            <b className="font-black text-(--mi-rose-ink)">{wishText.names[wish.who]}</b> {wishText.ask[wish.want]}
+          </span>
+          <span className="shrink-0 rounded-lg bg-(--mi-sage) px-2 py-1 text-xs font-black">{wishText.show}</span>
+        </button>
+      )}
 
       {notice && (
         <div
           role="status"
           data-mallow-notice={notice.blocked ? "blocked" : "ok"}
-          className={`pointer-events-none absolute left-1/2 top-31 z-30 max-w-9/10 -translate-x-1/2 border px-4 py-2 text-center text-xs font-black shadow-lg sm:top-27 ${
+          className={`pointer-events-none absolute left-1/2 top-54 z-30 max-w-9/10 -translate-x-1/2 border px-4 py-2 text-center text-xs font-black shadow-lg sm:top-28 ${
             notice.blocked ? "domino-reject border-warning bg-card/95 text-warning-foreground" : PAPER
           }`}
         >
@@ -670,23 +746,36 @@ function MoveButton({ label, onChange }: { label: string; onChange: (value: numb
   );
 }
 
+/** The rabbit walks around the cottage, not through it. */
+function keepOutOfCottage(pose: PlayerPose): PlayerPose {
+  const dx = pose.x - COTTAGE_SPOT.x;
+  const dz = pose.z - COTTAGE_SPOT.z;
+  const distance = Math.hypot(dx, dz);
+  if (distance >= COTTAGE_SPOT.radius || distance < 0.001) return pose;
+  const push = COTTAGE_SPOT.radius / distance;
+  return { ...pose, x: COTTAGE_SPOT.x + dx * push, z: COTTAGE_SPOT.z + dz * push };
+}
+
 interface WorldProps {
   save: MallowIsleSave;
   tool: ToolId;
   movement: RefObject<Movement>;
   cameraControls: RefObject<CameraControls>;
-  actAt: (x: number, z: number) => void;
+  actAt: (x: number, z: number, chosen?: IsleTool) => void;
   coarse: boolean;
   hitstop: Hitstop;
+  pose: RefObject<PlayerPose>;
+  wish: IsleWish | null;
+  happy: { who: Neighbour; at: number } | null;
   /** The keyboard grid's focused cell on the island, or null when the grid does not have focus. */
   focusPoint: [number, number] | null;
   pulse: PressPulse | null;
 }
 
-function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hitstop, focusPoint, pulse }: WorldProps) {
+function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hitstop, focusPoint, pulse, pose, wish, happy }: WorldProps) {
   const { camera, scene } = useThree();
   const player = useRef<THREE.Group>(null);
-  const pose = useRef<PlayerPose>({ x: 0, z: 5.1, heading: Math.PI });
+  const models = useIsleModels(coarse);
   const cursor = useRef<THREE.Mesh>(null);
   const pointerDown = useRef(false);
   const cameraPosition = useMemo(() => new THREE.Vector3(), []);
@@ -698,7 +787,7 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
 
   useEffect(() => {
     scene.background = new THREE.Color(C.sky);
-    scene.fog = new THREE.Fog(C.sky, 26, 72);
+    scene.fog = new THREE.Fog(C.haze, 30, 130);
   }, [scene]);
 
   useEffect(() => {
@@ -717,7 +806,7 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
     const controls = cameraControls.current;
     const input = movement.current;
     if (!controls || !input) return;
-    pose.current = movePlayer(pose.current, input.x, input.z, controls.yaw, delta);
+    pose.current = keepOutOfCottage(movePlayer(pose.current, input.x, input.z, controls.yaw, delta));
     const height = sampleTerrainHeight(save.heights, pose.current.x, pose.current.z);
     if (player.current) {
       player.current.position.set(pose.current.x, height + 0.08, pose.current.z);
@@ -737,7 +826,7 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
       look.current.z + Math.cos(controls.yaw) * controls.distance,
     );
     camera.position.lerp(cameraPosition, 1 - Math.exp(-delta * 4.8));
-    cameraTarget.set(look.current.x, lookHeight + 1.05, look.current.z);
+    cameraTarget.set(look.current.x, lookHeight + 1.4, look.current.z);
     camera.lookAt(cameraTarget);
   });
 
@@ -748,11 +837,11 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
 
   return (
     <>
-      <hemisphereLight args={[C.skyLight, C.groundBounce, 2.2]} />
+      <hemisphereLight args={[C.skyLight, C.groundBounce, 1.35]} />
       <directionalLight
         castShadow={!coarse}
         position={[-13, 19, 9]}
-        intensity={3.1}
+        intensity={2.9}
         color={C.sun}
         shadow-mapSize-width={coarse ? 512 : 1536}
         shadow-mapSize-height={coarse ? 512 : 1536}
@@ -763,16 +852,9 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
         shadow-bias={-0.0004}
         shadow-radius={5}
       />
-      <ambientLight intensity={0.42} color={C.ambient} />
+      <ambientLight intensity={0.22} color={C.ambient} />
 
-      <mesh rotation-x={-Math.PI / 2} position-y={0.08}>
-        <circleGeometry args={[84, coarse ? 48 : 96]} />
-        <meshStandardMaterial color={C.sea} roughness={0.32} metalness={0.02} transparent opacity={0.92} />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.1}>
-        <ringGeometry args={[14.2, 48, coarse ? 64 : 128]} />
-        <meshBasicMaterial color={C.foam} transparent opacity={0.23} depthWrite={false} side={THREE.DoubleSide} />
-      </mesh>
+      <IsleScenery heights={save.heights} soft={models.soft} coarse={coarse} still={reducedMotion} />
 
       <TerrainMesh
         heights={save.heights}
@@ -804,28 +886,43 @@ function MallowWorld({ save, tool, movement, cameraControls, actAt, coarse, hits
       {focusPoint && <GridFocusMarker point={focusPoint} heights={save.heights} reducedMotion={reducedMotion} />}
       {pulse && !reducedMotion && <PressPulseRing key={pulse.id} pulse={pulse} heights={save.heights} />}
 
-      <Cottage heights={save.heights} />
-      <StonePath heights={save.heights} />
       {save.decorations.map((decoration) => (
         <DecorationModel
           key={decoration.id}
           decoration={decoration}
           heights={save.heights}
           popIn={!reducedMotion && pulse?.placedId === decoration.id}
+          models={models}
+          coarse={coarse}
+          still={reducedMotion}
         />
       ))}
 
       <group ref={player}>
-        <ChibiAnimal kind="rabbit" body={C.rabbit[0]} accent={C.rabbit[1]} scale={0.9} />
+        <ChibiAnimal kind="rabbit" body={C.rabbit[0]} accent={C.rabbit[1]} scale={0.8} />
+        {coarse && <BlobShadow size={1.7} />}
       </group>
-      <WanderingVillager kind="fox" position={[-3.8, 1.5]} heights={save.heights} phase={0.3} />
-      <WanderingVillager kind="bear" position={[4.7, 2.8]} heights={save.heights} phase={2.2} />
-      <WanderingVillager kind="cat" position={[2.8, -5.6]} heights={save.heights} phase={4.5} />
-
-      <Cloud position={[-12, 15, -20]} scale={2.6} speed={0.1} />
-      <Cloud position={[9, 12, -24]} scale={2.1} speed={0.075} />
-      <Cloud position={[-23, 11, 2]} scale={1.65} speed={0.12} />
-      {!coarse && <Cloud position={[20, 16, 5]} scale={2.8} speed={0.065} />}
+      {(["fox", "bear", "cat"] as const).map((kind, index) => (
+        <WanderingVillager
+          key={kind}
+          kind={kind}
+          heights={save.heights}
+          phase={0.3 + index * 2.1}
+          coarse={coarse}
+          still={reducedMotion}
+          wish={wish?.who === kind ? wish : null}
+          happyAt={happy?.who === kind ? happy.at : 0}
+          player={pose}
+        />
+      ))}
+      {wish && (
+        <WishMark
+          wish={wish}
+          heights={save.heights}
+          still={reducedMotion}
+          onPress={tool === "raise" || tool === "lower" || tool === "erase" ? undefined : () => actAt(wish.x, wish.z, wish.want)}
+        />
+      )}
       <Sparkles count={coarse ? 18 : 42} scale={[24, 8, 24]} position={[0, 5.5, 0]} size={1.6} speed={0.15} color={C.sparkle} opacity={0.38} />
     </>
   );
@@ -850,13 +947,7 @@ function TerrainMesh({
 }: TerrainProps) {
   const geometry = useMemo(() => {
     const positions = new Float32Array(TERRAIN_SIZE * TERRAIN_SIZE * 3);
-    const colors = new Float32Array(TERRAIN_SIZE * TERRAIN_SIZE * 3);
     const indices: number[] = [];
-    const grassLow = new THREE.Color(C.grassLow);
-    const grassHigh = new THREE.Color(C.grassHigh);
-    const sand = new THREE.Color(C.sand);
-    const shore = new THREE.Color(C.shore);
-    const color = new THREE.Color();
     for (let z = 0; z < TERRAIN_SIZE; z += 1) {
       for (let x = 0; x < TERRAIN_SIZE; x += 1) {
         const index = z * TERRAIN_SIZE + x;
@@ -865,14 +956,6 @@ function TerrainMesh({
         positions[index * 3] = worldX;
         positions[index * 3 + 1] = height;
         positions[index * 3 + 2] = worldZ;
-        if (height < 0.25) color.copy(sand);
-        else if (height < 0.55) color.copy(shore).lerp(grassLow, (height - 0.25) / 0.3);
-        else color.copy(grassLow).lerp(grassHigh, THREE.MathUtils.clamp((height - 0.55) / 2.8, 0, 1));
-        const tint = Math.sin(index * 1.73) * 0.018;
-        color.offsetHSL(0, 0, tint);
-        colors[index * 3] = color.r;
-        colors[index * 3 + 1] = color.g;
-        colors[index * 3 + 2] = color.b;
       }
     }
     for (let z = 0; z < TERRAIN_SIZE - 1; z += 1) {
@@ -886,7 +969,6 @@ function TerrainMesh({
     }
     const next = new THREE.BufferGeometry();
     next.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    next.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     next.setIndex(indices);
     next.computeVertexNormals();
     next.computeBoundingSphere();
@@ -894,74 +976,20 @@ function TerrainMesh({
   }, [heights]);
 
   useEffect(() => () => geometry.dispose(), [geometry]);
+  const material = useMemo(createGroundMaterial, []);
+  useEffect(() => () => material.dispose(), [material]);
 
   return (
     <mesh
       geometry={geometry}
+      material={material}
       castShadow
       receiveShadow
       onPointerMove={active ? onPointerMove : undefined}
       onPointerLeave={active ? onPointerLeave : undefined}
       onPointerDown={active ? onPointerDown : undefined}
       onPointerUp={active ? onPointerUp : undefined}
-    >
-      <meshStandardMaterial vertexColors roughness={CLAY.roughness} metalness={CLAY.metalness} />
-    </mesh>
-  );
-}
-
-function Cottage({ heights }: { heights: number[] }) {
-  const x = 2.8;
-  const z = -1.2;
-  const y = sampleTerrainHeight(heights, x, z);
-  return (
-    <group position={[x, y, z]} rotation-y={-0.35}>
-      <mesh castShadow receiveShadow position-y={0.92}>
-        <boxGeometry args={[3.2, 1.85, 2.45]} />
-        <meshStandardMaterial color={C.wall} {...CLAY} />
-      </mesh>
-      <mesh castShadow position-y={2.05} rotation-y={Math.PI / 4} scale={[1.25, 0.72, 1.05]}>
-        <coneGeometry args={[2.25, 1.55, 4]} />
-        <meshStandardMaterial color={C.roof} {...CLAY} />
-      </mesh>
-      <mesh castShadow position={[-0.7, 0.7, 1.25]}>
-        <boxGeometry args={[0.72, 1.35, 0.12]} />
-        <meshStandardMaterial color={C.door} {...CLAY} />
-      </mesh>
-      {[-0.65, 0.65].map((windowX) => (
-        <mesh key={windowX} position={[windowX, 1.15, 1.32]}>
-          <boxGeometry args={[0.52, 0.52, 0.08]} />
-          <meshStandardMaterial color={C.windowGlow} emissive={C.focus} emissiveIntensity={0.22} />
-        </mesh>
-      ))}
-      <mesh castShadow position={[1.05, 2.35, -0.45]}>
-        <boxGeometry args={[0.42, 1.4, 0.42]} />
-        <meshStandardMaterial color={C.chimney} {...CLAY} />
-      </mesh>
-    </group>
-  );
-}
-
-function StonePath({ heights }: { heights: number[] }) {
-  return (
-    <group>
-      {Array.from({ length: 8 }, (_, index) => {
-        const x = 0.15 + Math.sin(index * 0.8) * 0.28;
-        const z = 4.5 - index * 0.72;
-        return (
-          <mesh
-            key={index}
-            castShadow
-            receiveShadow
-            position={[x, sampleTerrainHeight(heights, x, z) + 0.055, z]}
-            rotation={[-Math.PI / 2, 0, index * 0.37]}
-          >
-            <cylinderGeometry args={[0.36 + (index % 2) * 0.06, 0.4, 0.08, 7]} />
-            <meshStandardMaterial color={index % 2 ? C.stoneShade : C.stone} {...CLAY} />
-          </mesh>
-        );
-      })}
-    </group>
+    />
   );
 }
 
@@ -1050,113 +1078,11 @@ function PopIn({ children, position }: { children: ReactNode; position: [number,
   );
 }
 
-function DecorationModel({ decoration, heights, popIn = false }: { decoration: Decoration; heights: number[]; popIn?: boolean }) {
-  if (popIn) {
-    const y = sampleTerrainHeight(heights, decoration.x, decoration.z);
-    return (
-      <PopIn position={[decoration.x, y, decoration.z]}>
-        <DecorationModel decoration={{ ...decoration, x: 0, z: 0 }} heights={[]} />
-      </PopIn>
-    );
-  }
+function DecorationModel({ decoration, heights, popIn, models, coarse, still }: { decoration: Decoration; heights: number[]; popIn: boolean; models: IsleModels; coarse: boolean; still: boolean }) {
   const y = sampleTerrainHeight(heights, decoration.x, decoration.z);
-  if (decoration.type === "tree") {
-    return <WindTree position={[decoration.x, y, decoration.z]} rotation={decoration.rotation} variant={decoration.variant} />;
-  }
-  if (decoration.type === "flowers") {
-    return <WindFlowers position={[decoration.x, y, decoration.z]} rotation={decoration.rotation} variant={decoration.variant} />;
-  }
-  return <PastelBench position={[decoration.x, y, decoration.z]} rotation={decoration.rotation} />;
-}
-
-function WindTree({ position, rotation, variant }: { position: [number, number, number]; rotation: number; variant: number }) {
-  const crown = useRef<THREE.Group>(null);
-  const palette = C.leaf;
-  useFrame((state) => {
-    if (!crown.current) return;
-    const wind = Math.sin(state.clock.elapsedTime * 1.35 + position[0] * 0.4) * 0.045;
-    crown.current.rotation.z = wind;
-    crown.current.rotation.x = wind * 0.45;
-  });
-  return (
-    <group position={position} rotation-y={rotation}>
-      <mesh castShadow position-y={1.15}>
-        <cylinderGeometry args={[0.18, 0.32, 2.3, 7]} />
-        <meshStandardMaterial color={C.bark} {...CLAY} />
-      </mesh>
-      <group ref={crown} position-y={2.35}>
-        <mesh castShadow scale={[1.08, 0.95, 1.02]}>
-          <dodecahedronGeometry args={[1.18, 1]} />
-          <meshStandardMaterial color={palette[variant % palette.length]} {...CLAY} />
-        </mesh>
-        <mesh castShadow position={[-0.62, -0.1, 0.14]} scale={0.68}>
-          <dodecahedronGeometry args={[1, 1]} />
-          <meshStandardMaterial color={C.leafLight} {...CLAY} />
-        </mesh>
-        <mesh castShadow position={[0.55, 0.08, -0.18]} scale={0.72}>
-          <dodecahedronGeometry args={[1, 1]} />
-          <meshStandardMaterial color={C.leafPale} {...CLAY} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
-function WindFlowers({ position, rotation, variant }: { position: [number, number, number]; rotation: number; variant: number }) {
-  const group = useRef<THREE.Group>(null);
-  const colors = C.petals;
-  useFrame((state) => {
-    if (!group.current) return;
-    group.current.rotation.z = Math.sin(state.clock.elapsedTime * 2.1 + position[0]) * 0.08;
-  });
-  return (
-    <group ref={group} position={position} rotation-y={rotation}>
-      {Array.from({ length: 7 }, (_, index) => {
-        const angle = index * 2.17;
-        const radius = 0.12 + (index % 3) * 0.15;
-        const stemHeight = 0.32 + (index % 2) * 0.12;
-        return (
-          <group key={index} position={[Math.cos(angle) * radius, 0, Math.sin(angle) * radius]}>
-            <mesh position-y={stemHeight / 2}>
-              <cylinderGeometry args={[0.018, 0.025, stemHeight, 5]} />
-              <meshStandardMaterial color={C.stem} {...CLAY} />
-            </mesh>
-            <mesh castShadow position-y={stemHeight}>
-              <sphereGeometry args={[0.105, 8, 6]} />
-              <meshStandardMaterial color={colors[(variant + index) % colors.length]} {...CLAY} />
-            </mesh>
-          </group>
-        );
-      })}
-    </group>
-  );
-}
-
-function PastelBench({ position, rotation }: { position: [number, number, number]; rotation: number }) {
-  return (
-    <group position={position} rotation-y={rotation}>
-      <mesh castShadow position-y={0.48}>
-        <boxGeometry args={[1.5, 0.18, 0.52]} />
-        <meshStandardMaterial color={C.benchSeat} {...CLAY} />
-      </mesh>
-      <mesh castShadow position={[0, 0.92, -0.22]} rotation-x={-0.12}>
-        <boxGeometry args={[1.5, 0.62, 0.16]} />
-        <meshStandardMaterial color={C.benchBack} {...CLAY} />
-      </mesh>
-      {[-0.55, 0.55].map((x) => (
-        <group key={x}>
-          <mesh castShadow position={[x, 0.22, 0.12]}>
-            <boxGeometry args={[0.12, 0.5, 0.12]} />
-            <meshStandardMaterial color={C.benchLeg} {...CLAY} />
-          </mesh>
-          <mesh castShadow position={[x, 0.46, -0.23]}>
-            <boxGeometry args={[0.12, 0.92, 0.12]} />
-            <meshStandardMaterial color={C.benchLeg} {...CLAY} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
+  const position: [number, number, number] = [decoration.x, y, decoration.z];
+  const shape = <DecorationShape decoration={decoration} models={models} coarse={coarse} still={still} />;
+  return popIn ? <PopIn position={position}>{shape}</PopIn> : <group position={position}>{shape}</group>;
 }
 
 type AnimalKind = "rabbit" | "fox" | "bear" | "cat";
@@ -1177,11 +1103,11 @@ function ChibiAnimal({
   return (
     <group scale={scale}>
       <mesh castShadow position-y={0.58} scale={[0.72, 0.9, 0.66]}>
-        <sphereGeometry args={[0.62, 16, 12]} />
+        <sphereGeometry args={[0.62, 28, 20]} />
         <meshStandardMaterial color={body} roughness={0.88} />
       </mesh>
       <mesh castShadow position-y={1.35} scale={[0.88, 0.82, 0.78]}>
-        <sphereGeometry args={[0.66, 18, 14]} />
+        <sphereGeometry args={[0.66, 30, 22]} />
         <meshStandardMaterial color={body} roughness={0.88} />
       </mesh>
       {isRabbit ? (
@@ -1189,7 +1115,7 @@ function ChibiAnimal({
           {[-0.28, 0.28].map((x) => (
             <group key={x} position={[x, 2.06, 0]} rotation-z={x * 0.22}>
               <mesh castShadow scale={[0.23, 0.72, 0.22]}>
-                <sphereGeometry args={[0.62, 12, 10]} />
+                <sphereGeometry args={[0.62, 20, 14]} />
                 <meshStandardMaterial color={body} roughness={0.9} />
               </mesh>
               <mesh position={[0, 0.05, 0.13]} scale={[0.11, 0.52, 0.05]}>
@@ -1207,17 +1133,37 @@ function ChibiAnimal({
             position={[x, isBear ? 1.78 : 1.8, 0]}
             rotation-z={x * (isBear ? 0.1 : 0.85)}
           >
-            {isBear ? <sphereGeometry args={[0.23, 12, 10]} /> : <coneGeometry args={[0.28, 0.52, 4]} />}
-            <meshStandardMaterial color={isBear ? body : accent} roughness={0.9} />
+            {isBear ? <sphereGeometry args={[0.23, 12, 10]} /> : <coneGeometry args={[0.24, 0.5, 14]} />}
+            <meshStandardMaterial color={body} roughness={0.9} />
           </mesh>
         ))
       )}
       {[-0.24, 0.24].map((x) => (
         <mesh key={x} position={[x, 1.42, 0.56]} scale={[1, 1.18, 0.45]}>
-          <sphereGeometry args={[0.055, 8, 6]} />
-          <meshStandardMaterial color={C.eye} roughness={0.8} />
+          <sphereGeometry args={[0.068, 12, 10]} />
+          <meshStandardMaterial color={C.eye} roughness={0.25} />
         </mesh>
       ))}
+      <mesh castShadow position={[0, 0.98, 0.02]} rotation-x={Math.PI / 2 - 0.08} scale={[1, 0.94, 1.25]}>
+        <torusGeometry args={[0.36, 0.105, 10, 28]} />
+        <meshStandardMaterial color={C.scarf[kind]} roughness={0.95} />
+      </mesh>
+      <mesh castShadow position={[0.17, 0.82, 0.41]} rotation={[-0.25, 0, 0.3]} scale={[0.11, 0.2, 0.05]}>
+        <sphereGeometry args={[1, 12, 8]} />
+        <meshStandardMaterial color={C.scarf[kind]} roughness={0.95} />
+      </mesh>
+      {[-0.37, 0.37].map((x) => (
+        <mesh key={`cheek-${x}`} position={[x, 1.24, 0.42]} scale={[1.2, 0.75, 0.5]}>
+          <sphereGeometry args={[0.085, 10, 8]} />
+          <meshStandardMaterial color={C.blush} roughness={1} />
+        </mesh>
+      ))}
+      {(kind === "rabbit" || kind === "bear") && (
+        <mesh castShadow position={[0, 0.42, -0.42]}>
+          <sphereGeometry args={[0.17, 12, 10]} />
+          <meshStandardMaterial color={body} roughness={0.95} />
+        </mesh>
+      )}
       <mesh position={[0, 1.22, 0.62]} scale={[1.25, 0.8, 0.7]}>
         <sphereGeometry args={[0.07, 8, 6]} />
         <meshStandardMaterial color={accent} roughness={0.85} />
@@ -1240,70 +1186,87 @@ function ChibiAnimal({
   );
 }
 
-function WanderingVillager({
-  kind,
-  position,
-  heights,
-  phase,
-}: {
-  kind: Exclude<AnimalKind, "rabbit">;
-  position: [number, number];
+const WISH_ICON = { tree: TreePine, flowers: Flower2, bench: Armchair } as const;
+
+function WanderingVillager({ kind, heights, phase, coarse, still, wish, happyAt, player }: {
+  kind: Neighbour;
   heights: number[];
   phase: number;
+  coarse: boolean;
+  still: boolean;
+  wish: IsleWish | null;
+  /** Clock time (performance.now) of the last thank-you; the neighbour hops for a moment after it. */
+  happyAt: number;
+  player: RefObject<PlayerPose>;
 }) {
   const group = useRef<THREE.Group>(null);
-  const palette = { body: C[kind][0], accent: C[kind][1] };
-  useFrame((state) => {
+  const [homeX, homeZ] = NEIGHBOUR_HOME[kind];
+  useFrame((state, delta) => {
     if (!group.current) return;
+    const happy = happyAt > 0 && performance.now() - happyAt < 2_600;
     const time = state.clock.elapsedTime * 0.25 + phase;
-    const x = position[0] + Math.sin(time) * 0.75;
-    const z = position[1] + Math.cos(time * 0.8) * 0.55;
-    group.current.position.set(x, sampleTerrainHeight(heights, x, z) + Math.abs(Math.sin(time * 8)) * 0.025, z);
-    group.current.rotation.y = Math.atan2(Math.cos(time) * 0.75, -Math.sin(time * 0.8) * 0.44);
+    const roam = still ? 0 : 1;
+    const x = homeX + Math.sin(time) * 0.75 * roam;
+    const z = homeZ + Math.cos(time * 0.8) * 0.55 * roam;
+    const hop = still ? 0 : happy ? Math.abs(Math.sin(state.clock.elapsedTime * 9)) * 0.42 : Math.abs(Math.sin(time * 8)) * 0.025;
+    group.current.position.set(x, sampleTerrainHeight(heights, x, z) + hop, z);
+    // A neighbour with a wish, or a happy one, looks at the rabbit; otherwise it looks where it walks.
+    const facing = wish || happy
+      ? Math.atan2(player.current.x - x, player.current.z - z)
+      : Math.atan2(Math.cos(time) * 0.75, -Math.sin(time * 0.8) * 0.44);
+    const turn = Math.atan2(Math.sin(facing - group.current.rotation.y), Math.cos(facing - group.current.rotation.y));
+    group.current.rotation.y += turn * (still ? 1 : Math.min(1, delta * 5));
   });
+  const Icon = wish ? WISH_ICON[wish.want] : null;
   return (
     <group ref={group}>
-      <ChibiAnimal kind={kind} body={palette.body} accent={palette.accent} scale={0.74} />
+      <ChibiAnimal kind={kind} body={C[kind][0]} accent={C[kind][1]} scale={0.7} />
+      {coarse && <BlobShadow size={1.5} />}
+      {Icon && (
+        <Html center position={[0, 2.15, 0]} zIndexRange={[15, 0]} pointerEvents="none">
+          <span className={`grid size-11 place-items-center rounded-full rounded-bl-none motion-safe:animate-bounce ${PAPER}`} aria-hidden="true">
+            <Icon className="size-6 text-(--mi-rose)" strokeWidth={2.4} />
+          </span>
+        </Html>
+      )}
     </group>
   );
 }
 
-function Cloud({
-  position,
-  scale,
-  speed,
-}: {
-  position: [number, number, number];
-  scale: number;
-  speed: number;
-}) {
-  const group = useRef<THREE.Group>(null);
+/** The glowing spot a neighbour asked for: a ring on the ground and a soft column of light. Pressing any part of it grants the wish. */
+function WishMark({ wish, heights, still, onPress }: { wish: IsleWish; heights: number[]; still: boolean; onPress?: () => void }) {
+  const ring = useRef<THREE.Group>(null);
+  const y = sampleTerrainHeight(heights, wish.x, wish.z);
   useFrame((state) => {
-    if (!group.current) return;
-    group.current.position.x = position[0] + Math.sin(state.clock.elapsedTime * speed) * 5;
-    group.current.position.y = position[1] + Math.sin(state.clock.elapsedTime * 0.13 + position[0]) * 0.35;
+    if (!ring.current || still) return;
+    ring.current.scale.setScalar(1 + Math.sin(state.clock.elapsedTime * 3.2) * 0.09);
   });
   return (
-    <group ref={group} position={position} scale={scale}>
-      {[
-        [0, 0, 0, 1.2],
-        [-0.9, -0.1, 0.1, 0.82],
-        [0.92, -0.08, 0, 0.9],
-        [-0.25, 0.5, 0.05, 0.88],
-        [0.45, 0.38, -0.12, 0.72],
-        [0.1, -0.18, 0.5, 0.95],
-      ].map(([x, y, z, size], index) => (
-        <mesh key={index} position={[x, y, z]} scale={[size * 1.15, size * 0.78, size]}>
-          <sphereGeometry args={[1, 14, 10]} />
-          <meshStandardMaterial
-            color={index % 2 ? C.cloudShade : C.cloud}
-            transparent
-            opacity={0.72}
-            roughness={1}
-            depthWrite={false}
-          />
+    <group position={[wish.x, Math.max(0.15, y) + 0.07, wish.z]}>
+      <group ref={ring}>
+        <mesh rotation-x={-Math.PI / 2} renderOrder={3}>
+          <ringGeometry args={[0.6, 0.78, 44]} />
+          <meshBasicMaterial color={C.focus} transparent opacity={0.95} depthTest={false} toneMapped={false} />
         </mesh>
-      ))}
+        <mesh rotation-x={-Math.PI / 2} renderOrder={2}>
+          <circleGeometry args={[0.6, 36]} />
+          <meshBasicMaterial color={C.sparkle} transparent opacity={0.42} depthTest={false} toneMapped={false} />
+        </mesh>
+      </group>
+      <mesh
+        position-y={1}
+        onPointerDown={onPress && ((event) => {
+          event.stopPropagation();
+          onPress();
+        })}
+      >
+        <cylinderGeometry args={[0.95, 0.95, 2.2, 12]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <mesh position-y={1.1}>
+        <cylinderGeometry args={[0.62, 0.5, 2.2, 28, 1, true]} />
+        <meshBasicMaterial color={C.sparkle} transparent opacity={0.2} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
+      </mesh>
     </group>
   );
 }

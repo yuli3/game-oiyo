@@ -383,7 +383,7 @@ export function initUnityMainShell(shell: HTMLElement): void {
   refreshPoster();
   const params = new URLSearchParams(location.search);
   if (params.get("play") === "quick" || location.hash === "#quick") select("quick");
-  else if (shell.dataset.quickFirstFromSearch === "1" && params.get("play") !== "main" && fromSearch(document.referrer)) select("quick");
+  else if (params.get("play") !== "main" && (shell.dataset.quickFirst === "1" || (shell.dataset.quickFirstFromSearch === "1" && fromSearch(document.referrer)))) select("quick");
 
   // start loading as soon as the frame is half on screen, so the first tap plays instead of downloading
   const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };

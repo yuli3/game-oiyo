@@ -28,9 +28,11 @@ interface Props {
   poster?: string;
   /** Open quick play first for visitors arriving from a search results page. */
   quickFirstFromSearch?: boolean;
+  /** Open quick play first for everyone: the web game starts in one tap, without the build's download and menus. */
+  quickFirst?: boolean;
 }
 
-const { slug, build, locale, name, quickFirstFromSearch } = Astro.props as Props;
+const { slug, build, locale, name, quickFirstFromSearch, quickFirst } = Astro.props as Props;
 const artPoster = Astro.props.poster ?? (gameArtDocument.games as Record<string, string>)[slug];
 // 2026-11-22 audit: the poster is the LCP element and some were 1MB social PNGs (aim-trainer LCP 15.5s).
 // Prefer the ~50KB 1200w WebP in public/games/unity-posters/ when one exists for this slug.
@@ -101,7 +103,7 @@ const chip = "inline-flex min-h-8 items-center rounded-full border border-white/
 const toolButton = "inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 font-bold text-foreground cursor-pointer";
 ---
 
-<section class="mx-auto max-w-7xl px-2" data-unity-main={slug} data-build={build} data-src={src} data-locale={locale} data-name={name} data-labels={JSON.stringify(ui)} data-quick-first-from-search={quickFirstFromSearch ? "1" : undefined}>
+<section class="mx-auto max-w-7xl px-2" data-unity-main={slug} data-build={build} data-src={src} data-locale={locale} data-name={name} data-labels={JSON.stringify(ui)} data-quick-first-from-search={quickFirstFromSearch ? "1" : undefined} data-quick-first={quickFirst ? "1" : undefined}>
   {/* 2026-11-25: on phones the save and fullscreen buttons (shown by script after load) are icon-only, so they
        never wrap this row onto a second line and push the game down (CLS). */}
   <div class="mb-3 flex flex-wrap items-center gap-2" role="tablist" aria-label={name}>
