@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, useCallback, type CSSProperties } f
 import { Maximize2, Minimize2, Volume2, VolumeX, Share2, Check } from 'lucide-react';
 import type { Locale } from '../../lib/i18n';
 import RealBoardBackdrop from './RealBoardBackdrop';
+import RealJanggiPiece, { type JanggiPieceRank } from './RealJanggiPiece';
 import { celebrate } from '../../lib/games/celebration';
 import { JANGGI_BOARD_UI_SPRITES } from '../../lib/games/sprites';
 import {
@@ -68,6 +69,12 @@ function TiltGameButton({
 const PIECE_ICONS: Record<string, string> = {
     r: '車', n: '馬', b: '象', p: '包', k: '楚', s: '卒', g: '士',
     R: '車', N: '馬', B: '象', P: '包', K: '漢', S: '兵', G: '士',
+};
+
+/** Real sets cut the general largest and the guards and soldiers smallest. */
+const janggiPieceRank = (piece: string): JanggiPieceRank => {
+    const kind = piece.toLowerCase();
+    return kind === 'k' ? 'king' : kind === 's' || kind === 'g' ? 'minor' : 'major';
 };
 
 const AI_IS_CHO = false; // AI plays Han; human opens as Cho
@@ -446,13 +453,11 @@ const JanggiBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                                     } ${isChoPiece(piece) ? 'text-primary' : 'text-destructive'}`}
                                         style={sliding && lastMove ? { '--dx': lastMove.from[1] - c, '--dy': lastMove.from[0] - r } as CSSProperties : undefined}
                                     >
-                                        <img
-                                            src={`/assets/sprites/janggi/piece-${isChoPiece(piece) ? 'blue' : 'red'}.webp`}
-                                            alt=""
-                                            draggable={false}
-                                            className="absolute inset-0 size-full select-none object-contain"
+                                        <RealJanggiPiece
+                                            glyph={PIECE_ICONS[piece]}
+                                            side={isChoPiece(piece) ? 'cho' : 'han'}
+                                            rank={janggiPieceRank(piece)}
                                         />
-                                        <span className="relative z-1 -translate-y-[2%] font-serif">{PIECE_ICONS[piece]}</span>
                                     </div>
                                 )}
                             </button>
@@ -484,8 +489,8 @@ const JanggiBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
 
             <div className="mt-6 flex flex-col items-center gap-2">
                 <div className="flex justify-center gap-8 text-xs font-black text-muted-foreground uppercase tracking-widest">
-                    <div className="flex items-center gap-2"><img src="/assets/sprites/janggi/piece-blue.webp" alt="" width="32" height="32" className="size-8 object-contain"/><span className="text-primary">{t.cho}</span></div>
-                    <div className="flex items-center gap-2"><img src="/assets/sprites/janggi/piece-red.webp" alt="" width="32" height="32" className="size-8 object-contain"/><span className="text-destructive">{t.han}</span></div>
+                    <div className="flex items-center gap-2"><span className="relative size-8"><RealJanggiPiece glyph="楚" side="cho" rank="king" /></span><span className="text-foreground">{t.cho}</span></div>
+                    <div className="flex items-center gap-2"><span className="relative size-8"><RealJanggiPiece glyph="漢" side="han" rank="king" /></span><span className="text-destructive">{t.han}</span></div>
                 </div>
                 <p className="text-xs text-muted-foreground font-medium">{t.goal}</p>
                 <p className="text-xs text-muted-foreground">{game.moves} {x.moves} · {t.cho} {analysis.material} {x.material} · {analysis.mobility} {x.mobility}</p>

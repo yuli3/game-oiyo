@@ -179,11 +179,14 @@ export function screenToBoardSquare(ndcX: number, ndcY: number, invViewProj: Arr
 
 // ─── Procedural 3D Staunton Mesh Builders ────────────────────────────────────────────────────────────
 
-// Side silhouette of a carved Staunton knight head, (z, y) with the muzzle toward -z. Counter-clockwise seen from +x.
+// Side silhouette of a carved Staunton knight, (z, y) with the muzzle toward -z: up the notched mane, over the
+// ears, down the face to the muzzle, then jaw, throat and chest. Counter-clockwise, so edge normals point outward.
 const KNIGHT_PROFILE: readonly (readonly [number, number])[] = [
-  [-0.16, 0.28], [-0.1, 0.36], [-0.05, 0.44], [-0.06, 0.52], [-0.12, 0.56], [-0.2, 0.55], [-0.27, 0.565],
-  [-0.305, 0.62], [-0.285, 0.685], [-0.22, 0.765], [-0.14, 0.86], [-0.07, 0.93], [-0.02, 0.965], [0.03, 1.045],
-  [0.06, 0.95], [0.09, 0.86], [0.15, 0.76], [0.19, 0.64], [0.21, 0.52], [0.2, 0.4], [0.18, 0.28],
+  [0.2, 0.26], [0.235, 0.36], [0.25, 0.46], [0.232, 0.475], [0.246, 0.56], [0.226, 0.575], [0.232, 0.66],
+  [0.21, 0.672], [0.205, 0.75], [0.18, 0.76], [0.165, 0.83], [0.135, 0.84], [0.11, 0.9], [0.075, 0.92],
+  [0.055, 1.02], [0.01, 0.955], [-0.04, 0.945], [-0.1, 0.89], [-0.17, 0.8], [-0.25, 0.715], [-0.3, 0.665],
+  [-0.315, 0.61], [-0.29, 0.565], [-0.24, 0.55], [-0.2, 0.565], [-0.13, 0.6], [-0.06, 0.6], [-0.045, 0.56],
+  [-0.09, 0.48], [-0.145, 0.4], [-0.165, 0.32], [-0.16, 0.26],
 ];
 
 /** Ear-clipping triangulation of a simple polygon (counter-clockwise); returns index triples. */
@@ -229,83 +232,70 @@ export function triangulatePolygon(pts: readonly (readonly [number, number])[]):
   return out;
 }
 
-/** A carved knight: the head silhouette extruded across the piece with chamfered cheeks, on a turned base. */
+/** A carved knight: the silhouette swept across the piece with rounded cheeks and a tapering neck, on a turned base. */
 function buildKnightMesh(): MeshData {
   const base = revolveProfile([
-    [0.01, 0.0], [0.33, 0.0], [0.33, 0.08], [0.28, 0.14], [0.23, 0.22], [0.2, 0.28], [0.01, 0.29],
-  ], 28);
+    [0.01, 0.0], [0.33, 0.0], [0.33, 0.08], [0.28, 0.14], [0.24, 0.2], [0.26, 0.235], [0.24, 0.27], [0.01, 0.28],
+  ], 32);
   const prof = KNIGHT_PROFILE;
   const n = prof.length;
-  // Outward 2D normal per edge and per vertex (averaged), for the walls and the cheek inset.
-  const edgeN: [number, number][] = [];
-  for (let i = 0; i < n; i += 1) {
-    const [z0, y0] = prof[i];
+  const outward = prof.map((_, i) => {
+    const [z0, y0] = prof[(i + n - 1) % n];
     const [z1, y1] = prof[(i + 1) % n];
-    const dz = z1 - z0;
-    const dy = y1 - y0;
-    const len = Math.hypot(dz, dy) || 1;
-    edgeN.push([dy / len, -dz / len]);
-  }
-  const vertN = prof.map((_, i) => {
-    const a = edgeN[(i + n - 1) % n];
-    const b = edgeN[i];
-    const zz = a[0] + b[0];
-    const yy = a[1] + b[1];
-    const len = Math.hypot(zz, yy) || 1;
-    return [zz / len, yy / len] as const;
+    const len = Math.hypot(z1 - z0, y1 - y0) || 1;
+    return [(y1 - y0) / len, -(z1 - z0) / len] as const;
   });
-  const INSET = 0.034;
-  const inset = prof.map(([z, y], i) => [z - vertN[i][0] * INSET, y - vertN[i][1] * INSET] as const);
-  const HALF = 0.1; // flat neck band half-width
-  const CHEEK = 0.15; // outer cheek plane
+  // Cross-section: a quarter-round from the middle of the piece out to each flat cheek.
+  const ANGLES = [-75, -50, -25, 0, 25, 50, 75].map((d) => (d * Math.PI) / 180);
+  const ROUND = 0.05;
+  const halfWidth = (y: number) => 0.165 - 0.075 * Math.max(0, Math.min(1, (y - 0.3) / 0.65));
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
-  const quad = (p: number[][], nrm: number[][]) => {
-    const o = positions.length / 3;
-    for (let k = 0; k < 4; k += 1) { positions.push(...p[k]); normals.push(...nrm[k]); }
-    // Wind so the face points along its normal.
-    const ax = p[1][0] - p[0][0], ay = p[1][1] - p[0][1], az = p[1][2] - p[0][2];
-    const bx = p[2][0] - p[0][0], by = p[2][1] - p[0][1], bz = p[2][2] - p[0][2];
-    const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
-    const m = nrm[0];
-    if (cx * m[0] + cy * m[1] + cz * m[2] >= 0) indices.push(o, o + 1, o + 2, o, o + 2, o + 3);
-    else indices.push(o, o + 2, o + 1, o, o + 3, o + 2);
-  };
-  const unit = (x: number, y: number, z: number) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
-  for (let i = 0; i < n; i += 1) {
-    const j = (i + 1) % n;
-    const [z0, y0] = prof[i];
-    const [z1, y1] = prof[j];
-    const [iz0, iy0] = inset[i];
-    const [iz1, iy1] = inset[j];
-    const nw0 = [0, vertN[i][1], vertN[i][0]];
-    const nw1 = [0, vertN[j][1], vertN[j][0]];
-    // flat band across the neck
-    quad([[-HALF, y0, z0], [HALF, y0, z0], [HALF, y1, z1], [-HALF, y1, z1]], [nw0, nw0, nw1, nw1]);
-    // chamfered cheeks on both sides
-    for (const sx of [-1, 1]) {
-      const c0 = unit(sx * 0.9, vertN[i][1], vertN[i][0]);
-      const c1 = unit(sx * 0.9, vertN[j][1], vertN[j][0]);
-      quad([[sx * HALF, y0, z0], [sx * CHEEK, iy0, iz0], [sx * CHEEK, iy1, iz1], [sx * HALF, y1, z1]], [c0, c0, c1, c1]);
+  const ring = (angle: number) => prof.map(([z, y], i) => {
+    const inset = ROUND * (1 - Math.cos(angle));
+    return [halfWidth(y) * Math.sin(angle), y - outward[i][1] * inset, z - outward[i][0] * inset] as const;
+  });
+  for (const angle of ANGLES) {
+    ring(angle).forEach((v, i) => {
+      positions.push(...v);
+      normals.push(Math.sin(angle), outward[i][1] * Math.cos(angle), outward[i][0] * Math.cos(angle));
+    });
+  }
+  for (let k = 0; k < ANGLES.length - 1; k += 1) {
+    for (let i = 0; i < n; i += 1) {
+      const j = (i + 1) % n;
+      const a = k * n + i;
+      const b = k * n + j;
+      indices.push(a, a + n, b, b, a + n, b + n);
     }
   }
-  // the two flat cheek faces
-  const tris = triangulatePolygon(inset);
-  for (const sx of [-1, 1]) {
+  const tris = triangulatePolygon(prof);
+  for (const side of [-1, 1]) {
     const o = positions.length / 3;
-    for (const [z, y] of inset) { positions.push(sx * CHEEK, y, z); normals.push(sx, 0, 0); }
+    for (const v of ring(side * ANGLES[ANGLES.length - 1])) { positions.push(...v); normals.push(side, 0, 0); }
+    // Counter-clockwise in (z, y) faces -x.
     for (let t = 0; t < tris.length; t += 3) {
-      const A = inset[tris[t]], B = inset[tris[t + 1]], Cc = inset[tris[t + 2]];
-      // In (z, y) the triangle is counter-clockwise; seen from +x that is clockwise in (y, z) → flip by side.
-      const crossX = (B[1] - A[1]) * (Cc[0] - A[0]) - (B[0] - A[0]) * (Cc[1] - A[1]);
-      const forward = crossX * sx >= 0;
-      if (forward) indices.push(o + tris[t], o + tris[t + 1], o + tris[t + 2]);
+      if (side < 0) indices.push(o + tris[t], o + tris[t + 1], o + tris[t + 2]);
       else indices.push(o + tris[t], o + tris[t + 2], o + tris[t + 1]);
     }
   }
   const head: MeshData = { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint16Array(indices) };
-  return mergeMeshes([base, head]);
+  // Eyes: small domes on both cheeks.
+  const eyes = [-1, 1].map((side) => {
+    const dome = revolveProfile([[0.026, 0], [0.02, 0.012], [0.001, 0.018]], 12);
+    const turn = (v: Float32Array, dx: number, dy: number, dz: number) => {
+      const out = new Float32Array(v.length);
+      for (let i = 0; i < v.length; i += 3) {
+        out[i] = side * v[i + 1] + dx;
+        out[i + 1] = -side * v[i] + dy;
+        out[i + 2] = v[i + 2] + dz;
+      }
+      return out;
+    };
+    return { positions: turn(dome.positions, side * halfWidth(0.82) * 0.96, 0.82, -0.055), normals: turn(dome.normals, 0, 0, 0), indices: dome.indices };
+  });
+  return mergeMeshes([base, head, ...eyes]);
 }
 
 export function buildStauntonPieceMesh(kind: ChessPieceKind): MeshData {
@@ -617,7 +607,7 @@ void main() {
   } else if (uMode == 1 || uMode == 2) {
     // Inlaid wood squares (maple light, walnut dark). Each square is its own veneer: the grain direction turns
     // a quarter on alternate squares and each gets its own offset, as on a real inlaid board.
-    vec2 cellId = floor(vWorldPos.xz + 0.5);
+    vec2 cellId = floor(vWorldPos.xz); // squares meet at whole numbers
     float seed = hash21(cellId + vec2(uMode == 1 ? 3.1 : 7.7, 1.3)) * 9.0;
     bool turn = mod(cellId.x + cellId.y, 2.0) > 0.5;
     vec2 p = turn ? vWorldPos.zx : vWorldPos.xz;
@@ -669,6 +659,8 @@ void main() {
   vec3 spec1 = (D1 * G1 * F1) / max(0.001, 4.0 * NdotV * NdotL1);
   vec3 kD1 = (vec3(1.0) - F1) * (1.0 - metallic);
   if (uMode == 6) spec1 *= 0.2;
+  // Satin varnish: a low camera must not bleach the inlaid squares and frame.
+  if (uMode == 1 || uMode == 2 || uMode == 3) spec1 *= 0.3;
 
   // Warm wrap subsurface feel on ivory/porcelain white pieces.
   float wrapL1 = clamp((dot(N, L1) + sssWrap) / (1.0 + sssWrap), 0.0, 1.0);
@@ -1101,7 +1093,8 @@ export class Chess3DRenderer {
         const lifted = st.selected && st.selected[0] === r && st.selected[1] === c;
         const wy = lifted ? 0.26 + (st.reducedMotion ? 0 : Math.sin(nowMs * 0.005) * 0.03) : 0;
         const tilt = lifted && !st.reducedMotion ? 0.14 : 0;
-        const yaw = piece === piece.toUpperCase() ? 0 : Math.PI;
+        // Knights stand turned a little, as players set them, so the carved head reads from the front.
+        const yaw = (piece === piece.toUpperCase() ? 0 : Math.PI) + (piece.toLowerCase() === 'n' ? 0.75 : 0);
         list.push({ piece, wx: c - 3.5, wy, wz: r - 3.5, yaw, tilt });
       }
     }
