@@ -2,7 +2,17 @@
 export class Sound {
   constructor() { this.on = true; }
   init() {
-    if (this.c) return; const c = (this.c = new (window.AudioContext || window.webkitAudioContext)());
+    if (this.c) return this.wake();
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} // iPhone: play even when the ringer switch is on silent
+    const c = (this.c = new (window.AudioContext || window.webkitAudioContext)());
+    if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))) { // older iPhones follow the ringer switch unless a media element is playing
+      const n = 8000, v = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => [...t].forEach((q, i) => v.setUint8(o + i, q.charCodeAt(0)));
+      w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+      const e = (this.el = new Audio(URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' })))); e.loop = true; e.setAttribute('playsinline', ''); e.play().catch(() => {});
+    }
+    for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, () => this.wake(), { passive: true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { c.suspend(); this.el?.pause(); } else this.wake(); });
+    this.wake();
     this.m = c.createGain(); this.m.gain.value = this.on ? 0.8 : 0; const lim = c.createDynamicsCompressor(); this.m.connect(lim).connect(c.destination);
     const n = c.sampleRate * 4, b = (this.noise = c.createBuffer(1, n, c.sampleRate)), d = b.getChannelData(0); let x = 0;
     for (let i = 0; i < n; i++) { x = x * 0.985 + (Math.random() * 2 - 1) * 0.12; d[i] = x; }
@@ -15,6 +25,7 @@ export class Sound {
     const c = this.c, s = c.createBufferSource(); s.buffer = this.noise; s.loop = true; const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = f; const a = c.createGain(); a.gain.value = g;
     const o = c.createOscillator(), og = c.createGain(); o.frequency.value = lf * 0.25; og.gain.value = f * 0.45; o.connect(og).connect(fl.frequency); o.start(); s.connect(fl).connect(a).connect(this.m); s.start(); return a;
   }
+  wake() { if (!this.c || document.hidden) return; if (this.c.state !== 'running') this.c.resume().catch(() => {}); if (this.el?.paused) this.el.play().catch(() => {}); }
   toggle() { this.on = !this.on; if (this.c) this.m.gain.setTargetAtTime(this.on ? 0.8 : 0, this.c.currentTime, 0.05); return this.on; }
   storm(v) { if (this.c) { this.wind.gain.setTargetAtTime(v * 0.3, this.c.currentTime, 1.5); this.sea.gain.setTargetAtTime(0.11 + v * 0.14, this.c.currentTime, 1.5); } }
   tone(f, t, len, vol, type = 'sine', wet = 1) {
