@@ -114,6 +114,15 @@
   --color-swell-lamp: #ffd050;
   --color-swell-sea: #4fd0c4;
   --color-swell-leaf: #7fe8a2;
+  /* Biathlon: a winter forest at the range; blue-black sight glass, bib red, rival yellow, hit green (2026-12-28). */
+  --color-nordic-night: #081320;
+  --color-nordic-glass: #10243a;
+  --color-nordic-rim: #46627f;
+  --color-nordic-ink: #f6faff;
+  --color-nordic-dim: #c6d6e6;
+  --color-nordic-bib: #ff7358;
+  --color-nordic-rival: #ffd24a;
+  --color-nordic-leaf: #86e6a0;
   /* Deep Probe: a small steel sphere in the dark; ocean-night glass, sonar teal, lamp yellow, warning red (2026-12-26). */
   --color-abyss-night: #040b14;
   --color-abyss-glass: #0a1a2a;
@@ -1096,6 +1105,35 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
   body:has(.swell-stage) [data-result-tool] { display: none; }
   #main-content > div:has(+ * .swell-stage) :is(nav, p) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #main-content > div:has(+ * .swell-stage) h1 { overflow: hidden; font-size: 1rem; line-height: 1.5rem; white-space: nowrap; text-overflow: ellipsis; }
+}
+/* 바이애슬론(biathlon): 눈길 무대. 너울 구조대와 같은 비율을 쓴다. */
+.nordic-stage {
+  aspect-ratio: 9 / 15;
+  max-height: 88dvh;
+}
+@media (min-width: 640px) {
+  .nordic-stage { aspect-ratio: 16 / 9; }
+}
+.nordic-stage.nordic-stage-full {
+  aspect-ratio: auto;
+  max-height: none;
+  flex: 1 1 0;
+  min-height: 0;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .nordic-stage:not(.nordic-stage-full) { aspect-ratio: auto; height: calc(100dvh - 4.5rem); min-height: 15rem; }
+  .nordic-stage .nordic-tall-only { display: none; }
+  body:has(.nordic-stage) [data-result-tool] { display: none; }
+}
+.nordic-beat {
+  animation: nordic-beat var(--nordic-beat, 0.8s) ease-out infinite;
+}
+@keyframes nordic-beat {
+  0% { transform: scale(1.22); }
+  45% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nordic-beat { animation: none; }
 }
 .swell-float {
   position: absolute;

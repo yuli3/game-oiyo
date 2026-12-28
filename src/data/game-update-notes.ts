@@ -135,6 +135,18 @@ export const GAME_UPDATE_NOTES: Record<string, GameUpdateNote> = {
       es: ["En Partida rápida, un jardín diario da las mismas 25 manzanas a todos.", "Comparte tus movimientos; el enlace reta a un amigo a superarlos.", "Nueve sonidos nuevos y un suave ambiente de jardín mientras juegas."],
     },
   },
+  biathlon: {
+    date: "2026-12-28",
+    pr: 335,
+    lines: {
+      ko: ["눈 덮인 숲을 달리는 3D 경기로 새로 만들었어요. 이제 0.2MB만 받으면 바로 시작돼요.", "조준 고리로 겨누고, 맞힌 과녁은 하얗게 덮여요. 심장 소리에 맞춰 쏴 보세요.", "아침, 바람, 눈보라, 노을, 오로라 뜨는 밤을 달려요. 깬 단계는 그대로 남아 있어요."],
+      en: ["Rebuilt as a 3D race through a snowy forest. It now starts after a 0.2 MB download.", "Aim through a real ring sight and watch each target you hit turn white.", "Race in morning light, wind, snowstorm, sunset and under northern lights. Cleared stages are kept."],
+      ja: ["雪の森を走る3Dレースに作り直しました。0.2MBの読み込みですぐ始まります。", "輪の照準でねらい、命中した的は白くなります。", "朝、風、吹雪、夕焼け、オーロラの夜を走ります。クリア済みのステージはそのままです。"],
+      zh: ["重做成穿越雪林的3D比赛，只需加载0.2MB就能开始。", "用圆环准星瞄准，打中的靶子会变白。", "在清晨、大风、暴风雪、晚霞和极光之夜中比赛。已通关的关卡都会保留。"],
+      fr: ["Refait en course 3D dans une forêt enneigée. Le jeu démarre après 0,2 Mo de chargement.", "Visez à travers un vrai anneau ; chaque cible touchée devient blanche.", "Matin, vent, tempête, coucher de soleil, aurores boréales. Vos niveaux réussis sont conservés."],
+      es: ["Rehecho como carrera 3D por un bosque nevado. Empieza tras descargar solo 0,2 MB.", "Apunta con un anillo de verdad; cada diana acertada se cubre de blanco.", "Mañana, viento, ventisca, atardecer y auroras boreales. Tus niveles superados se conservan."],
+    },
+  },
   "mallow-isle": {
     date: "2026-12-28",
     pr: 334,
