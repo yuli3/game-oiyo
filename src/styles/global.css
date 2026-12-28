@@ -131,6 +131,16 @@
   --color-suit-ink: #fff3e6;
   --color-suit-dim: #d9c3b2;
   --color-suit-persimmon: #ff7a45;
+  /* 고철 기사단 (scrap-knights): harbour-yard night, rust-orange crew, brass warnings */
+  --color-scrap-night: #0f141b;
+  --color-scrap-deck: #1e2530;
+  --color-scrap-groove: #475263;
+  --color-scrap-ink: #eef1f5;
+  --color-scrap-dim: #b7c0cc;
+  --color-scrap-rust: #e8743b;
+  --color-scrap-alarm: #e5484d;
+  --color-scrap-brass: #f2b33d;
+  --color-scrap-ok: #3fb67a;
   --color-suit-brass: #f2c062;
   --color-suit-teal: #5fd8ff;
   --color-suit-leaf: #7dffb0;
