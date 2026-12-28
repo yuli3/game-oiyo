@@ -579,8 +579,8 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
             orbitHint={locale === 'ko' ? '드래그 회전 · 휠 확대' : 'Drag to orbit · Scroll to zoom'}
             resetCameraLabel={locale === 'ko' ? '3D 시점 초기화' : 'Reset 3D view'}
           >
-            {moveHistory.length === 0 && !restored && !gameEnd && (
-              <div className="pointer-events-none absolute inset-x-6 bottom-3 rounded-2xl border border-border/60 bg-background/85 px-4 py-2.5 text-center text-foreground shadow-lg backdrop-blur-sm motion-safe:animate-in motion-safe:fade-in">
+            {moveHistory.length === 0 && !selected && !restored && !gameEnd && (
+              <div className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 rounded-2xl border border-border/60 bg-background/85 px-4 py-2.5 text-center text-foreground shadow-lg backdrop-blur-sm motion-safe:animate-in motion-safe:fade-in sm:top-auto sm:bottom-3 sm:translate-y-0">
                 <p className="text-sm font-black">{c4.start}</p>
                 <p className="mt-0.5 text-xs font-bold text-muted-foreground">{mode === 'ai' ? c4.startAi : c4.startLocal}</p>
               </div>
@@ -654,7 +654,7 @@ const ChessBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
             ))}
           </div>
 
-          {moveHistory.length === 0 && !restored && !gameEnd && (
+          {moveHistory.length === 0 && !selected && !restored && !gameEnd && (
             <div className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 rounded-2xl bg-chess-frame/85 px-4 py-3 text-center text-white shadow-xl motion-safe:animate-in motion-safe:fade-in">
               <p className="text-sm font-black">{c4.start}</p>
               <p className="mt-0.5 text-xs font-bold opacity-90">{mode === 'ai' ? c4.startAi : c4.startLocal}</p>

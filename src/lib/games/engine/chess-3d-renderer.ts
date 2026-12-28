@@ -62,6 +62,8 @@ export interface Chess3DThemePreset {
   readonly keyColor: readonly [number, number, number];
   readonly fillColor: readonly [number, number, number];
   readonly rimColor: readonly [number, number, number];
+  /** Squares, frame and pieces are wood (grain); otherwise stone (veins). */
+  readonly wood: boolean;
 }
 
 export const CHESS_3D_THEMES: Record<Chess3DThemeId, Chess3DThemePreset> = {
@@ -69,6 +71,7 @@ export const CHESS_3D_THEMES: Record<Chess3DThemeId, Chess3DThemePreset> = {
   // maple stringer, boxwood and ebony pieces with a satin lacquer, green baize under each piece.
   clubroom: {
     id: 'clubroom',
+    wood: true,
     bg: [0.05, 0.038, 0.032],
     frame: [0.13, 0.062, 0.03],
     trim: [0.62, 0.42, 0.2],
@@ -90,6 +93,7 @@ export const CHESS_3D_THEMES: Record<Chess3DThemeId, Chess3DThemePreset> = {
   },
   obsidian: {
     id: 'obsidian',
+    wood: false,
     bg: [0.035, 0.045, 0.068],
     frame: [0.09, 0.10, 0.13],
     trim: [0.92, 0.74, 0.32],
@@ -111,6 +115,7 @@ export const CHESS_3D_THEMES: Record<Chess3DThemeId, Chess3DThemePreset> = {
   },
   celadon: {
     id: 'celadon',
+    wood: false,
     bg: [0.036, 0.058, 0.052],
     frame: [0.09, 0.08, 0.075],
     trim: [0.68, 0.54, 0.32],
@@ -435,6 +440,7 @@ uniform vec3 uFeltColor;
 uniform vec3 uKeyColor;
 uniform vec3 uFillColor;
 uniform vec3 uRimColor;
+uniform float uWood;     // 1=wood grain, 0=stone veins
 uniform int uMode;       // 0=piece, 1=light marble tile, 2=dark wood/slate tile, 3=frame/trim, 4=contact shadow, 5=glow ring
 uniform sampler2D uShadowMap;
 uniform float uShadowEnabled;
@@ -599,11 +605,19 @@ void main() {
       float ang = atan(vLocalPos.z, vLocalPos.x);
       float streak = noise2(vec2(ang * 5.0 + fbm(vLocalPos.xz * 6.0) * 2.0, vLocalPos.y * 1.6 + length(vLocalPos.xz) * 9.0));
       float ring = smoothstep(0.62, 0.95, fract(length(vLocalPos.xz) * 26.0 + vLocalPos.y * 3.0 + streak * 1.5));
-      base *= mix(1.0, 0.86, ring * 0.7 + (streak - 0.5) * 0.25);
+      base *= mix(1.0, 0.86, (ring * 0.7 + (streak - 0.5) * 0.25) * uWood);
       rough = clamp(rough + (micro - 0.5) * 0.08, 0.10, 0.88);
       // Subtle height-based crevice AO near the base.
       ao *= mix(0.76, 1.0, smoothstep(0.0, 0.24, vLocalPos.y));
     }
+  } else if ((uMode == 1 || uMode == 2) && uWood < 0.5) {
+    // Polished stone squares: fine veins, dark on the light squares and pale on the dark ones.
+    float w = fbm(vWorldPos.xz * 2.2);
+    float vein = pow(abs(sin(vWorldPos.x * 2.8 + vWorldPos.z * 1.9 + w * 4.5)), uMode == 1 ? 6.0 : 14.0);
+    base *= uMode == 1 ? 1.0 - vein * 0.12 : 0.9 + fbm(vWorldPos.xz * 5.0) * 0.2 + vein * 0.3;
+    rough = clamp(rough + vein * 0.09, 0.12, 0.85);
+    float edge = max(abs(vLocalPos.x), abs(vLocalPos.z));
+    ao *= mix(1.0, 0.7, smoothstep(0.462, 0.495, edge));
   } else if (uMode == 1 || uMode == 2) {
     // Inlaid wood squares (maple light, walnut dark). Each square is its own veneer: the grain direction turns
     // a quarter on alternate squares and each gets its own offset, as on a real inlaid board.
@@ -624,7 +638,7 @@ void main() {
     // Walnut frame: grain runs along each side of the frame.
     bool alongX = abs(vWorldPos.z) > abs(vWorldPos.x);
     float g3 = woodGrain(alongX ? vWorldPos.zx * vec2(1.0, 0.7) : vWorldPos.xz * vec2(1.0, 0.7), 4.2);
-    base *= mix(vec3(1.0), vec3(0.6, 0.5, 0.42), g3);
+    base *= mix(vec3(1.0), vec3(0.6, 0.5, 0.42), g3 * uWood);
     float grain = fbm(vWorldPos.xz * 4.0);
     base *= mix(0.94, 1.05, grain);
     rough = clamp(rough + (grain - 0.5) * 0.07, 0.12, 0.85);
@@ -761,6 +775,7 @@ export class Chess3DRenderer {
   private readonly uFillColor: WebGLUniformLocation | null;
   private readonly uRimColor: WebGLUniformLocation | null;
   private readonly uMode: WebGLUniformLocation | null;
+  private readonly uWood: WebGLUniformLocation | null;
   private readonly uShadowMap: WebGLUniformLocation | null;
   private readonly uShadowEnabled: WebGLUniformLocation | null;
 
@@ -861,6 +876,7 @@ export class Chess3DRenderer {
     this.uFillColor = gl.getUniformLocation(program, 'uFillColor');
     this.uRimColor = gl.getUniformLocation(program, 'uRimColor');
     this.uMode = gl.getUniformLocation(program, 'uMode');
+    this.uWood = gl.getUniformLocation(program, 'uWood');
     this.uShadowMap = gl.getUniformLocation(program, 'uShadowMap');
     this.uShadowEnabled = gl.getUniformLocation(program, 'uShadowEnabled');
 
@@ -1185,6 +1201,7 @@ export class Chess3DRenderer {
     gl.uniformMatrix4fv(this.uViewProj, false, this.viewProj);
     gl.uniformMatrix4fv(this.uLightViewProj, false, this.lightViewProj);
     gl.uniform3f(this.uCameraPos, eyeX, eyeY, eyeZ);
+    gl.uniform1f(this.uWood, theme.wood ? 1 : 0);
     gl.uniform3f(this.uFeltColor, theme.feltColor[0], theme.feltColor[1], theme.feltColor[2]);
     gl.uniform3f(this.uKeyColor, theme.keyColor[0], theme.keyColor[1], theme.keyColor[2]);
     gl.uniform3f(this.uFillColor, theme.fillColor[0], theme.fillColor[1], theme.fillColor[2]);
