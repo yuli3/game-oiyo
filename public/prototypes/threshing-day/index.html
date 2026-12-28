@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>타작 · 풍년 마당</title>
+<link rel="canonical" href="https://game.oiyo.net/ko/threshing-day/">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#25190f;display:grid;place-items:center;height:100vh;height:100dvh;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+main{position:relative;width:min(100vw,56.22vh);width:min(100vw,56.22dvh);height:100vh;height:100dvh;max-height:min(100dvh,240vw);box-shadow:0 0 60px #100900;background:#fac781}
+#tap{position:absolute;inset:0}
+canvas{width:100%;height:100%;display:block;cursor:pointer}
+button{position:absolute;bottom:7%;left:30%;width:40%;height:19%;border:0;background:transparent;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid #ffe590}
+</style>
+<main><canvas width="940" height="1672" aria-label="타작 놀이. 박자에 맞춰 화면을 눌러 볏단을 내리치세요."></canvas><button aria-label="터치"></button></main>
+<script src="seed.js"></script>
+<script src="art.js"></script>
+<script src="extras.js"></script>
+<script src="game.js"></script>
+<script type="module" src="oiyo-report.js"></script>
+</html>

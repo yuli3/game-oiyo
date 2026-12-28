@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>강철 부두 · 항만 메카 전술</title>
+<link rel="canonical" href="https://game.oiyo.net/ko/steel-dock/">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<div id="scene"><canvas id="field" aria-label="전술 지도"></canvas></div>
+<header>
+<div><small id="stage"></small><h1 id="mission"></h1><span id="turn"></span></div>
+<button id="audio" aria-label="소리"></button><button id="vib" aria-label="진동">진</button><button id="help" aria-label="도움말">?</button>
+</header>
+<div id="condition"></div><div id="chains"><span></span><span></span></div>
+<div id="notice" role="status"></div>
+<section id="hud"></section>
+<div id="overlay" hidden></div>
+</main>
+<script src="engine.js"></script>
+<script src="motion.js"></script>
+<script src="game.js"></script>
+<script src="extras.js"></script>
+<script type="module" src="oiyo-report.js"></script>
+</body></html>

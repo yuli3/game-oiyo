@@ -283,4 +283,76 @@ export const RELEASE_GUIDES: Record<string, GameGuide> = {
       },
     ],
   },
+  "threshing-day": {
+    origin: {
+      ko: "타작 마당은 OIYO가 2026년에 만든 원터치 리듬 게임입니다. 단원 김홍도의 풍속화 「타작」에서 영감을 받아, 일꾼들이 장단에 맞춰 볏단을 내리치는 가을 마당을 민화풍으로 옮겼습니다.",
+      en: "Threshing Day is an OIYO original one-tap rhythm game from 2026. It takes its scene from Threshing, a genre painting by the Joseon artist Kim Hong-do, and turns the autumn yard where farmhands beat rice sheaves in time into a folk-painting stage.",
+      ja: "脱穀の庭は、OIYOが2026年に作ったワンタップのリズムゲームです。朝鮮時代の画家・金弘道の風俗画「脱穀」に着想を得て、農夫たちが拍子に合わせて稲束を打つ秋の庭を民画風に描きました。",
+      zh: "打谷场是 OIYO 在2026年制作的单键节奏游戏，灵感来自朝鲜时代画家金弘道的风俗画《打谷》，以民画风格再现农夫们合着节拍摔打稻捆的秋日院子。",
+      fr: "Jour de battage est un jeu de rythme à une touche créé par OIYO en 2026. Il s'inspire du Battage, scène de genre du peintre coréen Kim Hong-do, et transpose dans un style de peinture populaire la cour d'automne où les paysans frappent les gerbes en cadence.",
+      es: "Día de trilla es un juego de ritmo de un solo toque creado por OIYO en 2026. Se inspira en La trilla, escena costumbrista del pintor coreano Kim Hong-do, y lleva a un estilo de pintura popular el patio de otoño donde los campesinos golpean las gavillas al compás.",
+    },
+    how: {
+      ko: "붉은 터치 낙관 주위의 금빛 원이 안쪽 테두리에 닿을 때 화면을 누르세요. 한 번 누를 때마다 일꾼들이 볏단을 들어 내리칩니다. 제한 시간 안에 목표 수확량을 채우면 다음 단계로 가고, 마당·초가·산마루 12단계를 완주하면 끝입니다.",
+      en: "Tap when the golden ring around the red seal meets the inner rim. Each tap makes the farmhands lift and slam their sheaves. Fill the harvest goal before time runs out to move on, and finish all 12 stages across the yard, the village and the hilltop.",
+      ja: "赤い落款のまわりの金色の輪が内側の縁に重なったら画面を押します。押すたびに農夫たちが稲束を振り上げて打ちます。制限時間内に収穫目標を満たせば次の段階へ。庭・わら屋・山の尾根の12段階を完走すればクリアです。",
+      zh: "红色印章周围的金色光圈碰到内圈时点击屏幕，每点一次农夫们就举起稻捆摔打。在限时内达成收成目标即可进入下一关，走完院子、草屋、山脊共12关即通关。",
+      fr: "Touchez quand l'anneau doré autour du sceau rouge rejoint le bord intérieur. Chaque touche fait lever et abattre les gerbes. Atteignez la récolte visée avant la fin du temps pour passer à la suite, jusqu'au bout des 12 étapes : la cour, le village et la crête.",
+      es: "Toca cuando el anillo dorado alrededor del sello rojo llegue al borde interior. Cada toque hace que los campesinos levanten y golpeen las gavillas. Llena la cosecha antes de que se acabe el tiempo para avanzar y completa las 12 etapas: el patio, la aldea y la loma.",
+    },
+    rules: {
+      ko: ["박자에서 11% 안쪽이면 ‘얼쑤!’, 23% 안쪽이면 ‘좋다!’, 그보다 벗어나면 ‘헛방’입니다. 헛방에도 낟알은 조금 나와요.", "연속으로 맞히면 신명 점수가 쌓이고, 5회마다 한 번에 얻는 낟알이 1알씩(최대 3알) 늘어납니다.", "‘풍년 박자!’가 뜨면 다음 북소리를 맞혀 4알을 더 받으세요.", "단계마다 참새 떼·소나기 예보·새참 막걸리·풍물패 중 하나가 붙고, 배달 단계에서는 치킨 피버로 5초간 타격 점수가 두 배입니다.", "남은 시간은 올림한 초당 30점으로 바뀝니다. 시간이 다 되면 그 단계 시작 점수로 다시 도전합니다."],
+      en: ["Within 11% of a beat is Eolssu!, within 23% is Joda!, anything wider is a miss. A miss still drops a few grains.", "A streak builds spirit points, and every 5 hits in a row adds one grain per tap, up to 3.", "When Harvest beat! appears, hit the next drum for 4 extra grains.", "Each stage draws one event (sparrows, a shower warning, makgeolli break or a drum troupe), and delivery stages bring a 5-second chicken fever that doubles hit points.", "Leftover time scores 30 points per second, rounded up. If time runs out, you retry the stage from its starting score."],
+      ja: ["拍子から11%以内は「オルス！」、23%以内は「チョタ！」、それより外れると空振りです。空振りでも少し籾が出ます。", "連続で当てると神明（シンミョン）点がたまり、5回ごとに一打の籾が1粒ずつ（最大3粒）増えます。", "「豊年の拍子！」が出たら次の太鼓に合わせて4粒を追加で得ましょう。", "段階ごとにスズメの群れ・にわか雨予報・間食のマッコリ・農楽隊のどれかが付き、配達の段階ではチキンフィーバーで5秒間打撃点が2倍です。", "残り時間は切り上げた秒数×30点になります。時間切れならその段階の開始時の点数で再挑戦します。"],
+      zh: ["离节拍11%以内为“好嘞！”，23%以内为“不错！”，再偏就是空打。空打也能掉几粒谷子。", "连续命中会累积兴致分，每连中5次每击多得1粒（最多3粒）。", "出现“丰年节拍！”时，踩准下一声鼓可额外获得4粒。", "每关会抽到麻雀群、阵雨预报、田间米酒或农乐队之一；外卖关会触发5秒炸鸡狂热，打击分翻倍。", "剩余时间按向上取整的秒数每秒30分计算。时间耗尽则以该关开始时的分数重新挑战。"],
+      fr: ["À moins de 11 % du temps : Eolssu !, à moins de 23 % : Joda !, au-delà : coup raté. Un raté donne quand même quelques grains.", "Une série accumule des points d'entrain, et chaque tranche de 5 coups réussis ajoute un grain par frappe, jusqu'à 3.", "Quand « Temps de récolte ! » s'affiche, frappez sur le tambour suivant pour 4 grains de plus.", "Chaque étape tire un événement (moineaux, averse annoncée, pause makgeolli ou troupe de tambours) et les étapes de livraison offrent 5 secondes de fièvre poulet frit qui doublent les points.", "Le temps restant rapporte 30 points par seconde, arrondi au supérieur. Si le temps s'écoule, vous reprenez l'étape avec son score de départ."],
+      es: ["A menos del 11 % del pulso es ¡Eolssu!, a menos del 23 % es ¡Joda!, y más allá es un fallo. Un fallo también suelta algunos granos.", "Una racha suma puntos de ánimo, y cada 5 aciertos seguidos añaden un grano por golpe, hasta 3.", "Cuando aparece «¡Pulso de cosecha!», acierta el siguiente tambor para ganar 4 granos más.", "Cada etapa trae un evento (gorriones, aviso de chubasco, pausa de makgeolli o banda de tambores) y las etapas de reparto dan 5 segundos de fiebre de pollo frito que duplican los puntos.", "El tiempo sobrante vale 30 puntos por segundo, redondeado hacia arriba. Si se acaba el tiempo, repites la etapa con su puntuación inicial."],
+    },
+    faqs: [
+      {
+        q: { ko: "친구와 같은 판으로 겨룰 수 있나요?", en: "Can I race a friend on the same board?", ja: "友だちと同じ盤で競えますか？", zh: "能和朋友在同一局里比拼吗？", fr: "Puis-je affronter un ami sur la même partie ?", es: "¿Puedo competir con un amigo en la misma partida?" },
+        a: { ko: "네. 결과 카드의 공유 버튼이 판 번호가 담긴 도전장 링크를 만들어요. 같은 판 번호에서는 목표량·이벤트·장단·일꾼 배치가 똑같아요.", en: "Yes. The share button on the result card makes a challenge link with the board number. The same number gives the same goals, events, rhythm and crew.", ja: "はい。結果カードの共有ボタンで盤番号入りの挑戦状リンクを作れます。同じ盤番号なら目標・イベント・拍子・農夫の配置が同じです。", zh: "可以。结果卡上的分享按钮会生成带局号的挑战链接，同一局号的目标、事件、节奏和农夫配置完全相同。", fr: "Oui. Le bouton de partage de la carte de résultat crée un lien de défi avec le numéro de partie. Le même numéro donne les mêmes objectifs, événements, rythme et paysans.", es: "Sí. El botón de compartir de la tarjeta de resultado crea un enlace de reto con el número de partida. El mismo número da los mismos objetivos, eventos, ritmo y campesinos." },
+      },
+      {
+        q: { ko: "소리나 진동을 끌 수 있나요?", en: "Can I turn off sound or vibration?", ja: "音や振動は切れますか？", zh: "可以关闭声音或振动吗？", fr: "Puis-je couper le son ou les vibrations ?", es: "¿Puedo quitar el sonido o la vibración?" },
+        a: { ko: "오른쪽 위의 소리·진동 버튼으로 끄고 켤 수 있고, 설정은 기기에 저장돼요.", en: "Yes, with the sound and vibration buttons at the top right. The setting is saved on your device.", ja: "右上の音・振動ボタンで切り替えられ、設定は端末に保存されます。", zh: "可以，用右上角的声音和振动按钮切换，设置会保存在设备上。", fr: "Oui, avec les boutons son et vibration en haut à droite. Le réglage est enregistré sur l'appareil.", es: "Sí, con los botones de sonido y vibración arriba a la derecha. El ajuste se guarda en tu dispositivo." },
+      },
+    ],
+  },
+  "steel-dock": {
+    origin: {
+      ko: "강철 부두 작전은 OIYO가 2026년에 만든 턴제 메카 전술 게임입니다. 비에 젖은 항만 조선소에서 노란 작업 기체들이 부위를 노려 싸운다는 생각에서 출발했고, 공격 확정에 박자 판정을 더했습니다.",
+      en: "Steel Dock Ops is an OIYO original turn-based mech tactics game from 2026. It started from yellow work mechs fighting part by part on a rain-soaked harbor shipyard, and adds a beat check to every attack you confirm.",
+      ja: "鋼鉄埠頭作戦は、OIYOが2026年に作ったターン制メカ戦術ゲームです。雨に濡れた港湾造船所で黄色い作業機が部位を狙って戦う、という発想から生まれ、攻撃の確定に拍子判定を加えました。",
+      zh: "钢铁码头作战是 OIYO 在2026年制作的回合制机甲战术游戏，构想来自黄色作业机甲在雨中港口船厂逐个部件对战，并为每次确认攻击加入了节拍判定。",
+      fr: "Opération Quai d'acier est un jeu de tactique de mechas au tour par tour créé par OIYO en 2026, né de l'idée de mechas de chantier jaunes se battant pièce par pièce sur un port détrempé, avec un test de rythme à chaque attaque validée.",
+      es: "Operación Muelle de Acero es un juego de táctica de mechas por turnos creado por OIYO en 2026, nacido de la idea de mechas de trabajo amarillos luchando pieza a pieza en un astillero empapado, con una prueba de ritmo en cada ataque confirmado.",
+    },
+    how: {
+      ko: "아군 기체 세 대를 차례로 움직입니다. 기체를 누르고 푸른 칸으로 이동한 뒤 공격·방어·대기 중 하나를 고르세요. 공격은 쓸 팔과 노릴 부위를 정해 확정합니다. 적을 모두 격파하면 정비고에서 팔 장비를 바꾸고 다음 작전으로 나갑니다.",
+      en: "Move your three mechs one at a time. Tap a mech, step onto a blue tile, then choose Attack, Guard or Wait. To attack, pick the arm to use and the part to target, then confirm. Destroy every enemy, refit arms in the garage, and head to the next operation.",
+      ja: "味方3機を順番に動かします。機体を押して青いマスへ移動し、攻撃・防御・待機から選びます。攻撃は使う腕と狙う部位を決めて確定します。敵を全滅させたら整備庫で腕の装備を替えて次の作戦へ。",
+      zh: "依次操作三台己方机甲：点选机甲走到蓝色格子，然后选择攻击、防御或待机。攻击时先选用哪只手臂、瞄准哪个部位再确认。消灭所有敌人后在整备库更换手臂装备，进入下一场作战。",
+      fr: "Déplacez vos trois mechas un par un. Touchez un mecha, allez sur une case bleue, puis choisissez Attaquer, Défendre ou Attendre. Pour attaquer, choisissez le bras et la pièce visée, puis validez. Détruisez tous les ennemis, changez vos bras au garage et passez à l'opération suivante.",
+      es: "Mueve tus tres mechas de uno en uno. Toca un mecha, pisa una casilla azul y elige Atacar, Defender o Esperar. Para atacar, elige el brazo y la pieza objetivo y confirma. Destruye a todos los enemigos, cambia los brazos en el taller y pasa a la siguiente operación.",
+    },
+    rules: {
+      ko: ["안내 링이 초록색일 때(96 BPM 정박 전후 110ms) 공격을 확정하면 피해가 15% 늘어나요.", "머리가 부서지면 사거리가 2칸 줄고, 팔이 부서지면 그 무기를 못 쓰며, 다리가 부서지면 한 번에 1칸만 움직여요. 몸통이 0이 되면 격파됩니다.", "드릴은 위력 46·사거리 1칸, 리벳건은 24·4칸, 집게는 35·2칸입니다. 두 팔 합계 14톤부터 이동 범위가 4칸에서 3칸으로 줄어요.", "방어하면 다음 아군 차례까지 받는 피해가 55% 줄어요.", "작전마다 강풍·정전·폭우·야간 특근 같은 조건이 붙고, 마지막 10번째 작전에는 거대 크레인이 나와요."],
+      en: ["Confirm an attack while the ring is green (within 110 ms of the 96 BPM beat) for 15% more damage.", "A broken head cuts range by 2 tiles, a broken arm loses that weapon, broken legs move one tile at a time, and a body at 0 is destroyed.", "Drill: power 46, range 1. Rivet gun: 24, range 4. Claw: 35, range 2. Arms totaling 14 tons or more cut movement from 4 tiles to 3.", "Guarding cuts damage taken by 55% until your next turn.", "Each operation adds a condition such as high wind, blackout, heavy rain or night shift, and the 10th brings a giant crane."],
+      ja: ["リングが緑のとき（96 BPMの拍の前後110ms）に攻撃を確定するとダメージが15%増えます。", "頭が壊れると射程が2マス減り、腕が壊れるとその武器が使えず、脚が壊れると1マスずつしか動けません。胴体が0になると撃破です。", "ドリルは威力46・射程1、リベットガンは24・4、クローは35・2。両腕の合計が14トン以上だと移動範囲が4マスから3マスに減ります。", "防御すると次の味方ターンまで受けるダメージが55%減ります。", "作戦ごとに強風・停電・豪雨・夜勤などの条件が付き、最後の10作戦目には巨大クレーンが登場します。"],
+      zh: ["光圈为绿色时（96 BPM 节拍前后110毫秒内）确认攻击，伤害提高15%。", "头部被毁射程减少2格，手臂被毁无法使用该武器，腿部被毁每次只能移动1格；躯干归零即被击毁。", "钻头威力46、射程1；铆钉枪24、射程4；夹爪35、射程2。双臂合计14吨以上时移动范围从4格降为3格。", "防御后直到下一次己方回合，受到的伤害减少55%。", "每场作战会附带强风、停电、暴雨或夜班等条件，第10场最终作战会出现巨型起重机。"],
+      fr: ["Validez une attaque quand l'anneau est vert (à 110 ms du temps à 96 BPM) pour 15 % de dégâts en plus.", "Une tête brisée réduit la portée de 2 cases, un bras brisé perd son arme, des jambes brisées n'avancent que d'une case, et un torse à 0 est détruit.", "Foreuse : puissance 46, portée 1. Riveteuse : 24, portée 4. Pince : 35, portée 2. À partir de 14 tonnes pour les deux bras, le déplacement passe de 4 à 3 cases.", "Se défendre réduit de 55 % les dégâts subis jusqu'à votre prochain tour.", "Chaque opération ajoute une condition (vent fort, panne de courant, pluie battante ou équipe de nuit) et la 10e fait venir une grue géante."],
+      es: ["Confirma el ataque con el anillo en verde (a 110 ms del pulso a 96 BPM) para hacer un 15 % más de daño.", "Una cabeza rota reduce el alcance en 2 casillas, un brazo roto pierde su arma, unas piernas rotas avanzan de una en una y un torso a 0 queda destruido.", "Taladro: potencia 46, alcance 1. Remachadora: 24, alcance 4. Pinza: 35, alcance 2. Con 14 toneladas o más entre los dos brazos, el movimiento baja de 4 a 3 casillas.", "Defender reduce un 55 % el daño recibido hasta tu siguiente turno.", "Cada operación añade una condición como viento fuerte, apagón, lluvia intensa o turno de noche, y la 10.ª trae una grúa gigante."],
+    },
+    faqs: [
+      {
+        q: { ko: "지면 처음부터 다시 해야 하나요?", en: "Do I start over if I lose?", ja: "負けたら最初からですか？", zh: "输了要从头开始吗？", fr: "Dois-je tout recommencer si je perds ?", es: "¿Empiezo de cero si pierdo?" },
+        a: { ko: "아니요. 그 작전의 시작 점수로 다시 도전해요. 작전을 마치면 부서진 기체도 모두 수리돼요.", en: "No. You retry that operation from its starting score, and every mech is repaired after an operation is cleared.", ja: "いいえ。その作戦の開始時の点数で再挑戦します。作戦を終えると壊れた機体もすべて修理されます。", zh: "不用，会以该场作战开始时的分数重新挑战。完成作战后所有受损机甲都会修好。", fr: "Non. Vous reprenez l'opération avec son score de départ, et tous les mechas sont réparés après chaque opération réussie.", es: "No. Repites esa operación con su puntuación inicial, y todos los mechas se reparan al superar cada operación." },
+      },
+      {
+        q: { ko: "친구와 같은 판으로 겨룰 수 있나요?", en: "Can I play the same board as a friend?", ja: "友だちと同じ盤で遊べますか？", zh: "能和朋友玩同一局吗？", fr: "Puis-je jouer la même partie qu'un ami ?", es: "¿Puedo jugar la misma partida que un amigo?" },
+        a: { ko: "네. 결과 카드의 공유 버튼이 판 번호가 담긴 링크를 만들고, 같은 판 번호에서는 작전별 배치·장비·조건이 똑같이 나와요.", en: "Yes. The share button on the result card makes a link with the board number, and the same number gives the same layout, gear and conditions in every operation.", ja: "はい。結果カードの共有ボタンで盤番号入りのリンクを作れ、同じ番号なら作戦ごとの配置・装備・条件が同じになります。", zh: "可以。结果卡上的分享按钮会生成带局号的链接，同一局号每场作战的布阵、装备和条件都相同。", fr: "Oui. Le bouton de partage crée un lien avec le numéro de partie ; le même numéro donne la même disposition, le même équipement et les mêmes conditions.", es: "Sí. El botón de compartir crea un enlace con el número de partida; el mismo número da la misma disposición, equipo y condiciones." },
+      },
+    ],
+  },
 };
