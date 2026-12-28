@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>불꽃 유리방 · 유리등 만들기</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #21141a url(workshop.png) center/cover no-repeat;
+      color: #fff8e7;
+      font:
+        16px/1.4 system-ui,
+        sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow: hidden;
+    }
+    main {
+      height: 100svh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      text-align: center;
+      background: linear-gradient(
+        #100815aa,
+        transparent 32%,
+        transparent 66%,
+        #100814e6
+      );
+      touch-action: none;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 3vw;
+    }
+    b {
+      letter-spacing: -0.04em;
+      font-size: 19px;
+      text-shadow: 0 2px 4px black;
+    }
+    button {
+      font: inherit;
+      font-weight: 750;
+      color: inherit;
+      border: 1px solid #ffffff40;
+      border-radius: 26px;
+      background: #1a1013b8;
+      min-width: 46px;
+      min-height: 46px;
+      padding: 0 14px;
+      cursor: pointer;
+      touch-action: none;
+      -webkit-touch-callout: none;
+    }
+    button:focus-visible {
+      outline: 3px solid #a2ffef;
+      outline-offset: 4px;
+    }
+    h1 {
+      font-size: clamp(21px, 3.3vh, 33px);
+      letter-spacing: -0.05em;
+      margin: 0;
+      text-shadow: 0 2px 8px #140b12;
+    }
+    small {
+      color: #ffda99;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    section {
+      position: relative;
+      min-height: 0;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    footer {
+      padding: 0 10px max(20px, 4vh);
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+    }
+    #action {
+      width: min(300px, 84vw);
+      height: 66px;
+      border-radius: 36px;
+      background: linear-gradient(#ffda7d, #ff9a35);
+      border: 2px solid #ffe7ac;
+      box-shadow:
+        0 5px #93451c,
+        0 6px 30px #ff7a2433;
+      color: #381b0c;
+      font-size: 21px;
+      transition: transform 0.08s;
+    }
+    #action.down {
+      transform: translateY(4px);
+      box-shadow: 0 1px #93451c;
+      background: #ffe59c;
+    }
+    #action.ready {
+      background: #8ff5df;
+      border-color: white;
+      box-shadow: 0 4px #388b80;
+    }
+    #hint {
+      font-size: clamp(16px, 2.5vh, 22px);
+      font-weight: 700;
+      text-shadow: 0 2px 8px #000;
+      word-break: keep-all;
+    }
+    #keys {
+      font-size: 13px;
+      color: #ffe7cf;
+    }
+    @media (max-width: 600px) {
+      header {
+        padding: 10px;
+      }
+      b {
+        font-size: 16px;
+      }
+      button {
+        padding: 0 10px;
+      }
+      footer {
+        padding-bottom: 24px;
+      }
+      #action {
+        height: 60px;
+      }
+    }
+    @media (max-height: 510px) {
+      main {
+        grid-template-columns: 56% 44%;
+        grid-template-rows: auto 1fr auto;
+      }
+      section {
+        grid-row: 1/4;
+        grid-column: 1;
+      }
+      header {
+        padding: 6px;
+      }
+      b,
+      #keys {
+        display: none;
+      }
+      nav {
+        margin: auto;
+      }
+      footer {
+        padding: 5px 6px 15px;
+      }
+      #action {
+        font-size: 16px;
+        height: 49px;
+        width: 90%;
+      }
+      #hint {
+        font-size: 15px;
+      }
+      h1 {
+        font-size: 19px;
+      }
+    }
+  </style>
+  <main>
+    <div>
+      <header>
+        <b>불꽃 유리방</b>
+        <nav>
+          <button id="sound">소리 켬</button>
+          <button id="reset">다시 만들기</button>
+        </nav>
+      </header>
+      <small id="order"></small>
+      <h1 id="goal"></h1>
+    </div>
+    <section>
+      <canvas
+        id="glass"
+        aria-label="점선 모양 안에 뜨거운 유리가 있습니다"
+      ></canvas>
+    </section>
+    <footer>
+      <div id="hint" role="status"></div>
+      <button id="action">꾹 눌러 불기</button>
+      <div id="keys">화면을 길게 누르거나 스페이스바를 누르세요</div>
+    </footer>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      canvas = $("glass"),
+      g = canvas.getContext("2d"),
+      btn = $("action");
+    const names = ["달빛", "은방울", "노을"],
+      colors = ["#ffb128", "#27daca", "#ff6b83"];
+    let level = 0,
+      part,
+      amount,
+      velocity,
+      parts,
+      mode,
+      held,
+      clock = 0,
+      last = 0,
+      phaseAt = 0,
+      particles = [],
+      audio,
+      air,
+      muted = false,
+      who = null;
+    let W, H, scale;
+    function resize() {
+      const d = Math.min(2, devicePixelRatio),
+        w = canvas.clientWidth,
+        h = canvas.clientHeight;
+      canvas.width = w * d;
+      canvas.height = h * d;
+      scale = Math.min(w / 390, h / 414);
+      W = w / scale;
+      H = h / scale;
+      g.setTransform(scale * d, 0, 0, scale * d, (w * d) / 2, (h * d) / 2);
+    }
+    new ResizeObserver(resize).observe(canvas);
+    resize();
+    function wake() {
+      if (muted || !window.AudioContext) return;
+      audio ??= new AudioContext();
+      if (audio.state === "suspended") audio.resume().catch(() => {});
+    }
+    function breath(on) {
+      if (air) {
+        air.g.gain.setTargetAtTime(0, audio.currentTime, 0.025);
+        air.src.stop(audio.currentTime + 0.15);
+        air = null;
+      }
+      if (!on || muted || !audio) return;
+      const src = audio.createBufferSource(),
+        buf = audio.createBuffer(1, audio.sampleRate, audio.sampleRate),
+        a = buf.getChannelData(0);
+      for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+      const filter = audio.createBiquadFilter(),
+        v = audio.createGain();
+      filter.type = "bandpass";
+      filter.frequency.value = 400;
+      filter.Q.value = 1;
+      v.gain.value = 0.17;
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(filter).connect(v).connect(audio.destination);
+      src.start();
+      air = { src, g: v, filter };
+    }
+    function ping(freq) {
+      if (muted || !audio) return;
+      const osc = audio.createOscillator(),
+        gain = audio.createGain(),
+        t = audio.currentTime;
+      osc.frequency.value = freq;
+      gain.gain.value = 0.085;
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+      osc.connect(gain).connect(audio.destination);
+      osc.start();
+      osc.stop(t + 0.66);
+    }
+    function ui(label, tip, ready = false) {
+      if (btn.textContent !== label) btn.textContent = label;
+      if ($("hint").textContent !== tip) $("hint").textContent = tip;
+      btn.classList.toggle("ready", ready);
+      btn.classList.toggle("down", held);
+    }
+    function release() {
+      held = false;
+      who = null;
+      breath(false);
+    }
+    function setup(n) {
+      release();
+      level = n;
+      part = 0;
+      parts = [];
+      particles = [];
+      mode = "play";
+      amount = 0.28;
+      velocity = 0;
+      $("order").textContent = "주문 0" + (n + 1) + " / 03　·　" + names[n];
+      $("goal").textContent = [
+        "둥근 유리등을 만들어 주세요",
+        "종 모양 등을 두 번에 나눠 불어요",
+        "세 부분을 맞춰 노을등을 켜세요",
+      ][n];
+      $("keys").textContent = "화면을 길게 누르거나 스페이스바를 누르세요";
+      ui("꾹 눌러 불기", "유리가 점선에 닿으면 손을 떼세요");
+    }
+    const low = () => 0.89 + 0.015 * level,
+      high = () => 1.115 - 0.012 * level;
+    function begin(id) {
+      if (who !== null || mode !== "play") return;
+      wake();
+      who = id;
+      held = true;
+      breath(true);
+    }
+    function finish(id, cancel = false) {
+      if (who !== id) return;
+      release();
+      if (cancel) {
+        amount = 0.28;
+        velocity = 0;
+        return;
+      }
+      mode = "settle";
+      phaseAt = clock;
+    }
+    function burst(good) {
+      for (let i = 0; i < 64; i++) {
+        const a = Math.random() * 6.28,
+          r = 80 + Math.random() * 260;
+        particles.push({
+          x: 0,
+          y: 0,
+          vx: Math.cos(a) * r,
+          vy: Math.sin(a) * r - 50,
+          life: 0.5 + Math.random() * 0.8,
+          color: good ? "#fff0a3" : i % 2 ? "#ff8e35" : "#ffdf87",
+        });
+      }
+    }
+    function fail() {
+      release();
+      mode = "burst";
+      phaseAt = clock;
+      burst(false);
+      ping(148);
+      ui("다시 녹이는 중", "너무 커졌어요! 조금 일찍 떼세요");
+    }
+    function judge() {
+      if (amount < low()) {
+        mode = "play";
+        velocity = 0;
+        return;
+      }
+      if (amount > high()) {
+        fail();
+        return;
+      }
+      parts.push(amount);
+      burst(true);
+      ping(1280);
+      phaseAt = clock;
+      if (part === level) {
+        mode = "done";
+        const score = Math.round(
+          100 -
+            (100 * parts.reduce((a, b) => a + Math.abs(b - 1), 0)) /
+              parts.length,
+        );
+        $("goal").textContent = names[level] + "등이 켜졌어요!";
+        $("keys").textContent = "다시 만들기로 모양을 바꿀 수 있어요";
+        ui(
+          level === 2 ? "첫 주문부터 다시" : "다음 주문 →",
+          "모양 일치도 " +
+            score +
+            "%　·　" +
+            (level === 2 ? "주문 3개 완성" : "주문 완성"),
+          true,
+        );
+      } else {
+        part++;
+        amount = 0.28;
+        velocity = 0;
+        mode = "play";
+      }
+    }
+    function update(dt) {
+      clock += dt;
+      if (mode === "burst" && clock - phaseAt > 0.7) {
+        mode = "play";
+        velocity = 0;
+        amount = 0.28;
+      }
+      if (mode === "play" || mode === "settle") {
+        // 2026-12-28. Ease the last breath so the release cue remains visible on touch screens.
+        const rate =
+          (0.56 + 0.08 * level + 0.05 * part) * (amount > 0.84 ? 0.58 : 1);
+        velocity += ((held ? rate : 0) - velocity) * (1 - Math.exp(-dt * 24));
+        amount += velocity * dt;
+        if (air) air.filter.frequency.value = 420 + amount * 650;
+        if (amount > high()) fail();
+        else if (mode === "settle" && clock - phaseAt > 0.16) judge();
+        else if (mode === "play") {
+          const ready = amount >= low();
+          const where =
+            level === 0
+              ? ""
+              : (level === 1
+                  ? ["위쪽", "아래쪽"]
+                  : ["위쪽", "가운데", "아래쪽"])[part] + " · ";
+          if (ready && !btn.classList.contains("ready")) ping(850);
+          if (ready) ui("지금 떼세요!", where + "딱 좋아요!", true);
+          else
+            ui(
+              held
+                ? "부푸는 중…"
+                : amount > 0.29
+                  ? "조금 더 불기"
+                  : "꾹 눌러 불기",
+              where +
+                (amount > 0.29 && !held
+                  ? "아직 작아요. 조금 더 불어 보세요"
+                  : "유리가 점선에 닿으면 손을 떼세요"),
+            );
+        }
+      }
+      for (const p of particles) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 280 * dt;
+        p.life -= dt;
+      }
+      particles = particles.filter((p) => p.life > 0);
+    }
+    const TAU = Math.PI * 2;
+    function radius(u) {
+      if (level === 0)
+        return 22 + 118 * Math.sqrt(Math.max(0, Math.sin(Math.PI * u)));
+      if (level === 1)
+        return 30 + 65 * Math.sin(u * Math.PI * 0.81) + 81 * u ** 5;
+      return (
+        25 +
+        Math.sin(Math.PI * u) ** 0.55 * (84 + 28 * Math.sin(5 * Math.PI * u)) +
+        34 * u ** 6
+      );
+    }
+    function size(u) {
+      const i = u * (level + 1) - 0.5,
+        j = Math.floor(i),
+        q = (1 - Math.cos(Math.PI * (i - j))) / 2;
+      const f = (n) =>
+        parts[Math.max(0, Math.min(level, n))] ??
+        (Math.min(level, n) <= part ? amount : 0.28);
+      return f(j) * (1 - q) + f(j + 1) * q;
+    }
+    function oval(x, y, rx, ry, c) {
+      g.fillStyle = c;
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, 0, 0, TAU);
+      g.fill();
+    }
+    function shine(x, y, r, col) {
+      let l = g.createRadialGradient(x, y, 0, x, y, r);
+      l.addColorStop(0, col);
+      l.addColorStop(1, "transparent");
+      oval(x, y, r, r, l);
+    }
+    function paint() {
+      g.clearRect(-W / 2, -H / 2, W, H);
+      const done = mode === "done",
+        age = clock - phaseAt,
+        glow = done ? Math.min(1, age * 2) : 0;
+      const R = (u) => radius(u) * size(u),
+        top = -141,
+        bottom = 141;
+      if (done) {
+        g.save();
+        g.globalCompositeOperation = "lighter";
+        g.globalAlpha = glow * 0.55;
+        shine(0, 0, 490, colors[level]);
+        g.rotate(0.045 * age);
+        for (let i = 0; i < 24; i++) {
+          g.rotate(TAU / 24);
+          g.fillStyle = colors[level] + "30";
+          g.beginPath();
+          g.moveTo(0, 0);
+          g.lineTo(560, -21);
+          g.lineTo(560, 21);
+          g.fill();
+        }
+        g.restore();
+      }
+      const rod = g.createLinearGradient(-14, 0, 14, 0);
+      ["#49271e", "#edaf4f", "#fff2ab", "#be6b25", "#462319"].forEach((v, i) =>
+        rod.addColorStop(i / 4, v),
+      );
+      g.fillStyle = rod;
+      g.fillRect(-10, -H / 2, 20, H / 2 - 139);
+      for (let i = 0; i < 4; i++) {
+        g.fillStyle = rod;
+        g.fillRect(-21 - i * 2, -172 + i * 8, 42 + i * 4, 7);
+      }
+      if (mode !== "burst") {
+        const shape = new Path2D();
+        for (let j = 0; j <= 100; j++) shape.lineTo(R(j / 100), top + 2.82 * j);
+        for (let j = 100; j >= 0; j--)
+          shape.lineTo(-R(j / 100), top + 2.82 * j);
+        shape.closePath();
+        const tint = done ? colors[level] : "#ff8322";
+        g.save();
+        g.shadowColor = tint;
+        g.shadowBlur = 32;
+        g.fillStyle = tint + "88";
+        g.fill(shape);
+        g.restore();
+        g.save();
+        g.clip(shape);
+        const l = g.createLinearGradient(-145, 0, 145, 0);
+        [
+          "#fff0b5",
+          tint,
+          "#7a231677",
+          tint,
+          "#fff39bab",
+          tint,
+          "#60112884",
+          tint,
+          "#ffdf78",
+        ].forEach((v, i) => l.addColorStop(i / 8, v));
+        g.fillStyle = l;
+        g.fillRect(-220, -160, 440, 320);
+        shine(0, 35, done ? 166 : 100, done ? "#fffde3" : "#fff288");
+        for (let j = 0; j < 16; j++) {
+          g.beginPath();
+          for (let n = 0; n <= 64; n++) {
+            const u = n / 64,
+              spin = rotation;
+            const a = (j * TAU) / 16 + spin + u * (level === 2 ? 3.5 : 1.1);
+            g.lineTo(Math.sin(a) * R(u), top + 282 * u);
+          }
+          g.lineWidth = j % 4 === 0 ? 4 : 1.5;
+          g.strokeStyle = j % 4 === 0 ? "#ffefa584" : "#9239105c";
+          g.stroke();
+        }
+        for (const [side, alpha] of [
+          [-0.72, 0.78],
+          [0.85, 0.36],
+        ]) {
+          g.beginPath();
+          for (let i = 0; i <= 48; i++) {
+            let u = 0.09 + i * 0.012;
+            g.lineTo(R(u) * side, top + 282 * u);
+          }
+          for (let i = 48; i >= 0; i--) {
+            let u = 0.09 + i * 0.012;
+            g.lineTo(
+              R(u) * (side + 0.13 * Math.sin((Math.PI * i) / 48)),
+              top + 282 * u,
+            );
+          }
+          g.fillStyle = "rgba(255,255,255," + alpha + ")";
+          g.fill();
+        }
+        if (done) {
+          g.globalCompositeOperation = "lighter";
+          shine(0, 33, 113, "#fffec9");
+          oval(0, 35, 25, 31, "#fffbd8");
+        }
+        g.restore();
+        g.strokeStyle = "#ffedaa";
+        g.lineWidth = 3;
+        g.stroke(shape);
+        oval(0, bottom, R(1), Math.min(13, R(1) * 0.2), "#ffdb79");
+        oval(
+          0,
+          bottom,
+          R(1) * 0.92,
+          Math.min(9, R(1) * 0.17),
+          done ? "#fffab7" : "#ba4516",
+        );
+      }
+      if (!done) {
+        g.save();
+        g.lineCap = "round";
+        g.setLineDash([5, 9]);
+        for (let p = 0; p <= level; p++) {
+          g.strokeStyle =
+            p === part
+              ? amount >= low()
+                ? "#fff5ad"
+                : "#64fff3"
+              : p < part
+                ? "#a9ffac"
+                : "#ffffff60";
+          g.lineWidth = p === part ? 4 : 2;
+          for (const dir of [-1, 1]) {
+            g.beginPath();
+            for (let j = 0; j <= 64; j++) {
+              const u = (p + j / 64) / (level + 1);
+              g.lineTo(dir * radius(u), top + 282 * u);
+            }
+            g.stroke();
+          }
+        }
+        g.restore();
+      }
+      for (const p of particles) {
+        g.globalAlpha = Math.min(1, p.life * 2);
+        oval(p.x, p.y, 2.5, 4, p.color);
+      }
+      g.globalAlpha = 1;
+    }
+    let rotation = 0;
+    function frame(t) {
+      const dt = Math.min(0.05, (t - last) / 1000);
+      last = t;
+      update(dt);
+      rotation += dt * (held ? 1.8 : 0.27);
+      paint();
+      requestAnimationFrame(frame);
+    }
+    const surface = document.querySelector("main");
+    surface.onpointerdown = (e) => {
+      if (
+        e.button !== 0 ||
+        e.target.closest("nav") ||
+        mode !== "play" ||
+        who !== null
+      )
+        return;
+      e.target.setPointerCapture(e.pointerId);
+      begin(e.pointerId);
+    };
+    surface.onpointerup = (e) => finish(e.pointerId);
+    surface.onlostpointercapture = surface.onpointercancel = (e) =>
+      finish(e.pointerId, true);
+    surface.oncontextmenu = (e) => e.preventDefault();
+    btn.onclick = (e) => {
+      if (mode === "done" && clock - phaseAt > 0.25) setup((level + 1) % 3);
+    };
+    $("reset").onclick = () => setup(level);
+    $("sound").onclick = () => {
+      muted = !muted;
+      if (muted) {
+        breath(false);
+        audio?.suspend();
+      } else wake();
+      $("sound").textContent = muted ? "무음" : "소리 켬";
+    };
+    onkeydown = (e) => {
+      if (e.code !== "Space" || e.target.closest("nav")) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (mode === "done") setup((level + 1) % 3);
+      else begin("key");
+    };
+    onkeyup = (e) => {
+      if (e.code === "Space") finish("key");
+    };
+    onblur = () => {
+      if (who !== null) finish(who, true);
+    };
+    setup(0);
+    requestAnimationFrame(frame);
+  </script>
+</html>
