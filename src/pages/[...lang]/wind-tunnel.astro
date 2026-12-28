@@ -1,0 +1,53 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import WindTunnelLab from "../../components/games/WindTunnelLab";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "실시간 풍동 실험실 — 유체 공기역학 시뮬레이터",
+    description:
+      "항공기 날개, F1 레이싱카, 카르만 와류, 직접 그린 물체 위로 실시간 유체 연기와 양력·항력이 흐르는 WebGL 2 풍동 시뮬레이터입니다.",
+  },
+  en: {
+    title: "Wind Tunnel Lab — Real-Time Aerodynamics & Kármán Vortex Simulator",
+    description:
+      "Sketch wings, F1 silhouettes, or custom obstacles in a real-time WebGL 2 Lattice-Boltzmann wind tunnel with smoke ribbons, vorticity heatmaps, and live Lift/Drag telemetry.",
+  },
+  ja: {
+    title: "リアルタイム風洞実験室 — 流体空気力学・カルマン渦シミュレーター",
+    description:
+      "航空機の翼やF1マシン、手描きモデルにスモーク流線とカルマン渦がリアルタイムに流れるWebGL 2風洞シミュレーターです。",
+  },
+  zh: {
+    title: "实时风洞实验室 — 空气动力学与卡门涡街模拟器",
+    description:
+      "在浏览器中实时体验飞机翼型、F1赛车、卡门涡街与手绘障碍物的WebGL 2风洞流体与升力阻力模拟。",
+  },
+  fr: {
+    title: "Soufflerie Numérique — Aérodynamique & Tourbillons de Kármán en Direct",
+    description:
+      "Testez une aile d’avion, une Formule 1 ou vos propres formes dans une soufflerie WebGL 2 en temps réel.",
+  },
+  es: {
+    title: "Túnel de Viento en Vivo — Simulador de Aerodinámica y Vórtices de Kármán",
+    description:
+      "Prueba alas de avión, autos F1 o dibujos propios en un túnel de viento WebGL 2 con humo y telemetría de sustentación en vivo.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <WindTunnelLab client:load locale={locale} />
+  </div>
+</BaseLayout>
