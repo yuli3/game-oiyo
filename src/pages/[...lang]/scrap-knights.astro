@@ -1,0 +1,51 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ScrapKnights from "../../components/games/ScrapKnights";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "고철 기사단 — 부품을 갈아 끼우는 무료 턴제 메카 전술 게임 12구역",
+    description: "머리·몸통·두 팔·다리 다섯 부품으로 된 메카 네 대를 이끌고, 폭주한 부두 하역 로봇을 상대해요. 팔을 쏘아 무기를 떨구고 다리를 부숴 발을 묶는 부위 파괴 전투, 이길 때마다 건진 부품 52종으로 기체를 고쳐 끼우는 12구역. 판마다 전장과 적이 새로 정해져요.",
+  },
+  en: {
+    title: "Scrap Knights — Free turn-based mech tactics with swappable parts, 12 yards",
+    description: "Lead four mechs built from five parts each (head, core, two arms, legs) against rogue dock robots. Shoot an arm off to take its weapon, break the legs to pin it down, then refit your squad from 52 salvaged parts after every win. Twelve yards, with a new map and enemy squad every run.",
+  },
+  ja: {
+    title: "スクラップ騎士団 — パーツを付け替える無料ターン制メカ戦術ゲーム 12区画",
+    description: "頭部・胴体・両腕・脚部の5つのパーツでできたメカ4機を率いて、暴走した埠頭の荷役ロボットと戦います。腕を撃てば武器を落とし、脚を壊せば動きを封じる部位破壊バトル。勝つたびに回収した52種のパーツで機体を組み替える12区画。遊ぶたびに戦場と敵が新しく決まります。",
+  },
+  zh: {
+    title: "废铁骑士团 — 可替换零件的免费回合制机甲战术游戏 12个货场",
+    description: "率领四台由头部、机身、双臂、腿部五个零件组成的机甲，对抗失控的码头装卸机器人。打掉手臂就缴了它的武器，打坏腿就让它寸步难行；每次获胜后用回收的52种零件改装机甲。共12个货场，每次远征的战场和敌人都会重新生成。",
+  },
+  fr: {
+    title: "Chevaliers de la ferraille — Tactique de mechas au tour par tour, pièces interchangeables, 12 quais",
+    description: "Menez quatre mechas faits de cinq pièces (tête, noyau, deux bras, jambes) contre des robots de quai devenus fous. Arrachez un bras pour lui ôter son arme, brisez les jambes pour l’immobiliser, puis remontez votre escouade avec 52 pièces récupérées après chaque victoire. Douze quais, carte et ennemis nouveaux à chaque expédition.",
+  },
+  es: {
+    title: "Caballeros de chatarra — Táctica de mechas por turnos con piezas intercambiables, 12 patios",
+    description: "Dirige cuatro mechas hechos de cinco piezas (cabeza, núcleo, dos brazos y piernas) contra robots de carga descontrolados. Arranca un brazo para quitarle el arma, rompe las piernas para inmovilizarlo y, tras cada victoria, remonta tu escuadra con 52 piezas recuperadas. Doce patios, con mapa y enemigos nuevos en cada expedición.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4 sm:py-6">
+    <ScrapKnights client:load locale={locale} />
+    <div class="mx-auto max-w-3xl px-2 mt-8">
+      <GameGuide slug="scrap-knights" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>
