@@ -1,9 +1,20 @@
 import { validateHitori } from './logic-puzzles';
 import { forgeHitori, hitoriSizeForLevel } from './logic-forge';
+import { dayIndex } from './daily';
 
 /** Smallest board size; boards grow with the level (see hitoriSizeForLevel). */
 export const HITORI_SIZE = 5;
 export { hitoriSizeForLevel };
+
+/** Deterministic daily seed so every player gets the exact same Hitori puzzle each calendar day. */
+export function dailyHitoriSeed(now: Date = new Date()): number {
+  return (Math.imul(dayIndex(now) + 1, 0x85ebca6b) ^ 0x4849544f) >>> 0;
+}
+
+/** Today's shared daily Hitori puzzle (level 2 = 6x6 balanced grid). */
+export function createDailyHitori(now: Date = new Date(), level = 2): HitoriState {
+  return createHitori(dailyHitoriSeed(now), level);
+}
 
 export type HitoriState = { seed: number; level: number; size: number; values: number[][]; dark: boolean[][]; history: number[]; moves: number; hints: number; won: boolean };
 

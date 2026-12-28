@@ -1,5 +1,6 @@
 // Gravity Atlas: thin typed wrapper over the Rust -> WebAssembly physics core (wasm/gravity-atlas/src/lib.rs).
 // The core owns all state; this file only gives the buffers names. No physics lives in TypeScript.
+import { WasmMemoryViews } from '../engine/sim-bridge';
 
 export const BODY_STRIDE = 8;
 export const CLOSEST_STRIDE = 6;
@@ -52,40 +53,24 @@ export class GravitySim {
   readonly maxPath: number;
   particleCount = 0;
   private readonly core: CoreExports;
-  private bodiesView!: Float64Array;
-  private shipView!: Float64Array;
-  private particlesView!: Float32Array;
-  private pathView!: Float32Array;
-  private closestView!: Float64Array;
-  private buffer: ArrayBufferLike | null = null;
+  private readonly mem: WasmMemoryViews;
 
   constructor(instance: WebAssembly.Instance) {
     this.core = instance.exports as unknown as CoreExports;
     this.maxBodies = this.core.max_bodies();
     this.maxParticles = this.core.max_particles();
     this.maxPath = this.core.max_path();
-    this.views();
-  }
-
-  /** Views die if the wasm memory ever grows; rebuilding them is cheap, so check each time. */
-  private views() {
-    const buffer = this.core.memory.buffer;
-    if (buffer === this.buffer) return;
-    this.buffer = buffer;
-    this.bodiesView = new Float64Array(buffer, this.core.bodies_ptr(), this.maxBodies * BODY_STRIDE);
-    this.shipView = new Float64Array(buffer, this.core.ship_ptr(), 6);
-    this.particlesView = new Float32Array(buffer, this.core.particles_ptr(), this.maxParticles * 4);
-    this.pathView = new Float32Array(buffer, this.core.path_ptr(), this.maxPath * 2);
-    this.closestView = new Float64Array(buffer, this.core.closest_ptr(), this.maxBodies * CLOSEST_STRIDE);
+    this.mem = new WasmMemoryViews(this.core.memory);
   }
 
   /** x y vx vy mass radius id flags, per body. */
-  get bodies(): Float64Array { this.views(); return this.bodiesView; }
+  get bodies(): Float64Array { return this.mem.float64('bodies', this.core.bodies_ptr(), this.maxBodies * BODY_STRIDE); }
   /** x y vx vy alive time. */
-  get ship(): Float64Array { this.views(); return this.shipView; }
+  get ship(): Float64Array { return this.mem.float64('ship', this.core.ship_ptr(), 6); }
   /** x y vx vy, per particle. Parked particles sit beyond 1e8. */
-  get particles(): Float32Array { this.views(); return this.particlesView; }
-  get path(): Float32Array { this.views(); return this.pathView; }
+  get particles(): Float32Array { return this.mem.float32('particles', this.core.particles_ptr(), this.maxParticles * 4); }
+  get path(): Float32Array { return this.mem.float32('path', this.core.path_ptr(), this.maxPath * 2); }
+  private get closestView(): Float64Array { return this.mem.float64('closest', this.core.closest_ptr(), this.maxBodies * CLOSEST_STRIDE); }
   get bodyCount(): number { return this.core.body_count(); }
   get time(): number { return this.ship[5]; }
   get merges(): number { return this.core.merge_count(); }
@@ -136,7 +121,6 @@ export class GravitySim {
   }
 
   closest(body: number): Closest {
-    this.views();
     const c = this.closestView;
     const o = body * CLOSEST_STRIDE;
     return { distance: c[o], shipX: c[o + 1], shipY: c[o + 2], bodyX: c[o + 3], bodyY: c[o + 4], time: c[o + 5] };

@@ -61,6 +61,7 @@ export default function GravityAtlas({ locale }: { locale: string }) {
   const [touched, setTouched] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dustCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const labelRefs = useRef(new Map<string, HTMLSpanElement>());
   const engine = useRef<Engine | null>(null);
   const sfx = useRef<AtlasSfx | null>(null);
@@ -147,7 +148,7 @@ export default function GravityAtlas({ locale }: { locale: string }) {
         const coarse = window.matchMedia?.("(pointer: coarse)").matches || (navigator.hardwareConcurrency ?? 8) <= 4;
         const quality = params.get("quality") === "low" || (params.get("quality") !== "high" && coarse) ? "low" : "high";
         const made = await EngineClass.create({
-          canvas, quality, reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true,
+          canvas, dustCanvas: dustCanvasRef.current, quality, reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true,
           onHud: (h) => { if (!dead) setHud(h); },
           onEvent: (e) => { if (!dead) onEvent(e); },
           onLabels,
@@ -331,6 +332,7 @@ export default function GravityAtlas({ locale }: { locale: string }) {
     >
       <div className={`gravity-atlas-stage relative w-full touch-none select-none overflow-hidden rounded-2xl border border-atlas-rim bg-atlas-void text-atlas-ink ${isImmersive ? "gravity-atlas-stage-full" : ""}`}>
         <canvas ref={canvasRef} className="absolute inset-0 size-full touch-none" role="img" aria-label={c.help} />
+        <canvas ref={dustCanvasRef} className="pointer-events-none absolute inset-0 size-full" aria-hidden="true" />
 
         {/* Names under the worlds, moved by the engine every frame. */}
         {view === "play" ? labelIds.map((id) => (

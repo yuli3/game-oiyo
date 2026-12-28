@@ -1,9 +1,20 @@
 import { evaluateAkari, type AkariSpec } from './logic-puzzles';
 import { forgeLightUp, lightUpSizeForLevel } from './logic-forge';
+import { dayIndex } from './daily';
 
 /** Smallest board size; boards grow with the level (see lightUpSizeForLevel). */
 export const LIGHT_UP_SIZE = 6;
 export { lightUpSizeForLevel };
+
+/** Deterministic daily seed so every player gets the exact same Light Up puzzle each calendar day. */
+export function dailyLightUpSeed(now: Date = new Date()): number {
+  return (Math.imul(dayIndex(now) + 1, 0x9e3779b1) ^ 0x414b4152) >>> 0;
+}
+
+/** Today's shared daily Light Up puzzle (level 2 = 7x7 medium-challenge grid). */
+export function createDailyLightUp(now: Date = new Date(), level = 2): LightUpState {
+  return createLightUp(dailyLightUpSeed(now), level);
+}
 
 /** grid: null = open cell, -1 = plain wall, 0..4 = numbered wall. */
 export type LightUpState = { seed: number; level: number; size: number; grid: AkariSpec; bulbs: boolean[][]; history: number[]; moves: number; hints: number; won: boolean };
