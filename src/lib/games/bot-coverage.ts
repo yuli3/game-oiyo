@@ -23,6 +23,12 @@ export interface BotProofFile {
 }
 
 export const BOT_PROOF_FILES: Readonly<Record<string, BotProofFile>> = {
+  "scrap-knights": {
+    file: "src/lib/games/scrap-knights.test.ts",
+    test: "the greedy pilot clears every one of the 12 yards and finishes whole runs",
+    reason:
+      "A greedy pilot plays 30 seeded runs through the rule functions, clears each of the 12 yards and wins whole runs; the next test shows a random pilot never wins and stalls by yard 3.",
+  },
   gomoku: {
     file: "src/lib/games/gomoku-puzzles.test.ts",
     test: "the solver bot clears all 30 stages",
