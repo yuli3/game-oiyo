@@ -283,6 +283,42 @@ export const RELEASE_GUIDES: Record<string, GameGuide> = {
       },
     ],
   },
+  "seodang-nap": {
+    origin: {
+      ko: "서당 몰래 졸기는 OIYO가 2026년에 만든 원터치 게임입니다. 단원 김홍도의 풍속화 「서당」에서 영감을 받아, 훈장님 눈을 피해 꾸벅꾸벅 조는 학동을 새로 그린 디오라마 그림으로 옮겼습니다.",
+      en: "Sneaky Nap at Seodang is an OIYO original one-touch game from 2026. It takes its scene from Village School, a genre painting by the Joseon artist Kim Hong-do, and redraws the pupil nodding off behind the teacher's back as a little diorama.",
+      ja: "書堂でこっそり居眠りは、OIYOが2026年に作ったワンタッチゲームです。朝鮮時代の画家・金弘道の風俗画「書堂」に着想を得て、先生の目を盗んでこっくり居眠りする学童を新しく描いたジオラマで表しました。",
+      zh: "书堂偷偷打瞌睡是 OIYO 在2026年制作的单键游戏，灵感来自朝鲜时代画家金弘道的风俗画《书堂》，用重新绘制的立体模型画面再现学童躲着先生偷偷打盹的场景。",
+      fr: "Sieste en douce au seodang est un jeu à une touche créé par OIYO en 2026. Il s'inspire de L'École du village, scène de genre du peintre coréen Kim Hong-do, et redessine en petit diorama l'élève qui pique du nez dans le dos du maître.",
+      es: "Siesta a escondidas en el seodang es un juego de un toque creado por OIYO en 2026. Se inspira en La escuela del pueblo, escena costumbrista del pintor coreano Kim Hong-do, y redibuja como un pequeño diorama al alumno que cabecea a espaldas del maestro.",
+    },
+    how: {
+      ko: "화면을 꾹 누르고 있으면 학동이 졸면서 졸음 점수가 오르고, 오래 누를수록 배율이 커집니다. 훈장님이 고개를 들기 전에 헛기침·책장 넘김·안경 고침·회초리·옆자리 고자질 같은 신호가 오면 손을 떼세요. 보고 있을 때 누르고 있으면 회초리를 맞고 목숨 하나를 잃습니다. 제한 시간 안에 목표 점수를 채우면 다음 단계, 25단계를 마치면 졸업입니다.",
+      en: "Hold the screen and the pupil dozes, earning nap points with a multiplier that grows the longer you hold. Before the teacher looks up he gives a sign: a cough, a page turn, fixing his glasses, lifting the rod or a classmate telling on you. Let go then. Holding while he watches costs a smack of the rod and one life. Reach the goal before time runs out to move on, and graduate after 25 stages.",
+      ja: "画面を押し続けると学童が居眠りして居眠り点が増え、長く押すほど倍率が上がります。先生が顔を上げる前に咳払い・ページめくり・眼鏡直し・ムチ・隣の告げ口などの合図が来たら手を離しましょう。見られている間に押していると、ムチを受けて命を一つ失います。制限時間内に目標点を満たせば次の段階へ、25段階で卒業です。",
+      zh: "按住屏幕学童就会打盹、累积瞌睡分，按得越久倍率越高。先生抬头前会有信号：咳嗽、翻书、扶眼镜、举戒尺或邻座告状，这时要松手。先生看着时还按着就会挨一下戒尺、失去一条命。限时内达成目标分即可进入下一关，完成25关即毕业。",
+      fr: "Maintenez l'écran : l'élève somnole et gagne des points de sieste, avec un multiplicateur qui grandit tant que vous tenez. Avant de lever les yeux, le maître donne un signe : toux, page tournée, lunettes ajustées, baguette levée ou camarade qui vous dénonce. Relâchez alors. Tenir pendant qu'il regarde coûte un coup de baguette et une vie. Atteignez l'objectif avant la fin du temps, et obtenez votre diplôme après 25 étapes.",
+      es: "Mantén pulsada la pantalla y el alumno dormita, sumando puntos de siesta con un multiplicador que crece cuanto más aguantas. Antes de levantar la vista, el maestro da una señal: tos, pasar página, ajustarse las gafas, levantar la vara o un compañero que te delata. Suelta entonces. Si sigues pulsando mientras mira, recibes un varazo y pierdes una vida. Llega a la meta antes de que acabe el tiempo y gradúate tras 25 etapas.",
+    },
+    rules: {
+      ko: ["천자문 낭독 장단(하늘·천·따·지)의 박에 맞춰 누르거나 떼면 ‘장단 졸기’ 콤보가 붙고, 콤보마다 졸음 배율이 올라갑니다.", "목숨은 셋입니다. 훈장님이 보는 동안 누르고 있거나 새로 누르면 하나를 잃어요.", "신호 가운데 일부는 가짜예요. 단계가 오르면 연속 확인과 빠른 고개 돌리기가 섞입니다.", "옆자리 학동의 스마트폰에 알림이 오면 훈장님이 잠깐 한눈을 팔고, 그동안 졸음 점수가 1.5배입니다.", "단계를 깨면 남은 시간이 보너스 점수로 바뀝니다."],
+      en: ["Press or release on the beat of the Thousand Character chant to build a nap combo, and each combo raises your nap multiplier.", "You have three lives. Holding or pressing while the teacher watches costs one.", "Some signs are fake. Later stages add double checks and quick glances.", "When a classmate's hidden phone buzzes, the teacher looks away for a moment and nap points count 1.5 times.", "Clearing a stage turns the time left into bonus points."],
+      ja: ["千字文の朗読の拍子に合わせて押すか離すと「拍子居眠り」コンボが付き、コンボごとに居眠り倍率が上がります。", "命は3つ。先生が見ている間に押していたり新しく押したりすると1つ失います。", "合図の一部はフェイクです。段階が上がると連続確認や素早い振り向きも混ざります。", "隣の学童のスマホに通知が来ると先生が一瞬よそ見をし、その間は居眠り点が1.5倍です。", "段階をクリアすると残り時間がボーナス点になります。"],
+      zh: ["跟着千字文朗读的节拍按下或松开，就能累积“节拍打盹”连击，每次连击都会提高瞌睡倍率。", "共有三条命。先生看着时按住或新按下都会失去一条。", "部分信号是假的。关卡越往后，还会出现连续确认和快速回头。", "邻座学童藏着的手机来消息时，先生会分神片刻，期间瞌睡分按1.5倍计算。", "过关时剩余时间会变成奖励分。"],
+      fr: ["Appuyez ou relâchez sur le rythme de la récitation du Texte des mille caractères pour enchaîner un combo de sieste, qui augmente votre multiplicateur.", "Vous avez trois vies. Tenir ou appuyer pendant que le maître regarde en coûte une.", "Certains signes sont des leurres. Les étapes avancées ajoutent des doubles vérifications et des coups d'œil rapides.", "Quand le téléphone caché d'un camarade vibre, le maître détourne les yeux un instant et les points de sieste comptent 1,5 fois.", "Réussir une étape convertit le temps restant en points bonus."],
+      es: ["Pulsa o suelta al ritmo de la recitación del Texto de los mil caracteres para sumar un combo de siesta, que aumenta tu multiplicador.", "Tienes tres vidas. Pulsar o mantener mientras el maestro mira te cuesta una.", "Algunas señales son falsas. Las etapas avanzadas añaden dobles comprobaciones y miradas rápidas.", "Cuando vibra el móvil escondido de un compañero, el maestro se distrae un momento y los puntos de siesta cuentan 1,5 veces.", "Superar una etapa convierte el tiempo restante en puntos extra."],
+    },
+    faqs: [
+      {
+        q: { ko: "친구와 같은 판으로 겨룰 수 있나요?", en: "Can I race a friend on the same board?", ja: "友だちと同じ盤で競えますか？", zh: "能和朋友在同一局里比拼吗？", fr: "Puis-je affronter un ami sur la même partie ?", es: "¿Puedo competir con un amigo en la misma partida?" },
+        a: { ko: "네. 결과 카드의 ‘친구에게 도전장’이 판 번호가 담긴 링크를 만들어요. 같은 판 번호에서는 훈장님의 신호 순서와 가짜 신호가 똑같아요.", en: "Yes. The challenge button on the result card makes a link with the board number. The same number gives the same order of signs and fakes.", ja: "はい。結果カードの「友だちに挑戦状」で盤番号入りのリンクを作れます。同じ盤番号なら先生の合図の順番とフェイクが同じです。", zh: "可以。结果卡上的“向朋友挑战”会生成带局号的链接，同一局号里先生的信号顺序和假信号完全相同。", fr: "Oui. Le bouton de défi de la carte de résultat crée un lien avec le numéro de partie. Le même numéro donne les mêmes signes et les mêmes leurres.", es: "Sí. El botón de reto de la tarjeta de resultado crea un enlace con el número de partida. El mismo número da las mismas señales y engaños." },
+      },
+      {
+        q: { ko: "소리나 진동을 끌 수 있나요?", en: "Can I turn off sound or vibration?", ja: "音や振動は切れますか？", zh: "可以关闭声音或振动吗？", fr: "Puis-je couper le son ou les vibrations ?", es: "¿Puedo quitar el sonido o la vibración?" },
+        a: { ko: "아래 왼쪽의 소리 버튼과 오른쪽의 진동 버튼으로 끄고 켤 수 있고, 설정은 기기에 저장돼요.", en: "Yes, with the sound button at the bottom left and the vibration button at the bottom right. The setting is saved on your device.", ja: "左下の音ボタンと右下の振動ボタンで切り替えられ、設定は端末に保存されます。", zh: "可以，用左下角的声音按钮和右下角的振动按钮切换，设置会保存在设备上。", fr: "Oui, avec le bouton son en bas à gauche et le bouton vibration en bas à droite. Le réglage est enregistré sur l'appareil.", es: "Sí, con el botón de sonido abajo a la izquierda y el de vibración abajo a la derecha. El ajuste se guarda en tu dispositivo." },
+      },
+    ],
+  },
   "threshing-day": {
     origin: {
       ko: "타작 마당은 OIYO가 2026년에 만든 원터치 리듬 게임입니다. 단원 김홍도의 풍속화 「타작」에서 영감을 받아, 일꾼들이 장단에 맞춰 볏단을 내리치는 가을 마당을 민화풍으로 옮겼습니다.",

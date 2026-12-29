@@ -115,5 +115,11 @@ Sound Effects Free License. Credits ship with the game in `sfx/CREDITS.txt`.
 
 Sound effects from Kenney (kenney.nl) Impact Sounds, Music Jingles, Interface Sounds, RPG Audio and Sci-fi Sounds,
 released under CC0 1.0. Credits ship with the game in `sfx/CREDITS.txt`.
+### Sneaky Nap at Seodang (`public/prototypes/seodang-nap/sfx/`)
+
+Sound effects from Kenney (kenney.nl) Impact Sounds, RPG Audio, Music Jingles and Interface Sounds, released under
+CC0 1.0. The giggle, sneeze, disappointed trombone and notification sounds are from Mixkit (mixkit.co), used under the
+Mixkit Sound Effects Free License. The background music (`bgm.mp3`) is an OIYO instrumental made with Google Flow Music
+(Lyria) under a Google AI Pro subscription that includes commercial use. Credits ship with the game in `sfx/CREDITS.txt`.
 
 Third-party text, data, news, and assessment instruments are not covered by this file or the OIYO license; see `LICENSE-CONTENT.md` §4.

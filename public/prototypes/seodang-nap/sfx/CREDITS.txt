@@ -1,0 +1,4 @@
+효과음: Kenney (kenney.nl) Impact Sounds · RPG Audio · Music Jingles · Interface Sounds — CC0 1.0
+웃음·재채기·실망 트롬본·알림: Mixkit (mixkit.co) funny giggling · cartoon character sneeze · trombone disappoint · interface option select — Mixkit Sound Effects Free License
+피크를 0 dBFS 아래로 맞춰 mp3로 변환함.
+배경음 bgm.mp3: OIYO가 Google Flow Music(Lyria)으로 만든 연주곡(보컬·가사 없음), Google AI Pro 상업 이용 포함. -16 LUFS로 맞추고 마디 단위 반복 구간만 남김 (2026-12-29).
