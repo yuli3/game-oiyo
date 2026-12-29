@@ -276,6 +276,26 @@ export function clearStageRun(
   }
 }
 
+/** 하던 도시를 그 단계 자리에 맡긴다. 링크로 잠깐 해 본 판이 먼저 맡겨 둔 내 도시를 밀어내지 않는다. */
+export function shelveStageRun(
+  run: CityStageRun,
+  storage: Pick<Storage, "getItem" | "setItem"> | null = safeStorage(),
+): void {
+  const key = shelvedRunKey(run.spec.stage);
+  const kept = loadStageRun(storage, key);
+  if (kept && kept.spec.seed !== run.spec.seed) return;
+  storeStageRun(run, storage, key);
+}
+
+/** 끝냈거나 새로 시작한 도시와 같은 판이 맡겨져 있으면 치운다. 다른 도시는 그대로 둔다. */
+export function dropShelvedRun(
+  run: CityStageRun,
+  storage: Pick<Storage, "getItem" | "removeItem"> | null = safeStorage(),
+): void {
+  const key = shelvedRunKey(run.spec.stage);
+  if (loadStageRun(storage, key)?.spec.seed === run.spec.seed) clearStageRun(storage, key);
+}
+
 export function loadStageRun(
   storage: Pick<Storage, "getItem"> | null = safeStorage(),
   key: string = CITY_RUN_SAVE_KEY,

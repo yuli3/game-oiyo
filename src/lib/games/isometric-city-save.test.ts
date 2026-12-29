@@ -18,6 +18,8 @@ import {
   parseCampaignSave,
   readLegacyCitySnapshot,
   recordStageClear,
+  dropShelvedRun,
+  shelveStageRun,
   shelvedRunKey,
   storeCampaignSave,
   storeLegacySandboxCity,
@@ -32,6 +34,9 @@ function createMemoryStorage(initial: Record<string, string> = {}) {
   const map = new Map<string, string>(Object.entries(initial));
   return {
     getItem: (key: string) => map.get(key) ?? null,
+    removeItem: (key: string) => {
+      map.delete(key);
+    },
     setItem: (key: string, value: string) => {
       map.set(key, value);
     },
@@ -172,6 +177,18 @@ describe("isometric city run in progress", () => {
     expect(loadStageRun(storage)).toBeNull();
     expect(loadStageRun(storage, shelvedRunKey(3))).toEqual(third);
     expect(loadStageRun(storage, shelvedRunKey(4))).toEqual(fourth);
+  });
+
+  it("keeps my city when a challenge link of the same stage is played", () => {
+    const storage = createMemoryStorage();
+    const mine = startStageRun(3, 5);
+    const linked = startStageRun(3, 777);
+    shelveStageRun(mine, storage);
+    shelveStageRun(linked, storage);
+    dropShelvedRun(linked, storage);
+    expect(loadStageRun(storage, shelvedRunKey(3))).toEqual(mine);
+    dropShelvedRun(mine, storage);
+    expect(loadStageRun(storage, shelvedRunKey(3))).toBeNull();
   });
 
   it("opens the old city first for people who only have a v1 save", () => {
