@@ -580,13 +580,13 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
 
   return (
     <section ref={sectionRef} className="mx-auto w-full max-w-3xl scroll-mt-16 space-y-3 px-4" aria-label={c.title} data-juice="off">
-      <div className="flex min-h-11 items-center gap-4 text-sm tabular-nums">
-        <span className="font-semibold">{c.stageLabel} {Math.min(run.stage + 1, CATCH_STAGE_COUNT)}/{CATCH_STAGE_COUNT}</span>
+      <div className="flex min-h-11 items-center gap-4 text-sm tabular-nums max-sm:gap-2">
+        <span className="font-semibold whitespace-nowrap">{c.stageLabel} {Math.min(run.stage + 1, CATCH_STAGE_COUNT)}/{CATCH_STAGE_COUNT}</span>
         <span className="flex items-center gap-1" role="img" aria-label={`${c.lives} ${run.lives}`}>
           {Array.from({ length: CATCH_LIVES }, (_, i) => <Soup key={i} aria-hidden="true" className={`h-5 w-5 ${i < run.lives ? "text-quake-s" : "text-muted-foreground/40"}`} />)}
         </span>
         <span className="ml-auto text-lg font-bold" aria-live="off">{num(run.score)}</span>
-        {run.combo > 1 && <span className="font-semibold text-primary">{c.combo} {run.combo}</span>}
+        {run.combo > 1 && <span className="font-semibold whitespace-nowrap text-primary">{c.combo} {run.combo}</span>}
         <button type="button" onClick={toggleSound} aria-label={muted ? c.sound : c.mute} className="inline-flex h-11 w-11 items-center justify-center rounded-lg">
           {muted ? <VolumeX className="h-5 w-5" aria-hidden="true" /> : <Volume2 className="h-5 w-5" aria-hidden="true" />}
         </button>

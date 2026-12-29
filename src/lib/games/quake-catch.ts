@@ -67,6 +67,9 @@ const CHAPTERS: readonly (readonly StageShape[])[] = [
   [{ view: "listen", cups: 1, quakes: 3 }, { view: "pOnly", cups: 3, quakes: 3 }, { view: "fade", cups: 3, quakes: 4 }],
 ];
 
+/** 제주는 지도 맨 아래라 안내 글에 가린다. */
+const CUP_CITIES = KOREA_CITIES.filter((city) => city.lat > 34.3);
+
 const hardness = (stage: number): number => Math.min(Math.max(stage, 0), CATCH_STAGE_COUNT - 1) / (CATCH_STAGE_COUNT - 1);
 
 export const catchHoldSec = (stage: number, view: CatchView): number => 1.15 - 0.45 * hardness(stage) + (view === "listen" ? 0.35 : 0);
@@ -109,7 +112,7 @@ export function makeCatchRound(seed: number, stage: number): CatchRound {
 
   for (;;) {
     const cups: CityStation[] = [];
-    const pool = [...KOREA_CITIES];
+    const pool = [...CUP_CITIES];
     while (cups.length < shape.cups && pool.length) {
       const [city] = pool.splice(Math.floor(rng() * pool.length), 1);
       if (cups.every((x) => haversineDistanceKm(x, city) > 105)) cups.push(city);
