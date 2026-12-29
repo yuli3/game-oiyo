@@ -18,22 +18,22 @@ export async function getStaticPaths() {
 const { locale } = Astro.props as { locale: Locale };
 
 const meta: Record<Locale, { title: string; description: string }> = {
-  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 322종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 322종." },
-  en: { title: "OIYO Arcade — 322 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 322 free games you can play instantly in your browser." },
-  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム322種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム322種。" },
-  zh: { title: "OIYO 街机 — 无需安装的322款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，322款游戏无需安装即可畅玩。" },
-  fr: { title: "OIYO Arcade — 322 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 322 jeux gratuits dans le navigateur." },
-  es: { title: "OIYO Arcade — 322 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 322 juegos gratuitos en el navegador." },
+  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 323종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 323종." },
+  en: { title: "OIYO Arcade — 323 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 323 free games you can play instantly in your browser." },
+  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム323種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム323種。" },
+  zh: { title: "OIYO 街机 — 无需安装的323款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，323款游戏无需安装即可畅玩。" },
+  fr: { title: "OIYO Arcade — 323 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 323 jeux gratuits dans le navigateur." },
+  es: { title: "OIYO Arcade — 323 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 323 juegos gratuitos en el navegador." },
 };
 const m = meta[locale] ?? meta.en;
 
 const hero: Record<Locale, { eyebrow: string; title: string; sub: string }> = {
-  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 322종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
-  en: { eyebrow: "🎮 OIYO Arcade", title: "322 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
-  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム322種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
-  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的322款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
-  fr: { eyebrow: "🎮 OIYO Arcade", title: "322 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
-  es: { eyebrow: "🎮 OIYO Arcade", title: "322 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
+  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 323종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
+  en: { eyebrow: "🎮 OIYO Arcade", title: "323 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
+  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム323種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
+  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的323款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
+  fr: { eyebrow: "🎮 OIYO Arcade", title: "323 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
+  es: { eyebrow: "🎮 OIYO Arcade", title: "323 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
 };
 const h = hero[locale] ?? hero.en;
 
@@ -386,6 +386,7 @@ const GAMES: Game[] = [
   { slug: "snowman-stack", emoji: "⛄", cat: "arcade", name: { ko: "눈사람 쌓기", en: "Snowman Stack", ja: "雪だるま積み", zh: "堆雪人", fr: "Bonhomme en équilibre", es: "Torre de muñecos de nieve" } },
   { slug: "firefly-keeper", emoji: "🏮", cat: "arcade", name: { ko: "반딧불 등지기", en: "Firefly Keeper", ja: "ほたるの灯守り", zh: "萤火守灯人", fr: "Gardien des lucioles", es: "Guardián de luciérnagas" } },
   { slug: "threshing-day", emoji: "🌾", cat: "arcade", name: { ko: "타작 마당", en: "Threshing Day", ja: "脱穀の庭", zh: "打谷场", fr: "Jour de battage", es: "Día de trilla" } },
+  { slug: "inwang-after-rain", emoji: "🏔️", cat: "arcade", name: { ko: "인왕 비 갠 뒤", en: "After the Rain on Inwang", ja: "雨上がりの仁王山", zh: "雨后仁王山", fr: "Inwang après la pluie", es: "Inwang tras la lluvia" } },
   { slug: "seodang-nap", emoji: "😴", cat: "arcade", name: { ko: "서당 몰래 졸기", en: "Sneaky Nap at Seodang", ja: "書堂でこっそり居眠り", zh: "书堂偷偷打瞌睡", fr: "Sieste en douce au seodang", es: "Siesta a escondidas en el seodang" } },
   { slug: "steel-dock", emoji: "🦾", cat: "arcade", name: { ko: "강철 부두 작전", en: "Steel Dock Ops", ja: "鋼鉄埠頭作戦", zh: "钢铁码头作战", fr: "Opération Quai d'acier", es: "Operación Muelle de Acero" } },
   { slug: "hanyang-timeslip", emoji: "⏳", cat: "arcade", name: { ko: "한양 타임슬립", en: "Hanyang Timeslip", ja: "漢陽タイムスリップ", zh: "汉阳时光穿越", fr: "Hanyang Timeslip", es: "Hanyang Timeslip" } },
@@ -441,6 +442,18 @@ const newReleasesLabel: Record<Locale, { sectionTitle: string; badge: string; su
 const newReleaseLabels = newReleasesLabel[locale] ?? newReleasesLabel.en;
 
 const NEW_RELEASES_CONFIG: Array<{ slug: string; tag: Record<Locale, string>; desc: Record<Locale, string> }> = [
+  {
+    slug: "inwang-after-rain",
+    tag: { ko: "수묵화 안개를 문질러 지우기", en: "Rub the mist off an ink painting", ja: "水墨画の霧をこすって消す", zh: "擦去水墨画里的雾", fr: "Effacer la brume d'un lavis", es: "Frota la niebla de una pintura a tinta" },
+    desc: {
+      ko: "지울수록 조선에서 서울, 2097년, 용궁 하늘까지 바뀌는 16단계",
+      en: "16 stages that slide from Joseon to Seoul, 2097 and a dragon sky",
+      ja: "消すほど朝鮮からソウル、2097年、竜の空へ変わる16段階",
+      zh: "越擦越从朝鲜变到首尔、2097年和龙宫天空的16关",
+      fr: "16 étapes qui passent de Joseon à Séoul, 2097 et un ciel de dragons",
+      es: "16 etapas que pasan de Joseon a Seúl, 2097 y un cielo de dragones",
+    },
+  },
   {
     slug: "seodang-nap",
     tag: { ko: "훈장님 몰래 꾹 눌러 졸기", en: "Doze while the teacher reads", ja: "先生のすきに押して居眠り", zh: "趁先生不注意按住打盹", fr: "Somnoler pendant que le maître lit", es: "Dormitar mientras el maestro lee" },

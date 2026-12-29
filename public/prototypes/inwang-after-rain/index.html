@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>인왕 비 갠 뒤</title>
+<link rel="canonical" href="https://game.oiyo.net/ko/inwang-after-rain/">
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#f6eee1;color:#26221e;font:bold min(4vw,2.1dvh) AppleMyungjo,"바탕",serif;overflow:hidden}
+main{height:100vh;height:100dvh;position:relative;touch-action:none;overflow:hidden}
+canvas{display:block;width:100%;height:100%;background:#f8f1e7}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+nav{position:absolute;bottom:max(env(safe-area-inset-bottom),1%);width:100%;display:flex;justify-content:space-between;padding:0 4%}
+nav button{width:48px;padding:10px}
+svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+[aria-pressed=true] .off{display:none}
+[aria-pressed=false] .on{display:none}
+[aria-pressed=false]{color:#93412e}
+dialog{width:min(86vw,360px);background:#faf3e8 url(art/0.webp) center bottom/300% 700%;color:inherit;border:1px solid #634a3790;text-align:center;padding:24px;box-shadow:0 12px 48px #251d1755;font-size:16px}
+dialog::backdrop{background:#251e1866;backdrop-filter:blur(4px)}
+h2{margin:0 0 14px}strong{display:block;font-size:42px;color:#a53722}dl{display:grid;grid-template-columns:1fr 1fr;text-align:left;line-height:1.9;border-block:1px solid #624e3b55;padding:10px 0}dd{margin:0;text-align:right}
+dialog button{width:100%;margin-top:6px;border:1px solid}#again{background:#302923;color:#fff8ec}
+output{display:block;overflow-wrap:anywhere;user-select:text}
+@media(min-aspect-ratio:2/3){
+ body:before{content:"";position:fixed;inset:-30px;background:url(art/0.webp) center/cover;filter:blur(20px);opacity:.5}
+ main{width:56.25dvh;margin:auto;box-shadow:0 0 50px #3b2c1e33}
+}
+</style>
+<main>
+<canvas aria-label="인왕 비 갠 뒤. 먹 원이 줄어들 때 산을 문질러 목표 비율을 채우거나 붉은 점의 표적을 모두 찾으세요."></canvas>
+<nav>
+<button id="sound" aria-label="소리"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+<button id="vib" aria-label="진동"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/><path class="on" d="M4 7v10M1 10v4m19-7v10m3-7v4"/><path class="off" d="M2 2l20 20"/></svg></button>
+</nav>
+</main>
+<dialog><h2></h2><strong></strong><dl></dl><button id="share">친구에게 도전장</button><button id="again">다시 하기</button><output></output></dialog>
+<script src="seed.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+<script type="module" src="oiyo-report.js"></script>
+</html>
