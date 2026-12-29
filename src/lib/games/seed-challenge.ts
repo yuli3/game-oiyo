@@ -68,7 +68,7 @@ export function buildChallengeUrl(options: BuildChallengeOptions): string {
   const { baseUrl = "", locale = "ko", slug, seed, score } = options;
   const encodedSeed = encodeSeed(seed);
   const cleanBase = baseUrl.replace(/\/+$/, "");
-  const path = `${cleanBase}/${locale}/games/${slug}`;
+  const path = `${cleanBase}/${locale}/${slug}/`;
 
   const params = new URLSearchParams();
   params.set("seed", encodedSeed);

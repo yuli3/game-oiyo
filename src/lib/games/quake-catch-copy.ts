@@ -12,7 +12,7 @@ export interface CatchCopy {
   pHit: (city: string) => string;
   grades: Record<CatchGrade, readonly string[]>; soggy: readonly string[];
   lead_: (sec: string) => string; late: string;
-  stageClear: string; lifeBack: string;
+  stageClear: string; stageMiss: string; fromStart: string; lifeBack: string;
   won: string; lost: string; ranks: Record<CatchRank, string>;
   perfects: string; bestCombo: string; stageLabel: string;
   again: string; share: string; copied: string; card: string; cardCall: string; cardDone: string; cardCopied: string; video: string; videoBusy: string;
@@ -23,8 +23,8 @@ export interface CatchCopy {
 export const CATCH_COPY: Record<Locale, CatchCopy> = {
   ko: {
     tabGame: "라면 지키기", tabLab: "자유 실험", tabs: "모드 고르기",
-    title: "라면 지키기", lead: "지진이 잇따라 와요. 큰 흔들림(S파)이 컵에 닿기 직전에 뚜껑을 덮으세요. 뚜껑은 김 때문에 1초쯤만 버텨요.",
-    safety: "상상으로 만든 지진이에요. 진짜 흔들리면 라면은 두고 머리부터 보호하세요.", safetyLink: "지진 행동요령 (국민재난안전포털)",
+    title: "라면 지키기", lead: "지진이 잇따라 와요. 큰 흔들림(S파)이 컵에 닿기 직전에 컵이나 아래 단추를 눌러 뚜껑을 덮으세요. 뚜껑은 김 때문에 1초쯤만 버텨요.",
+    safety: "땅속을 고르게 보고 계산한 가상 지진이에요. 진짜 흔들리면 라면은 두고 머리부터 보호하세요.", safetyLink: "지진 행동요령 (국민재난안전포털)",
     start: "시작하기", continueAt: (n) => `${n}단계부터 이어 하기`, pickStage: "단계 골라 연습하기", practice: "연습 중이라 최고 점수에는 안 들어가요", practiceDone: "연습 끝. 이제 처음부터 도전해 보세요",
     lives: "남은 라면", score: "점수", combo: "연속", best: "최고 점수", newBest: "최고 점수를 새로 썼어요",
     sound: "소리 켜기", mute: "소리 끄기",
@@ -32,10 +32,10 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     views: {
       rings: "파란 고리(P파)가 먼저, 주황 고리(S파)가 나중에 와요. 주황이 닿기 직전에!",
       fade: "주황 고리가 가다가 사라져요. 속도를 기억하세요.",
-      pOnly: "이번엔 파란 고리만 보여요. S파는 P파보다 1.7배 늦게 와요.",
-      listen: "이번엔 고리가 안 보여요. 빨간 점이 뜨면 '달그락'까지 시간을 세고, 그 1.7배가 되기 직전에 덮으세요. 1초에 달그락이면 1.7초예요.",
+      pOnly: "이번엔 파란 고리만 보여요. S파는 P파보다 시간이 1.7배 걸려요.",
+      listen: "고리가 안 보여요. 빨간 점이 뜨고 1초 만에 '달그락'하면, S파는 1.7초에 와요.",
     },
-    twin: "여진이 겹쳐 와요. 먼저 닿는 고리부터 보세요.",
+    twin: "다른 지진이 겹쳐 와요. 먼저 닿는 고리부터 보세요.",
     pHit: (c) => `${c}, 젓가락이 달그락`,
     grades: {
       perfect: ["국물 한 방울도 안 흘렸어요", "라면 장인이세요?", "뚜껑이 S파를 봤대요"],
@@ -45,7 +45,7 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     },
     soggy: ["김에 뚜껑이 들렸어요", "너무 일찍 덮었어요", "면이 불기 시작했어요"],
     lead_: (s) => `${s}초 전`, late: "늦음",
-    stageClear: "단계 통과", lifeBack: "깔끔하게 지켜서 라면 하나를 돌려받았어요",
+    stageMiss: "이번엔 다 쏟았어요", fromStart: "처음부터", stageClear: "단계 통과", lifeBack: "깔끔하게 지켜서 라면 하나를 돌려받았어요",
     won: "12단계 라면을 모두 지켰어요", lost: "오늘은 그냥 시켜 먹어요",
     ranks: { S: "국물 수호신", A: "뚜껑 장인", B: "분식집 단골", C: "면치기 연습생", D: "바닥 청소 담당" },
     perfects: "딱 맞춘 횟수", bestCombo: "최고 연속", stageLabel: "단계",
@@ -56,8 +56,8 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
   },
   en: {
     tabGame: "Save the noodles", tabLab: "Free lab", tabs: "Choose a mode",
-    title: "Save the noodles", lead: "The quakes keep coming. Put the lid on right before the big shake (the S-wave) reaches a cup. Steam pushes the lid off after about a second.",
-    safety: "These quakes are made up. If the ground really shakes, leave the noodles and protect your head.", safetyLink: "Earthquake safety steps (Korea's official portal)",
+    title: "Save the noodles", lead: "The quakes keep coming. Tap a cup, or its button, to close the lid right before the big shake (the S-wave) arrives. Steam pushes the lid off after about a second.",
+    safety: "These quakes are made up and use a simple, uniform ground model. If the ground really shakes, leave the noodles and protect your head.", safetyLink: "Earthquake safety steps (Korea's official portal)",
     start: "Start", continueAt: (n) => `Continue from stage ${n}`, pickStage: "Practise a stage", practice: "Practice run, so it won't count as your best", practiceDone: "Practice over. Now try it from the start",
     lives: "Cups left", score: "Score", combo: "Streak", best: "Best", newBest: "New personal best",
     sound: "Sound on", mute: "Sound off",
@@ -66,9 +66,9 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
       rings: "The blue ring (P-wave) comes first, the orange one (S-wave) later. Close it just before orange!",
       fade: "The orange ring vanishes on the way. Remember its speed.",
       pOnly: "Only the blue ring this time. The S-wave takes 1.7 times as long.",
-      listen: "No rings this time. When the red dot appears, count until the rattle. Close the lid just before 1.7 times that. A rattle at 1 second means 1.7 seconds.",
+      listen: "No rings this time. If it rattles 1 second after the red dot, the S-wave comes at 1.7 seconds.",
     },
-    twin: "Aftershocks overlap. Watch whichever ring gets there first.",
+    twin: "Another quake overlaps. Watch whichever ring gets there first.",
     pHit: (c) => `Chopsticks rattle in ${c}`,
     grades: {
       perfect: ["Not a drop spilled", "Are you a noodle master?", "The lid saw it coming"],
@@ -78,7 +78,7 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     },
     soggy: ["Steam popped the lid off", "Too early", "The noodles are going soft"],
     lead_: (s) => `${s}s early`, late: "Too late",
-    stageClear: "Stage clear", lifeBack: "Clean stage. You got a cup back",
+    stageMiss: "All spilled this time", fromStart: "From the start", stageClear: "Stage clear", lifeBack: "Clean stage. You got a cup back",
     won: "You saved the noodles in all 12 stages", lost: "Let's just order in today",
     ranks: { S: "Guardian of the broth", A: "Lid master", B: "Noodle bar regular", C: "Trainee slurper", D: "On mopping duty" },
     perfects: "Perfect lids", bestCombo: "Best streak", stageLabel: "Stage",
@@ -89,8 +89,8 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
   },
   ja: {
     tabGame: "ラーメンを守れ", tabLab: "自由実験", tabs: "モードを選ぶ",
-    title: "ラーメンを守れ", lead: "地震が次々に来ます。大きな揺れ(S波)がカップに届く直前にふたを閉めてください。ふたは湯気に押されて1秒ほどしかもちません。",
-    safety: "架空の地震です。本当に揺れたら、ラーメンは置いてまず頭を守ってください。", safetyLink: "地震のときの行動(韓国の公式防災サイト)",
+    title: "ラーメンを守れ", lead: "地震が次々に来ます。大きな揺れ(S波)がカップに届く直前に、カップか下のボタンを押してふたを閉めてください。ふたは湯気に押されて1秒ほどしかもちません。",
+    safety: "地下を一様とみなして計算した架空の地震です。本当に揺れたら、ラーメンは置いてまず頭を守ってください。", safetyLink: "地震のときの行動(韓国の公式防災サイト)",
     start: "はじめる", continueAt: (n) => `ステージ${n}から続ける`, pickStage: "ステージを選んで練習", practice: "練習中なのでベストスコアには入りません", practiceDone: "練習終わり。次は最初から挑戦してみましょう",
     lives: "残りのラーメン", score: "スコア", combo: "連続", best: "ベスト", newBest: "ベストスコア更新",
     sound: "音を出す", mute: "音を消す",
@@ -99,9 +99,9 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
       rings: "青い輪(P波)が先、オレンジの輪(S波)が後に来ます。オレンジが届く直前に!",
       fade: "オレンジの輪が途中で消えます。速さを覚えておきましょう。",
       pOnly: "今回は青い輪だけ。S波はP波の1.7倍の時間がかかります。",
-      listen: "今回は輪が見えません。赤い点が出たら「カタカタ」までの時間を数え、その1.7倍になる直前に閉めてください。1秒で鳴ったら1.7秒です。",
+      listen: "輪は見えません。赤い点から1秒で「カタカタ」なら、S波は1.7秒に来ます。",
     },
-    twin: "余震が重なります。先に届く輪から見てください。",
+    twin: "別の地震が重なります。先に届く輪から見てください。",
     pHit: (c) => `${c}で箸がカタカタ`,
     grades: {
       perfect: ["スープ一滴もこぼれず", "ラーメン職人ですか?", "ふたには見えていたようです"],
@@ -111,7 +111,7 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     },
     soggy: ["湯気でふたが開きました", "早すぎました", "麺がのび始めました"],
     lead_: (s) => `${s}秒前`, late: "間に合わず",
-    stageClear: "ステージクリア", lifeBack: "きれいに守ったのでラーメンが1つ戻りました",
+    stageMiss: "今回は全部こぼれました", fromStart: "最初から", stageClear: "ステージクリア", lifeBack: "きれいに守ったのでラーメンが1つ戻りました",
     won: "12ステージのラーメンをすべて守りました", lost: "今日は出前にしましょう",
     ranks: { S: "スープの守護神", A: "ふた職人", B: "ラーメン屋の常連", C: "すすり見習い", D: "床そうじ担当" },
     perfects: "ぴったりの回数", bestCombo: "最高連続", stageLabel: "ステージ",
@@ -122,8 +122,8 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
   },
   zh: {
     tabGame: "保住泡面", tabLab: "自由实验", tabs: "选择模式",
-    title: "保住泡面", lead: "地震一个接一个。请在强烈晃动(S波)到达泡面前的一刻盖上盖子。热气会把盖子顶开，只能撑一秒左右。",
-    safety: "这些地震是虚构的。真的摇晃时，请放下泡面，先护住头部。", safetyLink: "地震应对指南(韩国官方网站)",
+    title: "保住泡面", lead: "地震一个接一个。请在强烈晃动(S波)到达泡面前的一刻，点泡面或下方按钮盖上盖子。热气会把盖子顶开，只能撑一秒左右。",
+    safety: "这些是按均匀地层简单计算的虚构地震。真的摇晃时，请放下泡面，先护住头部。", safetyLink: "地震应对指南(韩国官方网站)",
     start: "开始", continueAt: (n) => `从第${n}关继续`, pickStage: "选关练习", practice: "练习模式，不计入最高分", practiceDone: "练习结束，现在从头挑战吧",
     lives: "剩余泡面", score: "得分", combo: "连续", best: "最高分", newBest: "刷新了最高分",
     sound: "打开声音", mute: "关闭声音",
@@ -132,9 +132,9 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
       rings: "蓝圈(P波)先到，橙圈(S波)后到。在橙圈到达前一刻盖上！",
       fade: "橙圈会在途中消失，记住它的速度。",
       pOnly: "这次只看得到蓝圈。S波用时是P波的1.7倍。",
-      listen: "这次看不到圈。红点出现后，数到“咔哒”响的时间，在它的1.7倍之前一刻盖上。1秒时响，就是1.7秒。",
+      listen: "这次看不到圈。红点出现1秒后“咔哒”响，S波就在1.7秒时到。",
     },
-    twin: "余震重叠而来，先看先到的那一圈。",
+    twin: "另一场地震重叠而来，先看先到的那一圈。",
     pHit: (c) => `${c}的筷子咔哒作响`,
     grades: {
       perfect: ["一滴汤都没洒", "你是泡面大师吗？", "盖子早就看见了"],
@@ -144,7 +144,7 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     },
     soggy: ["热气把盖子顶开了", "盖得太早了", "面开始变软了"],
     lead_: (s) => `提前${s}秒`, late: "太晚了",
-    stageClear: "过关", lifeBack: "守得漂亮，拿回一碗泡面",
+    stageMiss: "这次全洒了", fromStart: "从头开始", stageClear: "过关", lifeBack: "守得漂亮，拿回一碗泡面",
     won: "12关的泡面全都保住了", lost: "今天还是点外卖吧",
     ranks: { S: "汤汁守护神", A: "盖盖子大师", B: "面馆常客", C: "吸面实习生", D: "拖地负责人" },
     perfects: "完美次数", bestCombo: "最高连续", stageLabel: "关卡",
@@ -155,8 +155,8 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
   },
   fr: {
     tabGame: "Sauvez les nouilles", tabLab: "Labo libre", tabs: "Choisir un mode",
-    title: "Sauvez les nouilles", lead: "Les séismes s’enchaînent. Posez le couvercle juste avant que la grosse secousse (l’onde S) n’atteigne le bol. La vapeur le soulève au bout d’une seconde environ.",
-    safety: "Ces séismes sont imaginaires. Si le sol tremble vraiment, laissez les nouilles et protégez votre tête.", safetyLink: "Consignes en cas de séisme (portail officiel coréen)",
+    title: "Sauvez les nouilles", lead: "Les séismes s’enchaînent. Touchez le bol ou son bouton pour le couvrir juste avant que la grosse secousse (l’onde S) n’arrive. La vapeur le soulève au bout d’une seconde environ.",
+    safety: "Séismes imaginaires, calculés avec un sous-sol simplifié. Si le sol tremble vraiment, laissez les nouilles et protégez votre tête.", safetyLink: "Consignes en cas de séisme (portail officiel coréen)",
     start: "Commencer", continueAt: (n) => `Reprendre au niveau ${n}`, pickStage: "S’entraîner sur un niveau", practice: "Entraînement : ne compte pas pour le record", practiceDone: "Entraînement terminé. Tentez depuis le début",
     lives: "Bols restants", score: "Score", combo: "Série", best: "Record", newBest: "Nouveau record",
     sound: "Activer le son", mute: "Couper le son",
@@ -164,10 +164,10 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     views: {
       rings: "L’anneau bleu (onde P) arrive d’abord, l’orange (onde S) ensuite. Couvrez juste avant l’orange !",
       fade: "L’anneau orange disparaît en route. Retenez sa vitesse.",
-      pOnly: "Seul l’anneau bleu est visible. L’onde S met 1,7 fois plus de temps.",
-      listen: "Pas d’anneaux cette fois. Dès le point rouge, comptez jusqu’au cliquetis, puis couvrez juste avant 1,7 fois ce temps. Cliquetis à 1 seconde : 1,7 seconde.",
+      pOnly: "Seul l’anneau bleu est visible. L’onde S met 1,7 fois le temps de l’onde P.",
+      listen: "Plus d’anneaux. Cliquetis 1 seconde après le point rouge ? L’onde S arrive à 1,7 seconde.",
     },
-    twin: "Les répliques se chevauchent. Surveillez l’anneau qui arrive en premier.",
+    twin: "Un autre séisme se superpose. Surveillez l’anneau qui arrive en premier.",
     pHit: (c) => `Les baguettes tremblent à ${c}`,
     grades: {
       perfect: ["Pas une goutte renversée", "Maître des nouilles ?", "Le couvercle l’avait vu venir"],
@@ -177,9 +177,9 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     },
     soggy: ["La vapeur a soulevé le couvercle", "Trop tôt", "Les nouilles ramollissent"],
     lead_: (s) => `${s} s avant`, late: "Trop tard",
-    stageClear: "Niveau réussi", lifeBack: "Sans faute : vous récupérez un bol",
+    stageMiss: "Tout s’est renversé", fromStart: "Depuis le début", stageClear: "Niveau réussi", lifeBack: "Sans faute : vous récupérez un bol",
     won: "Les nouilles des 12 niveaux sont sauvées", lost: "Ce soir, on commande",
-    ranks: { S: "Gardien du bouillon", A: "Maître du couvercle", B: "Habitué du comptoir", C: "Apprenti slurpeur", D: "De corvée de serpillière" },
+    ranks: { S: "Gardien du bouillon", A: "Maître du couvercle", B: "Habitué du comptoir", C: "Apprenti gourmand", D: "De corvée de serpillière" },
     perfects: "Couvercles parfaits", bestCombo: "Meilleure série", stageLabel: "Niveau",
     again: "Rejouer", share: "Défier un ami sur cette partie", copied: "Lien copié", card: "Carte de résultat", cardCall: "Mêmes séismes. À vous ?", cardDone: "Carte enregistrée", cardCopied: "Carte copiée", video: "Enregistrer le meilleur moment", videoBusy: "Création de la vidéo",
     challenge: (s) => `Score à battre : ${s}`, beat: (d) => `${d} points devant votre ami`, behind: (d) => `Il manque ${d} points`,
@@ -188,8 +188,8 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
   },
   es: {
     tabGame: "Salva los fideos", tabLab: "Laboratorio libre", tabs: "Elegir modo",
-    title: "Salva los fideos", lead: "Los sismos no paran. Pon la tapa justo antes de que la sacudida fuerte (la onda S) llegue al vaso. El vapor la levanta en cosa de un segundo.",
-    safety: "Son sismos inventados. Si tiembla de verdad, deja los fideos y protégete la cabeza.", safetyLink: "Qué hacer en un sismo (portal oficial de Corea)",
+    title: "Salva los fideos", lead: "Los sismos no paran. Toca el vaso o su botón para taparlo justo antes de que llegue la sacudida fuerte (la onda S). El vapor la levanta en cosa de un segundo.",
+    safety: "Son sismos inventados, calculados con un subsuelo simplificado. Si tiembla de verdad, deja los fideos y protégete la cabeza.", safetyLink: "Qué hacer en un sismo (portal oficial de Corea)",
     start: "Empezar", continueAt: (n) => `Seguir desde el nivel ${n}`, pickStage: "Practicar un nivel", practice: "Es práctica: no cuenta para tu récord", practiceDone: "Fin de la práctica. Ahora inténtalo desde el principio",
     lives: "Vasos restantes", score: "Puntos", combo: "Racha", best: "Récord", newBest: "Nuevo récord",
     sound: "Activar sonido", mute: "Silenciar",
@@ -197,10 +197,10 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     views: {
       rings: "Primero llega el anillo azul (onda P) y después el naranja (onda S). ¡Tapa justo antes del naranja!",
       fade: "El anillo naranja desaparece a mitad de camino. Recuerda su velocidad.",
-      pOnly: "Esta vez solo se ve el azul. La onda S tarda 1,7 veces más.",
-      listen: "Esta vez no hay anillos. Cuando salga el punto rojo, cuenta hasta el traqueteo y tapa justo antes de 1,7 veces ese tiempo. Si suena en 1 segundo, son 1,7.",
+      pOnly: "Esta vez solo se ve el azul. La onda S tarda 1,7 veces lo que tarda la P.",
+      listen: "Sin anillos. Si suena 1 segundo después del punto rojo, la onda S llega a los 1,7 segundos.",
     },
-    twin: "Las réplicas se solapan. Mira el anillo que llegue primero.",
+    twin: "Se solapa otro sismo. Mira el anillo que llegue primero.",
     pHit: (c) => `Tiemblan los palillos en ${c}`,
     grades: {
       perfect: ["Ni una gota derramada", "¿Eres maestro del ramen?", "La tapa lo vio venir"],
@@ -210,7 +210,7 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     },
     soggy: ["El vapor levantó la tapa", "Demasiado pronto", "Los fideos se ablandan"],
     lead_: (s) => `${s} s antes`, late: "Tarde",
-    stageClear: "Nivel superado", lifeBack: "Nivel limpio: recuperas un vaso",
+    stageMiss: "Esta vez se derramó todo", fromStart: "Desde el principio", stageClear: "Nivel superado", lifeBack: "Nivel limpio: recuperas un vaso",
     won: "Salvaste los fideos en los 12 niveles", lost: "Hoy mejor pedimos comida",
     ranks: { S: "Guardián del caldo", A: "Maestro de la tapa", B: "Cliente habitual", C: "Aprendiz de sorbo", D: "Encargado de la fregona" },
     perfects: "Tapas perfectas", bestCombo: "Mejor racha", stageLabel: "Nivel",

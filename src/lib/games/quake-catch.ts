@@ -227,7 +227,8 @@ export function applyHappening(run: CatchRun, h: Happening): { run: CatchRun; po
   if (h.kind === "soggy") return { run: { ...run, combo: 0, clean: false }, points: 0 };
   const points = gradePoints(h.grade, run.combo);
   if (h.grade === "spill") {
-    const lives = run.lives - 1;
+    // 첫 단계는 익히는 곳이라 쏟아도 라면이 줄지 않는다.
+    const lives = run.stage === 0 ? run.lives : run.lives - 1;
     return { points, run: { ...run, lives, combo: 0, clean: false, outcome: lives <= 0 ? "lost" : "playing" } };
   }
   const combo = run.combo + 1;

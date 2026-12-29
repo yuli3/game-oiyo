@@ -111,6 +111,13 @@ describe("quake-wave-sim noodle guard", () => {
     expect(score(0.6).every((r) => catchRank(r) !== "S")).toBe(true);
   });
 
+  it("forgives spills in the first stage only", () => {
+    const event = makeCatchRound(3, 0).events[0];
+    const spill = { kind: "hit", at: 1, cup: 0, event, grade: "spill", leadSec: 0 } as const;
+    expect(applyHappening(startRun(0), spill).run.lives).toBe(3);
+    expect(applyHappening(startRun(1), spill).run.lives).toBe(2);
+  });
+
   it("reads back a saved run and refuses a broken one", () => {
     const run = { ...startRun(), stage: 4, score: 900 };
     expect(parseSavedRun(JSON.stringify({ seed: 9, run }))).toEqual({ seed: 9, run });

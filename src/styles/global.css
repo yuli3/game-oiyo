@@ -1251,3 +1251,8 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
 @keyframes mallow-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.09); } }
 .mallow-ready { animation: mallow-glow 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mallow-gain, .mallow-ready { animation: none; } }
+
+/* 라면 지키기(quake-wave-sim): 뚜껑 단추까지 첫 화면에 들어오도록 지도 높이를 창에 맞춘다. */
+.quake-noodle-stage { height: clamp(14rem, calc(100svh - 22rem), 28rem); }
+@media (min-width: 40rem) { .quake-noodle-stage { height: clamp(16rem, calc(100svh - 17rem), 27rem); } }
+@media (max-height: 480px) { .quake-noodle-stage { height: 15rem; } }

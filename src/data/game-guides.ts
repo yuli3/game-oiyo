@@ -8527,12 +8527,12 @@ GAME_GUIDES["quake-wave-sim"] = {
     es: "El Simulador de ondas sísmicas es una herramienta educativa en WebGL 2 que muestra la diferencia de llegada entre ondas P y S y cómo la profundidad influye en la intensidad.",
   },
   how: {
-    ko: "큰 흔들림(주황 고리, S파)이 컵에 닿기 직전에 뚜껑을 덮으세요. 뚜껑은 1초쯤만 버티니 너무 일찍 덮으면 열려 버려요. 여진이 잇따라 오니 그때마다 다시 덮어요. 「자유 실험」에서는 진앙과 규모, 깊이를 직접 바꿔 볼 수 있어요.",
-    en: "Put the lid on right before the big shake (the orange ring, the S-wave) reaches a cup. The lid only holds for about a second, so too early and it pops off. Aftershocks keep coming, so close it again each time. In the free lab you can set the epicenter, magnitude and depth yourself.",
-    ja: "大きな揺れ(オレンジの輪、S波)が街に届く直前にカップのふたを押してください。ふたは1秒ほどしかもたないので、早すぎると開いてしまいます。余震が続くので、そのたびに閉め直しましょう。「自由実験」では震央・規模・深さを自分で変えられます。",
-    zh: "在强烈晃动（橙圈，S波）到达城市前一刻点按泡面盖。盖子只能撑一秒左右，盖太早会被顶开。余震接连不断，每次都要重新盖上。在“自由实验”中可以自己调整震中、震级和深度。",
-    fr: "Touchez le bol juste avant que la grosse secousse (anneau orange, onde S) n’atteigne la ville. Le couvercle ne tient qu’une seconde environ : trop tôt, il se soulève. Les répliques s’enchaînent, recouvrez à chaque fois. Dans le labo libre, réglez vous-même l’épicentre, la magnitude et la profondeur.",
-    es: "Toca el vaso justo antes de que la sacudida fuerte (anillo naranja, onda S) llegue al vaso. La tapa aguanta solo un segundo: si es muy pronto, se abre. Las réplicas no paran, así que vuelve a taparlo cada vez. En el laboratorio libre puedes cambiar el epicentro, la magnitud y la profundidad.",
+    ko: "큰 흔들림(주황 고리, S파)이 컵에 닿기 직전에 뚜껑을 덮으세요. 뚜껑은 1초쯤만 버티니 너무 일찍 덮으면 열려 버려요. 지진이 잇따라 오니 그때마다 다시 덮어요. 「자유 실험」에서는 진앙과 규모, 깊이를 직접 바꿔 볼 수 있어요.",
+    en: "Put the lid on right before the big shake (the orange ring, the S-wave) reaches a cup. The lid only holds for about a second, so too early and it pops off. More quakes keep coming, so close it again each time. In the free lab you can set the epicenter, magnitude and depth yourself.",
+    ja: "大きな揺れ(オレンジの輪、S波)が街に届く直前にカップのふたを押してください。ふたは1秒ほどしかもたないので、早すぎると開いてしまいます。地震が続くので、そのたびに閉め直しましょう。「自由実験」では震央・規模・深さを自分で変えられます。",
+    zh: "在强烈晃动（橙圈，S波）到达城市前一刻点按泡面盖。盖子只能撑一秒左右，盖太早会被顶开。地震接连不断，每次都要重新盖上。在“自由实验”中可以自己调整震中、震级和深度。",
+    fr: "Touchez le bol juste avant que la grosse secousse (anneau orange, onde S) n’atteigne la ville. Le couvercle ne tient qu’une seconde environ : trop tôt, il se soulève. Les séismes s’enchaînent, recouvrez à chaque fois. Dans le labo libre, réglez vous-même l’épicentre, la magnitude et la profondeur.",
+    es: "Toca el vaso justo antes de que la sacudida fuerte (anillo naranja, onda S) llegue al vaso. La tapa aguanta solo un segundo: si es muy pronto, se abre. Los sismos no paran, así que vuelve a taparlo cada vez. En el laboratorio libre puedes cambiar el epicentro, la magnitud y la profundidad.",
   },
   rules: {
     ko: [

@@ -2,6 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import QuakeWavePage from "../../components/games/QuakeWavePage";
 import GameGuide from "../../components/GameGuide.astro";
+import { CATCH_COPY } from "../../lib/games/quake-catch-copy";
 import { locales } from "../../lib/i18n";
 import type { Locale } from "../../lib/i18n";
 
@@ -47,7 +48,7 @@ const meta: Record<Locale, { title: string; description: string }> = {
 const m = meta[locale] ?? meta.en;
 ---
 
-<BaseLayout title={m.title} description={m.description} heading={m.title.split(" — ")[0]}>
+<BaseLayout title={m.title} description={m.description} heading={`${CATCH_COPY[locale].title} · ${m.title.split(" — ")[0]}`}>
   <div class="py-4 sm:py-6">
     <QuakeWavePage client:load locale={locale} />
     <div class="mx-auto mt-8 max-w-3xl px-4">
