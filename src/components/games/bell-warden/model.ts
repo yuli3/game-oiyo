@@ -49,19 +49,19 @@ function detailTex(): T.DataTexture {
 }
 // one PBR material: vertex colour, roughness/metal/ao/emissive from the sculpt, triplanar micro detail, hit flash, rim, dissolve
 type V3 = [number, number, number];
-export interface SculptUniforms { uFlash: { value: number }; uEmis: { value: T.Color }; uRim: { value: T.Color }; uDis: { value: number }; uDetail: { value: T.Texture }; uScale: { value: number }; uBump: { value: number }; uTint: { value: T.Color }; uFin: { value: T.Vector4 }; uGlow: { value: T.Color } }
+export interface SculptUniforms { uFlash: { value: number }; uEmis: { value: T.Color }; uRim: { value: T.Color }; uDis: { value: number }; uDetail: { value: T.Texture }; uScale: { value: number }; uBump: { value: number }; uTint: { value: T.Color }; uFin: { value: T.Vector4 }; uGlow: { value: T.Color }; uWash: { value: T.Vector4 } }
 export type SculptMaterial = T.MeshStandardMaterial & { userData: { u: SculptUniforms } };
-/** uTint/uFin colour only the parts marked as blade: uFin = how much, roughness, metal, glowing cracks */
+/** uWash recolours everything (last number = how much). uTint/uFin colour only the parts marked as blade: uFin = how much, roughness, metal, glowing cracks */
 export function sculptMaterial({ scale = 3, rim = [0.1, 0.13, 0.2] as V3, emis = [1.9, 0.42, 0.045] as V3, bump = 0.7 } = {}): SculptMaterial {
   const m=new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:1,envMapIntensity:1}) as SculptMaterial;
-  m.userData.u={uFlash:{value:0},uEmis:{value:new T.Color(...emis)},uRim:{value:new T.Color(...rim)},uDis:{value:0},uDetail:{value:detailTex()},uScale:{value:scale},uBump:{value:bump},uTint:{value:new T.Color(1,1,1)},uFin:{value:new T.Vector4(0,.4,1,0)},uGlow:{value:new T.Color(0,0,0)}}
+  m.userData.u={uFlash:{value:0},uEmis:{value:new T.Color(...emis)},uRim:{value:new T.Color(...rim)},uDis:{value:0},uDetail:{value:detailTex()},uScale:{value:scale},uBump:{value:bump},uTint:{value:new T.Color(1,1,1)},uFin:{value:new T.Vector4(0,.4,1,0)},uGlow:{value:new T.Color(0,0,0)},uWash:{value:new T.Vector4(1,1,1,0)}}
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,m.userData.u)
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 mat;varying vec4 vMat;varying vec3 vRP;varying vec3 vRN;varying mat3 vNM;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMat=mat;vRP=position;vRN=normal;vNM=normalMatrix;')
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vMat;varying vec3 vRP;varying vec3 vRN;varying mat3 vNM;uniform float uFlash,uDis,uScale,uBump;uniform vec3 uEmis,uRim,uTint,uGlow;uniform vec4 uFin;float fin;uniform sampler2D uDetail;vec3 dT;')
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vMat;varying vec3 vRP;varying vec3 vRN;varying mat3 vNM;uniform float uFlash,uDis,uScale,uBump;uniform vec3 uEmis,uRim,uTint,uGlow;uniform vec4 uFin,uWash;float fin;uniform sampler2D uDetail;vec3 dT;')
     .replace('#include <color_fragment>',`vec3 tw=pow(abs(normalize(vRN)),vec3(4.));tw/=dot(tw,vec3(1.));
       vec3 dx=texture2D(uDetail,vRP.zy*uScale).xyz,dy=texture2D(uDetail,vRP.xz*uScale).xyz,dz=texture2D(uDetail,vRP.xy*uScale).xyz;
-      dT=dx*tw.x+dy*tw.y+dz*tw.z; fin=(1.-vColor.a)*uFin.x; vec3 vc=vColor.rgb*vColor.rgb; vc=mix(vc,uTint*(.25+dot(vc,vec3(.33))*1.5),fin); diffuseColor.rgb*=vc*(.35+1.3*dT.z)*(.75+.5*texture2D(uDetail,vRP.xz*uScale*3.1+vRP.y*uScale*2.3).z);
+      dT=dx*tw.x+dy*tw.y+dz*tw.z; fin=(1.-vColor.a)*uFin.x; vec3 vc=vColor.rgb*vColor.rgb; vc=mix(vc,uWash.rgb*(.12+dot(vc,vec3(.45,.4,.15)))*1.1,uWash.a); vc=mix(vc,uTint*(.25+dot(vc,vec3(.33))*1.5),fin); diffuseColor.rgb*=vc*(.35+1.3*dT.z)*(.75+.5*texture2D(uDetail,vRP.xz*uScale*3.1+vRP.y*uScale*2.3).z);
       if(uDis>0.){float dd=dT.z*1.1-uDis*1.05;if(dd<0.)discard;}`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(mix(vMat.x,uFin.y,fin*.8)+(dT.z-.5)*.3,.26,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(vMat.y,uFin.z*vMat.y,fin);')
     .replace('#include <normal_fragment_maps>',`{vec2 a=dx.xy*2.-1.,b2=dy.xy*2.-1.,c2=dz.xy*2.-1.;vec3 o=vec3(0.,a.y,a.x)*tw.x+vec3(b2.x,0.,b2.y)*tw.y+vec3(c2.x,c2.y,0.)*tw.z;normal=normalize(normal-normalize(vNM*o+1e-5)*length(o)*uBump*(gl_FrontFacing?1.:-1.));}`)
