@@ -148,6 +148,8 @@ const MAP_BTN_ACTIVE =
   "grid min-h-11 w-11 place-items-center rounded-xl bg-city-forest text-city-night-ink transition-transform duration-75 active:scale-95";
 const MENU_BTN =
   "flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-bold text-city-ink hover:bg-city-panel active:bg-city-panel";
+const MENU_BTN_WARN =
+  "flex min-h-11 items-center gap-3 rounded-xl bg-city-coral px-3 text-left text-sm font-bold text-city-night-ink";
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(Math.round(value));
@@ -187,6 +189,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   const [guideHidden, setGuideHidden] = useState(false);
   const [showEndModal, setShowEndModal] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [askNewMap, setAskNewMap] = useState(false);
   const [newBestRun, setNewBestRun] = useState(false);
   // 찾아온 손님 알림, 시민 말풍선, 좋은 이웃 표시, 밤 도시 사진.
   const [visitorNote, setVisitorNote] = useState<string | null>(null);
@@ -263,6 +266,10 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       setMode("campaign");
       const resumed = loadStageRun();
       const same = resumed !== null && resumed.spec.stage === link.stage && resumed.spec.seed === normalizeSeed(seed);
+      // 링크로 들어와도 하던 판은 그 단계 자리에 맡겨 둔다.
+      if (resumed && !same && resumed.actions > 0) {
+        storeStageRun(resumed, undefined, shelvedRunKey(resumed.spec.stage));
+      }
       setStageRun(same ? resumed : startStageRun(link.stage, seed));
       if (same) setNotice(t.resumedRun);
     } else {
@@ -1068,6 +1075,18 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     setMenuOpen(false);
     run();
   };
+  // 메뉴는 Esc로 닫히고, 짓던 도시가 있으면 새 지도는 한 번 더 눌러야 열린다.
+  useEffect(() => {
+    if (!menuOpen) {
+      setAskNewMap(false);
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   // 결과 창이 뜨면 자판도 그 안에 머물고, Esc로 닫으면 지도로 돌아간다.
   const endRef = useRef<HTMLDivElement>(null);
@@ -1331,9 +1350,17 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               </p>
               {mode === "campaign" ? (
                 <>
-                  <button type="button" className={MENU_BTN} onClick={fromMenu(() => launchStage(stageRun.spec.stage))}>
+                  <button
+                    type="button"
+                    className={askNewMap ? MENU_BTN_WARN : MENU_BTN}
+                    onClick={
+                      askNewMap || stageRun.actions === 0 || stageRun.phase !== "playing"
+                        ? fromMenu(() => launchStage(stageRun.spec.stage))
+                        : () => setAskNewMap(true)
+                    }
+                  >
                     <Shuffle className="size-4" aria-hidden="true" />
-                    {t.newRandomMap}
+                    <span aria-live="polite">{askNewMap ? t.newRandomMapSure : t.newRandomMap}</span>
                   </button>
                   <button type="button" className={MENU_BTN} onClick={fromMenu(switchToSandbox)}>
                     <Trees className="size-4" aria-hidden="true" />
@@ -1477,7 +1504,9 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                       {stageRun.phase === "cleared" ? t.clearTitle(stageRun.spec.stage) : t.failTitle}
                     </h3>
                   </div>
-                  <div className="isocity-end-rank flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-city-forest text-xl font-black text-city-night-ink">
+                  <div
+                    className={`isocity-end-rank flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-xl font-black text-city-night-ink ${stageRun.phase === "cleared" ? "bg-city-forest" : "bg-city-coral"}`}
+                  >
                     {stageRun.rank}
                   </div>
                 </div>

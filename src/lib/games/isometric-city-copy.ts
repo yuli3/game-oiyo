@@ -40,6 +40,7 @@ export interface IsometricCityCopy {
   prevStage: string;
   nextStage: string;
   newRandomMap: string;
+  newRandomMapSure: string;
   resetSandbox: string;
   resetSandboxConfirm: string;
   tools: Record<BuildTool, string>;
@@ -122,6 +123,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
     prevStage: "이전 단계",
     nextStage: "다음 단계",
     newRandomMap: "새 무작위 지도",
+    newRandomMapSure: "한 번 더 누르면 이 도시를 버려요",
     resetSandbox: "자유 도시 초기화",
     resetSandboxConfirm: "자유 도시를 비우고 새 마을부터 다시 시작할까요?",
     tools: { road: "도로", residential: "주거", commercial: "상업", park: "공원", civic: "공공", power: "전력", bulldoze: "철거" },
@@ -222,6 +224,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
     prevStage: "Previous stage",
     nextStage: "Next stage",
     newRandomMap: "New random map",
+    newRandomMapSure: "Tap again to leave this city",
     resetSandbox: "Reset free city",
     resetSandboxConfirm: "Clear your free-build city and start fresh?",
     tools: { road: "Road", residential: "Homes", commercial: "Shops", park: "Park", civic: "Civic", power: "Power", bulldoze: "Clear" },
@@ -322,6 +325,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
     prevStage: "前のステージ",
     nextStage: "次のステージ",
     newRandomMap: "新しいランダム地図",
+    newRandomMapSure: "もう一度押すとこの街を消します",
     resetSandbox: "自由都市を初期化",
     resetSandboxConfirm: "現在の自由都市を消して新しく始めますか？",
     tools: { road: "道路", residential: "住宅", commercial: "商業", park: "公園", civic: "公共", power: "電力", bulldoze: "撤去" },
@@ -422,6 +426,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
     prevStage: "上一关",
     nextStage: "下一关",
     newRandomMap: "换一张随机地图",
+    newRandomMapSure: "再点一次，放弃这座城市",
     resetSandbox: "重置自由城市",
     resetSandboxConfirm: "要清空当前自由城市并重新开始吗？",
     tools: { road: "道路", residential: "住宅", commercial: "商业", park: "公园", civic: "公共", power: "电力", bulldoze: "拆除" },
@@ -522,6 +527,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
     prevStage: "Niveau précédent",
     nextStage: "Niveau suivant",
     newRandomMap: "Nouvelle carte aléatoire",
+    newRandomMapSure: "Touchez encore pour quitter cette ville",
     resetSandbox: "Réinitialiser la ville libre",
     resetSandboxConfirm: "Effacer votre ville libre et recommencer ?",
     tools: { road: "Route", residential: "Maisons", commercial: "Magasin", park: "Parc", civic: "Public", power: "Énergie", bulldoze: "Démolir" },
@@ -622,6 +628,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
     prevStage: "Nivel anterior",
     nextStage: "Nivel siguiente",
     newRandomMap: "Nuevo mapa aleatorio",
+    newRandomMapSure: "Toca otra vez para dejar esta ciudad",
     resetSandbox: "Reiniciar ciudad libre",
     resetSandboxConfirm: "¿Borrar tu ciudad libre y empezar de cero?",
     tools: { road: "Vía", residential: "Casas", commercial: "Tienda", park: "Parque", civic: "Cívico", power: "Energía", bulldoze: "Demoler" },

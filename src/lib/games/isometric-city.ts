@@ -453,6 +453,8 @@ export function previewBuild(state: CityState, tool: BuildTool, x: number, z: nu
 }
 
 export function weatherAt(day: number, minuteOfDay: number): Weather {
+  // 처음 보는 아침은 늘 맑다.
+  if (day === 1 && minuteOfDay < 720) return "clear";
   const segment = Math.floor(minuteOfDay / 180);
   const hash = ((day * 1_103_515_245 + segment * 12_345) >>> 8) % 100;
   if (hash < 20) return "rain";

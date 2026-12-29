@@ -1279,6 +1279,25 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
 /* 짧은 폰에서는 사진을 낮추고, 「다음 단계」는 언제나 보이게 카드 아래에 붙인다. */
 @media (max-width: 767px) and (max-height: 860px) { .isocity-postcard { aspect-ratio: auto; height: clamp(3.5rem, 11svh, 6rem); margin-bottom: 0.5rem; } }
 .isocity-end-go { position: sticky; bottom: 0; z-index: 1; }
+@media (max-width: 767px) and (max-height: 620px) and (orientation: portrait) {
+  .isocity-postcard, .isocity-end-stats, .isocity-end-kicker { display: none; }
+  .isocity-end h3 { margin: 0; font-size: 1rem; }
+  .isocity-end-rank { width: 2rem; height: 2rem; font-size: 1rem; }
+  .isocity-end > div { padding: 0.5rem 0.75rem; }
+  .isocity-end > div > div > div { margin-top: 0.25rem; padding-block: 0.125rem; }
+  .isocity-end :is(.text-lg, .text-2xl) { font-size: 1rem; line-height: 1.25rem; }
+}
+@media (min-width: 1024px) and (max-height: 920px) {
+  .isocity-root { display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) 20rem; }
+  .isocity-map { grid-column: 1; grid-row: 1 / 4; }
+  .isocity-top, .isocity-goals, .isocity-dock { grid-column: 2; }
+  .isocity-dock { overflow-y: auto; }
+  .isocity-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .isocity-metrics { grid-column: 1; grid-row: 4; }
+  .isocity-extra, .isocity-tip > span + span { display: none; }
+  .isocity-top { gap: 0.25rem; padding-inline: 0.375rem 4rem; }
+  .isocity-tip > span { white-space: normal; }
+}
 @media (min-width: 768px) { .isocity-postcard { aspect-ratio: auto; } }
 @media (orientation: landscape) and (max-height: 520px) { .isocity-end-card { display: grid; max-width: 44rem; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 0.75rem; } .isocity-postcard { aspect-ratio: auto; height: 100%; margin-bottom: 0; } }
 @media (max-width: 359px) {
