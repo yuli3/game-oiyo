@@ -168,7 +168,8 @@ function run(target: HTMLElement, stage: Stage) {
   stage.last = performance.now();
   const tick = (now: number) => {
     if (!target.isConnected) { disposeCelebration(target); return; }
-    const dt = Math.min(50, now - stage.last);
+    // 무거운 화면 뒤 첫 프레임의 시각은 시작한 때보다 이를 수 있다. 음수면 반지름이 음수가 되어 멈춘다.
+    const dt = Math.max(0, Math.min(50, now - stage.last));
     stage.last = now;
     const rect = target.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);

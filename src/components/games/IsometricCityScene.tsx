@@ -1,139 +1,136 @@
-import { OrbitControls, OrthographicCamera } from "@react-three/drei";
-import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { usePlayFrameloop } from "../../lib/games/play-frameloop";
-import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
 import {
   Banknote,
   BriefcaseBusiness,
   Building2,
+  Check,
+  ChevronLeft,
+  ChevronRight,
   CirclePause,
   CirclePlay,
   CloudFog,
   CloudRain,
+  Compass,
+  Ellipsis,
   FastForward,
   Home,
   Landmark,
+  Layers,
+  Link2,
   Moon,
   Power,
   RotateCcw,
   Route,
-  Save,
   Share2,
-  Check,
+  Shuffle,
   Smile,
   Sparkles,
   Sun,
   Trash2,
   Trees,
+  Trophy,
   Users,
+  Volume2,
+  VolumeX,
+  X,
   Zap,
 } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import * as THREE from "three";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
-import { HorizontalTiltShiftShader } from "three/addons/shaders/HorizontalTiltShiftShader.js";
-import { VerticalTiltShiftShader } from "three/addons/shaders/VerticalTiltShiftShader.js";
-import { createTonePlayer, type TonePlayer } from "../../lib/games/tone";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Locale } from "../../lib/i18n";
 import { celebrate } from "../../lib/games/celebration";
-import { MobileHapticsPro } from "../../lib/games/engine-suite-unified";
-import { nativeHaptics } from "../../lib/haptics/native-bridge";
+import { createHaptics, readHapticsEnabled, type HapticKind, type Haptics } from "../../lib/games/haptics";
 import {
-  createShareCardCanvas,
-  copyShareCardToClipboard,
-  downloadShareCard,
-} from "../../lib/games/share-card";
-import {
-  BUILD_COST,
-  CITY_SAVE_KEY,
   GRID_SIZE,
-  type BuildTool,
-  type CityCell,
-  type CityState,
-  type GridPoint,
-  type SimulationSpeed,
+  BUILD_COST,
   citySummary,
-  createMobilityRoutes,
   createStarterCity,
   formatClock,
   getCell,
   isBuilding,
   jumpToTime,
-  parseCitySave,
   placeCell,
   placementReason,
-  serializeCity,
+  previewBuild,
   simulateCity,
   upgradeCell,
   upgradeCost,
+  type BuildTool,
+  type CityState,
+  type GridPoint,
+  type SimulationSpeed,
 } from "../../lib/games/isometric-city";
-import { freshVariant } from "../../lib/games/stage-variety";
-import { CITY_GOALS, CITY_GOAL_COUNT, CITY_GOAL_SLUG, cityGoalMet, cityGoalText, cityGoalValue } from "../../lib/games/isometric-city-goals";
+import { ISOMETRIC_CITY_COPY } from "../../lib/games/isometric-city-copy";
+import {
+  CITY_GOAL_COUNT,
+  CITY_GOAL_SLUG,
+  CITY_GOALS,
+  cityGoalMet,
+  cityGoalText,
+  cityGoalValue,
+} from "../../lib/games/isometric-city-goals";
+import {
+  CITY_FUSS_COPY,
+  FUSS_FUNDS,
+  FUSS_WISH,
+  chatterSpot,
+  chatterTopic,
+  comboTip,
+  fussProgress,
+  type CityFuss,
+} from "../../lib/games/isometric-city-fuss";
+import { IsometricCityRenderer, gridToWorld } from "../../lib/games/isometric-city-renderer";
+import {
+  clearStageRun,
+  emptyCampaignSave,
+  loadCampaignSave,
+  loadStageRun,
+  shelvedRunKey,
+  dropShelvedRun,
+  shelveStageRun,
+  recordStageClear,
+  storeCampaignSave,
+  storeLegacySandboxCity,
+  storeStageRun,
+  totalCampaignStars,
+  unlockedStageNumber,
+  type CityCampaignSave,
+} from "../../lib/games/isometric-city-save";
+import { createIsometricCitySfx, type IsometricCitySfx } from "../../lib/games/isometric-city-sfx";
+import {
+  CITY_STAGE_COUNT,
+  applyStagePlace,
+  applyStageUpgrade,
+  buildChallengeQuery,
+  isObjectiveMet,
+  normalizeSeed,
+  parseChallengeQuery,
+  stageDayLimitMinutes,
+  stageObjectiveValue,
+  startStageRun,
+  tickStageRun,
+  type CityStageRun,
+} from "../../lib/games/isometric-city-stages";
+import { usePrefersReducedMotion } from "../../lib/games/reduced-motion";
+import { recordAchievementEvent } from "../../lib/games/records";
+import {
+  copyShareCardToClipboard,
+  createShareCardCanvas,
+  downloadShareCard,
+} from "../../lib/games/share-card";
+import { challengeLinkLabel, shareCardLabel } from "../../lib/games/share-labels";
 import { loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
-import { shareCardLabel } from "../../lib/games/share-labels";
+import { freshVariant } from "../../lib/games/stage-variety";
+import { useClipboardShare } from "../../lib/games/use-clipboard-share";
 
-const CELL_SIZE = 2;
-const WORLD_SIZE = GRID_SIZE * CELL_SIZE;
-const BUILD_TOOLS: BuildTool[] = ["road", "residential", "commercial", "park", "civic", "power", "bulldoze"];
-
-export interface IsometricCitySceneCopy {
-  cityName: string;
-  funds: string;
-  population: string;
-  jobs: string;
-  power: string;
-  happiness: string;
-  day: string;
-  clear: string;
-  rain: string;
-  fog: string;
-  saved: string;
-  reset: string;
-  resetConfirm: string;
-  tools: Record<BuildTool, string>;
-  descriptions: Record<BuildTool, string>;
-  place: string;
-  rotate: string;
-  needsRoad: string;
-  occupied: string;
-  empty: string;
-  insufficient: string;
-  built: string;
-  demolished: string;
-  selected: string;
-  level: string;
-  upgrade: string;
-  maxLevel: string;
-  noSelection: string;
-  connected: string;
-  congestion: string;
-  balance: string;
-  citizens: string;
-  capacity: string;
-  pause: string;
-  play: string;
-  fast: string;
-  night: string;
-  dayTime: string;
-  tiltShift: string;
-  sound: string;
-}
-
-declare global { interface Window { webkitAudioContext?: typeof AudioContext } }
-
-interface Props {
-  copy: IsometricCitySceneCopy;
-  locale?: string;
-}
+const SLUG = "isometric-city";
+const BUILD_TOOLS: readonly BuildTool[] = [
+  "road",
+  "residential",
+  "commercial",
+  "park",
+  "civic",
+  "power",
+  "bulldoze",
+];
 
 const TOOL_ICONS = {
   road: Route,
@@ -145,1044 +142,1666 @@ const TOOL_ICONS = {
   bulldoze: Trash2,
 } as const;
 
-const formatMoney = (value: number) =>
-  new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(Math.round(value));
+const ICON_BTN =
+  "grid min-h-11 min-w-11 place-items-center rounded-xl text-city-ink transition-transform duration-75 hover:bg-city-panel active:scale-95 disabled:opacity-40";
+const MAP_BTN =
+  "grid min-h-11 w-11 place-items-center rounded-xl bg-city-paper/90 text-city-ink transition-transform duration-75 active:scale-95";
+const MAP_BTN_ACTIVE =
+  "grid min-h-11 w-11 place-items-center rounded-xl bg-city-forest text-city-night-ink transition-transform duration-75 active:scale-95";
+const MENU_BTN =
+  "flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-bold text-city-ink hover:bg-city-panel active:bg-city-panel";
+const MENU_BTN_WARN =
+  "flex min-h-11 items-center gap-3 rounded-xl bg-city-coral px-3 text-left text-sm font-bold text-city-night-ink";
 
-const formatSigned = (value: number) => `${value >= 0 ? "+" : "−"}${formatMoney(Math.abs(value))}`;
-
-function reasonMessage(reason: ReturnType<typeof placementReason>, copy: IsometricCitySceneCopy) {
-  if (reason === "needs-road") return copy.needsRoad;
-  if (reason === "occupied") return copy.occupied;
-  if (reason === "empty") return copy.empty;
-  if (reason === "funds") return copy.insufficient;
-  if (reason === "max-level") return copy.maxLevel;
-  if (reason === "bounds") return copy.empty;
-  return "";
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(Math.round(value));
 }
 
-export default function IsometricCityScene({ copy, locale = "en" }: Props) {
-  const [city, setCity] = useState<CityState>(() => createStarterCity(freshVariant()));
+function formatSigned(value: number): string {
+  return `${value >= 0 ? "+" : "−"}${formatNumber(Math.abs(value))}`;
+}
+
+export interface IsometricCitySceneProps {
+  locale: Locale;
+}
+
+export default function IsometricCityScene({ locale }: IsometricCitySceneProps) {
+  const t = ISOMETRIC_CITY_COPY[locale] ?? ISOMETRIC_CITY_COPY.en;
+  const fussCopy = CITY_FUSS_COPY[locale] ?? CITY_FUSS_COPY.en;
+  const reducedMotion = usePrefersReducedMotion();
+
+  // Deterministic initial SSR state (Stage 1, seed 101) — replaced on hydration with saved progress or ?stage&seed.
   const [hydrated, setHydrated] = useState(false);
+  const [mode, setMode] = useState<"campaign" | "sandbox">("campaign");
+  const [save, setSave] = useState<CityCampaignSave>(() => emptyCampaignSave());
+  const [stageRun, setStageRun] = useState<CityStageRun>(() => startStageRun(1, 101));
+  const [sandboxCity, setSandboxCity] = useState<CityState>(() => createStarterCity(0));
+  const [hasLegacyCity, setHasLegacyCity] = useState(false);
+  const [clearedLegacyGoals, setClearedLegacyGoals] = useState<number[]>([]);
+
   const [tool, setTool] = useState<BuildTool>("residential");
   const [hovered, setHovered] = useState<GridPoint | null>(null);
   const [selected, setSelected] = useState<GridPoint | null>(null);
+  // 손가락으로는 한 번 눌러 미리 보고, 「짓기」나 한 번 더 눌러 짓는다.
+  const [pending, setPending] = useState<GridPoint | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [coarse, setCoarse] = useState(false);
-  const [tiltShift, setTiltShift] = useState(false);
-  const frameloop = usePlayFrameloop(true);
-  const [sound, setSound] = useState(true);
-  const lastHover = useRef<string>("");
+  const [glEpoch, setGlEpoch] = useState(0);
+  const [webglFailed, setWebglFailed] = useState(false);
+  const [guideHidden, setGuideHidden] = useState(false);
+  const [showEndModal, setShowEndModal] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [askNewMap, setAskNewMap] = useState(false);
+  const [newBestRun, setNewBestRun] = useState(false);
+  // 찾아온 손님 알림, 시민 말풍선, 좋은 이웃 표시, 밤 도시 사진.
+  const [visitorNote, setVisitorNote] = useState<string | null>(null);
+  const [chatter, setChatter] = useState<{ key: number; text: string; x: number; z: number; h: number } | null>(null);
+  const [comboPop, setComboPop] = useState<{ key: number; text: string; x: number; z: number } | null>(null);
+  const [postcard, setPostcard] = useState<string | null>(null);
+  const [cardState, setCardState] = useState<null | "copied" | "downloaded">(null);
 
-  useEffect(() => {
-    const saved = parseCitySave(window.localStorage.getItem(CITY_SAVE_KEY));
-    if (saved) setCity({ ...saved, speed: 0 });
-    setHydrated(true);
+  const { copied: linkCopied, shareText: copyChallengeText } = useClipboardShare(2200);
+
+  const containerRef = useRef<HTMLElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rendererRef = useRef<IsometricCityRenderer | null>(null);
+  const sfxRef = useRef<IsometricCitySfx | null>(null);
+  const hapticsRef = useRef<Haptics | null>(null);
+  const playedRef = useRef(false);
+  const completedObjectivesRef = useRef(0);
+  const chatterRef = useRef<HTMLParagraphElement>(null);
+  const comboRef = useRef<HTMLParagraphElement>(null);
+  const fussShownRef = useRef(0);
+  /** 손님이 오면 지도가 그쪽으로 스르륵 옮겨 간다. 손을 대면 바로 멈춘다. */
+  const glideRef = useRef<{ x: number; z: number } | null>(null);
+  const postcardCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const prevPhaseRef = useRef<CityStageRun["phase"]>("playing");
+
+  const getSfx = useCallback((): IsometricCitySfx => {
+    if (!sfxRef.current) sfxRef.current = createIsometricCitySfx();
+    return sfxRef.current;
   }, []);
 
+  const buzz = useCallback((kind: HapticKind) => {
+    if (!readHapticsEnabled()) return;
+    if (!hapticsRef.current) hapticsRef.current = createHaptics();
+    hapticsRef.current.fire(kind);
+  }, []);
+
+  const markPlayed = useCallback(() => {
+    if (playedRef.current) return;
+    playedRef.current = true;
+    recordAchievementEvent(SLUG, "played");
+  }, []);
+
+  // 게임 위 제목 높이를 재서 첫 화면 안에 지도와 건설 단추가 함께 들어오게 한다.
+  useLayoutEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+    const fit = () => {
+      if (root.closest(".arcade-shell")) return;
+      const top = root.getBoundingClientRect().top + window.scrollY;
+      root.style.setProperty("--city-top", `${Math.round(Math.min(top, 220))}px`);
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+
+  // Hydrate saves (both v2 campaign and legacy v1 sandbox) and optional ?stage=N&seed=S challenge URL.
+  useEffect(() => {
+    const { campaign, legacy } = loadCampaignSave();
+    setSave(campaign);
+    setGuideHidden(campaign.onboardingDone);
+    if (legacy.sandboxCity) {
+      setSandboxCity(legacy.sandboxCity);
+      setHasLegacyCity(true);
+    } else {
+      setSandboxCity(createStarterCity(freshVariant()));
+    }
+    setClearedLegacyGoals(loadClearedStages(CITY_GOAL_SLUG, CITY_GOAL_COUNT));
+
+    const link = parseChallengeQuery(window.location.search);
+    if (link.stage !== null) {
+      const seed = link.seed ?? normalizeSeed();
+      setMode("campaign");
+      const resumed = loadStageRun();
+      const same = resumed !== null && resumed.spec.stage === link.stage && resumed.spec.seed === normalizeSeed(seed);
+      // 링크로 들어와도 하던 판은 그 단계 자리에 맡겨 둔다.
+      if (resumed && !same && resumed.actions > 0) {
+        shelveStageRun(resumed);
+      }
+      setStageRun(same ? resumed : startStageRun(link.stage, seed));
+      if (same) setNotice(t.resumedRun);
+    } else {
+      const targetStage = unlockedStageNumber(campaign);
+      const resumed = loadStageRun() ?? loadStageRun(undefined, shelvedRunKey(targetStage));
+      const seed = normalizeSeed();
+      setMode(campaign.mode === "sandbox" && legacy.sandboxCity ? "sandbox" : "campaign");
+      setStageRun(resumed ?? startStageRun(targetStage, seed));
+      if (resumed && resumed.actions > 0 && campaign.mode === "campaign") setNotice(t.resumedRun);
+    }
+
+    const sfx = getSfx();
+    sfx.setMuted(campaign.muted);
+    setHydrated(true);
+    return () => {
+      sfxRef.current?.close();
+      sfxRef.current = null;
+    };
+  }, [getSfx, t.resumedRun]);
+
+  // Persist campaign progress whenever save changes.
   useEffect(() => {
     if (!hydrated) return;
-    const timeout = window.setTimeout(() => {
-      try {
-        window.localStorage.setItem(CITY_SAVE_KEY, serializeCity(city));
-      } catch {
-        // Storage can be unavailable in hardened/private browser contexts.
-      }
-    }, 420);
-    return () => window.clearTimeout(timeout);
-  }, [city, hydrated]);
+    storeCampaignSave(save);
+  }, [save, hydrated]);
 
+  // 하던 판을 2초마다, 그리고 화면을 떠날 때 저장한다. 끝난 판은 지운다.
+  const runRef = useRef(stageRun);
+  runRef.current = stageRun;
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      setCity((current) => simulateCity(current, 0.25));
-    }, 250);
-    return () => window.clearInterval(interval);
-  }, []);
+    if (!hydrated) return;
+    const keep = () => {
+      const run = runRef.current;
+      if (run.phase === "playing") {
+        if (run.actions > 0) storeStageRun(run);
+      } else clearStageRun();
+    };
+    const id = window.setInterval(keep, 2000);
+    window.addEventListener("pagehide", keep);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("pagehide", keep);
+      keep();
+    };
+  }, [hydrated]);
 
+  // 자유 도시도 같은 방식으로 저장한다(옛 판과 같은 열쇠와 모양).
+  const sandboxRef = useRef(sandboxCity);
+  sandboxRef.current = sandboxCity;
+  useEffect(() => {
+    if (!hydrated || mode !== "sandbox") return;
+    const keep = () => storeLegacySandboxCity(sandboxRef.current);
+    const id = window.setInterval(keep, 2000);
+    window.addEventListener("pagehide", keep);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("pagehide", keep);
+      keep();
+    };
+  }, [hydrated, mode]);
+
+  // Detect touch/mobile viewport.
   useEffect(() => {
     const query = window.matchMedia("(pointer: coarse), (max-width: 640px)");
-    const update = () => {
-      setCoarse(query.matches);
-      if (query.matches) setTiltShift(false);
-    };
+    const update = () => setCoarse(query.matches);
     update();
     query.addEventListener?.("change", update);
     return () => query.removeEventListener?.("change", update);
   }, []);
 
+  // Clear toast notice automatically.
   useEffect(() => {
     if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(null), 2_200);
-    return () => window.clearTimeout(timeout);
+    const id = window.setTimeout(() => setNotice(null), 2600);
+    return () => window.clearTimeout(id);
   }, [notice]);
 
-  const summary = useMemo(() => citySummary(city), [city]);
-  const player = useRef<TonePlayer | null>(null);
-  const playCitySfx = useCallback(
-    (kind: "place" | "upgrade" | "bulldoze" | "error") => {
-      if (!sound) return;
-      player.current ??= createTonePlayer();
-      if (kind === "place") {
-        player.current.play(110, 0.09, 0.03);
-        window.setTimeout(() => player.current?.play(440, 0.11, 0.025), 25);
-        window.setTimeout(() => player.current?.play(660, 0.12, 0.02), 65);
-      } else if (kind === "upgrade") {
-        player.current.play(523.25, 0.12, 0.028);
-        window.setTimeout(() => player.current?.play(659.25, 0.12, 0.028), 60);
-        window.setTimeout(() => player.current?.play(783.99, 0.18, 0.03), 120);
-      } else if (kind === "bulldoze") {
-        player.current.play(160, 0.16, 0.035);
-        window.setTimeout(() => player.current?.play(82, 0.2, 0.035), 45);
+  // Active city snapshot for rendering & HUD.
+  const activeCity = mode === "campaign" ? stageRun.city : sandboxCity;
+  const summary = useMemo(() => citySummary(activeCity), [activeCity]);
+  const previewCell = pending ?? hovered;
+  const preview = useMemo(
+    () => (previewCell ? previewBuild(activeCity, tool, previewCell.x, previewCell.z) : null),
+    [activeCity, previewCell, tool],
+  );
+  const [spokenCell, setSpokenCell] = useState("");
+  const clock = formatClock(activeCity);
+  const isNight = clock.hour < 6 || clock.hour >= 19;
+
+  // Ambient soundscape sync (starts only after user interacts, respects mute & weather).
+  useEffect(() => {
+    if (!hydrated || !playedRef.current) return;
+    const playing = mode === "sandbox" ? sandboxCity.speed > 0 : stageRun.phase === "playing" && stageRun.city.speed > 0;
+    getSfx().setAmbience(playing && !save.muted, activeCity.weather);
+  }, [hydrated, mode, sandboxCity.speed, stageRun.phase, stageRun.city.speed, save.muted, activeCity.weather, getSfx]);
+
+  // Simulation heartbeat (250ms ticks).
+  useEffect(() => {
+    if (!hydrated) return;
+    const id = window.setInterval(() => {
+      if (mode === "campaign") {
+        setStageRun((cur) => tickStageRun(cur, 0.25));
       } else {
-        player.current.play(210, 0.1, 0.02);
+        setSandboxCity((cur) => simulateCity(cur, 0.25));
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [hydrated, mode]);
+
+  // Legacy sandbox goal tracking (keeps legacy `oiyo:stages:isometric-city` working seamlessly).
+  const legacyGoalText = cityGoalText(locale);
+  const allLegacyGoalsDone = clearedLegacyGoals.length >= CITY_GOAL_COUNT;
+  const legacyGoalIndex = nextOpenStage(clearedLegacyGoals, CITY_GOAL_COUNT);
+  const legacyGoal = CITY_GOALS[legacyGoalIndex];
+  const legacyGoalVal = cityGoalValue(sandboxCity, legacyGoal.metric);
+
+  useEffect(() => {
+    if (!hydrated || mode !== "sandbox" || allLegacyGoalsDone) return;
+    if (!cityGoalMet(sandboxCity, legacyGoalIndex)) return;
+    const next = markStageCleared(CITY_GOAL_SLUG, legacyGoalIndex, CITY_GOAL_COUNT);
+    setClearedLegacyGoals(next);
+    getSfx().milestone();
+    buzz("win");
+    if (containerRef.current) celebrate(containerRef.current, { preset: "coins" });
+    setNotice(next.length >= CITY_GOAL_COUNT ? legacyGoalText.allDone : legacyGoalText.reached(legacyGoalIndex + 1));
+  }, [sandboxCity, hydrated, mode, allLegacyGoalsDone, legacyGoalIndex, legacyGoalText, getSfx, buzz]);
+
+  // Detect objective milestone ticks and stage clear / fail transitions!
+  useEffect(() => {
+    if (!hydrated || mode !== "campaign") return;
+    const metCount = stageRun.spec.objectives.filter((o) => isObjectiveMet(stageRun.city, o)).length;
+    if (metCount > completedObjectivesRef.current && stageRun.phase === "playing") {
+      getSfx().milestone();
+      buzz("tap");
+    }
+    completedObjectivesRef.current = metCount;
+
+    if (prevPhaseRef.current === "playing" && stageRun.phase !== "playing") {
+      setShowEndModal(true);
+      dropShelvedRun(stageRun);
+      if (stageRun.phase === "cleared") {
+        getSfx().stageClear();
+        const night = { ...jumpToTime(stageRun.city, 21 * 60), weather: "clear" as const };
+        const shot = rendererRef.current?.snapshot({ ...renderInputRef.current, city: night }, 1200, 675) ?? null;
+        postcardCanvasRef.current = shot;
+        setPostcard(shot ? shot.toDataURL("image/jpeg", 0.86) : null);
+        buzz("win");
+        recordAchievementEvent(SLUG, "cleared");
+        if (containerRef.current) celebrate(containerRef.current, { preset: "coins" });
+        const stageIdx = stageRun.spec.stage - 1;
+        const prevBest = save.bestScore[stageIdx] ?? 0;
+        const beat = stageRun.score > prevBest;
+        setNewBestRun(beat);
+        if (beat) recordAchievementEvent(SLUG, "personal-best");
+        if (stageRun.stars >= 1 && stageRun.rank !== "F") {
+          setSave((cur) =>
+            recordStageClear(
+              cur,
+              stageRun.spec.stage,
+              stageRun.stars as 1 | 2 | 3,
+              stageRun.score,
+              stageRun.rank as "S" | "A" | "B" | "C",
+            ),
+          );
+        }
+      } else {
+        getSfx().stageFail();
+        buzz("fail");
+        setNewBestRun(false);
+      }
+    }
+    prevPhaseRef.current = stageRun.phase;
+  }, [hydrated, mode, stageRun, save.bestScore, getSfx, buzz]);
+
+  // First-1-minute onboarding step calculation (Stage 1 campaign).
+  const onboardingStep = useMemo(() => {
+    if (mode !== "campaign" || guideHidden || stageRun.spec.stage > 1 || stageRun.phase !== "playing") return 0;
+    if (stageRun.builtCount === 0) return 1;
+    if (stageRun.upgradedCount === 0 && stageRun.builtCount < 2) return 2;
+    return 3;
+  }, [mode, guideHidden, stageRun.phase, stageRun.spec.stage, stageRun.builtCount, stageRun.upgradedCount]);
+
+  // Active render ref so the WebGL2 requestAnimationFrame loop reads latest state cleanly without re-creating context.
+  const renderInputRef = useRef({
+    city: activeCity,
+    tool,
+    hovered: pending ?? hovered,
+    selected,
+    hintCell: onboardingStep === 1 ? stageRun.spec.hintCell : null,
+    coarse,
+    reducedMotion,
+    fuss: null as { kind: CityFuss["kind"]; at: GridPoint; shown: number } | null,
+  });
+  const fuss = mode === "campaign" ? stageRun.fuss : null;
+  const fussRef = useRef(fuss);
+  fussRef.current = fuss;
+  renderInputRef.current = {
+    city: activeCity,
+    tool,
+    hovered: pending ?? hovered,
+    selected,
+    hintCell: onboardingStep === 1 ? stageRun.spec.hintCell : null,
+    coarse,
+    reducedMotion,
+    fuss: null,
+  };
+
+  // Mount & drive custom WebGL2 PBR 3D renderer.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let renderer: IsometricCityRenderer;
+    try {
+      renderer = new IsometricCityRenderer(canvas, coarse);
+    } catch {
+      setWebglFailed(true);
+      return;
+    }
+    rendererRef.current = renderer;
+    let rafId = 0;
+    let last = 0;
+    const pin = (el: HTMLElement | null, h: number) => {
+      if (!el) return;
+      const p = renderer.projectCell(Number(el.dataset.x), Number(el.dataset.z), h);
+      if (!p) return;
+      // 말풍선이 지도 밖으로 잘리지 않게 안쪽으로 당긴다.
+      const half = el.offsetWidth / 2 + 6;
+      const x = Math.max(half, Math.min(canvas.clientWidth - half - 52, p.x));
+      const y = Math.max(el.offsetHeight + 54, Math.min(canvas.clientHeight - 8, p.y));
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+      el.style.visibility = "visible";
+    };
+    const loop = (now: number) => {
+      const visitor = fussRef.current;
+      const goal = visitor?.state === "active" ? 1 : 0;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      fussShownRef.current += (goal - fussShownRef.current) * Math.min(1, dt * 7);
+      const shown = fussShownRef.current;
+      const glide = glideRef.current;
+      if (glide) {
+        const k = renderInputRef.current.reducedMotion ? 1 : Math.min(1, dt * 3.2);
+        renderer.camera.panX += (glide.x - renderer.camera.panX) * k;
+        renderer.camera.panZ += (glide.z - renderer.camera.panZ) * k;
+        if (Math.hypot(glide.x - renderer.camera.panX, glide.z - renderer.camera.panZ) < 0.05) glideRef.current = null;
+      }
+      renderer.render(
+        { ...renderInputRef.current, fuss: visitor && shown > 0.02 ? { kind: visitor.kind, at: visitor.at, shown } : null },
+        now,
+      );
+      pin(chatterRef.current, Number(chatterRef.current?.dataset.h ?? 2));
+      pin(comboRef.current, 2.4);
+      rafId = window.requestAnimationFrame(loop);
+    };
+    rafId = window.requestAnimationFrame(loop);
+    // 폰에서 앱을 오래 내려 두면 그래픽 연결이 끊긴다. 돌아오면 화면을 다시 만든다.
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      window.cancelAnimationFrame(rafId);
+    };
+    const onRestored = () => setGlEpoch((n) => n + 1);
+    canvas.addEventListener("webglcontextlost", onLost);
+    canvas.addEventListener("webglcontextrestored", onRestored);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
+      window.cancelAnimationFrame(rafId);
+      renderer.dispose();
+      rendererRef.current = null;
+    };
+  }, [coarse, glEpoch]);
+
+  // 손님이 오고 가는 순간.
+  const prevFussRef = useRef<CityFuss["state"]>("waiting");
+  useEffect(() => {
+    if (!hydrated || !fuss) return;
+    const before = prevFussRef.current;
+    prevFussRef.current = fuss.state;
+    if (before === fuss.state) return;
+    if (before === "waiting" && fuss.state === "active") {
+      if (playedRef.current) getSfx().visitor();
+      setVisitorNote(fussCopy.arrive[fuss.kind]);
+      const spot = gridToWorld(fuss.at.x, fuss.at.z);
+      glideRef.current = { x: spot.x * 0.85, z: spot.z * 0.85 };
+    } else if (before === "active" && fuss.state === "done") {
+      getSfx().visitorGone();
+      buzz("win");
+      setVisitorNote(`${fussCopy.done[fuss.kind]} +$${formatNumber(FUSS_FUNDS)}`);
+      if (containerRef.current) celebrate(containerRef.current, { preset: "sparks" });
+    }
+  }, [hydrated, fuss, fussCopy, getSfx, buzz]);
+  useEffect(() => {
+    if (!visitorNote) return;
+    const id = window.setTimeout(() => setVisitorNote(null), 6500);
+    return () => window.clearTimeout(id);
+  }, [visitorNote]);
+  useEffect(() => {
+    if (!comboPop) return;
+    const id = window.setTimeout(() => setComboPop(null), 1500);
+    return () => window.clearTimeout(id);
+  }, [comboPop]);
+
+  // 시민들이 5초마다 한마디씩 한다. 멈춰 두거나, 결과를 보거나, 첫 안내를 읽는 동안은 조용하다(말풍선이 안내 글을 가렸다).
+  const cityRef = useRef(activeCity);
+  cityRef.current = activeCity;
+  const visiting = fuss?.state === "active";
+  const chatting = hydrated && onboardingStep === 0 && activeCity.speed > 0 && !showEndModal && (mode === "sandbox" || stageRun.phase === "playing");
+  useEffect(() => {
+    if (!chatting) {
+      setChatter(null);
+      return;
+    }
+    // 손님이 막 왔으면 손님이 먼저 말한다. 아니면 아무 말에서나 시작한다.
+    let turn = visiting ? 0 : 1 + Math.floor(Math.random() * 12) * 2;
+    let hide = 0;
+    const speak = () => {
+      const city = cityRef.current;
+      const visitor = fussRef.current ?? undefined;
+      const topic = chatterTopic(city, citySummary(city), visitor, turn);
+      const spot = chatterSpot(city, visitor, topic, turn);
+      const lines = fussCopy.chatter[topic];
+      if (spot) setChatter({ key: turn, text: lines[Math.floor(turn / 2) % lines.length]!, ...spot });
+      turn += 1;
+      hide = window.setTimeout(() => setChatter(null), 3600);
+    };
+    const first = window.setTimeout(speak, visiting ? 1600 : 2500);
+    const id = window.setInterval(speak, 5200);
+    return () => {
+      window.clearTimeout(first);
+      window.clearTimeout(hide);
+      window.clearInterval(id);
+    };
+  }, [chatting, visiting, fussCopy]);
+
+  const reasonToText = useCallback(
+    (reason: ReturnType<typeof placementReason>): string => {
+      if (reason === "needs-road") return t.needsRoad;
+      if (reason === "occupied") return t.occupied;
+      if (reason === "empty") return t.empty;
+      if (reason === "funds") return t.insufficient;
+      if (reason === "max-level") return t.maxLevel;
+      return t.empty;
+    },
+    [t],
+  );
+
+  // Tile tap/click handler: selects cell; if occupied building tapped with non-bulldoze tool, focuses it for easy upgrade!
+  const handleCellAction = useCallback(
+    (x: number, z: number, touch = false) => {
+      markPlayed();
+      const sfx = getSfx();
+      const currentCell = getCell(activeCity, x, z);
+
+      // Tapping an existing building with a build tool selects it (second tap upgrades on mobile!).
+      if (tool !== "bulldoze" && currentCell && isBuilding(currentCell.kind)) {
+        setPending(null);
+        const alreadySelected = selected && selected.x === x && selected.z === z;
+        setSelected({ x, z });
+        if (alreadySelected) {
+          if (mode === "campaign") {
+            const { run: nextRun, result } = applyStageUpgrade(stageRun, x, z);
+            if (!result.ok) {
+              sfx.deny();
+              buzz("fail");
+              setNotice(reasonToText(result.reason));
+              return;
+            }
+            setStageRun(nextRun);
+          } else {
+            const result = upgradeCell(sandboxCity, x, z);
+            if (!result.ok) {
+              sfx.deny();
+              buzz("fail");
+              setNotice(reasonToText(result.reason));
+              return;
+            }
+            setSandboxCity(result.state);
+          }
+          rendererRef.current?.triggerPunch(0.24);
+          sfx.upgrade();
+          buzz("win");
+          setNotice(t.upgraded);
+        } else {
+          sfx.select();
+          buzz("tap");
+        }
+        return;
+      }
+
+      if (touch && !(pending && pending.x === x && pending.z === z)) {
+        const reason = placementReason(activeCity, tool, x, z);
+        if (reason !== "ok" && reason !== "funds") {
+          setPending(null);
+          sfx.deny();
+          setNotice(reasonToText(reason));
+          return;
+        }
+        setSelected(null);
+        setPending({ x, z });
+        setNotice(null);
+        sfx.select();
+        buzz("tap");
+        return;
+      }
+
+      if (mode === "campaign") {
+        const { run: nextRun, result } = applyStagePlace(stageRun, tool, x, z);
+        if (!result.ok) {
+          sfx.deny();
+          buzz("fail");
+          setNotice(reasonToText(result.reason));
+          return;
+        }
+        setStageRun(nextRun);
+        if (nextRun.combo > stageRun.combo && nextRun.combo >= 2) {
+          sfx.combo(nextRun.combo);
+          setComboPop({ key: nextRun.actions, text: `${fussCopy.combo(nextRun.combo)} +$${comboTip(nextRun.combo)}`, x, z });
+        }
+      } else {
+        const result = placeCell(sandboxCity, tool, x, z);
+        if (!result.ok) {
+          sfx.deny();
+          buzz("fail");
+          setNotice(reasonToText(result.reason));
+          return;
+        }
+        setSandboxCity(result.state);
+      }
+
+      setPending(null);
+      setSelected(tool === "bulldoze" || tool === "road" ? null : { x, z });
+      rendererRef.current?.triggerPunch(tool === "bulldoze" ? 0.35 : 0.18);
+      if (tool === "bulldoze") {
+        sfx.bulldoze();
+        buzz("place");
+        setNotice(t.demolished);
+      } else if (tool === "road") {
+        sfx.placeRoad();
+        buzz("place");
+        setNotice(t.built);
+      } else if (tool === "park") {
+        sfx.placePark();
+        buzz("place");
+        setNotice(t.built);
+      } else {
+        sfx.placeBuilding();
+        buzz("place");
+        setNotice(t.built);
       }
     },
-    [sound]
+    [activeCity, buzz, getSfx, markPlayed, mode, pending, reasonToText, sandboxCity, selected, stageRun, t, tool, fussCopy],
   );
-  useEffect(() => () => player.current?.close(), []);
-  // City goals (2026-11-22): 30 stages in order; the first one not met is shown in the HUD.
-  const goalText = cityGoalText(locale);
-  const [clearedGoals, setClearedGoals] = useState<number[]>([]);
-  useEffect(() => { setClearedGoals(loadClearedStages(CITY_GOAL_SLUG, CITY_GOAL_COUNT)); }, []);
-  const allGoalsDone = clearedGoals.length >= CITY_GOAL_COUNT;
-  const goalIndex = nextOpenStage(clearedGoals, CITY_GOAL_COUNT);
-  const goal = CITY_GOALS[goalIndex];
-  const goalValue = cityGoalValue(city, goal.metric);
-  useEffect(() => {
-    if (!hydrated || allGoalsDone || !cityGoalMet(city, goalIndex)) return;
-    const next = markStageCleared(CITY_GOAL_SLUG, goalIndex, CITY_GOAL_COUNT);
-    setClearedGoals(next);
-    setNotice(next.length >= CITY_GOAL_COUNT ? goalText.allDone : goalText.reached(goalIndex + 1));
-    if (containerRef.current) celebrate(containerRef.current, { preset: "coins" });
-    nativeHaptics.trigger("levelUp");
-  }, [city, hydrated, goalIndex, allGoalsDone]);
-  const clock = formatClock(city);
-  const selectedCell = selected ? getCell(city, selected.x, selected.z) : undefined;
-  const weatherLabel = city.weather === "rain" ? copy.rain : city.weather === "fog" ? copy.fog : copy.clear;
-  const WeatherIcon = city.weather === "rain" ? CloudRain : city.weather === "fog" ? CloudFog : Sun;
-  const night = clock.hour < 6 || clock.hour >= 19;
-  const containerRef = useRef<HTMLElement>(null);
-  const [shareCardCopied, setShareCardCopied] = useState(false);
 
-  const handleShareCard = useCallback(async () => {
-    if (containerRef.current) {
-      celebrate(containerRef.current, { preset: "coins" });
+  const handleUpgradeSelected = useCallback(() => {
+    if (!selected) return;
+    markPlayed();
+    const sfx = getSfx();
+    if (mode === "campaign") {
+      const { run: nextRun, result } = applyStageUpgrade(stageRun, selected.x, selected.z);
+      if (!result.ok) {
+        sfx.deny();
+        buzz("fail");
+        setNotice(reasonToText(result.reason));
+        return;
+      }
+      setStageRun(nextRun);
+    } else {
+      const result = upgradeCell(sandboxCity, selected.x, selected.z);
+      if (!result.ok) {
+        sfx.deny();
+        buzz("fail");
+        setNotice(reasonToText(result.reason));
+        return;
+      }
+      setSandboxCity(result.state);
     }
-    const canvas = createShareCardCanvas({
-      title: "Isometric City 3D",
-      subtitle: `${copy.cityName} · DAY ${clock.day}`,
-      score: `${summary.population.toLocaleString()} ${copy.citizens}`,
-      slug: "isometric-city",
+    rendererRef.current?.triggerPunch(0.24);
+    sfx.upgrade();
+    buzz("win");
+    if (containerRef.current) celebrate(containerRef.current, { preset: "sparks" });
+    setNotice(t.upgraded);
+  }, [buzz, getSfx, markPlayed, mode, reasonToText, sandboxCity, selected, stageRun, t.upgraded]);
+
+  // Pointer orbit/pan/tap + wheel zoom + 2-finger touch pinch zoom on the WebGL2 canvas.
+  const pointerStateRef = useRef<{
+    active: Map<number, { x: number; y: number }>;
+    downX: number;
+    downY: number;
+    moved: boolean;
+    pinchDist: number;
+    turning: boolean;
+  }>({ active: new Map(), downX: 0, downY: 0, moved: false, pinchDist: 0, turning: false });
+
+  // 지도를 화면에서 dx·dy만큼 끈다.
+  const panBy = (dx: number, dy: number, height: number) => {
+    const cam = rendererRef.current?.camera;
+    if (!cam) return;
+    const perPx = (cam.zoom * 2) / Math.max(1, height);
+    const across = -dx * perPx;
+    const along = (-dy * perPx) / Math.sin(cam.pitch);
+    const limit = (v: number) => Math.max(-14, Math.min(14, v));
+    cam.panX = limit(cam.panX + across * Math.cos(cam.yaw) + along * Math.sin(cam.yaw));
+    cam.panZ = limit(cam.panZ - across * Math.sin(cam.yaw) + along * Math.cos(cam.yaw));
+  };
+
+  const onCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    markPlayed();
+    glideRef.current = null;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const ps = pointerStateRef.current;
+    ps.active.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ps.active.size === 1) {
+      ps.downX = e.clientX;
+      ps.downY = e.clientY;
+      ps.moved = false;
+      ps.turning = e.button === 2 || e.shiftKey;
+    } else if (ps.active.size === 2) {
+      const pts = [...ps.active.values()];
+      ps.pinchDist = Math.hypot(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y);
+      ps.moved = true;
+    }
+  };
+
+  const onCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+    const ps = pointerStateRef.current;
+    if (ps.active.has(e.pointerId)) {
+      const prev = ps.active.get(e.pointerId)!;
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      ps.active.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (ps.active.size === 2) {
+        const pts = [...ps.active.values()];
+        const dist = Math.hypot(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y);
+        if (ps.pinchDist > 10 && dist > 10) {
+          renderer.camera.zoom = Math.max(9, Math.min(27, renderer.camera.zoom * (ps.pinchDist / dist)));
+        }
+        ps.pinchDist = dist;
+        // 두 손가락을 함께 밀면 지도가 따라온다. 확대한 채 가장자리까지 볼 수 있게.
+        panBy(dx / 2, dy / 2, e.currentTarget.clientHeight);
+        return;
+      }
+
+      if (Math.hypot(e.clientX - ps.downX, e.clientY - ps.downY) > 7) {
+        ps.moved = true;
+      }
+      if (ps.moved && !ps.turning) panBy(dx, dy, e.currentTarget.clientHeight);
+      else if (ps.moved) {
+        renderer.camera.yaw -= dx * 0.007;
+        renderer.camera.pitch = Math.max(0.42, Math.min(0.95, renderer.camera.pitch + dy * 0.004));
+      }
+      return;
+    }
+    const cell = renderer.pickCell(e.clientX, e.clientY);
+    setHovered((cur) => {
+      if (!cell && !cur) return cur;
+      if (cell && cur && cell.x === cur.x && cell.z === cur.z) return cur;
+      return cell;
+    });
+  };
+
+  const onCanvasPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const ps = pointerStateRef.current;
+    const wasSingleTap = ps.active.size === 1 && !ps.moved && !ps.turning && e.type !== "pointercancel";
+    ps.active.delete(e.pointerId);
+    if (wasSingleTap && rendererRef.current) {
+      const cell = rendererRef.current.pickCell(e.clientX, e.clientY);
+      if (cell) handleCellAction(cell.x, cell.z, e.pointerType !== "mouse");
+      else {
+        setSelected(null);
+        setPending(null);
+      }
+    }
+  };
+
+  // 지도 위에서 굴린 휠은 지도만 키우고 줄인다. React의 onWheel은 페이지 스크롤을 막지 못해 직접 단다.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const cam = rendererRef.current?.camera;
+      if (cam) cam.zoom = Math.max(9, Math.min(27, cam.zoom * (e.deltaY > 0 ? 1.08 : 0.92)));
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", onWheel);
+  }, [webglFailed]);
+
+  // 자판: 화살표는 화면에 보이는 방향대로 칸을 옮기고, Enter로 짓고, Esc로 거둔다. 1~7은 건물 고르기.
+  const onCanvasKeyDown = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const at = pending ?? hovered ?? selected;
+    const arrow = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+    if (arrow) {
+      e.preventDefault();
+      markPlayed();
+      const quarter = Math.round(((rendererRef.current?.camera.yaw ?? 0) - 0.01) / (Math.PI / 2)) * (Math.PI / 2);
+      const [right, down] = arrow as [number, number];
+      const dx = Math.round(right * Math.cos(quarter) + down * Math.sin(quarter));
+      const dz = Math.round(-right * Math.sin(quarter) + down * Math.cos(quarter));
+      const hint = stageRun.spec.hintCell;
+      const start = at ?? (mode === "campaign" && hint ? { x: hint.x - dx, z: hint.z - dz } : { x: GRID_SIZE >> 1, z: GRID_SIZE >> 1 });
+      const keep = (v: number) => Math.max(0, Math.min(GRID_SIZE - 1, v));
+      const next = { x: keep(start.x + dx), z: keep(start.z + dz) };
+      setPending(null);
+      setSelected(null);
+      setHovered(next);
+      const cell = getCell(activeCity, next.x, next.z);
+      const effect = previewBuild(activeCity, tool, next.x, next.z);
+      const deltas: [string, number][] = effect
+        ? [[t.capacity, effect.homes], [t.jobs, effect.jobs], [t.happiness, effect.happiness], [t.power, effect.power]]
+        : [];
+      setSpokenCell(
+        [
+          `${next.x + 1}, ${next.z + 1}`,
+          !cell || cell.kind === "grass" ? t.emptyLot : `${t.tools[cell.kind]}${cell.kind === "road" ? "" : ` ${t.level(cell.level)}`}`,
+          ...deltas.filter(([, v]) => v !== 0).map(([label, v]) => `${label} ${v > 0 ? "+" : ""}${v}`),
+        ].join(". "),
+      );
+      const spot = gridToWorld(next.x, next.z);
+      glideRef.current = { x: spot.x * 0.6, z: spot.z * 0.6 };
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (at && !e.repeat) handleCellAction(at.x, at.z);
+    } else if (e.key === "Escape") {
+      setPending(null);
+      setHovered(null);
+      setSelected(null);
+    } else if (/^[1-7]$/.test(e.key)) {
+      markPlayed();
+      getSfx().select();
+      setTool(BUILD_TOOLS[Number(e.key) - 1]!);
+    }
+  };
+
+  // Stage & mode transitions.
+  const launchStage = useCallback(
+    (stageNum: number, seed?: number, resume = false) => {
+      markPlayed();
+      // 짓던 도시는 버리지 않고 그 단계 자리에 맡겨 두었다가, 돌아오면 이어 한다.
+      const leaving = runRef.current;
+      if (leaving.phase === "playing" && leaving.actions > 0 && leaving.spec.stage !== stageNum) {
+        shelveStageRun(leaving);
+      }
+      const shelved = resume ? loadStageRun(undefined, shelvedRunKey(stageNum)) : null;
+      if (shelved) clearStageRun(undefined, shelvedRunKey(stageNum));
+      else if (leaving.spec.stage === stageNum) dropShelvedRun(leaving);
+      const fresh = shelved ?? startStageRun(stageNum, normalizeSeed(seed));
+      completedObjectivesRef.current = fresh.spec.objectives.filter((o) => isObjectiveMet(fresh.city, o)).length;
+      prevPhaseRef.current = "playing";
+      prevFussRef.current = fresh.fuss.state;
+      fussShownRef.current = 0;
+      glideRef.current = null;
+      postcardCanvasRef.current = null;
+      setPostcard(null);
+      setVisitorNote(null);
+      setComboPop(null);
+      setMode("campaign");
+      setStageRun(fresh);
+      setSelected(null);
+      setPending(null);
+      setHovered(null);
+      if (shelved) {
+        storeStageRun(shelved);
+        setNotice(t.resumedRun);
+      } else {
+        clearStageRun();
+        setNotice(null);
+      }
+      // 링크로 들어온 뒤 다른 판을 열면 주소의 옛 단계 번호를 지운다.
+      if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+      setShowEndModal(false);
+      setNewBestRun(false);
+      setSave((cur) => ({ ...cur, mode: "campaign", lastStage: fresh.spec.stage, lastSeed: fresh.spec.seed }));
+      getSfx().select();
+    },
+    [getSfx, markPlayed, t.resumedRun],
+  );
+
+  const switchToSandbox = useCallback(() => {
+    markPlayed();
+    setMode("sandbox");
+    setShowEndModal(false);
+    setSelected(null);
+    setPending(null);
+    setSave((cur) => ({ ...cur, mode: "sandbox" }));
+    getSfx().select();
+    if (hasLegacyCity) setNotice(t.legacyLoaded);
+  }, [getSfx, hasLegacyCity, markPlayed, t.legacyLoaded]);
+
+  // 자유 도시에서 돌아올 때는 하던 단계 그대로 이어 한다.
+  const backToStages = () => {
+    markPlayed();
+    setMode("campaign");
+    setSelected(null);
+    setPending(null);
+    setSave((cur) => ({ ...cur, mode: "campaign" }));
+    getSfx().select();
+  };
+
+  const changeSpeed = (speed: SimulationSpeed) => {
+    markPlayed();
+    getSfx().select();
+    if (mode === "campaign") {
+      setStageRun((cur) => ({ ...cur, city: { ...cur.city, speed } }));
+    } else {
+      setSandboxCity((cur) => ({ ...cur, speed }));
+    }
+  };
+
+  const toggleDayNight = () => {
+    markPlayed();
+    getSfx().select();
+    const targetMinute = isNight ? 9 * 60 + 30 : 21 * 60;
+    if (mode === "campaign") {
+      setStageRun((cur) => ({ ...cur, city: jumpToTime(cur.city, targetMinute) }));
+    } else {
+      setSandboxCity((cur) => jumpToTime(cur, targetMinute));
+    }
+  };
+
+  const rotateCameraQuarter = () => {
+    markPlayed();
+    getSfx().select();
+    if (rendererRef.current) {
+      rendererRef.current.camera.yaw += Math.PI * 0.5;
+    }
+  };
+
+  const toggleMute = () => {
+    markPlayed();
+    const nextMuted = !save.muted;
+    setSave((cur) => ({ ...cur, muted: nextMuted }));
+    getSfx().setMuted(nextMuted);
+    if (!nextMuted) getSfx().select();
+  };
+
+  const resetSandbox = () => {
+    if (!window.confirm(t.resetSandboxConfirm)) return;
+    const fresh = createStarterCity(freshVariant());
+    setSandboxCity(fresh);
+    setSelected(null);
+    setNotice(t.resetSandbox);
+  };
+
+  const handleCopyChallenge = () => {
+    const query = buildChallengeQuery(stageRun.spec.stage, stageRun.spec.seed);
+    const url = `${window.location.origin}${window.location.pathname}${query}`;
+    const line =
+      stageRun.phase === "cleared"
+        ? t.shareLine(stageRun.spec.stage, stageRun.rank, stageRun.stars, stageRun.score)
+        : `${t.title} · ${t.stageLabel(stageRun.spec.stage, CITY_STAGE_COUNT)} (${t.seedTag(stageRun.spec.seed)})`;
+    // 복사가 막힌 브라우저에서는 주소를 그대로 보여 준다.
+    void copyChallengeText(`${line}\n${url}`).then((ok) => {
+      if (ok) setNotice(t.challengeCopiedMsg);
+      else window.prompt(t.copyByHand, url);
+    });
+  };
+
+  const handleShareCard = async () => {
+    if (containerRef.current) celebrate(containerRef.current, { preset: "coins" });
+    const isCampaign = mode === "campaign";
+    const query = buildChallengeQuery(stageRun.spec.stage, stageRun.spec.seed);
+    const shareUrl = `${window.location.origin}${window.location.pathname}${query}`;
+    const card = createShareCardCanvas({
+      title: t.title,
+      subtitle: isCampaign
+        ? `${t.stageLabel(stageRun.spec.stage, CITY_STAGE_COUNT)} · ${t.chapters[stageRun.spec.chapter]}`
+        : `${t.modeSandbox} · ${t.dayClock(clock.day, clock.text)}`,
+      score: isCampaign && stageRun.phase === "cleared" ? stageRun.score : summary.population,
+      bestScore: isCampaign ? save.bestScore[stageRun.spec.stage - 1] ?? undefined : undefined,
+      slug: SLUG,
+      seedCode: isCampaign ? `S${stageRun.spec.stage}-${stageRun.spec.seed}` : undefined,
+      locale,
+      qrUrl: isCampaign ? shareUrl : undefined,
       customStats: [
-        { label: "FUNDS", value: `$${formatMoney(city.funds)}` },
-        { label: "JOBS", value: `${formatMoney(summary.filledJobs)}/${formatMoney(summary.jobs)}` },
-        { label: "HAPPINESS", value: `${summary.happiness}%` },
+        { label: t.rankLabel, value: isCampaign ? stageRun.rank : "FREE" },
+        { label: t.population, value: formatNumber(summary.population) },
+        { label: t.happiness, value: `${summary.happiness}%` },
+        { label: t.funds, value: `$${formatNumber(activeCity.funds)}` },
       ],
     });
+    // 단계를 깼으면 밤이 된 내 도시 사진을 카드 위에 붙인다.
+    const photo = isCampaign && stageRun.phase === "cleared" ? postcardCanvasRef.current : null;
+    let canvas = card;
+    const joined = photo ? document.createElement("canvas") : null;
+    const ctx = joined?.getContext("2d");
+    if (photo && joined && ctx) {
+      const photoHeight = Math.round((card.width * photo.height) / photo.width);
+      joined.width = card.width;
+      joined.height = photoHeight + card.height;
+      ctx.drawImage(photo, 0, 0, card.width, photoHeight);
+      ctx.drawImage(card, 0, photoHeight);
+      canvas = joined;
+    }
     const ok = await copyShareCardToClipboard(canvas);
     if (ok) {
-      setShareCardCopied(true);
-      setTimeout(() => setShareCardCopied(false), 2000);
+      setCardState("copied");
+      window.setTimeout(() => setCardState(null), 2200);
     } else {
-      downloadShareCard(canvas, `isometric-city-day${clock.day}.png`);
+      downloadShareCard(canvas, `isometric-city-s${stageRun.spec.stage}-${stageRun.spec.seed}.png`);
+      setCardState("downloaded");
+      window.setTimeout(() => setCardState(null), 2200);
     }
-  }, [city.funds, clock.day, copy.cityName, copy.citizens, summary.filledJobs, summary.happiness, summary.jobs, summary.population]);
+  };
 
-  const lastMilestoneRef = useRef(0);
+  const unlocked = unlockedStageNumber(save);
+  const totalStars = totalCampaignStars(save);
+  const selectedCell = selected ? getCell(activeCity, selected.x, selected.z) : undefined;
+  const WeatherIcon = activeCity.weather === "rain" ? CloudRain : activeCity.weather === "fog" ? CloudFog : Sun;
+  const weatherLabel =
+    activeCity.weather === "rain" ? t.rainWeather : activeCity.weather === "fog" ? t.fogWeather : t.clearWeather;
+  const daysLeft = Math.max(
+    0,
+    (stageDayLimitMinutes(stageRun.spec) - stageRun.elapsedMinutes) / 1_440,
+  );
+
+  const paused = activeCity.speed === 0;
+  const normalSpeed: SimulationSpeed = mode === "campaign" ? 2 : 1;
+  const fromMenu = (run: () => void) => () => {
+    setMenuOpen(false);
+    run();
+  };
+  // 메뉴는 Esc로 닫히고, 짓던 도시가 있으면 새 지도는 한 번 더 눌러야 열린다.
   useEffect(() => {
-    const pop = summary.population;
-    if (pop >= 100 && pop > lastMilestoneRef.current + 100 && containerRef.current) {
-      celebrate(containerRef.current, { preset: "coins" });
-      nativeHaptics.trigger("levelUp");
-      lastMilestoneRef.current = Math.floor(pop / 100) * 100;
-    }
-  }, [summary.population]);
-
-  const updateHover = useCallback((point: GridPoint | null) => {
-    const key = point ? `${point.x}:${point.z}` : "";
-    if (key === lastHover.current) return;
-    lastHover.current = key;
-    setHovered(point);
-  }, []);
-
-  const handleCell = useCallback((x: number, z: number) => {
-    setSelected({ x, z });
-    const result = placeCell(city, tool, x, z);
-    if (!result.ok) {
-      MobileHapticsPro.warningPattern();
-      nativeHaptics.trigger("error");
-      playCitySfx("error");
-      setNotice(reasonMessage(result.reason, copy));
+    if (!menuOpen) {
+      setAskNewMap(false);
       return;
     }
-    setCity(result.state);
-    if (tool === "bulldoze") {
-      MobileHapticsPro.heavyImpact();
-      nativeHaptics.trigger("heavy");
-      playCitySfx("bulldoze");
-    } else {
-      MobileHapticsPro.mediumImpact();
-      nativeHaptics.trigger("light");
-      playCitySfx("place");
-    }
-    setNotice(tool === "bulldoze" ? copy.demolished : copy.built);
-  }, [city, copy, playCitySfx, tool]);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
-  const handleUpgrade = useCallback(() => {
-    if (!selected) return;
-    const result = upgradeCell(city, selected.x, selected.z);
-    if (!result.ok) {
-      MobileHapticsPro.warningPattern();
-      nativeHaptics.trigger("warning");
-      playCitySfx("error");
-      setNotice(result.reason === "funds" ? copy.insufficient : copy.maxLevel);
-      return;
+  // 결과 창이 뜨면 자판도 그 안에 머물고, Esc로 닫으면 지도로 돌아간다.
+  const endRef = useRef<HTMLDivElement>(null);
+  const endOpen = mode === "campaign" && showEndModal && stageRun.phase !== "playing";
+  useEffect(() => {
+    if (!endOpen) return;
+    const canvas = canvasRef.current;
+    endRef.current?.focus({ preventScroll: true });
+    return () => canvas?.focus({ preventScroll: true });
+  }, [endOpen]);
+  const onEndKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      setShowEndModal(false);
+    } else if (e.key === "Tab") {
+      const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+      const edge = e.shiftKey ? buttons[0] : buttons[buttons.length - 1];
+      if (buttons.length > 0 && (document.activeElement === edge || (e.shiftKey && document.activeElement === e.currentTarget))) {
+        e.preventDefault();
+        (e.shiftKey ? buttons[buttons.length - 1] : buttons[0])?.focus();
+      }
     }
-    setCity(result.state);
-    MobileHapticsPro.successPattern();
-    nativeHaptics.trigger("success");
-    playCitySfx("upgrade");
-    if (containerRef.current) {
-      celebrate(containerRef.current, { preset: "sparks" });
-    }
-    setNotice(copy.built);
-  }, [city, copy, playCitySfx, selected]);
-
-  const changeSpeed = (speed: SimulationSpeed) => setCity((current) => ({ ...current, speed }));
-  const toggleTime = () => setCity((current) => jumpToTime(current, night ? 9 * 60 : 21 * 60));
-  const reset = () => {
-    if (!window.confirm(copy.resetConfirm)) return;
-    const fresh = createStarterCity(freshVariant());
-    setCity(fresh);
-    setSelected(null);
-    setHovered(null);
-    setNotice(copy.built);
   };
 
   return (
-    <section ref={containerRef} className="relative h-[720px] min-h-[680px] touch-none overflow-hidden rounded-[1.7rem] border border-[#cdd9c5] bg-[#dbe8d3] shadow-[0_24px_80px_rgba(53,69,44,.18)] sm:h-[780px]">
-      <Canvas
-        frameloop={frameloop}
-        shadows={coarse ? false : "basic"}
-        dpr={coarse ? 1 : [1, 1.65]}
-        gl={{ antialias: !coarse, powerPreference: coarse ? "default" : "high-performance", alpha: false , toneMapping: THREE.ACESFilmicToneMapping }}
-        onPointerMissed={() => setSelected(null)}
-      >
-        <OrthographicCamera makeDefault position={[28, 28, 28]} zoom={coarse ? 20 : 26} near={0.1} far={180} />
-        <CityWorld
-          city={city}
-          tool={tool}
-          hovered={hovered}
-          selected={selected}
-          coarse={coarse}
-          onHover={updateHover}
-          onCell={handleCell}
-        />
-        <OrbitControls
-          makeDefault
-          enableDamping
-          dampingFactor={0.075}
-          enablePan={false}
-          minPolarAngle={Math.PI * 0.22}
-          maxPolarAngle={Math.PI * 0.41}
-          minAzimuthAngle={-Math.PI}
-          maxAzimuthAngle={Math.PI}
-          minZoom={coarse ? 14 : 18}
-          maxZoom={coarse ? 34 : 46}
-          target={[0, 0, 0]}
-        />
-        {tiltShift && !coarse && <TiltShiftComposer />}
-      </Canvas>
-
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 p-2.5 sm:p-4">
-        {/* the page's fullscreen button sits in the top right corner: keep that corner free */}
-        <div className="flex flex-col items-start gap-1.5 pr-14 sm:flex-row sm:justify-between sm:gap-2">
-          <div className="pointer-events-auto rounded-2xl border border-white/65 bg-white/88 px-3 py-2 shadow-lg shadow-black/5 backdrop-blur-xl">
-            <div className="flex items-center gap-2">
-              <span className="grid h-7 shrink-0 w-7 place-items-center rounded-lg bg-[#526b48] text-white"><Sparkles size={14} /></span>
-              <div>
-                <p className="text-[9px] font-black tracking-[.18em] text-[#83907d]">
-                  {copy.cityName} · {copy.day} {clock.day} · {clock.text}
-                </p>
-                <p className="text-xs font-black text-[#344033]" data-city-goal>
-                  {allGoalsDone
-                    ? goalText.allDone
-                    : `${goalText.goal} ${goalIndex + 1}/${CITY_GOAL_COUNT} · ${goalText.metric(goal.metric)} ${formatMoney(Math.min(goalValue, goal.target))}/${formatMoney(goal.target)}`}
-                </p>
-              </div>
-            </div>
-          </div>
-          <div className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-white/65 bg-white/88 p-1.5 shadow-lg shadow-black/5 backdrop-blur-xl">
-            <WeatherIcon size={15} className="mx-1 text-[#65785c]" />
-            <span className="hidden text-[10px] font-black text-[#687563] sm:inline">{weatherLabel}</span>
-            <ControlButton active={city.speed === 0} label={copy.pause} onClick={() => changeSpeed(0)}><CirclePause size={15} /></ControlButton>
-            <ControlButton active={city.speed === 1} label={copy.play} onClick={() => changeSpeed(1)}><CirclePlay size={15} /></ControlButton>
-            <ControlButton active={city.speed === 4} label={copy.fast} onClick={() => changeSpeed(4)}><FastForward size={15} /></ControlButton>
-            <ControlButton label={night ? copy.dayTime : copy.night} onClick={toggleTime}>{night ? <Sun size={15} /> : <Moon size={15} />}</ControlButton>
-            <ControlButton active={sound} label={copy.sound} onClick={() => setSound((value) => !value)}><span aria-hidden="true">♪</span></ControlButton>
-            <ControlButton
-              active={shareCardCopied}
-              label={shareCardLabel(locale, shareCardCopied)}
-              onClick={handleShareCard}
-            >
-              {shareCardCopied ? <Check size={15} /> : <Share2 size={15} />}
-            </ControlButton>
-          </div>
-        </div>
-
-        <div className="mt-2 grid grid-cols-3 gap-1.5 sm:max-w-3xl sm:grid-cols-5 sm:gap-2">
-          <Stat icon={Banknote} label={copy.funds} value={`$${formatMoney(city.funds)}`} />
-          <Stat icon={Users} label={copy.population} value={formatMoney(summary.population)} />
-          <Stat icon={BriefcaseBusiness} label={copy.jobs} value={`${formatMoney(summary.filledJobs)}/${formatMoney(summary.jobs)}`} />
-          <Stat icon={Zap} label={copy.power} value={`${Math.round(summary.powerRatio * 100)}%`} hideMobile />
-          <Stat icon={Smile} label={copy.happiness} value={`${summary.happiness}%`} hideMobile />
-        </div>
-      </div>
-
-      <aside className="pointer-events-auto absolute right-3 top-[148px] z-10 hidden w-56 rounded-2xl border border-white/65 bg-white/88 p-4 shadow-xl shadow-black/5 backdrop-blur-xl sm:block">
-        <div className="flex items-center justify-between">
-          <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#859080]">{copy.selected}</p>
-          <Save size={14} className="text-[#7d8b76]" aria-label={copy.saved} />
-        </div>
-        {selectedCell && isBuilding(selectedCell.kind) ? (
+    <section
+      ref={containerRef}
+      data-result={mode === "campaign" && stageRun.phase !== "playing" ? stageRun.phase : undefined}
+      className="isocity-root flex flex-col overflow-hidden border-y border-city-line bg-city-paper text-city-ink sm:rounded-3xl sm:border-x"
+      onPointerDownCapture={markPlayed}
+    >
+      {/* 단계·남은 날 한 줄. 오른쪽 끝은 전체 화면 버튼 자리. */}
+      <div className="isocity-top flex items-center gap-1 border-b border-city-line py-1 pl-1 pr-16 sm:pl-3">
+        {mode === "campaign" ? (
           <>
-            <div className="mt-3 flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#eef2e9] text-[#50644a]">
-                {(() => {
-                  const Icon = TOOL_ICONS[selectedCell.kind];
-                  return <Icon size={20} />;
-                })()}
-              </span>
-              <div>
-                <p className="text-sm font-black text-[#344033]">{copy.tools[selectedCell.kind]}</p>
-                <p className="text-[11px] font-bold text-[#83907d]">{copy.level} {selectedCell.level}</p>
-              </div>
-            </div>
-            <p className="mt-3 text-[11px] leading-5 text-[#6f7a6b]">{copy.descriptions[selectedCell.kind]}</p>
             <button
               type="button"
-              disabled={selectedCell.level >= 3 || city.funds < upgradeCost(selectedCell)}
-              onClick={handleUpgrade}
-              className="mt-3 flex min-h-10 w-full items-center justify-between rounded-xl bg-[#40563b] px-3 text-xs font-black text-white disabled:bg-[#c8cec4]"
+              aria-label={t.prevStage}
+              disabled={stageRun.spec.stage <= 1}
+              onClick={() => launchStage(stageRun.spec.stage - 1, undefined, true)}
+              className={ICON_BTN}
             >
-              <span>{selectedCell.level >= 3 ? copy.maxLevel : copy.upgrade}</span>
-              {selectedCell.level < 3 && <span>${formatMoney(upgradeCost(selectedCell))}</span>}
+              <ChevronLeft className="size-4" aria-hidden="true" />
             </button>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-black leading-tight text-city-ink">
+                {t.stageLabel(stageRun.spec.stage, CITY_STAGE_COUNT)}
+                <span className="isocity-extra hidden sm:inline"> · {t.chapters[stageRun.spec.chapter]}</span>
+              </p>
+              <p className="truncate text-xs font-semibold leading-tight text-city-muted tabular-nums">
+                ★ {totalStars}/{CITY_STAGE_COUNT * 3}
+                <span className="isocity-extra hidden sm:inline"> · {t.seedTag(stageRun.spec.seed)}</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label={t.nextStage}
+              disabled={stageRun.spec.stage >= Math.min(CITY_STAGE_COUNT, Math.max(unlocked, stageRun.spec.stage))}
+              onClick={() => launchStage(stageRun.spec.stage + 1, undefined, true)}
+              className={ICON_BTN}
+            >
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </button>
+            <span
+              className={
+                daysLeft < 1
+                  ? "ml-auto whitespace-nowrap text-sm font-black tabular-nums text-city-coral"
+                  : "ml-auto whitespace-nowrap text-sm font-black tabular-nums text-city-forest"
+              }
+            >
+              {t.daysLeft(daysLeft)}
+            </span>
           </>
         ) : (
-          <p className="mt-3 text-xs leading-5 text-[#7b8777]">{copy.noSelection}</p>
-        )}
-        <div className="mt-4 space-y-2 border-t border-[#e5e9e1] pt-3">
-          <MiniMetric label={copy.connected} value={`${summary.connectedRoadCells}/${summary.roadCells}`} />
-          <MiniMetric label={copy.congestion} value={`${Math.round(summary.congestion * 100)}%`} />
-          <MiniMetric label={copy.balance} value={`$${formatSigned(summary.hourlyBalance)}`} positive={summary.hourlyBalance >= 0} />
-          <MiniMetric label={copy.capacity} value={`${formatMoney(summary.population)}/${formatMoney(summary.populationCapacity)}`} />
-        </div>
-      </aside>
-
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-2.5 sm:p-4">
-        {notice && (
-          <div role="status" className="mx-auto mb-2 w-fit rounded-full bg-[#26372a]/90 px-4 py-2 text-xs font-bold text-white shadow-lg backdrop-blur">
-            {notice}
-          </div>
-        )}
-        {/* The inspector panel is desktop only. Without this bar a phone could never upgrade a building. */}
-        {selectedCell && isBuilding(selectedCell.kind) && (
-          <div className="pointer-events-auto mx-auto mb-2 flex max-w-3xl items-center justify-between gap-2 rounded-2xl border border-border bg-card/95 px-3 py-1.5 shadow-lg backdrop-blur-xl sm:hidden">
-            <p className="min-w-0 truncate text-xs font-black text-foreground">
-              {copy.tools[selectedCell.kind]} · {copy.level} {selectedCell.level}
-            </p>
+          <>
+            <p className="min-h-11 min-w-0 flex-1 content-center truncate pl-2 text-sm font-black text-city-ink">{t.modeSandbox}</p>
             <button
               type="button"
-              disabled={selectedCell.level >= 3 || city.funds < upgradeCost(selectedCell)}
-              onClick={handleUpgrade}
-              className="flex min-h-11! shrink-0 items-center gap-2 rounded-xl bg-primary px-3 text-xs font-black text-primary-foreground disabled:opacity-50"
+              onClick={backToStages}
+              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-city-forest px-3 text-xs font-black text-city-night-ink transition-transform duration-75 active:scale-95"
             >
-              <span>{selectedCell.level >= 3 ? copy.maxLevel : copy.upgrade}</span>
-              {selectedCell.level < 3 && <span>${formatMoney(upgradeCost(selectedCell))}</span>}
+              <Trophy className="size-4" aria-hidden="true" />
+              {t.modeCampaign}
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* 목표: 무엇을 얼마나 더 지어야 하는지. */}
+      <div className="isocity-goals flex flex-wrap items-center gap-1.5 border-b border-city-line px-2 py-1.5 text-xs sm:px-4">
+        {mode === "campaign" ? (
+          <>
+          {stageRun.spec.objectives.map((obj) => {
+            const val = stageObjectiveValue(stageRun.city, obj.metric);
+            const met = val >= obj.target;
+            return (
+              <span
+                key={obj.metric}
+                className={
+                  met
+                    ? "inline-flex items-center gap-1 rounded-full bg-city-forest px-2.5 py-1 font-bold text-city-night-ink tabular-nums"
+                    : "inline-flex items-center gap-1 rounded-full bg-city-panel px-2.5 py-1 font-bold text-city-ink tabular-nums"
+                }
+              >
+                {met && <Check className="size-3.5" aria-hidden="true" />}
+                {t.metrics[obj.metric]} {formatNumber(Math.min(val, obj.target))}/{formatNumber(obj.target)}
+              </span>
+            );
+          })}
+          {fuss && fuss.state !== "waiting" && (
+            <span
+              data-city-wish={fuss.state}
+              className="inline-flex items-center gap-1 rounded-full bg-city-amber px-2.5 py-1 font-bold text-city-night tabular-nums"
+            >
+              {fuss.state === "done" ? <Check className="size-3.5" aria-hidden="true" /> : <Sparkles className="size-3.5" aria-hidden="true" />}
+              {fussCopy.wish[fuss.kind]}{" "}
+              {fuss.state === "done" ? `+$${formatNumber(FUSS_FUNDS)}` : `${fussProgress(fuss, stageRun.city)}/${FUSS_WISH[fuss.kind].count}`}
+            </span>
+          )}
+          </>
+        ) : (
+          <p className="py-1 font-bold text-city-ink" data-city-goal>
+            {allLegacyGoalsDone
+              ? legacyGoalText.allDone
+              : `${legacyGoalText.goal} ${legacyGoalIndex + 1}/${CITY_GOAL_COUNT} · ${legacyGoalText.metric(legacyGoal.metric)} ${formatNumber(Math.min(legacyGoalVal, legacyGoal.target))}/${formatNumber(legacyGoal.target)}`}
+          </p>
+        )}
+      </div>
+
+      {/* Main 3D WebGL2 Viewport + Desktop Side Inspector */}
+      <div className="isocity-map grid min-h-0 flex-1 lg:grid-cols-4">
+        <div className="relative min-h-0 lg:col-span-3">
+          {webglFailed ? (
+            <div className="flex h-full items-center justify-center bg-city-night p-6 text-center text-sm font-bold text-city-night-ink">
+              {t.unavailable}
+            </div>
+          ) : (
+            <canvas
+              ref={canvasRef}
+              tabIndex={0}
+              role="application"
+              aria-label={`${t.title}. ${fussCopy.keyHint}`}
+              className="absolute inset-0 block h-full w-full touch-none bg-city-night outline-none focus-visible:outline-solid focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-city-amber"
+              onFocus={(e) => {
+                if (e.currentTarget.matches(":focus-visible")) setNotice(fussCopy.keyHint);
+              }}
+              onKeyDown={onCanvasKeyDown}
+              onPointerDown={onCanvasPointerDown}
+              onPointerMove={onCanvasPointerMove}
+              onPointerUp={onCanvasPointerUp}
+              onPointerCancel={onCanvasPointerUp}
+              onPointerLeave={() => setHovered(null)}
+              onContextMenu={(e) => e.preventDefault()}
+            />
+          )}
+
+          {/* 자판으로 옮긴 칸에 무엇이 있고 지으면 무엇이 바뀌는지 소리 내어 읽어 준다. */}
+          <p className="sr-only" aria-live="polite">
+            {spokenCell}
+          </p>
+
+          {/* 시민 말풍선과 좋은 이웃 표시. 자리는 그림을 그릴 때마다 다시 잡는다. */}
+          {chatter && !pending && (
+            <p
+              key={`say-${chatter.key}`}
+              ref={chatterRef}
+              data-x={chatter.x}
+              data-z={chatter.z}
+              data-h={chatter.h}
+              className="isocity-say pointer-events-none invisible absolute left-0 top-0 z-10 w-max break-keep rounded-2xl bg-city-paper px-3 py-1.5 text-xs font-bold leading-snug text-city-ink"
+            >
+              {chatter.text}
+            </p>
+          )}
+          {comboPop && (
+            <p
+              key={`combo-${comboPop.key}`}
+              ref={comboRef}
+              data-x={comboPop.x}
+              data-z={comboPop.z}
+              className="isocity-combo pointer-events-none invisible absolute left-0 top-0 z-20 w-max rounded-full bg-city-amber px-3 py-1 text-sm font-black text-city-night tabular-nums"
+            >
+              {comboPop.text}
+            </p>
+          )}
+
+          {visitorNote && !showEndModal && (
+            <div
+              role="status"
+              data-city-visitor
+              className="absolute left-2 right-16 top-2 z-20 flex min-h-11 items-center gap-2 break-keep rounded-2xl bg-city-amber px-3 py-2 text-sm font-black leading-snug text-city-night"
+            >
+              <Sparkles className="size-4 shrink-0" aria-hidden="true" />
+              <span>{visitorNote}</span>
+            </div>
+          )}
+
+          {/* First-1-Minute Mobile Guide Strip (auto-advances 1 -> 2 -> 3) */}
+          {onboardingStep > 0 && !visitorNote && (
+            <div className="absolute left-2 right-16 top-2 z-20 flex items-center justify-between gap-2 rounded-2xl bg-city-night/90 py-1 pl-3 text-xs font-bold text-city-night-ink">
+              <div className="flex items-center gap-2">
+                <Sparkles className="size-4 shrink-0 text-city-amber" aria-hidden="true" />
+                <span>
+                  {onboardingStep === 1
+                    ? t.guideStep1
+                    : onboardingStep === 2
+                      ? t.guideStep2
+                      : t.guideStep3}
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label={t.guideDismiss}
+                onClick={() => {
+                  setGuideHidden(true);
+                  setSave((cur) => ({ ...cur, onboardingDone: true }));
+                }}
+                className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-xl text-city-night-ink transition-transform duration-75 active:scale-95"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {/* 자주 쓰는 조작은 지도 위에, 나머지는 「더 보기」 안에. */}
+          <div className="absolute right-2 top-2 z-20 flex flex-col gap-1.5">
+            <button
+              type="button"
+              aria-label={paused ? t.play : t.pause}
+              title={paused ? t.play : t.pause}
+              onClick={() => changeSpeed(paused ? normalSpeed : 0)}
+              className={paused ? MAP_BTN_ACTIVE : MAP_BTN}
+            >
+              {paused ? <CirclePlay className="size-5" aria-hidden="true" /> : <CirclePause className="size-5" aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              aria-label={t.fast}
+              aria-pressed={activeCity.speed === 4}
+              title={t.fast}
+              onClick={() => changeSpeed(activeCity.speed === 4 ? normalSpeed : 4)}
+              className={activeCity.speed === 4 ? MAP_BTN_ACTIVE : MAP_BTN}
+            >
+              <FastForward className="size-5" aria-hidden="true" />
+            </button>
+            <button type="button" aria-label={t.rotateCam} title={t.rotateCam} onClick={rotateCameraQuarter} className={MAP_BTN}>
+              <Compass className="size-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label={t.more}
+              aria-expanded={menuOpen}
+              title={t.more}
+              onClick={() => setMenuOpen((v) => !v)}
+              className={menuOpen ? MAP_BTN_ACTIVE : MAP_BTN}
+            >
+              <Ellipsis className="size-5" aria-hidden="true" />
             </button>
           </div>
-        )}
-        <div className="pointer-events-auto mx-auto flex max-w-3xl items-end gap-1 overflow-x-auto rounded-2xl border border-white/65 bg-white/92 p-1.5 shadow-2xl shadow-black/10 backdrop-blur-xl [scrollbar-width:none]">
+
+          {menuOpen && (
+            <div className="absolute right-16 top-2 z-30 flex max-h-full w-56 flex-col overflow-y-auto rounded-2xl border border-city-line bg-city-paper p-1">
+              <p className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-city-muted">
+                <WeatherIcon className="size-4" aria-hidden="true" />
+                {weatherLabel} · {t.dayClock(clock.day, clock.text)}
+              </p>
+              {mode === "campaign" ? (
+                <>
+                  <button
+                    type="button"
+                    className={askNewMap ? MENU_BTN_WARN : MENU_BTN}
+                    onClick={
+                      askNewMap || stageRun.actions === 0 || stageRun.phase !== "playing"
+                        ? fromMenu(() => launchStage(stageRun.spec.stage))
+                        : () => setAskNewMap(true)
+                    }
+                  >
+                    <Shuffle className="size-4" aria-hidden="true" />
+                    <span aria-live="polite">{askNewMap ? t.newRandomMapSure : t.newRandomMap}</span>
+                  </button>
+                  <button type="button" className={MENU_BTN} onClick={fromMenu(switchToSandbox)}>
+                    <Trees className="size-4" aria-hidden="true" />
+                    {t.modeSandbox}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={MENU_BTN}
+                    onClick={fromMenu(backToStages)}
+                  >
+                    <Trophy className="size-4" aria-hidden="true" />
+                    {t.modeCampaign}
+                  </button>
+                  <button type="button" className={MENU_BTN} onClick={fromMenu(resetSandbox)}>
+                    <RotateCcw className="size-4" aria-hidden="true" />
+                    {t.resetSandbox}
+                  </button>
+                </>
+              )}
+              <button type="button" className={MENU_BTN} aria-pressed={save.muted} onClick={fromMenu(toggleMute)}>
+                {save.muted ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
+                {save.muted ? t.unmute : t.mute}
+              </button>
+              <button type="button" className={MENU_BTN} onClick={fromMenu(toggleDayNight)}>
+                {isNight ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
+                {isNight ? t.toDay : t.toNight}
+              </button>
+              <button type="button" className={MENU_BTN} onClick={fromMenu(() => void handleShareCard())}>
+                <Share2 className="size-4" aria-hidden="true" />
+                {t.viewSummary}
+              </button>
+            </div>
+          )}
+
+          {/* Live Status Toast */}
+          {notice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="isocity-toast pointer-events-none absolute inset-x-0 bottom-16 z-20 mx-auto w-fit max-w-xs rounded-full bg-city-night px-4 py-2 text-center text-xs font-bold text-city-night-ink"
+            >
+              {notice}
+            </div>
+          )}
+
+      {/* 결과 창을 닫고 둘러볼 때도 다음 단계로 갈 길을 남긴다. */}
+      {mode === "campaign" && stageRun.phase !== "playing" && !showEndModal && !pending && (
+        <div className="isocity-bar absolute inset-x-2 bottom-2 z-20 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setShowEndModal(true)}
+            className="flex min-h-11 items-center gap-2 rounded-xl bg-city-forest px-5 text-sm font-black text-city-night-ink transition-transform duration-75 active:scale-95"
+          >
+            <Trophy className="size-4" aria-hidden="true" />
+            {stageRun.phase === "cleared" ? t.nextStageBtn : t.retrySameMap}
+          </button>
+        </div>
+      )}
+
+      {/* 지을 자리 미리 보기: 이 칸에 지으면 사람·일자리·행복도·전기가 얼마나 바뀌는지. */}
+      {preview && previewCell && (
+        <div
+          data-city-preview
+          className={
+            pending
+              ? "isocity-bar absolute inset-x-2 bottom-2 z-20 mx-auto flex max-w-md items-center justify-between gap-2 rounded-2xl bg-city-paper py-1 pl-3 pr-1"
+              : "isocity-bar pointer-events-none absolute bottom-2 left-2 z-20 flex min-h-11 items-center gap-2 rounded-2xl bg-city-paper px-3"
+          }
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-black tabular-nums">
+            <span className="text-city-ink">{t.tools[tool]}</span>
+            <PreviewDelta icon={Users} label={t.capacity} value={preview.homes} />
+            <PreviewDelta icon={BriefcaseBusiness} label={t.jobs} value={preview.jobs} />
+            <PreviewDelta icon={Smile} label={t.happiness} value={preview.happiness} />
+            <PreviewDelta icon={Zap} label={t.power} value={preview.power} />
+          </div>
+          {pending && (
+            <button
+              type="button"
+              disabled={tool !== "bulldoze" && activeCity.funds < BUILD_COST[tool]}
+              onClick={() => handleCellAction(pending.x, pending.z)}
+              className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-city-forest px-4 text-xs font-black text-city-night-ink transition-transform duration-75 active:scale-95 disabled:opacity-45"
+            >
+              <span>{tool === "bulldoze" ? t.tools.bulldoze : t.buildHere}</span>
+              {tool !== "bulldoze" && <span>${formatNumber(BUILD_COST[tool])}</span>}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Mobile Contextual Building Upgrade Bar */}
+      {!pending && (mode === "sandbox" || stageRun.phase === "playing") && selectedCell && isBuilding(selectedCell.kind) && (
+        <div className="isocity-bar absolute inset-x-2 bottom-2 z-20 flex items-center justify-between gap-2 rounded-2xl bg-city-paper py-1 pl-3 pr-1 lg:hidden">
+          <p className="min-w-0 truncate text-xs font-black text-city-ink">
+            {t.tools[selectedCell.kind]} · {t.level(selectedCell.level)}
+          </p>
+          <button
+            type="button"
+            disabled={selectedCell.level >= 3 || activeCity.funds < upgradeCost(selectedCell)}
+            onClick={handleUpgradeSelected}
+            className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-city-forest px-4 text-xs font-black text-city-night-ink transition-transform duration-75 active:scale-95 disabled:opacity-45"
+          >
+            <span>{selectedCell.level >= 3 ? t.maxLevel : t.upgrade}</span>
+            {selectedCell.level < 3 && <span>${formatNumber(upgradeCost(selectedCell))}</span>}
+          </button>
+        </div>
+      )}
+
+          {/* End Screen Modal (Score, Rank Grade, Stars, Same-Board Challenge Link, Result Card) */}
+          {endOpen && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={stageRun.phase === "cleared" ? t.clearTitle(stageRun.spec.stage) : t.failTitle}
+              ref={endRef}
+              tabIndex={-1}
+              data-hold-result-tool
+              onKeyDown={onEndKeyDown}
+              className="isocity-end outline-none absolute inset-0 z-40 flex items-center justify-center bg-city-night/80 p-2"
+            >
+              <div
+                className={
+                  stageRun.phase === "cleared" && postcard
+                    ? "isocity-end-card max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-city-line bg-city-paper p-3 text-city-ink md:grid md:max-w-3xl md:grid-cols-2 md:items-center md:gap-4 md:p-4"
+                    : "max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-city-line bg-city-paper p-3 text-city-ink sm:p-5"
+                }
+              >
+                {stageRun.phase === "cleared" && postcard && (
+                  <img src={postcard} alt={fussCopy.postcard} className="isocity-postcard mb-3 w-full rounded-xl object-cover md:mb-0 md:h-full" />
+                )}
+                <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="isocity-end-kicker text-xs font-bold text-city-muted">
+                      {t.stageLabel(stageRun.spec.stage, CITY_STAGE_COUNT)} · {t.seedTag(stageRun.spec.seed)}
+                    </p>
+                    <h3 className="mt-1 text-xl font-black text-city-ink">
+                      {stageRun.phase === "cleared" ? t.clearTitle(stageRun.spec.stage) : t.failTitle}
+                    </h3>
+                  </div>
+                  <div
+                    className={`isocity-end-rank flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-xl font-black text-city-night-ink ${stageRun.phase === "cleared" ? "bg-city-forest" : "bg-city-coral"}`}
+                  >
+                    {stageRun.rank}
+                  </div>
+                </div>
+
+                {stageRun.phase === "cleared" ? (
+                  <div className="mt-3 flex items-center justify-between border-y border-city-line py-3">
+                    <div>
+                      <p className="text-lg tracking-widest text-city-amber" aria-label={t.starsLabel(stageRun.stars)}>
+                        {"★".repeat(stageRun.stars)}
+                        {"☆".repeat(3 - stageRun.stars)}
+                      </p>
+                      {newBestRun && <p className="text-xs font-black text-city-forest">{t.newBest}</p>}
+                    </div>
+                    <div className="text-right tabular-nums">
+                      <p className="text-xs font-bold text-city-muted">{t.scoreLabel}</p>
+                      <p className="text-2xl font-black text-city-ink">{formatNumber(stageRun.score)}</p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-3 border-y border-city-line py-3 text-xs leading-5 text-city-muted">
+                    {t.failReasonTime}
+                    <span className="mt-1 block font-black text-city-coral tabular-nums">
+                      {fussCopy.missing}:{" "}
+                      {stageRun.spec.objectives
+                        .filter((o) => !isObjectiveMet(stageRun.city, o))
+                        .map((o) => `${t.metrics[o.metric]} ${formatNumber(stageObjectiveValue(stageRun.city, o.metric))}/${formatNumber(o.target)}`)
+                        .join(" · ")}
+                    </span>
+                  </p>
+                )}
+
+                <div className="isocity-end-go mt-3 bg-city-paper">
+                  {stageRun.phase === "cleared" ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        launchStage(stageRun.spec.stage >= CITY_STAGE_COUNT ? 1 : stageRun.spec.stage + 1, undefined, true)
+                      }
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-city-forest px-4 text-sm font-black text-city-night-ink transition-transform duration-75 active:scale-95"
+                    >
+                      <Trophy className="size-4" aria-hidden="true" />
+                      {stageRun.spec.stage >= CITY_STAGE_COUNT ? t.allClearBtn : t.nextStageBtn}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => launchStage(stageRun.spec.stage, stageRun.spec.seed)}
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-city-coral px-4 text-sm font-black text-city-night-ink transition-transform duration-75 active:scale-95"
+                    >
+                      <RotateCcw className="size-4" aria-hidden="true" />
+                      {t.retrySameMap}
+                    </button>
+                  )}
+                </div>
+
+                <div className="isocity-end-stats mt-3 grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
+                  <div className="rounded-xl bg-city-panel p-2">
+                    <p className="text-city-muted">{t.population}</p>
+                    <p className="font-black text-city-ink">{formatNumber(summary.population)}</p>
+                  </div>
+                  <div className="rounded-xl bg-city-panel p-2">
+                    <p className="text-city-muted">{t.happiness}</p>
+                    <p className="font-black text-city-ink">{summary.happiness}%</p>
+                  </div>
+                  <div className="rounded-xl bg-city-panel p-2">
+                    <p className="text-city-muted">{t.funds}</p>
+                    <p className="font-black text-city-ink">${formatNumber(activeCity.funds)}</p>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-col gap-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCopyChallenge}
+                      className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-city-sky px-3 text-xs font-black text-city-night-ink transition-transform duration-75 active:scale-95"
+                    >
+                      <Link2 className="size-4" aria-hidden="true" />
+                      {challengeLinkLabel(locale, linkCopied)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleShareCard()}
+                      className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-city-panel px-3 text-xs font-black text-city-ink transition-transform duration-75 active:scale-95"
+                    >
+                      <Share2 className="size-4" aria-hidden="true" />
+                      {shareCardLabel(locale, cardState)}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => launchStage(stageRun.spec.stage)}
+                      className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-city-line bg-city-paper px-3 text-xs font-bold text-city-ink transition-transform duration-75 active:scale-95"
+                    >
+                      <Shuffle className="size-3.5" aria-hidden="true" />
+                      {t.newRandomMap}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowEndModal(false)}
+                      className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-city-line bg-city-paper px-3 text-xs font-bold text-city-muted transition-transform duration-75 active:scale-95"
+                    >
+                      {t.closeResult}
+                    </button>
+                  </div>
+                </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Side Inspector (flat panel separated by border, no card-in-card) */}
+        <aside className="hidden min-h-0 flex-col justify-between overflow-y-auto border-l border-city-line bg-city-paper p-4 lg:flex">
+          <div>
+            <p className="text-xs font-black uppercase tracking-wider text-city-muted">{t.selected}</p>
+            {selectedCell && isBuilding(selectedCell.kind) ? (
+              <div className="mt-3">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-city-panel text-city-forest">
+                    {(() => {
+                      const Icon = TOOL_ICONS[selectedCell.kind];
+                      return <Icon className="size-5" aria-hidden="true" />;
+                    })()}
+                  </span>
+                  <div>
+                    <p className="text-sm font-black text-city-ink">{t.tools[selectedCell.kind]}</p>
+                    <p className="text-xs font-bold text-city-muted">{t.level(selectedCell.level)}</p>
+                  </div>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-city-muted">{t.toolTips[selectedCell.kind]}</p>
+                <button
+                  type="button"
+                  disabled={selectedCell.level >= 3 || activeCity.funds < upgradeCost(selectedCell)}
+                  onClick={handleUpgradeSelected}
+                  className="mt-3 flex min-h-11 w-full items-center justify-between rounded-xl bg-city-forest px-3 text-xs font-black text-city-night-ink transition-transform duration-75 active:scale-95 disabled:opacity-45"
+                >
+                  <span>{selectedCell.level >= 3 ? t.maxLevel : t.upgrade}</span>
+                  {selectedCell.level < 3 && <span>${formatNumber(upgradeCost(selectedCell))}</span>}
+                </button>
+              </div>
+            ) : (
+              <p className="mt-3 text-xs leading-5 text-city-muted">{t.noSelection}</p>
+            )}
+
+            <dl className="mt-5 space-y-2 border-t border-city-line pt-4 text-xs tabular-nums">
+              <div className="flex items-center justify-between">
+                <dt className="font-semibold text-city-muted">{t.connected}</dt>
+                <dd className="font-black text-city-ink">{summary.connectedRoadCells}/{summary.roadCells}</dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="font-semibold text-city-muted">{t.congestion}</dt>
+                <dd className="font-black text-city-ink">{Math.round(summary.congestion * 100)}%</dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="font-semibold text-city-muted">{t.balance}</dt>
+                <dd className={summary.hourlyBalance < 0 ? "font-black text-city-coral" : "font-black text-city-forest"}>
+                  ${formatSigned(summary.hourlyBalance)}/h
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="font-semibold text-city-muted">{t.capacity}</dt>
+                <dd className="font-black text-city-ink">
+                  {formatNumber(summary.population)}/{formatNumber(summary.populationCapacity)}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="mt-4 space-y-2 border-t border-city-line pt-4">
+            <button
+              type="button"
+              onClick={handleCopyChallenge}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-city-sky px-3 text-xs font-black text-city-night-ink transition-transform duration-75 active:scale-95"
+            >
+              <Link2 className="size-4" aria-hidden="true" />
+              {challengeLinkLabel(locale, linkCopied)}
+            </button>
+            <p className="text-center text-xs text-city-muted">{t.cameraHint}</p>
+          </div>
+        </aside>
+      </div>
+
+      {/* 도시 상태 한 줄. */}
+      <div className="isocity-metrics grid grid-cols-5 border-t border-city-line text-center tabular-nums">
+        <MetricCell icon={Banknote} label={t.funds} value={`$${formatNumber(activeCity.funds)}`} />
+        <MetricCell icon={Users} label={t.population} value={formatNumber(summary.population)} />
+        <MetricCell icon={BriefcaseBusiness} label={t.jobs} value={`${formatNumber(summary.filledJobs)}/${formatNumber(summary.jobs)}`} />
+        <MetricCell icon={Zap} label={t.power} value={`${Math.round(summary.powerRatio * 100)}%`} warn={summary.powerRatio < 0.99} />
+        <MetricCell icon={Smile} label={t.happiness} value={`${summary.happiness}%`} warn={summary.happiness < 60} />
+      </div>
+
+      {/* Bottom 7-Tool Build Dock (44px+ touch targets, flat bar) */}
+      <div className="isocity-dock border-t border-city-line p-1.5 sm:px-4">
+        <div className="isocity-tools grid grid-cols-7 gap-1">
           {BUILD_TOOLS.map((item) => {
             const Icon = TOOL_ICONS[item];
-            const selectedTool = tool === item;
+            const active = tool === item;
             const cost = item === "bulldoze" ? null : BUILD_COST[item];
             return (
               <button
                 key={item}
                 type="button"
-                onClick={() => setTool(item)}
-                aria-pressed={selectedTool}
-                title={copy.descriptions[item]}
-                className={`flex min-h-14! min-w-10 flex-1 flex-col items-center justify-center rounded-xl px-0.5 transition sm:min-w-16 sm:px-2 ${
-                  selectedTool ? "bg-[#3f5639] text-white shadow-md" : "text-[#566451] hover:bg-[#eef2ea]"
-                }`}
+                aria-pressed={active}
+                title={t.toolTips[item]}
+                onClick={() => {
+                  markPlayed();
+                  getSfx().select();
+                  setTool(item);
+                }}
+                className={
+                  active
+                    ? "flex min-h-14 min-w-11 flex-col items-center justify-center rounded-xl bg-city-forest px-1 py-1.5 text-city-night-ink transition-transform duration-75 active:scale-95"
+                    : "flex min-h-14 min-w-11 flex-col items-center justify-center rounded-xl bg-city-panel px-1 py-1.5 text-city-ink transition-transform duration-75 active:scale-95"
+                }
               >
-                <Icon size={18} aria-hidden="true" />
-                <span className="mt-1 whitespace-nowrap text-[10px] font-black">{copy.tools[item]}</span>
-                {cost !== null && <span className={`text-[9px] font-bold ${selectedTool ? "text-white/70" : "text-[#9aa394]"}`}>${cost}</span>}
+                <Icon className="size-4" aria-hidden="true" />
+                <span className="isocity-tool-name mt-1 font-black leading-none">{t.tools[item]}</span>
+                {cost !== null && (
+                  <span className={active ? "mt-0.5 text-xs opacity-80 tabular-nums" : "mt-0.5 text-xs text-city-muted tabular-nums"}>
+                    ${cost}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
-        <div className="mt-1.5 flex items-center justify-between px-1 text-[10px] font-bold text-white drop-shadow">
-          <span>{copy.rotate}</span>
-          <div className="flex gap-1">
-            {!coarse && (
-              <button
-                type="button"
-                onClick={() => setTiltShift((value) => !value)}
-                className={`min-h-8 rounded-full px-3 ${tiltShift ? "bg-[#3f5639]" : "bg-black/45"}`}
-              >
-                {copy.tiltShift}
-              </button>
-            )}
-            <button type="button" onClick={reset} className="flex min-h-11! items-center gap-1 rounded-full bg-black/45 px-3 sm:min-h-8!">
-              <RotateCcw size={12} /> {copy.reset}
-            </button>
-          </div>
+        <div className="isocity-tip mt-1 flex items-center justify-between px-1 text-xs text-city-muted">
+          <span className="truncate">{t.toolTips[tool]}</span>
+          <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
+            <Layers className="size-3.5" aria-hidden="true" />
+            {t.localNote}
+          </span>
         </div>
       </div>
     </section>
   );
 }
 
-function ControlButton({ children, label, active = false, onClick }: {
-  children: React.ReactNode;
-  label: string;
-  active?: boolean;
-  onClick: () => void;
-}) {
+function PreviewDelta({ icon: Icon, label, value }: { icon: typeof Banknote; label: string; value: number }) {
+  if (Math.round(value) === 0) return null;
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className={`grid h-9 w-9 place-items-center rounded-xl transition ${active ? "bg-[#40563b] text-white" : "text-[#62705e] hover:bg-[#eef2ea]"}`}
-    >
-      {children}
-    </button>
+    <span className={value < 0 ? "inline-flex items-center gap-0.5 text-city-coral" : "inline-flex items-center gap-0.5 text-city-forest"} title={label}>
+      <Icon className="size-3.5" aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+      {formatSigned(value)}
+    </span>
   );
 }
 
-function Stat({ icon: Icon, label, value, hideMobile = false }: {
+function MetricCell({
+  icon: Icon,
+  label,
+  value,
+  warn = false,
+}: {
   icon: typeof Banknote;
   label: string;
   value: string;
-  hideMobile?: boolean;
+  warn?: boolean;
 }) {
   return (
-    <div className={`${hideMobile ? "hidden sm:flex" : "flex"} min-w-0 items-center gap-2 rounded-xl border border-white/65 bg-white/86 px-2.5 py-2 shadow-md shadow-black/5 backdrop-blur-xl`}>
-      <Icon size={15} className="shrink-0 text-[#64785a]" aria-hidden="true" />
-      <div className="min-w-0">
-        <p className="truncate text-[8px] font-black uppercase tracking-[.12em] text-[#899484]">{label}</p>
-        <p className="truncate text-xs font-black tabular-nums text-[#374334]">{value}</p>
-      </div>
+    <div className="flex min-w-0 items-center justify-center gap-1 px-0.5 py-1.5 text-xs sm:text-sm" title={label}>
+      <Icon className={warn ? "size-3.5 shrink-0 text-city-coral" : "size-3.5 shrink-0 text-city-muted"} aria-hidden="true" />
+      <span className="isocity-metric-name sr-only sm:not-sr-only sm:text-city-muted">{label}</span>
+      <span className={warn ? "truncate font-black text-city-coral" : "truncate font-black text-city-ink"}>{value}</span>
     </div>
-  );
-}
-
-function MiniMetric({ label, value, positive }: { label: string; value: string; positive?: boolean }) {
-  return (
-    <div className="flex items-center justify-between gap-2 text-[11px]">
-      <span className="font-bold text-[#7c8877]">{label}</span>
-      <span className={`font-black tabular-nums ${positive === false ? "text-red-700" : "text-[#455442]"}`}>{value}</span>
-    </div>
-  );
-}
-
-function CityWorld({ city, tool, hovered, selected, coarse, onHover, onCell }: {
-  city: CityState;
-  tool: BuildTool;
-  hovered: GridPoint | null;
-  selected: GridPoint | null;
-  coarse: boolean;
-  onHover: (point: GridPoint | null) => void;
-  onCell: (x: number, z: number) => void;
-}) {
-  const summary = useMemo(() => citySummary(city), [city]);
-  const clock = formatClock(city);
-  const nightStrength = Math.max(0, Math.min(1, (Math.abs(clock.hour - 12) - 5) / 5));
-  const buildings = city.cells.filter((cell) => isBuilding(cell.kind));
-  const roads = city.cells.filter((cell) => cell.kind === "road");
-
-  return (
-    <>
-      <Atmosphere city={city} />
-      <hemisphereLight args={["#dfeaf2", "#556149", 1.35 - nightStrength * 0.7]} />
-      <directionalLight
-        castShadow={!coarse}
-        color={nightStrength > 0.6 ? "#a9bde8" : "#ffe0a4"}
-        intensity={2.2 - nightStrength * 1.25}
-        position={[18, 28, 12]}
-        shadow-mapSize-width={coarse ? 512 : 1_536}
-        shadow-mapSize-height={coarse ? 512 : 1_536}
-        shadow-camera-left={-24}
-        shadow-camera-right={24}
-        shadow-camera-top={24}
-        shadow-camera-bottom={-24}
-      />
-      <ambientLight intensity={0.2 + nightStrength * 0.16} />
-
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.72, 0]} receiveShadow>
-        <planeGeometry args={[120, 120]} />
-        <meshStandardMaterial color={city.weather === "rain" ? "#8fa9a2" : "#9ebfc2"} roughness={0.74} metalness={0.06} />
-      </mesh>
-      <mesh position={[0, -0.33, 0]} receiveShadow castShadow>
-        <boxGeometry args={[WORLD_SIZE + 0.8, 0.72, WORLD_SIZE + 0.8]} />
-        <meshStandardMaterial color="#96ad7d" roughness={0.95} />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.035, 0]} receiveShadow>
-        <planeGeometry args={[WORLD_SIZE, WORLD_SIZE]} />
-        <meshStandardMaterial color="#a9c58d" roughness={1} />
-      </mesh>
-
-      {roads.map((cell) => <RoadTile key={`r-${cell.x}-${cell.z}`} cell={cell} city={city} night={nightStrength} />)}
-      {buildings.map((cell) => <CityBuilding key={`b-${cell.x}-${cell.z}`} cell={cell} night={nightStrength} />)}
-      <StreetLights roads={roads} night={nightStrength} coarse={coarse} />
-      <TrafficSystem city={city} coarse={coarse} />
-      <PedestrianSystem city={city} coarse={coarse} />
-      <Weather city={city} coarse={coarse} />
-      <GridInteraction city={city} tool={tool} hovered={hovered} selected={selected} onHover={onHover} onCell={onCell} />
-
-      <mesh position={[0, -0.02, 0]} rotation-x={-Math.PI / 2} raycast={() => null}>
-        <planeGeometry args={[WORLD_SIZE + 0.1, WORLD_SIZE + 0.1]} />
-        <meshBasicMaterial color="#000000" transparent opacity={0.025} wireframe />
-      </mesh>
-
-      <OrbitHintPulse congestion={summary.congestion} />
-    </>
-  );
-}
-
-function gridWorld(x: number, z: number) {
-  return {
-    x: (x - (GRID_SIZE - 1) / 2) * CELL_SIZE,
-    z: (z - (GRID_SIZE - 1) / 2) * CELL_SIZE,
-  };
-}
-
-function pointCell(point: THREE.Vector3): GridPoint | null {
-  const x = Math.floor((point.x + WORLD_SIZE / 2) / CELL_SIZE);
-  const z = Math.floor((point.z + WORLD_SIZE / 2) / CELL_SIZE);
-  return x >= 0 && z >= 0 && x < GRID_SIZE && z < GRID_SIZE ? { x, z } : null;
-}
-
-function GridInteraction({ city, tool, hovered, selected, onHover, onCell }: {
-  city: CityState;
-  tool: BuildTool;
-  hovered: GridPoint | null;
-  selected: GridPoint | null;
-  onHover: (point: GridPoint | null) => void;
-  onCell: (x: number, z: number) => void;
-}) {
-  const valid = hovered ? placementReason(city, tool, hovered.x, hovered.z) === "ok" : false;
-  return (
-    <>
-      <mesh
-        position={[0, 0.06, 0]}
-        rotation-x={-Math.PI / 2}
-        onPointerMove={(event) => {
-          event.stopPropagation();
-          onHover(pointCell(event.point));
-        }}
-        onPointerOut={() => onHover(null)}
-        onClick={(event: ThreeEvent<MouseEvent>) => {
-          if (event.delta > 5) return;
-          const point = pointCell(event.point);
-          if (point) onCell(point.x, point.z);
-        }}
-      >
-        <planeGeometry args={[WORLD_SIZE, WORLD_SIZE]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
-      {hovered && <CellMarker point={hovered} color={valid ? "#e8ffbf" : "#ff806c"} height={tool === "road" || tool === "bulldoze" ? 0.08 : 0.72} />}
-      {selected && <CellOutline point={selected} />}
-    </>
-  );
-}
-
-function CellMarker({ point, color, height }: { point: GridPoint; color: string; height: number }) {
-  const world = gridWorld(point.x, point.z);
-  return (
-    <mesh position={[world.x, height / 2 + 0.11, world.z]} raycast={() => null}>
-      <boxGeometry args={[1.84, height, 1.84]} />
-      <meshBasicMaterial color={color} transparent opacity={0.43} depthWrite={false} />
-    </mesh>
-  );
-}
-
-function CellOutline({ point }: { point: GridPoint }) {
-  const world = gridWorld(point.x, point.z);
-  return (
-    <mesh position={[world.x, 0.1, world.z]} rotation-x={-Math.PI / 2} raycast={() => null}>
-      <ringGeometry args={[1.16, 1.27, 4]} />
-      <meshBasicMaterial color="#f8e783" transparent opacity={0.96} depthWrite={false} />
-    </mesh>
-  );
-}
-
-function RoadTile({ cell, city, night }: { cell: CityCell; city: CityState; night: number }) {
-  const world = gridWorld(cell.x, cell.z);
-  const horizontal = getCell(city, cell.x - 1, cell.z)?.kind === "road" || getCell(city, cell.x + 1, cell.z)?.kind === "road";
-  const vertical = getCell(city, cell.x, cell.z - 1)?.kind === "road" || getCell(city, cell.x, cell.z + 1)?.kind === "road";
-  const intersection = horizontal && vertical;
-  return (
-    <group position={[world.x, 0.085, world.z]} raycast={() => null}>
-      <mesh receiveShadow>
-        <boxGeometry args={[1.92, 0.12, 1.92]} />
-        <meshStandardMaterial color={night > 0.55 ? "#34404a" : "#566261"} roughness={0.9} />
-      </mesh>
-      {!intersection && (
-        [-0.55, 0, 0.55].map((offset) => (
-          <mesh key={offset} position={horizontal ? [offset, 0.068, 0] : [0, 0.068, offset]} rotation-x={-Math.PI / 2}>
-            <planeGeometry args={horizontal ? [0.28, 0.035] : [0.035, 0.28]} />
-            <meshBasicMaterial color="#f3d98b" />
-          </mesh>
-        ))
-      )}
-      {intersection && [-0.66, -0.48, 0.48, 0.66].map((offset) => (
-        <mesh key={offset} position={[offset, 0.068, 0.68]} rotation-x={-Math.PI / 2}>
-          <planeGeometry args={[0.08, 0.34]} />
-          <meshBasicMaterial color="#e8e3cb" />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function CityBuilding({ cell, night }: { cell: CityCell; night: number }) {
-  const group = useRef<THREE.Group>(null);
-  const world = gridWorld(cell.x, cell.z);
-  const reducedMotion = usePrefersReducedMotion();
-  useFrame((_, delta) => {
-    if (!group.current) return;
-    // 2026-09-30 G2: 동작 줄이기면 솟아오르기 없이 바로 완성된 건물을 보인다.
-    const next = reducedMotion ? 1 : Math.min(1, group.current.scale.y + delta * 2.8);
-    group.current.scale.y = next;
-  });
-  return (
-    <group ref={group} position={[world.x, 0.15, world.z]} scale={[1, 0.02, 1]} raycast={() => null}>
-      {cell.kind === "residential" && <Residential cell={cell} night={night} />}
-      {cell.kind === "commercial" && <Commercial cell={cell} night={night} />}
-      {cell.kind === "park" && <Park cell={cell} night={night} />}
-      {cell.kind === "civic" && <Civic cell={cell} night={night} />}
-      {cell.kind === "power" && <PowerPlant cell={cell} night={night} />}
-    </group>
-  );
-}
-
-function Residential({ cell, night }: { cell: CityCell; night: number }) {
-  const height = 0.95 + cell.level * 0.72 + ((cell.x * 7 + cell.z * 3) % 4) * 0.16;
-  const color = ["#dcae75", "#cc8f6e", "#e4c38c", "#b98366"][(cell.x + cell.z) % 4];
-  return (
-    <group>
-      <mesh castShadow receiveShadow position={[0, height / 2, 0]}>
-        <boxGeometry args={[1.34, height, 1.34]} />
-        <meshStandardMaterial color={color} roughness={0.82} />
-      </mesh>
-      <mesh castShadow position={[0, height + 0.12, 0]}>
-        <boxGeometry args={[0.58, 0.22, 0.58]} />
-        <meshStandardMaterial color="#6f7b68" roughness={0.9} />
-      </mesh>
-      <WindowBands height={height} rows={cell.level + 2} night={night} warm />
-      <mesh position={[0, 0.36, 0.686]}>
-        <boxGeometry args={[0.32, 0.62, 0.035]} />
-        <meshStandardMaterial color="#4f5f53" roughness={0.65} />
-      </mesh>
-    </group>
-  );
-}
-
-function Commercial({ cell, night }: { cell: CityCell; night: number }) {
-  const height = 1.55 + cell.level * 1.15 + ((cell.x * 3 + cell.z) % 3) * 0.22;
-  const color = ["#73918b", "#8099a1", "#6f8785"][(cell.x + cell.z) % 3];
-  return (
-    <group rotation-y={((cell.x + cell.z) % 2) * Math.PI / 2}>
-      <mesh castShadow receiveShadow position={[0, height / 2, 0]}>
-        <boxGeometry args={[1.22, height, 1.48]} />
-        <meshStandardMaterial color={color} roughness={0.34} metalness={0.18} />
-      </mesh>
-      <mesh castShadow position={[0.42, height + 0.18, 0]}>
-        <boxGeometry args={[0.25, 0.36, 0.72]} />
-        <meshStandardMaterial color="#485e5d" roughness={0.55} />
-      </mesh>
-      <WindowBands height={height} rows={cell.level + 4} night={night} />
-      <mesh position={[-0.64, height * 0.58, 0]}>
-        <boxGeometry args={[0.035, 0.14, 0.92]} />
-        <meshStandardMaterial color="#e97784" emissive="#e97784" emissiveIntensity={night * 2.8} />
-      </mesh>
-    </group>
-  );
-}
-
-function WindowBands({ height, rows, night, warm = false }: { height: number; rows: number; night: number; warm?: boolean }) {
-  const color = warm ? "#ffe8a8" : "#aee8e3";
-  return (
-    <group>
-      {Array.from({ length: rows }, (_, index) => {
-        const y = 0.38 + (index / Math.max(rows - 1, 1)) * Math.max(0.1, height - 0.72);
-        return (
-          <group key={index}>
-            <mesh position={[0, y, 0.686]}>
-              <boxGeometry args={[0.88, 0.1, 0.025]} />
-              <meshStandardMaterial color={night > 0.45 ? color : "#b5c4b5"} emissive={color} emissiveIntensity={night * (index % 3 === 0 ? 2.5 : 1.3)} />
-            </mesh>
-            <mesh position={[0.686, y, 0]} rotation-y={Math.PI / 2}>
-              <boxGeometry args={[0.88, 0.1, 0.025]} />
-              <meshStandardMaterial color={night > 0.45 ? color : "#b5c4b5"} emissive={color} emissiveIntensity={night * (index % 2 === 0 ? 2.2 : 0.8)} />
-            </mesh>
-          </group>
-        );
-      })}
-    </group>
-  );
-}
-
-function LowPolyTree({ x, z, scale = 1 }: { x: number; z: number; scale?: number }) {
-  return (
-    <group position={[x, 0, z]} scale={scale}>
-      <mesh castShadow position={[0, 0.28, 0]}>
-        <cylinderGeometry args={[0.07, 0.09, 0.55, 6]} />
-        <meshStandardMaterial color="#6f573c" roughness={1} />
-      </mesh>
-      <mesh castShadow position={[0, 0.76, 0]}>
-        <icosahedronGeometry args={[0.38, 0]} />
-        <meshStandardMaterial color="#557b45" roughness={0.95} />
-      </mesh>
-    </group>
-  );
-}
-
-function Park({ cell, night }: { cell: CityCell; night: number }) {
-  return (
-    <group>
-      <mesh receiveShadow position={[0, 0.03, 0]}>
-        <boxGeometry args={[1.68, 0.09, 1.68]} />
-        <meshStandardMaterial color="#7fa967" roughness={1} />
-      </mesh>
-      <mesh position={[0, 0.084, 0]} rotation-x={-Math.PI / 2}>
-        <ringGeometry args={[0.31, 0.46, 16]} />
-        <meshStandardMaterial color="#d9c89f" roughness={1} />
-      </mesh>
-      <LowPolyTree x={-0.52} z={-0.4} scale={0.82 + cell.level * 0.06} />
-      <LowPolyTree x={0.5} z={0.42} scale={0.72} />
-      <LowPolyTree x={0.52} z={-0.52} scale={0.58} />
-      <mesh position={[0, 0.13, 0]}>
-        <cylinderGeometry args={[0.2, 0.24, 0.12, 12]} />
-        <meshStandardMaterial color="#7eb3b5" emissive="#74d1c7" emissiveIntensity={night * 0.9} roughness={0.32} />
-      </mesh>
-    </group>
-  );
-}
-
-function Civic({ cell, night }: { cell: CityCell; night: number }) {
-  const height = 0.76 + cell.level * 0.22;
-  return (
-    <group>
-      <mesh castShadow receiveShadow position={[0, height / 2, 0]}>
-        <boxGeometry args={[1.58, height, 1.44]} />
-        <meshStandardMaterial color="#e4d5b6" roughness={0.88} />
-      </mesh>
-      <mesh castShadow position={[0, height + 0.22, 0]} scale={[1, 0.38, 1]}>
-        <sphereGeometry args={[0.58, 12, 7, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color="#789887" roughness={0.62} metalness={0.08} />
-      </mesh>
-      {[-0.48, -0.16, 0.16, 0.48].map((x) => (
-        <mesh key={x} castShadow position={[x, 0.42, 0.77]}>
-          <cylinderGeometry args={[0.055, 0.065, 0.72, 8]} />
-          <meshStandardMaterial color="#f3ead6" />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.42, 0.785]}>
-        <boxGeometry args={[0.48, 0.22, 0.03]} />
-        <meshStandardMaterial color="#ffd98a" emissive="#ffd98a" emissiveIntensity={night * 2.2} />
-      </mesh>
-    </group>
-  );
-}
-
-function PowerPlant({ cell, night }: { cell: CityCell; night: number }) {
-  return (
-    <group>
-      <mesh castShadow receiveShadow position={[0, 0.3, 0]}>
-        <boxGeometry args={[1.55, 0.6, 1.48]} />
-        <meshStandardMaterial color="#7d8d72" roughness={0.82} />
-      </mesh>
-      {[-0.42, 0.42].map((x) => (
-        <group key={x} position={[x, 0, -0.2]}>
-          <mesh castShadow position={[0, 0.9 + cell.level * 0.08, 0]}>
-            <cylinderGeometry args={[0.13, 0.19, 1.25 + cell.level * 0.16, 10]} />
-            <meshStandardMaterial color="#d6d2bd" roughness={0.72} />
-          </mesh>
-          <mesh position={[0, 1.5 + cell.level * 0.16, 0]}>
-            <cylinderGeometry args={[0.14, 0.14, 0.09, 10]} />
-            <meshStandardMaterial color="#f18b72" emissive="#ff5d4a" emissiveIntensity={night * 2.6} />
-          </mesh>
-        </group>
-      ))}
-      <mesh castShadow position={[0, 0.72, 0.42]} rotation-x={-0.38}>
-        <boxGeometry args={[1.12, 0.06, 0.62]} />
-        <meshStandardMaterial color="#385a63" metalness={0.48} roughness={0.24} />
-      </mesh>
-    </group>
-  );
-}
-
-function StreetLights({ roads, night, coarse }: { roads: CityCell[]; night: number; coarse: boolean }) {
-  const lamps = roads.filter((cell) => (cell.x * 3 + cell.z * 5) % 13 === 0).slice(0, coarse ? 18 : 34);
-  return (
-    <group raycast={() => null}>
-      {lamps.map((cell, index) => {
-        const world = gridWorld(cell.x, cell.z);
-        return (
-          <group key={`${cell.x}-${cell.z}`} position={[world.x + 0.72, 0, world.z + 0.72]}>
-            <mesh castShadow position={[0, 0.48, 0]}>
-              <cylinderGeometry args={[0.025, 0.035, 0.92, 6]} />
-              <meshStandardMaterial color="#34413b" roughness={0.8} />
-            </mesh>
-            <mesh position={[0, 0.94, 0]}>
-              <sphereGeometry args={[0.075, 7, 5]} />
-              <meshStandardMaterial color="#ffe4a6" emissive="#ffc86b" emissiveIntensity={night * 4.2} />
-            </mesh>
-            {!coarse && night > 0.55 && index % 6 === 0 && (
-              <pointLight color="#ffcc7a" intensity={night * 2.2} distance={5} decay={2} position={[0, 0.9, 0]} />
-            )}
-          </group>
-        );
-      })}
-    </group>
-  );
-}
-
-function TrafficSystem({ city, coarse }: { city: CityState; coarse: boolean }) {
-  const routes = useMemo(() => createMobilityRoutes(city, coarse ? 44 : 96, 2_026), [city.revision, coarse]);
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-  const colors = ["#ec715f", "#f4c85e", "#e8eee8", "#5f8fb0", "#425b4c", "#d98d55"];
-
-  useLayoutEffect(() => {
-    if (!mesh.current) return;
-    routes.forEach((_, index) => mesh.current!.setColorAt(index, new THREE.Color(colors[index % colors.length])));
-    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
-  }, [routes]);
-
-  useFrame(({ clock }, delta) => {
-    if (!mesh.current || routes.length === 0) return;
-    const speed = city.speed === 0 ? 0 : Math.max(0.5, city.speed * 0.72);
-    routes.forEach((route, index) => {
-      const length = route.length - 1;
-      const phase = (clock.elapsedTime * speed * (0.72 + (index % 5) * 0.055) + index * 1.83) % length;
-      const segment = Math.floor(phase);
-      const t = phase - segment;
-      const from = gridWorld(route[segment].x, route[segment].z);
-      const to = gridWorld(route[(segment + 1) % route.length].x, route[(segment + 1) % route.length].z);
-      const dx = to.x - from.x;
-      const dz = to.z - from.z;
-      const magnitude = Math.max(0.001, Math.hypot(dx, dz));
-      const lane = index % 2 === 0 ? -0.23 : 0.23;
-      dummy.position.set(
-        THREE.MathUtils.lerp(from.x, to.x, t) - (dz / magnitude) * lane,
-        0.3,
-        THREE.MathUtils.lerp(from.z, to.z, t) + (dx / magnitude) * lane,
-      );
-      dummy.rotation.set(0, Math.atan2(-dz, dx), 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      mesh.current!.setMatrixAt(index, dummy.matrix);
-    });
-    mesh.current.instanceMatrix.needsUpdate = true;
-    mesh.current.computeBoundingSphere();
-    void delta;
-  });
-
-  if (routes.length === 0) return null;
-  return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, routes.length]} castShadow={!coarse} raycast={() => null}>
-      <boxGeometry args={[0.64, 0.22, 0.32]} />
-      <meshStandardMaterial vertexColors roughness={0.48} metalness={0.18} />
-    </instancedMesh>
-  );
-}
-
-function PedestrianSystem({ city, coarse }: { city: CityState; coarse: boolean }) {
-  const routes = useMemo(() => createMobilityRoutes(city, coarse ? 72 : 168, 7_771), [city.revision, coarse]);
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-  const colors = ["#d85e66", "#f0c16c", "#54778e", "#765c8c", "#e9e0c8", "#445c46"];
-
-  useLayoutEffect(() => {
-    if (!mesh.current) return;
-    routes.forEach((_, index) => mesh.current!.setColorAt(index, new THREE.Color(colors[index % colors.length])));
-    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
-  }, [routes]);
-
-  useFrame(({ clock }) => {
-    if (!mesh.current || routes.length === 0) return;
-    const speed = city.speed === 0 ? 0 : Math.max(0.25, city.speed * 0.28);
-    routes.forEach((route, index) => {
-      const length = route.length - 1;
-      const phase = (clock.elapsedTime * speed * (0.78 + (index % 7) * 0.028) + index * 2.41) % length;
-      const segment = Math.floor(phase);
-      const t = phase - segment;
-      const from = gridWorld(route[segment].x, route[segment].z);
-      const to = gridWorld(route[(segment + 1) % route.length].x, route[(segment + 1) % route.length].z);
-      const dx = to.x - from.x;
-      const dz = to.z - from.z;
-      const magnitude = Math.max(0.001, Math.hypot(dx, dz));
-      const edge = index % 2 === 0 ? -0.72 : 0.72;
-      dummy.position.set(
-        THREE.MathUtils.lerp(from.x, to.x, t) - (dz / magnitude) * edge,
-        0.27 + Math.sin(clock.elapsedTime * 7 + index) * 0.018,
-        THREE.MathUtils.lerp(from.z, to.z, t) + (dx / magnitude) * edge,
-      );
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      mesh.current!.setMatrixAt(index, dummy.matrix);
-    });
-    mesh.current.instanceMatrix.needsUpdate = true;
-    mesh.current.computeBoundingSphere();
-  });
-
-  if (routes.length === 0) return null;
-  return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, routes.length]} castShadow={false} raycast={() => null}>
-      <capsuleGeometry args={[0.075, 0.16, 2, 5]} />
-      <meshStandardMaterial vertexColors roughness={0.88} />
-    </instancedMesh>
-  );
-}
-
-function Weather({ city, coarse }: { city: CityState; coarse: boolean }) {
-  return (
-    <>
-      {city.weather === "rain" && <Rain count={coarse ? 600 : 1_500} frozen={city.speed === 0} />}
-      {city.weather !== "clear" && <CloudLayer dense={city.weather === "rain"} frozen={city.speed === 0} />}
-    </>
-  );
-}
-
-function Rain({ count, frozen = false }: { count: number; frozen?: boolean }) {
-  const points = useRef<THREE.Points>(null);
-  const positions = useMemo(() => {
-    const array = new Float32Array(count * 3);
-    let value = 19_911;
-    const random = () => {
-      value = (value * 1_664_525 + 1_013_904_223) >>> 0;
-      return value / 4_294_967_296;
-    };
-    for (let i = 0; i < count; i += 1) {
-      array[i * 3] = (random() - 0.5) * 48;
-      array[i * 3 + 1] = random() * 18 + 2;
-      array[i * 3 + 2] = (random() - 0.5) * 48;
-    }
-    return array;
-  }, [count]);
-
-  useFrame((_, delta) => {
-    if (frozen || !points.current) return;
-    const attribute = points.current.geometry.getAttribute("position") as THREE.BufferAttribute;
-    for (let i = 0; i < count; i += 1) {
-      const offset = i * 3 + 1;
-      attribute.array[offset] = (attribute.array[offset] as number) - delta * 13;
-      if ((attribute.array[offset] as number) < 0.4) attribute.array[offset] = 18;
-    }
-    attribute.needsUpdate = true;
-  });
-
-  return (
-    <points ref={points} raycast={() => null}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial color="#d8edf0" size={0.055} transparent opacity={0.64} depthWrite={false} />
-    </points>
-  );
-}
-
-function CloudLayer({ dense, frozen = false }: { dense: boolean; frozen?: boolean }) {
-  const group = useRef<THREE.Group>(null);
-  useFrame((_, delta) => {
-    if (frozen || !group.current) return;
-    group.current.position.x += delta * 0.38;
-    if (group.current.position.x > 17) group.current.position.x = -17;
-  });
-  return (
-    <group ref={group} position={[-8, 11, -4]} raycast={() => null}>
-      {Array.from({ length: dense ? 12 : 7 }, (_, index) => (
-        <mesh key={index} position={[(index % 4) * 7 - 10, (index % 3) * 0.7, Math.floor(index / 4) * 8 - 7]} scale={[2.6, 0.65, 1.4]}>
-          <icosahedronGeometry args={[1, 1]} />
-          <meshStandardMaterial color={dense ? "#87999b" : "#d6dfd8"} transparent opacity={dense ? 0.54 : 0.36} roughness={1} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function Atmosphere({ city }: { city: CityState }) {
-  const { scene } = useThree();
-  const day = useMemo(() => new THREE.Color("#cde4e7"), []);
-  const sunset = useMemo(() => new THREE.Color("#e8b38d"), []);
-  const night = useMemo(() => new THREE.Color("#26334a"), []);
-  const rain = useMemo(() => new THREE.Color("#758b91"), []);
-  const fog = useMemo(() => new THREE.Color("#c7d0c7"), []);
-  const target = useMemo(() => new THREE.Color(), []);
-  useFrame(() => {
-    const angle = (city.minuteOfDay / 1_440) * Math.PI * 2;
-    const daylight = Math.max(0, Math.sin(angle - Math.PI / 2));
-    const dusk = Math.max(0, 1 - Math.abs(city.minuteOfDay - 18 * 60) / 150);
-    target.copy(night).lerp(day, daylight);
-    if (dusk > 0) target.lerp(sunset, dusk * 0.72);
-    if (city.weather === "rain") target.lerp(rain, 0.58);
-    if (city.weather === "fog") target.lerp(fog, 0.62);
-    if (!(scene.background instanceof THREE.Color)) scene.background = target.clone();
-    else scene.background.lerp(target, 0.045);
-    const density = city.weather === "fog" ? 0.035 : city.weather === "rain" ? 0.018 : 0.009;
-    if (!(scene.fog instanceof THREE.FogExp2)) scene.fog = new THREE.FogExp2(target.getHex(), density);
-    scene.fog.color.lerp(target, 0.05);
-    scene.fog.density = THREE.MathUtils.lerp(scene.fog.density, density, 0.05);
-  });
-  return null;
-}
-
-function TiltShiftComposer() {
-  const { gl, scene, camera, size } = useThree();
-  const passes = useMemo(() => {
-    const composer = new EffectComposer(gl);
-    const horizontal = new ShaderPass(HorizontalTiltShiftShader);
-    const vertical = new ShaderPass(VerticalTiltShiftShader);
-    horizontal.uniforms.r.value = 0.52;
-    vertical.uniforms.r.value = 0.52;
-    composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(horizontal);
-    composer.addPass(vertical);
-    composer.addPass(new OutputPass());
-    return { composer, horizontal, vertical };
-  }, [camera, gl, scene]);
-
-  useEffect(() => {
-    passes.composer.setSize(size.width, size.height);
-    passes.horizontal.uniforms.h.value = 1.7 / Math.max(size.width, 1);
-    passes.vertical.uniforms.v.value = 1.7 / Math.max(size.height, 1);
-  }, [passes, size.height, size.width]);
-
-  useEffect(() => () => passes.composer.dispose(), [passes]);
-  useFrame((_, delta) => passes.composer.render(delta), 1);
-  return null;
-}
-
-function OrbitHintPulse({ congestion }: { congestion: number }) {
-  const ring = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => {
-    if (!ring.current) return;
-    ring.current.rotation.z = clock.elapsedTime * 0.08;
-  });
-  return (
-    <mesh ref={ring} position={[0, 0.11, 0]} rotation-x={-Math.PI / 2} raycast={() => null}>
-      <ringGeometry args={[18.35, 18.45, 64]} />
-      <meshBasicMaterial color={congestion > 1 ? "#efb16d" : "#dce9c9"} transparent opacity={0.58} />
-    </mesh>
   );
 }

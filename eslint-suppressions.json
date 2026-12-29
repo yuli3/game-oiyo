@@ -149,19 +149,6 @@
       "count": 2
     }
   },
-  "src/components/games/IsometricCity.tsx": {
-    "shadcn/no-arbitrary-values": {
-      "count": 12
-    }
-  },
-  "src/components/games/IsometricCityScene.tsx": {
-    "shadcn/no-arbitrary-values": {
-      "count": 52
-    },
-    "shadcn/no-raw-colors": {
-      "count": 28
-    }
-  },
   "src/components/games/JanggiBoard.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
