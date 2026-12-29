@@ -199,7 +199,7 @@ export class View {
   private flash(x: number, y: number, z: number, k: number, c = 0xffc080): void { if (this.calm) return; const w = this.T - this.flT; if ((w < 0.5 && k < 45) || w < 0.34) return; this.flT = this.T; this.fl.position.set(x, Math.max(y, 1.8), z); this.fl.color.set(c); this.flP = Math.min(16, k * 0.24); }
   /** each number takes a free lane next to the ones still in the air, so they never pile up unread */
   private num(x: number, y: number, z: number, s: string | number, o: Partial<Num> = {}): void {
-    if (this.nums.length >= 60) return;
+    if (this.nums.length >= 60 || (o.sm && this.h > this.w)) return; // a tall phone has no room for the small ticks
     const near = this.nums.filter((n) => !n.txt && n.t < 0.6 && Math.hypot(n.x0 - x, n.z - z) < 2.5).map((n) => n.lane), lane = o.txt ? 0 : ([0, 1, -1, 2, -2, 3, -3].find((q) => !near.includes(q)) ?? 0);
     this.nums.push({ x: x + lane * 0.85, x0: x, lane, y, z, s: String(s), t: 0, vx: lane * 10, ...o });
   }
