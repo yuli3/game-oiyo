@@ -12,6 +12,14 @@ const CUES: CueSpec<MallowIsleSfx>[] = [
   { name: "blocked", maxDuration: 0.4, play: (s) => s.blocked() },
   { name: "goal", maxDuration: 1, play: (s) => s.goal() },
   { name: "allGoals", maxDuration: 2, play: (s) => s.allGoals() },
+  { name: "sell", maxDuration: 0.6, play: (s) => s.sell() },
+  { name: "grow", maxDuration: 0.4, play: (s) => s.grow() },
+  { name: "growDoubled", maxDuration: 1, play: (s) => s.grow(true) },
+  { name: "water", maxDuration: 0.8, play: (s) => s.water() },
+  { name: "find", maxDuration: 1, play: (s) => s.find() },
+  { name: "findNew", maxDuration: 1.4, play: (s) => s.find(true) },
+  { name: "light", maxDuration: 2.4, play: (s) => s.light() },
+  { name: "sail", maxDuration: 1.2, play: (s) => s.sail() },
   { name: "ambience", maxDuration: 8, render: 8, ambience: true, play: (s) => s.setAmbience(true), then: (s) => s.setAmbience(false), thenRender: 0.8 },
 ];
 

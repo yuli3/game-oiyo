@@ -13,8 +13,8 @@ const DOUBLED = /([.!?,;:。！？，、；：])\1|[!?！？][.。]|[.。][!?！
 describe("game update notes", () => {
   const entries = Object.entries(GAME_UPDATE_NOTES);
 
-  it("covers the 13 reworked games", () => {
-    expect(entries.length).toBe(13);
+  it("covers the 14 reworked games", () => {
+    expect(entries.length).toBe(14);
   });
 
   it.each(entries)("%s has a game page that passes this slug to GameGuide", (slug) => {

@@ -114,9 +114,11 @@ interface Props {
   title: string;
   how: string;
   okLabel: string;
+  /** Open at the top of the screen, for games whose controls run along the bottom. */
+  atTop?: boolean;
 }
 
-export default function FirstPlayCoach({ slug, title, how, okLabel }: Props) {
+export default function FirstPlayCoach({ slug, title, how, okLabel, atTop = false }: Props) {
   const [visible, setVisible] = useState(false);
   const [host, setHost] = useState<Element | null>(null);
   // Guards against repeat shows when storage is blocked and markSeen cannot stick.
@@ -155,7 +157,7 @@ export default function FirstPlayCoach({ slug, title, how, okLabel }: Props) {
   if (!visible || !host) return null;
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4" data-first-play-coach>
+    <div className={`pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4 ${atTop ? "top-20" : "bottom-4"}`} data-first-play-coach>
       <div
         role="status"
         aria-live="polite"

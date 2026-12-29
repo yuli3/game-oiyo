@@ -47,6 +47,8 @@ export const GAME_DISPLAY_NAMES: Record<string, LocalizedName> = {
   "orbit-gardener": name("궤도 정원사", "Orbit Gardener", "軌道庭師", "轨道园丁", "Jardinier orbital", "Jardinero orbital"),
   "disaster-control": name("재난 관제실", "Disaster Control", "災害管制室", "灾害控制室", "Centre de crise", "Control de desastres"),
   "whale-city": name("고래 위의 도시", "City on a Whale", "クジラの上の街", "鲸背之城", "La ville sur la baleine", "La ciudad sobre la ballena"),
+  "threshing-day": name("타작 마당", "Threshing Day", "脱穀の庭", "打谷场", "Jour de battage", "Día de trilla"),
+  "steel-dock": name("강철 부두 작전", "Steel Dock Ops", "鋼鉄埠頭作戦", "钢铁码头作战", "Opération Quai d'acier", "Operación Muelle de Acero"),
   "cosmic-merge": name("코스믹 머지", "Cosmic Merge", "コズミック・マージ", "宇宙合成", "Cosmic Merge", "Cosmic Merge"),
   "mini-golf-3d": name("미니 골프 3D", "Mini Golf 3D", "ミニゴルフ 3D", "迷你高尔夫 3D", "Mini-Golf 3D", "Mini Golf 3D"),
 };

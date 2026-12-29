@@ -1,0 +1,53 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SpacetimeForge from "../../components/games/SpacetimeForge";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "스페이스타임 포지 — 시공간 중력파 · 천체 창조 게임",
+    description:
+      "실시간 3D 시공간 중력장 격자 위에서 천체를 발사·강착하고, 쌍성 블랙홀 중력파와 로슈 한계 고리 생성을 직접 플레이하는 상대성이론 우주 게임입니다.",
+  },
+  en: {
+    title: "Spacetime Forge — 3D Gravity Wells, Gravitational Waves & Planet Genesis Game",
+    description:
+      "Bend a live 3D WebGL 2 spacetime grid, surf binary black hole gravitational waves, shatter moons across the Roche Limit into planetary rings, and forge habitable solar systems.",
+  },
+  ja: {
+    title: "スペースタイム・フォージ — 3D時空重力波・天体創造ゲーム",
+    description:
+      "3D時空グリッドの重力井戸、連星ブラックホールの重力波、ロッシュ限界による環の形成をリアルタイムに体験できる宇宙物理ゲームです。",
+  },
+  zh: {
+    title: "时空锻造 — 3D引力井、引力波与天体创世游戏",
+    description:
+      "在实时弯曲的3D时空网格上发射行星、驾驭双黑洞引力波、触发洛希极限粉碎光环并演化生命行星。",
+  },
+  fr: {
+    title: "Spacetime Forge — Puits de Gravité 3D, Ondes Gravitationnelles & Genèse",
+    description:
+      "Courbez l’espace-temps en 3D, surfez les ondes gravitationnelles de trous noirs binaires et créez des anneaux planétaires à la limite de Roche.",
+  },
+  es: {
+    title: "Spacetime Forge — Pozos de Gravedad 3D, Ondas Gravitacionales y Génesis",
+    description:
+      "Curva una malla 3D del espacio-tiempo, surfea ondas gravitacionales binarias y fragmenta lunas en anillos al cruzar el límite de Roche.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <SpacetimeForge client:load locale={locale} />
+  </div>
+</BaseLayout>

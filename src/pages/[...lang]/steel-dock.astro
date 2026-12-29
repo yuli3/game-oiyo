@@ -1,0 +1,25 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PrototypeGameShell from "../../components/games/PrototypeGameShell.astro";
+import GameGuide from "../../components/GameGuide.astro";
+import { ORIGINAL_GAME_RELEASES } from "../../data/original-game-releases";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import gameArtDocument from "../../../config/game-art-v1.json";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+const { locale } = Astro.props as { locale: Locale };
+const game = ORIGINAL_GAME_RELEASES["steel-dock"];
+---
+
+<BaseLayout title={game.title[locale]} description={game.description[locale]} heading={game.title[locale]} image={gameArtDocument.games["steel-dock"]}>
+  {/* px-4 on phones: PrototypeGameShell pulls the frame out by 1rem each side, so this keeps the game exactly full width instead of 16px past the screen. */}
+  <div class="mx-auto max-w-7xl px-4 py-2 sm:py-6">
+    <PrototypeGameShell {game} {locale} />
+    <div class="mx-auto max-w-3xl mt-8">
+      <GameGuide slug="steel-dock" locale={locale} name={game.name[locale]} />
+    </div>
+  </div>
+</BaseLayout>

@@ -9,6 +9,7 @@ import { pickResultTool, type ToolLink } from "@/lib/games/result-tool-link";
  * Rules that keep it out of the way of play:
  * - at most once per browser session, and never in real fullscreen;
  * - it waits a moment so the game's own result and share buttons come first;
+ * - when the page's own result bar sits at the bottom of the screen, it opens at the top instead;
  * - it hides by itself, and the next press anywhere outside it hides it at once,
  *   so starting the next run is never blocked;
  * - the link opens in a new tab, so the run and the result stay on screen.
@@ -30,6 +31,14 @@ function shownThisSession(): boolean {
   }
 }
 
+/** True when the page's result bar (`data-result`) is where the bottom card would land. */
+function resultBarAtBottom(): boolean {
+  const bar = document.querySelector("[data-result]:not([hidden])");
+  if (!bar) return false;
+  const { top, bottom } = bar.getBoundingClientRect();
+  return bottom > window.innerHeight - 96 && top < window.innerHeight;
+}
+
 function markShown(): void {
   try {
     window.sessionStorage.setItem(SESSION_KEY, "1");
@@ -39,7 +48,7 @@ function markShown(): void {
 }
 
 export default function ResultToolNudge() {
-  const [tool, setTool] = useState<(ToolLink & { gameId: string; locale: string }) | null>(null);
+  const [tool, setTool] = useState<(ToolLink & { gameId: string; locale: string; atTop: boolean }) | null>(null);
 
   useEffect(() => {
     if (installed) return;
@@ -52,7 +61,7 @@ export default function ResultToolNudge() {
         const { gameId, locale } = gameContextFromPath(location.pathname);
         const pick = pickResultTool(gameId, locale, new Date().getMonth() + 1);
         markShown();
-        setTool({ ...pick, gameId, locale });
+        setTool({ ...pick, gameId, locale, atTop: resultBarAtBottom() });
         sendPlayEvent("result_tool_shown", { game_id: gameId, locale, tool: pick.key });
       }, SHOW_DELAY_MS);
     };
@@ -85,7 +94,7 @@ export default function ResultToolNudge() {
   if (!tool) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4" data-result-tool>
+    <div className={`pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4 ${tool.atTop ? "top-20" : "bottom-4"}`} data-result-tool>
       <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-2xl border border-border bg-card/95 p-2 pl-4 text-card-foreground shadow-2xl backdrop-blur-md">
         <a
           href={tool.href}

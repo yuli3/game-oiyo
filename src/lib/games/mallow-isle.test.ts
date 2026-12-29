@@ -9,6 +9,7 @@ import {
   eraseDecoration,
   explainPlaceDecoration,
   movePlayer,
+  steerPlayer,
   parseMallowSave,
   placeDecoration,
   sampleTerrainHeight,
@@ -67,6 +68,20 @@ describe("Mallow Isle decorating and movement", () => {
     let pose = { x: ISLAND_RADIUS - 1.2, z: 0, heading: 0 };
     for (let index = 0; index < 100; index += 1) pose = movePlayer(pose, 1, 0, 0, 0.1);
     expect(Math.hypot(pose.x, pose.z)).toBeLessThanOrEqual(ISLAND_RADIUS - 1.1 + 0.0001);
+  });
+});
+
+describe("steering", () => {
+  it("walks away from the camera on up and to the right of the screen on right, wherever the camera stands", () => {
+    for (const yaw of [0, 0.06, 1.2, Math.PI, -2]) {
+      const camera = { x: Math.sin(yaw) * 9, z: Math.cos(yaw) * 9 };
+      const from = { x: 0, z: 0, heading: 0 };
+      const away = (p: { x: number; z: number }) => Math.hypot(p.x - camera.x, p.z - camera.z);
+      expect(away(steerPlayer(from, 0, 1, yaw, 0.1))).toBeGreaterThan(9.2);
+      expect(away(steerPlayer(from, 0, -1, yaw, 0.1))).toBeLessThan(8.8);
+      const right = steerPlayer(from, 1, 0, yaw, 0.1);
+      expect(right.x * Math.cos(yaw) - right.z * Math.sin(yaw)).toBeGreaterThan(0.2);
+    }
   });
 });
 

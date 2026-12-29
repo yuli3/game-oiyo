@@ -201,18 +201,15 @@
   },
   "src/components/games/MallowIsle.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 6
+      "count": 2
     }
   },
   "src/components/games/MallowIsleScene.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 54
+      "count": 6
     },
     "shadcn/no-inline-styles": {
       "count": 1
-    },
-    "shadcn/no-raw-colors": {
-      "count": 18
     }
   },
   "src/components/games/MazeGame.tsx": {

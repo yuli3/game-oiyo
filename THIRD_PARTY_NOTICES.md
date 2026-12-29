@@ -105,4 +105,15 @@ derived from d3-celestial:
 > WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 > OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+### Threshing Day (`public/prototypes/threshing-day/sfx/`)
+
+Sound effects from Kenney (kenney.nl) Impact Sounds, Music Jingles, Interface Sounds and RPG Audio, released under
+CC0 1.0. The camera shutter (`shutter.mp3`) is "Nikon camera shutter" from Mixkit (mixkit.co), used under the Mixkit
+Sound Effects Free License. Credits ship with the game in `sfx/CREDITS.txt`.
+
+### Steel Dock Ops (`public/prototypes/steel-dock/sfx/`)
+
+Sound effects from Kenney (kenney.nl) Impact Sounds, Music Jingles, Interface Sounds, RPG Audio and Sci-fi Sounds,
+released under CC0 1.0. Credits ship with the game in `sfx/CREDITS.txt`.
+
 Third-party text, data, news, and assessment instruments are not covered by this file or the OIYO license; see `LICENSE-CONTENT.md` §4.

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Locale } from "../../lib/i18n";
 import { distributionAnalyticsPayload, type DistributionAnalyticsEvent } from "../../lib/lostark/distribution-analytics";
 import { formatDistributionShare } from "../../lib/lostark/distribution-share";
@@ -6,6 +6,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, 
 import {
   generateDistribution,
   inferDistributionSettings,
+  checkParties,
   parsePlayerLines,
   calculateSupporterInfo,
   cleanChar,
@@ -37,6 +38,9 @@ interface UiLabels {
   roomBtn: string;
   room: string;
   pw: string;
+  partyCount: string;
+  needMore: string;
+  badLine: string;
   errCount: string;
   errInvalid: string;
   nextTitle: string;
@@ -49,8 +53,12 @@ interface UiLabels {
   adjusted: string;
 }
 
+const fillText = (template: string, values: Record<string, string | number>) =>
+  template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
+
 const L: Record<string, UiLabels> = {
   en: {
+    partyCount: "{n}/4 players", needMore: "Add {n} more player(s) to party {p}.", badLine: "Party {p}, line {l}: “{v}” needs exactly {games} letters, D or S only.",
     raidSettings: "Raid settings", method13: "1 Main / 3 Alt", method11: "1 Main / 1 Alt", partySize: "Party size",
     partyInput: "Party input", party: "Party", placeholder: "Enter characters (e.g. DDDS)", clear: "Clear",
     analyze: "Distribute", result: "Result", player: "Player", game: "Game", copyAll: "Copy all", copied: "Copied!",
@@ -62,28 +70,31 @@ const L: Record<string, UiLabels> = {
     adjusted: "Your input fits {method} · {size} players, so the settings were switched to match.",
   },
   ko: {
+    partyCount: "{n}/4명", needMore: "파티 {p}에 {n}명을 더 넣어 주세요.", badLine: "파티 {p}의 {l}번째 줄 「{v}」을 확인해 주세요. ㄷ 또는 ㅍ만 {games}글자로 적어요.",
     raidSettings: "레이드 설정", method13: "본1부3", method11: "본1부1", partySize: "파티 인원",
     partyInput: "파티 입력", party: "파티", placeholder: "캐릭터 정보 입력 (예: ㄷㄷㄷㅍ)", clear: "비우기",
     analyze: "분배하기", result: "결과", player: "플레이어", game: "게임", copyAll: "전체 복사", copied: "복사됨!",
     reqSup: "권장 서포터", curSup: "현재 서포터", roomBtn: "랜덤 방제/비번 생성", room: "방제", pw: "비밀번호",
-    errCount: "예상 플레이어 수: {expected}, 실제 입력: {actual}", errInvalid: "{lines}번째 줄을 확인해 주세요. 한 줄에 ㄷ 또는 ㅍ만 {games}글자로 적어요.",
+    errCount: "{expected}명이 필요한데 지금 {actual}명을 적었어요.", errInvalid: "{lines}번째 줄을 확인해 주세요. 한 줄에 ㄷ 또는 ㅍ만 {games}글자로 적어요.",
     nextTitle: "로스트아크 도구 이어서 사용하기", busTool: "레이드 버스비 계산기", busToolDescription: "경매·거래 최적 가격을 계산합니다.",
     auctionTool: "로스트아크 경매 계산기", auctionToolDescription: "파티 경매 손익분기 가격을 비교합니다.",
     shareHeader: "로스트아크 {method} 품앗이 분배 · {games}판", shareRoom: "방제 {room} · 비번 {pw}",
     adjusted: "입력한 조합에 맞춰 설정을 {method} · {size}명으로 바꿨어요.",
   },
   ja: {
+    partyCount: "{n}/4人", needMore: "パーティ{p}にあと{n}人入力してください。", badLine: "パーティ{p}の{l}行目「{v}」を確認してください。ㄷかㅍだけを{games}文字で入力します。",
     raidSettings: "レイド設定", method13: "本1副3", method11: "本1副1", partySize: "パーティ人数",
     partyInput: "パーティ入力", party: "パーティ", placeholder: "キャラ情報入力 (例: ㄷㄷㄷㅍ)", clear: "クリア",
     analyze: "分配する", result: "結果", player: "プレイヤー", game: "ゲーム", copyAll: "全てコピー", copied: "コピーしました!",
     reqSup: "推奨サポーター", curSup: "現在のサポーター", roomBtn: "ランダム部屋名/パスワード生成", room: "部屋名", pw: "パスワード",
-    errCount: "予想プレイヤー数: {expected}, 実際の入力: {actual}", errInvalid: "{lines}行目を確認してください。1行にㄷかㅍだけを{games}文字で入力します。",
+    errCount: "{expected}人必要ですが、今は{actual}人です。", errInvalid: "{lines}行目を確認してください。1行にㄷかㅍだけを{games}文字で入力します。",
     nextTitle: "Lost Arkツールを続けて使う", busTool: "レイドバス料金計算機", busToolDescription: "オークション・取引の最適価格を計算します。",
     auctionTool: "Lost Arkオークション計算機", auctionToolDescription: "パーティオークションの損益分岐価格を比較します。",
     shareHeader: "ロストアーク {method} 分配 · {games}ゲーム", shareRoom: "部屋名 {room} · パスワード {pw}",
     adjusted: "入力に合わせて設定を{method}・{size}人に切り替えました。",
   },
   zh: {
+    partyCount: "{n}/4人", needMore: "队伍 {p} 还需填写 {n} 人。", badLine: "请检查队伍 {p} 第 {l} 行“{v}”：只能输入 {games} 个字母（D 或 S）。",
     raidSettings: "团本设置", method13: "本1副3", method11: "本1副1", partySize: "队伍人数",
     partyInput: "队伍输入", party: "队伍", placeholder: "输入角色信息（例：DDDS）", clear: "清空",
     analyze: "分配", result: "结果", player: "玩家", game: "场次", copyAll: "全部复制", copied: "已复制！",
@@ -95,6 +106,7 @@ const L: Record<string, UiLabels> = {
     adjusted: "已按输入内容将设置切换为 {method} · {size} 人。",
   },
   fr: {
+    partyCount: "{n}/4 joueurs", needMore: "Ajoutez {n} joueur(s) dans le groupe {p}.", badLine: "Groupe {p}, ligne {l} : « {v} » doit contenir exactement {games} lettres, D ou S.",
     raidSettings: "Réglages du raid", method13: "1 main / 3 alt", method11: "1 main / 1 alt", partySize: "Taille du groupe",
     partyInput: "Saisie des groupes", party: "Groupe", placeholder: "Saisissez les personnages (ex. DDDS)", clear: "Effacer",
     analyze: "Répartir", result: "Résultat", player: "Joueur", game: "Partie", copyAll: "Tout copier", copied: "Copié !",
@@ -106,6 +118,7 @@ const L: Record<string, UiLabels> = {
     adjusted: "Votre saisie correspond à {method} · {size} joueurs : les réglages ont été ajustés.",
   },
   es: {
+    partyCount: "{n}/4 jugadores", needMore: "Añade {n} jugador(es) al grupo {p}.", badLine: "Grupo {p}, línea {l}: «{v}» necesita exactamente {games} letras, solo D o S.",
     raidSettings: "Ajustes de la raid", method13: "1 main / 3 alt", method11: "1 main / 1 alt", partySize: "Tamaño del grupo",
     partyInput: "Entrada de grupos", party: "Grupo", placeholder: "Escribe los personajes (ej. DDDS)", clear: "Borrar",
     analyze: "Repartir", result: "Resultado", player: "Jugador", game: "Partida", copyAll: "Copiar todo", copied: "¡Copiado!",
@@ -135,11 +148,24 @@ export default function LostarkRaidDistribution({ locale }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [room, setRoom] = useState<{ roomCode: string; password: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [blurred, setBlurred] = useState<Record<number, boolean>>({});
+  const [tried, setTried] = useState(false);
+  const boxes = useRef<(HTMLTextAreaElement | null)[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
 
   const games = getGameCount(raidType);
   const partyCount = parseInt(partySize, 10) / 4;
   const presets = games === 2 ? PRESETS_2 : PRESETS_4;
+
+  const checks = checkParties(inputs.slice(0, partyCount), games);
+  const badLineText = (i: number) => {
+    const bad = checks[i].bad[0];
+    return bad ? fillText(t.badLine, { p: i + 1, l: bad.line, v: bad.text, games }) : "";
+  };
+
+  // Some people paste the whole raid into the first box. That works too, so no per-party counting then.
+  const splitByParty = checks.every((c) => c.count <= 4);
+  const needMoreText = (i: number) => (checks[i].count < 4 ? fillText(t.needMore, { p: i + 1, n: 4 - checks[i].count }) : "");
 
   const sup = calculateSupporterInfo(inputs, partySize, raidType);
 
@@ -165,6 +191,7 @@ export default function LostarkRaidDistribution({ locale }: Props) {
   const analyze = () => {
     setRoom(null);
     setNotice(null);
+    setTried(false);
     let out = generateDistribution(inputs.slice(0, partyCount), raidType, partySize);
     if (out.error) {
       // 2026-10-13: the default 본1부3·16 setting stays on while people paste an 8-player
@@ -186,13 +213,22 @@ export default function LostarkRaidDistribution({ locale }: Props) {
       }
     }
     if (out.error === "count") {
+      setTried(true);
       track("distribution_error", { errorType: "count" });
-      setError(t.errCount.replace("{expected}", String(out.errorDetail?.expected)).replace("{actual}", String(out.errorDetail?.actual)));
+      // 2026-12-28: say which party to fill, and put the cursor there.
+      const at = splitByParty ? checks.findIndex((c) => c.count < 4) : -1;
+      const lines = splitByParty ? checks.map((_, i) => needMoreText(i)).filter(Boolean) : [];
+      const total = t.errCount.replace("{expected}", String(out.errorDetail?.expected)).replace("{actual}", String(out.errorDetail?.actual));
+      setError([total, ...lines].join(" "));
+      if (at >= 0) boxes.current[at]?.focus();
       setResult(null);
     } else if (out.error === "invalid") {
+      setTried(true);
       track("distribution_error", { errorType: "invalid" });
       // 2026-10-05: a bare line number did not say what was wrong; name the expected length too.
-      setError(t.errInvalid.replace("{lines}", out.errorDetail?.lines ?? "").replace("{games}", String(games)));
+      const at = checks.findIndex((c) => c.bad.length > 0);
+      setError(at >= 0 ? badLineText(at) : t.errInvalid.replace("{lines}", out.errorDetail?.lines ?? "").replace("{games}", String(games)));
+      if (at >= 0) boxes.current[at]?.focus();
       setResult(null);
     } else {
       const distribution = out.result;
@@ -248,10 +284,18 @@ export default function LostarkRaidDistribution({ locale }: Props) {
         {Array.from({ length: partyCount }).map((_, i) => (
           <div key={i} className="rounded-md border border-border p-3">
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-xs font-bold text-foreground">{t.party} {i + 1}</span>
+              <span className="text-xs font-bold text-foreground">
+                {t.party} {i + 1}{" "}
+                {splitByParty && <span className={checks[i].count === 4 && checks[i].bad.length === 0 ? "text-success" : "text-muted-foreground"} data-party-count>{fillText(t.partyCount, { n: checks[i].count })}</span>}
+              </span>
               <button type="button" className="text-xs text-muted-foreground hover:text-primary" onClick={() => setInput(i, "")}>{t.clear}</button>
             </div>
-            <textarea rows={4} value={inputs[i]} placeholder={t.placeholder} onChange={(e) => setInput(i, e.target.value)} className={`w-full font-mono text-sm ${inputCls}`} />
+            <textarea ref={(node) => { boxes.current[i] = node; }} aria-label={`${t.party} ${i + 1}`} rows={4} value={inputs[i]} placeholder={t.placeholder} onChange={(e) => setInput(i, e.target.value)} onBlur={() => setBlurred((b) => ({ ...b, [i]: true }))} className={`w-full font-mono text-sm ${inputCls}`} />
+            {(blurred[i] || tried) && checks[i].bad.length > 0 ? (
+              <p className="mt-1 text-xs font-semibold text-destructive">{badLineText(i)}</p>
+            ) : tried && splitByParty && checks[i].count < 4 ? (
+              <p className="mt-1 text-xs font-semibold text-destructive">{needMoreText(i)}</p>
+            ) : null}
             <div className="mt-2 flex flex-wrap gap-1">
               {presets.map((p) => (
                 <button key={p} type="button" onClick={() => addPreset(i, p)} className="rounded-full border border-border px-2 py-0.5 text-[11px] font-mono text-muted-foreground hover:border-primary/40 hover:text-primary">{p}</button>
@@ -272,7 +316,7 @@ export default function LostarkRaidDistribution({ locale }: Props) {
       )}
 
       {error && (
-        <div className="mt-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-foreground">{error}</div>
+        <div role="alert" className="mt-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-foreground">{error}</div>
       )}
 
       {result && (

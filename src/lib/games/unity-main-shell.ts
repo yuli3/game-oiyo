@@ -131,7 +131,6 @@ export function initUnityMainShell(shell: HTMLElement): void {
   let ready = false;
   let noBridgeTimer = 0;
   let stallTimer = 0;
-  let resultTimer = 0;
   let lastShare = "";
 
   const track = (event: string, extra: Record<string, unknown> = {}) => {
@@ -279,7 +278,6 @@ export function initUnityMainShell(shell: HTMLElement): void {
   };
 
   function hideResult() {
-    window.clearTimeout(resultTimer);
     if (resultBox) resultBox.hidden = true;
   }
   const showResult = (result: PrototypeResult, previousBest: number) => {
@@ -295,8 +293,6 @@ export function initUnityMainShell(shell: HTMLElement): void {
     resultDetail.hidden = lines.length === 0;
     lastShare = result.score ? `${name} ${fill(ui.score, { v: numberFormat.format(result.score) })}` : `${name} ${title}`;
     resultBox.hidden = false;
-    window.clearTimeout(resultTimer);
-    resultTimer = window.setTimeout(hideResult, 8000);
   };
 
   window.addEventListener("message", (event) => {
@@ -387,7 +383,7 @@ export function initUnityMainShell(shell: HTMLElement): void {
   refreshPoster();
   const params = new URLSearchParams(location.search);
   if (params.get("play") === "quick" || location.hash === "#quick") select("quick");
-  else if (shell.dataset.quickFirstFromSearch === "1" && params.get("play") !== "main" && fromSearch(document.referrer)) select("quick");
+  else if (params.get("play") !== "main" && (shell.dataset.quickFirst === "1" || (shell.dataset.quickFirstFromSearch === "1" && fromSearch(document.referrer)))) select("quick");
 
   // start loading as soon as the frame is half on screen, so the first tap plays instead of downloading
   const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };

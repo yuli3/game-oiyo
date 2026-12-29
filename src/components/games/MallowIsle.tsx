@@ -1,15 +1,16 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
-import { CloudSun, Flower2, Music2, PawPrint, Sparkles, TreePine, Maximize2, Minimize2, Camera, Check } from "lucide-react";
+import { BookOpen, CloudSun, Lightbulb, PawPrint, Sparkles, Sprout, Maximize2, Minimize2, Camera, Check } from "lucide-react";
 import { hasWebGL } from "../../lib/games/webgl";
 import type { Locale } from "../../lib/i18n";
 import { useArcadePortal } from "../../lib/games/arcade-portal";
 import { useCardTiltPro, MobileHapticsPro } from "../../lib/games/engine-suite-unified";
 import { MALLOW_ISLE_UI_SPRITES } from "../../lib/games/sprites";
-import { ISLE_GOAL_COUNT, ISLE_GOAL_SLUG, isleGoalText } from "../../lib/games/mallow-isle-goals";
-import { loadClearedStages } from "../../lib/games/stage-progress";
+import { isleGoalText } from "../../lib/games/mallow-isle-goals";
+import { ISLANDS, QUEST_STEPS, loadIdle } from "../../lib/games/mallow-isle-idle";
 import { readMallowMuted, writeMallowMuted } from "../../lib/games/mallow-isle-sfx";
 import { createShareCardCanvas, copyShareCardToClipboard, downloadShareCard } from "../../lib/games/share-card";
 import { MALLOW_ART } from "../../lib/games/mallow-isle-art";
+import { loadIdleText, type IdleText } from "../../lib/games/mallow-isle-text";
 import type { MallowSceneCopy } from "./MallowIsleScene";
 
 const Scene = lazy(() => import("./MallowIsleScene"));
@@ -37,6 +38,8 @@ interface Copy {
   loading: string;
   unavailable: string;
   localOnly: string;
+  /** Progress on the title card: lighthouses lit so far. */
+  lights: (n: number, of: number) => string;
   features: Array<{ title: string; body: string }>;
   scene: MallowSceneCopy;
 }
@@ -45,15 +48,16 @@ const COPY: Record<Locale, Copy> = {
   ko: {
     eyebrow: "SOFT ISLAND LIFE / ORIGINAL 3D BROWSER GAME",
     title: "Mallow Isle",
-    subtitle: "말랑한 언덕을 빚고 꽃과 나무, 벤치를 놓아 작은 섬을 나만의 쉼터로 가꾸세요. 토끼가 되어 동물 이웃과 바람 부는 하루를 천천히 걸어봐요.",
-    start: "섬으로 산책 가기",
+    subtitle: "안개에 불이 꺼진 여덟 섬의 등대를 하나씩 켜 보세요. 섬은 자리를 비운 사이에도 자라고, 이웃들은 의뢰와 편지를 들고 기다려요.",
+    start: "섬으로 가기",
     loading: "구름과 풀바람을 불러오는 중…",
     unavailable: "이 브라우저에서는 WebGL을 쓸 수 없어서 3D 섬을 열 수 없어요.",
-    localOnly: "계정 없음 · 섬은 이 브라우저에만 자동 저장",
+    localOnly: "가입 없이 바로 · 진행은 이 브라우저에 저장돼요",
+    lights: (n, of) => `등대 ${n}/${of}`,
     features: [
-      { title: "손끝으로 빚는 지형", body: "땅을 부드럽게 올리고 내리며 산책길과 언덕을 직접 만들어요." },
-      { title: "살아 있는 파스텔 섬", body: "겹겹이 쌓인 구름, 부드러운 그림자, 바람에 흔들리는 나무와 꽃" },
-      { title: "느긋한 동물 이웃", body: "치비 여우·곰·고양이와 기기에서 합성되는 포근한 lo-fi 사운드" },
+      { title: "자리를 비워도 자라는 섬", body: "당근부터 무지개 잼까지 24가지를 키워요. 돌아오면 이웃들이 모아 둔 것을 받아요." },
+      { title: "여덟 섬의 이야기", body: "의뢰 48개를 들어주며 등대를 켜고, 할머니가 남긴 쪽지를 따라가요." },
+      { title: "모으는 재미 56가지", body: "나비, 조개, 깃털, 보석을 모아 도감을 채워요. 꽃과 나무로 첫 섬을 직접 꾸밀 수도 있어요." },
     ],
     scene: {
       islandName: "MALLOW ISLE", cozy: "포근함", day: "DAY", breeze: "산들바람", saved: "자동 저장", soundOn: "소리 켜기", soundOff: "소리 끄기",
@@ -76,15 +80,16 @@ const COPY: Record<Locale, Copy> = {
   en: {
     eyebrow: "SOFT ISLAND LIFE / ORIGINAL 3D BROWSER GAME",
     title: "Mallow Isle",
-    subtitle: "Shape pillowy hills and place flowers, trees and benches to make a tiny island feel like home. Wander as a little rabbit among animal neighbors and a living sea breeze.",
-    start: "Take an island walk",
+    subtitle: "Light the lighthouses of eight foggy islands, one by one. The islands keep growing while you're away, and the neighbours wait with requests and letters.",
+    start: "Go to the island",
     loading: "Calling in clouds and meadow breezes…",
     unavailable: "WebGL is unavailable in this browser, so the 3D island cannot start.",
-    localOnly: "No account · your island auto-saves only in this browser",
+    localOnly: "No sign-up · progress is saved in this browser",
+    lights: (n, of) => `Lighthouses ${n}/${of}`,
     features: [
-      { title: "Terrain at your fingertips", body: "Gently raise and lower the land to make paths, lookouts and soft hills." },
-      { title: "A living pastel island", body: "Layered clouds, soft shadows, and trees and flowers moved by the wind" },
-      { title: "Unhurried animal neighbors", body: "Chibi fox, bear and cat friends with cozy lo-fi synthesized on your device" },
+      { title: "Islands that grow without you", body: "Raise 24 goods, from carrots to rainbow jam, and collect what the neighbours gathered when you come back." },
+      { title: "A story across eight islands", body: "Help with 48 requests, light the lighthouses and follow the notes Grandma left behind." },
+      { title: "56 things to find", body: "Fill the book with butterflies, shells, feathers and gems. You can also decorate the first island by hand." },
     ],
     scene: {
       islandName: "MALLOW ISLE", cozy: "Cozy", day: "DAY", breeze: "Breeze", saved: "Auto-saved", soundOn: "Turn sound on", soundOff: "Turn sound off",
@@ -107,15 +112,16 @@ const COPY: Record<Locale, Copy> = {
   ja: {
     eyebrow: "SOFT ISLAND LIFE / ORIGINAL 3D BROWSER GAME",
     title: "Mallow Isle",
-    subtitle: "ふんわりした丘を形作り、花や木、ベンチを置いて、小さな島を自分だけの居場所に。子うさぎになって動物の隣人と潮風の一日をゆっくり歩きましょう。",
-    start: "島へ散歩に行く",
+    subtitle: "霧の中で明かりの消えた八つの島の灯台を、ひとつずつともしましょう。留守のあいだも島は育ち、住民たちが依頼や手紙を持って待っています。",
+    start: "島へ行く",
     loading: "雲と草原の風を呼んでいます…",
     unavailable: "このブラウザではWebGLを利用できないため、3Dの島を開始できません。",
-    localOnly: "アカウント不要 · 島はこのブラウザだけに自動保存",
+    localOnly: "登録なしですぐ遊べます · 進み具合はこのブラウザに保存",
+    lights: (n, of) => `灯台 ${n}/${of}`,
     features: [
-      { title: "指先で作る地形", body: "地面をやさしく上げ下げし、小道や展望台、丸い丘を作れます。" },
-      { title: "息づくパステルの島", body: "重なる雲、柔らかな影、風に揺れる木々と花" },
-      { title: "のんびりした動物の隣人", body: "ちびキツネ・クマ・ネコと端末内で合成される心地よいlo-fi" },
+      { title: "留守のあいだも育つ島", body: "ニンジンから虹のジャムまで24種類を育てます。戻ってきたら、住民たちが集めておいた分を受け取りましょう。" },
+      { title: "八つの島の物語", body: "48の依頼に応えて灯台をともし、おばあちゃんが残したメモをたどります。" },
+      { title: "集める楽しみ56種類", body: "チョウ、貝、羽根、宝石で図鑑を埋めましょう。最初の島は花や木で自由に飾れます。" },
     ],
     scene: {
       islandName: "MALLOW ISLE", cozy: "居心地", day: "DAY", breeze: "そよ風", saved: "自動保存", soundOn: "サウンドをオン", soundOff: "サウンドをオフ",
@@ -138,15 +144,16 @@ const COPY: Record<Locale, Copy> = {
   zh: {
     eyebrow: "SOFT ISLAND LIFE / ORIGINAL 3D BROWSER GAME",
     title: "Mallow Isle",
-    subtitle: "塑造柔软小丘，摆放鲜花、树木与长椅，把迷你岛屿布置成自己的安心角落。化身小兔，与动物邻居一起漫步在海风里。",
-    start: "去岛上散步",
+    subtitle: "八座小岛的灯塔在雾中熄灭了，把它们一座座点亮吧。你不在的时候，岛上的东西也会继续生长，邻居们会带着委托和信等你回来。",
+    start: "去岛上",
     loading: "正在唤来云朵与草甸微风…",
     unavailable: "此浏览器无法使用 WebGL，不能启动3D岛屿。",
-    localOnly: "无需账号 · 岛屿只会自动保存在本浏览器",
+    localOnly: "无需注册 · 进度保存在本浏览器中",
+    lights: (n, of) => `灯塔 ${n}/${of}`,
     features: [
-      { title: "指尖塑造地形", body: "轻轻抬高或压低土地，亲手做出小径、观景台与圆润山丘。" },
-      { title: "鲜活的粉彩岛屿", body: "层叠云朵、柔和阴影，以及随风摆动的树木与花朵" },
-      { title: "悠闲的动物邻居", body: "迷你狐狸、小熊与小猫，搭配设备内合成的温柔 lo-fi" },
+      { title: "你不在也会生长的小岛", body: "从胡萝卜到彩虹果酱，共有24种东西可以种养。回来时，领取邻居们替你收好的收获。" },
+      { title: "八座小岛的故事", body: "完成48个委托，点亮灯塔，跟着奶奶留下的字条一路找下去。" },
+      { title: "56种收集乐趣", body: "收集蝴蝶、贝壳、羽毛和宝石，填满图鉴。第一座小岛还可以用花和树亲手布置。" },
     ],
     scene: {
       islandName: "MALLOW ISLE", cozy: "温馨", day: "DAY", breeze: "微风", saved: "已自动保存", soundOn: "开启声音", soundOff: "关闭声音",
@@ -169,15 +176,16 @@ const COPY: Record<Locale, Copy> = {
   fr: {
     eyebrow: "SOFT ISLAND LIFE / ORIGINAL 3D BROWSER GAME",
     title: "Mallow Isle",
-    subtitle: "Modelez des collines moelleuses et placez fleurs, arbres et bancs pour faire de ce petit îlot un doux refuge. Incarnez un lapin et flânez parmi vos voisins animaux au gré de la brise.",
-    start: "Partir en balade",
+    subtitle: "Rallumez un à un les phares de huit îles perdues dans la brume. Les îles poussent même en votre absence, et les voisins vous attendent avec des demandes et des lettres.",
+    start: "Aller sur l'île",
     loading: "Les nuages et la brise arrivent…",
     unavailable: "WebGL n'est pas disponible dans ce navigateur : l'île 3D ne peut pas démarrer.",
-    localOnly: "Sans compte · votre île est sauvegardée seulement dans ce navigateur",
+    localOnly: "Sans inscription · la partie est gardée dans ce navigateur",
+    lights: (n, of) => `Phares ${n}/${of}`,
     features: [
-      { title: "Un terrain sous vos doigts", body: "Montez ou baissez doucement le sol pour créer sentiers, belvédères et collines." },
-      { title: "Une île pastel vivante", body: "Nuages en couches, ombres douces, arbres et fleurs animés par le vent" },
-      { title: "Des voisins sans hâte", body: "Renard, ours et chat chibi avec une lo-fi chaleureuse synthétisée sur l'appareil" },
+      { title: "Des îles qui poussent sans vous", body: "Faites pousser 24 produits, des carottes à la confiture d'arc-en-ciel, et récupérez à votre retour ce que les voisins ont ramassé." },
+      { title: "Une histoire sur huit îles", body: "Répondez à 48 demandes, rallumez les phares et suivez les mots laissés par Mamie." },
+      { title: "56 trouvailles à réunir", body: "Remplissez l'album de papillons, coquillages, plumes et pierres. La première île se décore aussi à la main." },
     ],
     scene: {
       islandName: "MALLOW ISLE", cozy: "Douceur", day: "JOUR", breeze: "Brise", saved: "Sauvegardé", soundOn: "Activer le son", soundOff: "Couper le son",
@@ -200,15 +208,16 @@ const COPY: Record<Locale, Copy> = {
   es: {
     eyebrow: "SOFT ISLAND LIFE / ORIGINAL 3D BROWSER GAME",
     title: "Mallow Isle",
-    subtitle: "Moldea colinas mullidas y coloca flores, árboles y bancos para convertir una islita en tu rincón favorito. Pasea como un pequeño conejo entre vecinos animales y una brisa siempre viva.",
-    start: "Dar un paseo por la isla",
+    subtitle: "Enciende uno a uno los faros de ocho islas perdidas en la niebla. Las islas siguen creciendo cuando no estás, y los vecinos te esperan con encargos y cartas.",
+    start: "Ir a la isla",
     loading: "Llamando a las nubes y la brisa…",
     unavailable: "WebGL no está disponible en este navegador, así que la isla 3D no puede empezar.",
-    localOnly: "Sin cuenta · tu isla se guarda solo en este navegador",
+    localOnly: "Sin registro · la partida se guarda en este navegador",
+    lights: (n, of) => `Faros ${n}/${of}`,
     features: [
-      { title: "Terreno al alcance de tus dedos", body: "Sube y baja suavemente la tierra para crear senderos, miradores y colinas." },
-      { title: "Una isla pastel viva", body: "Nubes por capas, sombras suaves y árboles y flores movidos por el viento" },
-      { title: "Vecinos animales sin prisas", body: "Zorro, oso y gato chibi con lo-fi acogedor sintetizado en tu dispositivo" },
+      { title: "Islas que crecen sin ti", body: "Cultiva 24 productos, de zanahorias a mermelada de arcoíris, y recoge al volver lo que han guardado los vecinos." },
+      { title: "Una historia en ocho islas", body: "Atiende 48 encargos, enciende los faros y sigue las notas que dejó la abuela." },
+      { title: "56 hallazgos por reunir", body: "Llena el álbum de mariposas, conchas, plumas y gemas. La primera isla también se decora a mano." },
     ],
     scene: {
       islandName: "MALLOW ISLE", cozy: "Calidez", day: "DÍA", breeze: "Brisa", saved: "Guardado automático", soundOn: "Activar sonido", soundOff: "Desactivar sonido",
@@ -232,33 +241,33 @@ const COPY: Record<Locale, Copy> = {
 
 export default function MallowIsle({ locale }: { locale: Locale }) {
   const copy = COPY[locale] ?? COPY.en;
-  const words = isleGoalText(locale);
   const { isImmersive, containerRef, togglePortal, labels: portalLabels } = useArcadePortal({ locale: (locale as any) || 'en' });
+  const words = isleGoalText(locale);
   // The island scene (three.js) mounts at the first press, so the page does not pay for it on load.
   // Until then the board shows the island poster with the title state over it (indie bar 4).
   const [started, setStarted] = useState(false);
+  const [idleText, setIdleText] = useState<IdleText | null>(null);
   const [unsupported, setUnsupported] = useState(false);
   // Sound is on but quiet by default; a mute is remembered and also silences the ambience.
   const [audioEnabled, setAudioEnabled] = useState(true);
-  const [goalsDone, setGoalsDone] = useState(0);
+  const [lightsLit, setLightsLit] = useState(0);
   const [shareCardCopied, setShareCardCopied] = useState(false);
 
   useEffect(() => {
     setAudioEnabled(!readMallowMuted());
-    setGoalsDone(loadClearedStages(ISLE_GOAL_SLUG, ISLE_GOAL_COUNT).length);
+    setLightsLit(Math.floor(loadIdle(Date.now(), 1).quest / QUEST_STEPS));
   }, []);
 
   const handleShareCard = useCallback(async () => {
     try {
       const canvas = createShareCardCanvas({
         title: "Mallow Isle",
-        subtitle: "Cozy 3D Pastel Island Sanctuary",
+        subtitle: copy.start,
         score: "COZY ISLAND",
         slug: "mallow-isle",
         customStats: [
           { label: "Island", value: "Mallow Isle" },
-          { label: "Goals", value: `${goalsDone}/${ISLE_GOAL_COUNT}` },
-          { label: "Neighbors", value: "Rabbit, Fox, Cat" },
+          { label: "Lighthouses", value: `${lightsLit}/${ISLANDS.length}` },
         ],
       });
       const ok = await copyShareCardToClipboard(canvas);
@@ -269,7 +278,7 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
         downloadShareCard(canvas, "mallow-isle.png");
       }
     } catch {}
-  }, [goalsDone]);
+  }, [copy.start, lightsLit]);
 
   const begin = useCallback(() => {
     if (!hasWebGL()) {
@@ -279,7 +288,11 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
     }
     MobileHapticsPro.success();
     setStarted(true);
-  }, []);
+    // The words come with the scene; if the network drops them, the poster stays and can be pressed again.
+    loadIdleText(locale).then(setIdleText, () => setStarted(false));
+    // On a laptop the tools sit below the fold: bring the whole board into view.
+    if (!isImmersive) containerRef.current?.scrollIntoView({ block: "start" });
+  }, [containerRef, isImmersive, locale]);
 
   const toggleAudio = useCallback(() => {
     MobileHapticsPro.click();
@@ -293,7 +306,7 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
     <div className="flex flex-col gap-4">
       <section
         ref={containerRef}
-        className={`relative overflow-hidden border border-border bg-card shadow-xl select-none ${
+        className={`relative scroll-mt-20 overflow-hidden border border-border bg-card shadow-xl select-none ${
           isImmersive ? "fixed inset-0 z-50 w-screen h-dvh p-2 sm:p-4 flex flex-col justify-between m-0 rounded-none border-none" : "rounded-2xl"
         }`}
       >
@@ -324,8 +337,8 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
             </button>
           </div>
         </div>
-        <div className={isImmersive ? "relative flex-1 min-h-0 w-full" : "relative h-[calc(100dvh-11rem)] min-h-125 max-h-230 w-full sm:h-[78vh] sm:min-h-160"}>
-          {started ? (
+        <div className={isImmersive ? "relative flex-1 min-h-0 w-full" : "relative h-[calc(100dvh-11rem)] min-h-125 max-h-230 w-full sm:h-[min(78vh,calc(100dvh-9.5rem))] sm:min-h-120"}>
+          {started && idleText ? (
             <Suspense
               fallback={(
                 <div className="grid h-full place-items-center bg-muted/60 px-6 text-center text-foreground">
@@ -336,7 +349,7 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
                 </div>
               )}
             >
-              <Scene copy={copy.scene} locale={locale} audioEnabled={audioEnabled} onToggleAudio={toggleAudio} />
+              <Scene idleText={idleText} copy={copy.scene} locale={locale} audioEnabled={audioEnabled} onToggleAudio={toggleAudio} />
             </Suspense>
           ) : (
             <div className="absolute inset-0" data-mallow-title>
@@ -369,7 +382,7 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
                 >
                   <div className="flex items-center gap-2">
                     <img src={MALLOW_ISLE_UI_SPRITES.mallow} alt="" className="size-10 object-contain drop-shadow" />
-                    <p className="text-xs font-black uppercase tracking-widest text-(--mi-moss)">{words.done(goalsDone, ISLE_GOAL_COUNT)}</p>
+                    <p className="text-xs font-black uppercase tracking-widest text-(--mi-moss)">{copy.lights(lightsLit, ISLANDS.length)}</p>
                   </div>
                   <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">{copy.title}</h2>
                   <p className="mt-2 text-sm leading-6 text-(--mi-moss)">{copy.subtitle}</p>
@@ -400,7 +413,7 @@ export default function MallowIsle({ locale }: { locale: Locale }) {
 
       <div className="grid overflow-hidden rounded-2xl border border-border bg-card sm:grid-cols-3">
         {copy.features.map((feature, index) => {
-          const Icon = [Flower2, TreePine, Music2][index] ?? Flower2;
+          const Icon = [Sprout, Lightbulb, BookOpen][index] ?? Sprout;
           return (
             <article
               key={feature.title}

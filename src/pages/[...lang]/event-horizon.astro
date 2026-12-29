@@ -1,0 +1,53 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import EventHorizonLab from "../../components/games/EventHorizonLab";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "이벤트 호라이즌 랩 — 3D 블랙홀 · 우주 시뮬레이터",
+    description:
+      "실시간 WebGL 2 상대론적 블랙홀 중력 렌즈, 3D 태양계 나선 궤적, 우리 은하와 안드로메다 은하 충돌을 브라우저에서 직접 체험하세요.",
+  },
+  en: {
+    title: "Event Horizon Lab — 3D Black Hole, Helical Solar System & Galaxy Collision",
+    description:
+      "Explore a real-time WebGL 2 relativistic black hole with gravitational lensing and Doppler beaming, 3D helical solar orbits, and the Milky Way–Andromeda merger.",
+  },
+  ja: {
+    title: "イベント・ホライズン・ラボ — 3Dブラックホール・太陽系らせん・銀河衝突シミュレーター",
+    description:
+      "リアルタイムWebGL 2ブラックホール重力レンズ、太陽系の3Dらせん運動、天の川銀河とアンドロメダ銀河の衝突を体験できます。",
+  },
+  zh: {
+    title: "事件视界实验室 — 3D黑洞、太阳系螺旋与星系碰撞模拟器",
+    description:
+      "在浏览器中实时体验WebGL 2相对论黑洞引力透镜、3D太阳系螺旋轨道以及银河系与仙女座星系的壮观碰撞。",
+  },
+  fr: {
+    title: "Event Horizon Lab — Trou Noir 3D, Système Solaire Hélicoïdal & Collision Galactique",
+    description:
+      "Explorez un trou noir relativiste WebGL 2 en temps réel, les orbites hélicoïdales 3D du Système solaire et la fusion Voie Lactée–Andromède.",
+  },
+  es: {
+    title: "Event Horizon Lab — Agujero Negro 3D, Sistema Solar Helicoidal y Colisión Galáctica",
+    description:
+      "Explora un agujero negro relativista en WebGL 2, las órbitas helicoidales 3D del Sistema Solar y la fusión Vía Láctea–Andrómeda.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <EventHorizonLab client:load locale={locale} />
+  </div>
+</BaseLayout>

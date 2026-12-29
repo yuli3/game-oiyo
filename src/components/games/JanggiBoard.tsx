@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState, useCallback, type CSSProperties } from 'react';
 import { Maximize2, Minimize2, Volume2, VolumeX, Share2, Check } from 'lucide-react';
 import type { Locale } from '../../lib/i18n';
+import RealBoardBackdrop from './RealBoardBackdrop';
+import RealJanggiPiece, { type JanggiPieceRank } from './RealJanggiPiece';
 import { celebrate } from '../../lib/games/celebration';
 import { JANGGI_BOARD_UI_SPRITES } from '../../lib/games/sprites';
 import {
@@ -67,6 +69,12 @@ function TiltGameButton({
 const PIECE_ICONS: Record<string, string> = {
     r: '車', n: '馬', b: '象', p: '包', k: '楚', s: '卒', g: '士',
     R: '車', N: '馬', B: '象', P: '包', K: '漢', S: '兵', G: '士',
+};
+
+/** Real sets cut the general largest and the guards and soldiers smallest. */
+const janggiPieceRank = (piece: string): JanggiPieceRank => {
+    const kind = piece.toLowerCase();
+    return kind === 'k' ? 'king' : kind === 's' || kind === 'g' ? 'minor' : 'major';
 };
 
 const AI_IS_CHO = false; // AI plays Han; human opens as Cho
@@ -411,16 +419,9 @@ const JanggiBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
 
             {(paused || restored) && <div className="mb-3 rounded-xl border border-border bg-muted/40 p-3 text-center text-xs font-bold text-foreground" role="status">{restored ? `${x.restored} · ` : ''}{x.paused}</div>}
 
-            <div className="relative aspect-9/10 w-full max-w-[360px] mx-auto border-2 border-border bg-muted/20 rounded-lg overflow-hidden">
-                {/* Board Lines (Grid) */}
-                <div className="absolute inset-0 grid grid-cols-8 grid-rows-9 pointer-events-none p-[5.5%]">
-                    {Array.from({ length: 72 }).map((_, i) => (
-                        <div key={i} className="border-r border-b border-border/70" />
-                    ))}
-                    {/* Palace Lines Simplified */}
-                    <div className="absolute top-[5%] left-[38.9%] w-[22.2%] h-[20%] border-2 border-border/50" />
-                    <div className="absolute bottom-[5%] left-[38.9%] w-[22.2%] h-[20%] border-2 border-border/50" />
-                </div>
+            <div className="relative aspect-9/10 w-full max-w-[360px] mx-auto border-4 border-foreground/25 rounded-lg overflow-hidden shadow-lg">
+                {/* Board: lit wood with ink lines and palace diagonals */}
+                <RealBoardBackdrop kind="janggi" />
 
                 {/* Pieces */}
                 <div className={`relative grid grid-cols-9 grid-rows-10 w-full h-full ${!reducedMotion ? 'transition-opacity' : ''} ${thinking ? 'opacity-80' : ''}`}>
@@ -452,13 +453,11 @@ const JanggiBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
                                     } ${isChoPiece(piece) ? 'text-primary' : 'text-destructive'}`}
                                         style={sliding && lastMove ? { '--dx': lastMove.from[1] - c, '--dy': lastMove.from[0] - r } as CSSProperties : undefined}
                                     >
-                                        <img
-                                            src={`/assets/sprites/janggi/piece-${isChoPiece(piece) ? 'blue' : 'red'}.webp`}
-                                            alt=""
-                                            draggable={false}
-                                            className="absolute inset-0 size-full select-none object-contain"
+                                        <RealJanggiPiece
+                                            glyph={PIECE_ICONS[piece]}
+                                            side={isChoPiece(piece) ? 'cho' : 'han'}
+                                            rank={janggiPieceRank(piece)}
                                         />
-                                        <span className="relative z-1 -translate-y-[2%] font-serif">{PIECE_ICONS[piece]}</span>
                                     </div>
                                 )}
                             </button>
@@ -490,8 +489,8 @@ const JanggiBoard: React.FC<{ locale?: Locale }> = ({ locale = 'ko' }) => {
 
             <div className="mt-6 flex flex-col items-center gap-2">
                 <div className="flex justify-center gap-8 text-xs font-black text-muted-foreground uppercase tracking-widest">
-                    <div className="flex items-center gap-2"><img src="/assets/sprites/janggi/piece-blue.webp" alt="" width="32" height="32" className="size-8 object-contain"/><span className="text-primary">{t.cho}</span></div>
-                    <div className="flex items-center gap-2"><img src="/assets/sprites/janggi/piece-red.webp" alt="" width="32" height="32" className="size-8 object-contain"/><span className="text-destructive">{t.han}</span></div>
+                    <div className="flex items-center gap-2"><span className="relative size-8"><RealJanggiPiece glyph="楚" side="cho" rank="king" /></span><span className="text-foreground">{t.cho}</span></div>
+                    <div className="flex items-center gap-2"><span className="relative size-8"><RealJanggiPiece glyph="漢" side="han" rank="king" /></span><span className="text-destructive">{t.han}</span></div>
                 </div>
                 <p className="text-xs text-muted-foreground font-medium">{t.goal}</p>
                 <p className="text-xs text-muted-foreground">{game.moves} {x.moves} · {t.cho} {analysis.material} {x.material} · {analysis.mobility} {x.mobility}</p>

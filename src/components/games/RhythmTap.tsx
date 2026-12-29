@@ -81,8 +81,12 @@ const LANES = 4;
 const LANE_W = W / LANES;
 const HIT_Y = H - 70;
 const MAX_MISS = 5;
+/** Notes that may pass before the first hit without counting: a newcomer is still finding the lanes. */
+const WARMUP_NOTES = 8;
 const LANE_KEYS = ["d", "f", "j", "k"];
 const LANE_HUE = [265, 210, 330, 150];
+
+const finePointer = typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
 
 type Phase = "menu" | "playing" | "over";
 
@@ -118,6 +122,8 @@ function playClick(bright: boolean) {
 interface Note { lane: number; seconds: number; id: number }
 interface GS {
   notes: Note[];
+  /** Warm-up notes left; the first hit ends the warm-up. */
+  warmup: number;
   score: number; combo: number; maxCombo: number; miss: number;
   /** Elapsed play time in seconds; the only clock the chart is read against. */
   songSeconds: number;
@@ -257,6 +263,7 @@ const RhythmTap: React.FC<Props> = ({ locale }) => {
       MobileHapticsPro.light();
     }
     gs.notes.splice(bestIdx, 1);
+    gs.warmup = 0;
     gs.score += scoreForJudgement(judgement, gs.combo);
     gs.judge = judgement === "perfect" ? t.perfect : t.good;
     gs.combo = comboAfterJudgement(gs.combo, judgement);
@@ -287,7 +294,10 @@ const RhythmTap: React.FC<Props> = ({ locale }) => {
     const survivors: Note[] = [];
     let missed = false;
     for (const n of gs.notes) {
-      if ((gs.songSeconds - n.seconds) * 1000 > GOOD_MS) { missed = true; gs.miss += 1; gs.combo = 0; }
+      if ((gs.songSeconds - n.seconds) * 1000 > GOOD_MS) {
+        if (gs.warmup > 0) { gs.warmup -= 1; continue; }
+        missed = true; gs.miss += 1; gs.combo = 0;
+      }
       else survivors.push(n);
     }
     gs.notes = survivors;
@@ -329,6 +339,12 @@ const RhythmTap: React.FC<Props> = ({ locale }) => {
     for (let l = 0; l < LANES; l++) {
       drawSprite(ctx, PAD, l * LANE_W + LANE_W / 2, HIT_Y, { scale: 4 });
     }
+    // Which key plays which lane, for players with a keyboard.
+    if (finePointer) {
+      ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
+      for (let l = 0; l < LANES; l++) ctx.fillText(LANE_KEYS[l].toUpperCase(), l * LANE_W + LANE_W / 2, HIT_Y + 40);
+      ctx.textAlign = "left";
+    }
     // Notes. Position is derived from the time left until the note is due, so
     // it is identical at 60Hz and 120Hz and never drifts from the judgement.
     for (const n of gs.notes) {
@@ -363,7 +379,7 @@ const RhythmTap: React.FC<Props> = ({ locale }) => {
     }));
 
     gsRef.current = {
-      notes, score: 0, combo: 0, maxCombo: 0, miss: 0,
+      notes, warmup: WARMUP_NOTES, score: 0, combo: 0, maxCombo: 0, miss: 0,
       songSeconds: 0, approachSeconds, level,
       flash: [0, 0, 0, 0], judge: "", judgeT: 0,
     };
