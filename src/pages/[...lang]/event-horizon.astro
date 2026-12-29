@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import EventHorizonLab from "../../components/games/EventHorizonLab";
+import GameGuide from "../../components/GameGuide.astro";
 import { locales } from "../../lib/i18n";
 import type { Locale } from "../../lib/i18n";
 
@@ -49,5 +50,8 @@ const m = meta[locale] ?? meta.en;
 <BaseLayout title={m.title} description={m.description} heading={m.title}>
   <div class="py-4 sm:py-6">
     <EventHorizonLab client:load locale={locale} />
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="event-horizon" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
   </div>
 </BaseLayout>

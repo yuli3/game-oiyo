@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import WindTunnelLab from "../../components/games/WindTunnelLab";
+import GameGuide from "../../components/GameGuide.astro";
 import { locales } from "../../lib/i18n";
 import type { Locale } from "../../lib/i18n";
 
@@ -49,5 +50,8 @@ const m = meta[locale] ?? meta.en;
 <BaseLayout title={m.title} description={m.description} heading={m.title}>
   <div class="py-4 sm:py-6">
     <WindTunnelLab client:load locale={locale} />
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="wind-tunnel" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
   </div>
 </BaseLayout>
