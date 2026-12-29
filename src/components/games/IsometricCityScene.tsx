@@ -84,6 +84,8 @@ import {
   loadCampaignSave,
   loadStageRun,
   shelvedRunKey,
+  dropShelvedRun,
+  shelveStageRun,
   recordStageClear,
   storeCampaignSave,
   storeLegacySandboxCity,
@@ -268,7 +270,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       const same = resumed !== null && resumed.spec.stage === link.stage && resumed.spec.seed === normalizeSeed(seed);
       // 링크로 들어와도 하던 판은 그 단계 자리에 맡겨 둔다.
       if (resumed && !same && resumed.actions > 0) {
-        storeStageRun(resumed, undefined, shelvedRunKey(resumed.spec.stage));
+        shelveStageRun(resumed);
       }
       setStageRun(same ? resumed : startStageRun(link.stage, seed));
       if (same) setNotice(t.resumedRun);
@@ -355,6 +357,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     () => (previewCell ? previewBuild(activeCity, tool, previewCell.x, previewCell.z) : null),
     [activeCity, previewCell, tool],
   );
+  const [spokenCell, setSpokenCell] = useState("");
   const clock = formatClock(activeCity);
   const isNight = clock.hour < 6 || clock.hour >= 19;
 
@@ -408,7 +411,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
 
     if (prevPhaseRef.current === "playing" && stageRun.phase !== "playing") {
       setShowEndModal(true);
-      clearStageRun(undefined, shelvedRunKey(stageRun.spec.stage));
+      dropShelvedRun(stageRun);
       if (stageRun.phase === "cleared") {
         getSfx().stageClear();
         const night = { ...jumpToTime(stageRun.city, 21 * 60), weather: "clear" as const };
@@ -878,6 +881,18 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       setPending(null);
       setSelected(null);
       setHovered(next);
+      const cell = getCell(activeCity, next.x, next.z);
+      const effect = previewBuild(activeCity, tool, next.x, next.z);
+      const deltas: [string, number][] = effect
+        ? [[t.capacity, effect.homes], [t.jobs, effect.jobs], [t.happiness, effect.happiness], [t.power, effect.power]]
+        : [];
+      setSpokenCell(
+        [
+          `${next.x + 1}, ${next.z + 1}`,
+          !cell || cell.kind === "grass" ? t.emptyLot : `${t.tools[cell.kind]}${cell.kind === "road" ? "" : ` ${t.level(cell.level)}`}`,
+          ...deltas.filter(([, v]) => v !== 0).map(([label, v]) => `${label} ${v > 0 ? "+" : ""}${v}`),
+        ].join(". "),
+      );
       const spot = gridToWorld(next.x, next.z);
       glideRef.current = { x: spot.x * 0.6, z: spot.z * 0.6 };
     } else if (e.key === "Enter" || e.key === " ") {
@@ -901,10 +916,11 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       // 짓던 도시는 버리지 않고 그 단계 자리에 맡겨 두었다가, 돌아오면 이어 한다.
       const leaving = runRef.current;
       if (leaving.phase === "playing" && leaving.actions > 0 && leaving.spec.stage !== stageNum) {
-        storeStageRun(leaving, undefined, shelvedRunKey(leaving.spec.stage));
+        shelveStageRun(leaving);
       }
       const shelved = resume ? loadStageRun(undefined, shelvedRunKey(stageNum)) : null;
-      clearStageRun(undefined, shelvedRunKey(stageNum));
+      if (shelved) clearStageRun(undefined, shelvedRunKey(stageNum));
+      else if (leaving.spec.stage === stageNum) dropShelvedRun(leaving);
       const fresh = shelved ?? startStageRun(stageNum, normalizeSeed(seed));
       completedObjectivesRef.current = fresh.spec.objectives.filter((o) => isObjectiveMet(fresh.city, o)).length;
       prevPhaseRef.current = "playing";
@@ -923,7 +939,10 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       if (shelved) {
         storeStageRun(shelved);
         setNotice(t.resumedRun);
-      } else clearStageRun();
+      } else {
+        clearStageRun();
+        setNotice(null);
+      }
       // 링크로 들어온 뒤 다른 판을 열면 주소의 옛 단계 번호를 지운다.
       if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
       setShowEndModal(false);
@@ -997,7 +1016,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     const fresh = createStarterCity(freshVariant());
     setSandboxCity(fresh);
     setSelected(null);
-    setNotice(t.built);
+    setNotice(t.resetSandbox);
   };
 
   const handleCopyChallenge = () => {
@@ -1007,8 +1026,11 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       stageRun.phase === "cleared"
         ? t.shareLine(stageRun.spec.stage, stageRun.rank, stageRun.stars, stageRun.score)
         : `${t.title} · ${t.stageLabel(stageRun.spec.stage, CITY_STAGE_COUNT)} (${t.seedTag(stageRun.spec.seed)})`;
-    void copyChallengeText(`${line}\n${url}`);
-    setNotice(t.challengeCopiedMsg);
+    // 복사가 막힌 브라우저에서는 주소를 그대로 보여 준다.
+    void copyChallengeText(`${line}\n${url}`).then((ok) => {
+      if (ok) setNotice(t.challengeCopiedMsg);
+      else window.prompt(t.copyByHand, url);
+    });
   };
 
   const handleShareCard = async () => {
@@ -1242,6 +1264,11 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               onContextMenu={(e) => e.preventDefault()}
             />
           )}
+
+          {/* 자판으로 옮긴 칸에 무엇이 있고 지으면 무엇이 바뀌는지 소리 내어 읽어 준다. */}
+          <p className="sr-only" aria-live="polite">
+            {spokenCell}
+          </p>
 
           {/* 시민 말풍선과 좋은 이웃 표시. 자리는 그림을 그릴 때마다 다시 잡는다. */}
           {chatter && !pending && (
