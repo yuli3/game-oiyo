@@ -427,4 +427,76 @@ export const RELEASE_GUIDES: Record<string, GameGuide> = {
       },
     ],
   },
+  "orbit-fleet": {
+    origin: {
+      ko: "초거대 우주전함 함대는 OIYO가 2026년에 만든 3D 우주 퍼즐이에요. 수천 척의 전함으로 행성을 둘러싸 고리를 닫으면, 행성이 갈라져 위성 띠로 바뀌는 장면에서 출발했어요.",
+      en: "Orbit Fleet is a 3D space puzzle OIYO made in 2026. It grew from one scene: thousands of warships close a ring around a planet, and the planet breaks into a belt of moons.",
+      ja: "超巨大宇宙艦隊は、OIYOが2026年に作った3D宇宙パズルです。数千隻の戦艦が惑星を囲んでリングを閉じると、惑星が割れて衛星の帯になる。その一場面から生まれました。",
+      zh: "太空巨舰队是OIYO于2026年制作的3D太空解谜游戏。灵感来自一个画面：数千艘战舰围住行星、闭合圆环，行星随之裂成一条卫星带。",
+      fr: "Flotte orbitale est un puzzle spatial 3D créé par OIYO en 2026. Il est né d’une scène : des milliers de vaisseaux ferment un anneau autour d’une planète, qui se brise en ceinture de lunes.",
+      es: "Flota orbital es un puzle espacial 3D creado por OIYO en 2026. Nació de una escena: miles de naves cierran un anillo alrededor de un planeta y este se rompe en un cinturón de lunas.",
+    },
+    how: {
+      ko: "고리에서 숫자가 적힌 칸을 누르면 함대가 갈 길과 걸리는 턴이 보여요. 출발을 누르면 함대가 날아가 그 칸을 잠급니다. 붉은 폭풍은 화살표 방향으로 도니 부딪히지 않을 순서를 골라, 남은 턴 안에 모든 칸을 이으면 행성이 갈라져 위성 띠가 돼요.",
+      en: "Tap a numbered arc on the ring to see the route and how many turns it takes, then launch to link it. Red storms travel the way their arrows point, so choose an order that dodges them. Link every arc before your turns run out and the planet breaks into a moon belt.",
+      ja: "リングの数字のある区画を押すと、艦隊の道筋とかかるターン数が見えます。出発を押すと艦隊が飛び、その区画をつなぎます。赤い嵐は矢印の向きに回るので、当たらない順番を考えましょう。残りターン内に全区画をつなぐと、惑星が割れて衛星の帯になります。",
+      zh: "点圆环上有数字的格子，会显示舰队的路线和所需回合。点“出发”，舰队就会飞过去连上那一格。红色风暴沿箭头方向移动，请选好避开它的顺序。在回合用完前连上所有格子，行星就会裂开变成卫星带。",
+      fr: "Touchez un arc numéroté pour voir la route et le nombre de tours, puis partez pour le relier. Les tempêtes rouges suivent leurs flèches : choisissez un ordre qui les évite. Reliez tous les arcs avant la fin des tours et la planète se change en ceinture de lunes.",
+      es: "Toca un arco con número para ver la ruta y los turnos que tarda, y despega para unirlo. Las tormentas rojas avanzan hacia donde apuntan sus flechas: elige un orden que las esquive. Une todos los arcos antes de quedarte sin turnos y el planeta se convertirá en un cinturón de lunas.",
+    },
+    rules: {
+      ko: [
+        "한 칸 가는 데 1턴이 걸리고, 색(대형)이 다른 칸으로 갈 때는 대형을 바꾸느라 1턴이 더 들어요.",
+        "화살표가 보이는 폭풍은 다음 턴에 한 칸 움직이고, 안 보이면 한 턴 쉬어요.",
+        "폭풍과 같은 칸에서 만나면 내구가 1 줄어요. 이미 잠근 칸 위는 안전해서 지나가거나 쉬어도 돼요.",
+        "붉은 테두리 칸은 적힌 턴 안에 잠그지 않으면 터져 내구가 1 줄어요. 터진 칸도 나중에 잠글 수 있어요.",
+        "기다리기는 1턴을 쓰고 내구를 1 고쳐요. 피해 없이 최단 턴에 끝내면 S등급이에요.",
+      ],
+      en: [
+        "Each arc takes 1 turn to cross. Going to an arc of another colour costs 1 extra turn to change formation.",
+        "A storm showing an arrow moves one arc next turn. Without an arrow it rests one turn.",
+        "Meeting a storm on the same arc costs 1 hull. Arcs you have linked are safe to cross or rest on.",
+        "Arcs with a red edge burst after the number shown and cost 1 hull. You can still link them later.",
+        "Waiting uses 1 turn and repairs 1 hull. Finish undamaged in the fewest possible turns for rank S.",
+      ],
+      ja: [
+        "1区画進むのに1ターン。色（編隊）の違う区画へ行くときは、組み替えに1ターン余計にかかります。",
+        "矢印のある嵐は次のターンに1区画動き、ない嵐は1ターン休みます。",
+        "同じ区画で嵐に会うと耐久が1減ります。つないだ区画の上は安全で、通っても休んでも平気です。",
+        "赤い縁の区画は書かれたターンを過ぎると爆発し、耐久が1減ります。爆発後もつなぐことはできます。",
+        "待つと1ターン使って耐久を1直します。無傷で最短ターンならSランクです。",
+      ],
+      zh: [
+        "每移动一格需要1回合。前往不同颜色（队形）的格子时，换队形要多花1回合。",
+        "带箭头的风暴下回合移动一格，没有箭头的停一回合。",
+        "与风暴在同一格相遇会损失1点耐久。已连上的格子是安全的，可以经过或停留。",
+        "红边的格子超过所写回合就会爆炸，损失1点耐久，之后仍然可以连上。",
+        "等待会花1回合并恢复1点耐久。毫发无损地用最短回合完成即可获得S评级。",
+      ],
+      fr: [
+        "Chaque arc coûte 1 tour. Aller vers une autre couleur demande 1 tour de plus pour changer de formation.",
+        "Une tempête avec flèche avance d’un arc au prochain tour ; sans flèche, elle attend un tour.",
+        "Croiser une tempête sur le même arc coûte 1 point de coque. Les arcs déjà reliés sont sûrs.",
+        "Un arc bordé de rouge explose après le délai affiché et coûte 1 point de coque. On peut encore le relier ensuite.",
+        "Attendre prend 1 tour et répare 1 point de coque. Sans dégâts et en un minimum de tours, vous obtenez le rang S.",
+      ],
+      es: [
+        "Cada arco cuesta 1 turno. Ir a uno de otro color pide 1 turno más para cambiar de formación.",
+        "Una tormenta con flecha avanza un arco el próximo turno; sin flecha, espera un turno.",
+        "Cruzarte con una tormenta en el mismo arco cuesta 1 de casco. Los arcos ya unidos son seguros.",
+        "Los arcos de borde rojo estallan pasado el plazo y cuestan 1 de casco. Aún puedes unirlos después.",
+        "Esperar gasta 1 turno y repara 1 de casco. Termina sin daños en el mínimo de turnos para lograr el rango S.",
+      ],
+    },
+    faqs: [
+      {
+        q: { ko: "같은 판으로 친구에게 도전장을 보낼 수 있나요?", en: "Can I challenge a friend on the exact same board?", ja: "友だちと同じ盤で勝負できますか？", zh: "可以让朋友挑战同一局吗？", fr: "Puis-je défier un ami sur la même partie ?", es: "¿Puedo retar a un amigo en el mismo tablero?" },
+        a: { ko: "네. 끝 화면의 '같은 판 도전 링크' 버튼을 누르면 단계와 판 번호(?stage=&seed=)가 담긴 주소가 복사되어 똑같은 배치와 위험 주기로 겨룰 수 있어요.", en: "Yes. Tap Copy challenge link on the end screen to share a URL with the exact stage and seed so your friend plays the identical layout and hazard cycle.", ja: "はい。終了画面の「同じ盤の挑戦リンク」を押すとステージと盤番号入りのURLがコピーされ、同じ配置と危険周期で競えます。", zh: "可以。在结算界面点击“复制同局挑战链接”，即可分享包含关卡与局号的链接，让好友挑战完全相同的布局。", fr: "Oui. Le bouton Lien de défi sur l'écran de fin copie une URL avec l'étape et la graine exactes pour rejouer le même plateau.", es: "Sí. Pulsa Copiar enlace de reto en la pantalla final para compartir la etapa y semilla exactas del mismo tablero." },
+      },
+      {
+        q: { ko: "최단 턴은 어떻게 정해지나요?", en: "How is the best possible turn count decided?", ja: "最短ターンはどう決まりますか？", zh: "最短回合是怎么算出来的？", fr: "Comment le nombre minimum de tours est-il calculé ?", es: "¿Cómo se calcula el mínimo de turnos?" },
+        a: { ko: "판을 만들 때 가능한 순서를 모두 따져, 폭풍을 한 번도 맞지 않고 끝내는 가장 적은 턴을 구해요. 그래서 무작위로 나온 판도 언제나 풀 수 있고, S등급도 실제로 가능한 기록이에요.", en: "When a board is made, the game checks every possible order and finds the fewest turns that avoid all storms. That is why every random board can be solved, and rank S is always reachable.", ja: "盤を作るときに、すべての順番を調べて、嵐に一度も当たらず終えられる最少ターンを求めています。だから毎回違う盤でも必ず解け、Sランクも必ず達成できます。", zh: "生成棋局时，游戏会检查所有可能的顺序，找出完全避开风暴的最少回合。所以每个随机棋局都能解开，S评级也一定可以达成。", fr: "À la création du plateau, le jeu examine tous les ordres possibles et retient le plus court sans aucune tempête. Chaque plateau aléatoire a donc une solution, et le rang S est toujours possible.", es: "Al crear el tablero, el juego revisa todos los órdenes posibles y busca el más corto sin tocar ninguna tormenta. Por eso todo tablero al azar tiene solución y el rango S siempre es posible." },
+      },
+    ],
+  },
 };
