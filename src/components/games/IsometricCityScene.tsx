@@ -574,11 +574,11 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     return () => window.clearTimeout(id);
   }, [comboPop]);
 
-  // 시민들이 5초마다 한마디씩 한다. 멈춰 두거나 결과를 보는 동안은 조용하다.
+  // 시민들이 5초마다 한마디씩 한다. 멈춰 두거나, 결과를 보거나, 첫 안내를 읽는 동안은 조용하다(말풍선이 안내 글을 가렸다).
   const cityRef = useRef(activeCity);
   cityRef.current = activeCity;
   const visiting = fuss?.state === "active";
-  const chatting = hydrated && activeCity.speed > 0 && !showEndModal && (mode === "sandbox" || stageRun.phase === "playing");
+  const chatting = hydrated && onboardingStep === 0 && activeCity.speed > 0 && !showEndModal && (mode === "sandbox" || stageRun.phase === "playing");
   useEffect(() => {
     if (!chatting) {
       setChatter(null);
