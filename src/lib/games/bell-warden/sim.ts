@@ -373,7 +373,9 @@ export class Sim {
       if (p.q > 0 && p.rest <= 0) { p.c = 0; this.beginAtk(foes, mx, mz, ml); }
     } else p.moving = 0;
     p.x += p.vx * dt; p.z += p.vz * dt; const f = Math.exp(-dt * 9); p.vx *= f; p.vz *= f;
-    const b = this.boss; if (b && b.st !== 'die' && !b.hide && p.st !== 'dash') { const m = b.R + 0.3, d = hyp(p.x - b.x, p.z - b.z) || 0.01; if (d < m) { p.x = b.x + ((p.x - b.x) / d) * m; p.z = b.z + ((p.z - b.z) / d) * m; } }
+    const b = this.boss; if (b && b.st !== 'die' && !b.hide && p.st !== 'dash') { const m = b.R + 0.3, d = hyp(p.x - b.x, p.z - b.z) || 0.01; if (d < m) { p.x = b.x + ((p.x - b.x) / d) * m; p.z = b.z + ((p.z - b.z) / d) * m; }
+      // the hound is long: its head keeps you off too, so it never swallows you from view
+      if (b.kind === 'hound') { const hx = b.x + Math.sin(b.a) * 1.5, hz = b.z + Math.cos(b.a) * 1.5, q = hyp(p.x - hx, p.z - hz) || 0.01; if (q < 0.95) { p.x = hx + ((p.x - hx) / q) * 0.95; p.z = hz + ((p.z - hz) / q) * 0.95; } } }
     this.collide(p, 0.38);
   }
 
