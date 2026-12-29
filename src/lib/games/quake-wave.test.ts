@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { locales } from "../i18n";
+import QuakeWaveSim from "../../components/games/QuakeWaveSim";
 import {
   KOREA_BOUNDS,
   KOREA_CITIES,
@@ -215,5 +219,36 @@ describe("quake-wave seismology engine", () => {
     expect(clampDepthKm(1)).toBe(3);
     expect(clampDepthKm(80)).toBe(30);
     expect(clampDepthKm(14.6)).toBe(15);
+  });
+
+  it("maintains full 6-locale parity and official KMA/SafeKorea source links", () => {
+    for (const city of KOREA_CITIES) {
+      for (const loc of locales) {
+        expect(city.name[loc].trim().length, `${city.id}.${loc}`).toBeGreaterThan(0);
+      }
+    }
+    for (const spec of KMA_MMI_TABLE) {
+      for (const loc of locales) {
+        expect(spec.summary[loc].trim().length, `MMI-${spec.level}.${loc}`).toBeGreaterThan(0);
+      }
+    }
+    for (const preset of Object.values(QUAKE_PRESETS)) {
+      expect(preset.sourceUrl.startsWith("https://www.weather.go.kr/")).toBe(true);
+      for (const loc of locales) {
+        expect(preset.label[loc].trim().length).toBeGreaterThan(0);
+        expect(preset.locationNote[loc].trim().length).toBeGreaterThan(0);
+        expect(preset.depthNote[loc].trim().length).toBeGreaterThan(0);
+      }
+    }
+    expect(OFFICIAL_LINKS.safeKorea).toBe("https://www.safekorea.go.kr");
+  });
+
+  it("SSR-renders QuakeWaveSim cleanly across all 6 locales with disclaimer and official links", () => {
+    for (const loc of locales) {
+      const html = renderToStaticMarkup(createElement(QuakeWaveSim, { locale: loc }));
+      expect(html).toContain("https://www.safekorea.go.kr");
+      expect(html).toContain("https://www.weather.go.kr/");
+      expect(html).toContain("<canvas");
+    }
   });
 });

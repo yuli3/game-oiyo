@@ -173,6 +173,15 @@
   --color-greenhouse-lamp: #f5c45e;
   --color-greenhouse-bloom: #f29bb8;
   --color-greenhouse-scorch: #ef6a43;
+  /* Quake Wave Simulator (2026-12-29): seismic observatory navy, P-wave cyan, S-wave amber-orange, severe crimson. */
+  --color-quake-void: #07101f;
+  --color-quake-panel: #0c192d;
+  --color-quake-ink: #f1f5f9;
+  --color-quake-dim: #94a3b8;
+  --color-quake-p: #38d9f5;
+  --color-quake-s: #f26430;
+  --color-quake-warn: #f4b942;
+  --color-quake-severe: #dc2646;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;

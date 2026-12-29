@@ -338,6 +338,7 @@ export const CATALOG_GAMES: Record<string, CatalogEntry> = {
   "animal-pop": { emoji: "🐵", cat: "arcade", name: {"ko":"애니멀 팝","en":"Animal Pop","ja":"アニマルポップ","zh":"动物消消乐","fr":"Animal Pop","es":"Animal Pop"} },
   "block-burst": { emoji: "💎", cat: "arcade", name: {"ko":"블록 버스트","en":"Block Burst","ja":"ブロックバースト","zh":"方块爆裂","fr":"Block Burst","es":"Block Burst"} },
   "five-dice": { emoji: "🎲", cat: "luck", name: {"ko":"파이브 다이스","en":"Five Dice","ja":"ファイブダイス","zh":"五骰计分","fr":"Five Dice","es":"Five Dice"} },
+  "quake-wave-sim": { emoji: "🌋", cat: "puzzle", name: {"ko":"지진파 시뮬레이터","en":"Quake Wave Simulator","ja":"地震波シミュレーター","zh":"地震波模拟器","fr":"Simulateur sismique","es":"Simulador sísmico"} },
 };
 
 /**
@@ -575,6 +576,7 @@ export const CURATED_CLUSTERS: Record<string, string[]> = {
   "beat-slice-3d": ["blade-drop-3d", "neon-katana", "hop-across-3d", "line-surf"],
   "blade-drop-3d": ["beat-slice-3d", "neon-katana", "chef-physics", "hop-across-3d"],
   "pressure-wash-3d": ["blade-drop-3d", "beat-slice-3d", "water-sort-3d", "sand-dig"],
+  "quake-wave-sim": ["true-orbit", "gravity-atlas", "outbreak-map", "deep-probe"],
 };
 
 /**
