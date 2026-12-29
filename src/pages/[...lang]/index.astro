@@ -18,22 +18,22 @@ export async function getStaticPaths() {
 const { locale } = Astro.props as { locale: Locale };
 
 const meta: Record<Locale, { title: string; description: string }> = {
-  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 322종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 322종." },
-  en: { title: "OIYO Arcade — 322 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 322 free games you can play instantly in your browser." },
-  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム322種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム322種。" },
-  zh: { title: "OIYO 街机 — 无需安装的322款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，322款游戏无需安装即可畅玩。" },
-  fr: { title: "OIYO Arcade — 322 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 322 jeux gratuits dans le navigateur." },
-  es: { title: "OIYO Arcade — 322 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 322 juegos gratuitos en el navegador." },
+  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 326종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 326종." },
+  en: { title: "OIYO Arcade — 326 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 326 free games you can play instantly in your browser." },
+  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム326種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム326種。" },
+  zh: { title: "OIYO 街机 — 无需安装的326款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，326款游戏无需安装即可畅玩。" },
+  fr: { title: "OIYO Arcade — 326 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 326 jeux gratuits dans le navigateur." },
+  es: { title: "OIYO Arcade — 326 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 326 juegos gratuitos en el navegador." },
 };
 const m = meta[locale] ?? meta.en;
 
 const hero: Record<Locale, { eyebrow: string; title: string; sub: string }> = {
-  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 322종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
-  en: { eyebrow: "🎮 OIYO Arcade", title: "322 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
-  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム322種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
-  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的322款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
-  fr: { eyebrow: "🎮 OIYO Arcade", title: "322 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
-  es: { eyebrow: "🎮 OIYO Arcade", title: "322 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
+  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 326종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
+  en: { eyebrow: "🎮 OIYO Arcade", title: "326 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
+  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム326種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
+  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的326款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
+  fr: { eyebrow: "🎮 OIYO Arcade", title: "326 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
+  es: { eyebrow: "🎮 OIYO Arcade", title: "326 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
 };
 const h = hero[locale] ?? hero.en;
 
@@ -356,6 +356,10 @@ const GAMES: Game[] = [
   { slug: "peak-ski", emoji: "⛷️", cat: "arcade", name: { ko: "진짜 산 스키", en: "Real Peak Ski", ja: "リアル山スキー", zh: "真实雪山滑雪", fr: "Ski Vrais Sommets", es: "Esquí Cumbres Reales" } },
   { slug: "true-orbit", emoji: "🛰️", cat: "puzzle", name: { ko: "실측 우주", en: "True Orbit", ja: "実測宇宙", zh: "实测宇宙", fr: "Orbite réelle", es: "Órbita real" } },
   { slug: "gravity-atlas", emoji: "🪐", cat: "puzzle", name: { ko: "그래비티 아틀라스", en: "Gravity Atlas", ja: "グラビティ・アトラス", zh: "引力星图", fr: "Gravity Atlas", es: "Gravity Atlas" } },
+  { slug: "event-horizon", emoji: "🕳️", cat: "puzzle", name: { ko: "이벤트 호라이즌 랩", en: "Event Horizon Lab", ja: "イベント・ホライズン・ラボ", zh: "事件视界实验室", fr: "Event Horizon Lab", es: "Event Horizon Lab" } },
+  { slug: "spacetime-forge", emoji: "🌌", cat: "puzzle", name: { ko: "스페이스타임 포지", en: "Spacetime Forge", ja: "スペースタイム・フォージ", zh: "时空锻造", fr: "Spacetime Forge", es: "Spacetime Forge" } },
+  { slug: "einstein-lens", emoji: "🔭", cat: "puzzle", name: { ko: "아인슈타인 렌즈", en: "Einstein Lens", ja: "アインシュタイン・レンズ", zh: "爱因斯坦透镜", fr: "Einstein Lens", es: "Einstein Lens" } },
+  { slug: "wind-tunnel", emoji: "🌊", cat: "arcade", name: { ko: "실시간 풍동 실험실", en: "Wind Tunnel Lab", ja: "リアルタイム風洞実験室", zh: "实时风洞实验室", fr: "Soufflerie Numérique", es: "Túnel de Viento" } },
   { slug: "dusk-suit", emoji: "🦸", cat: "arcade", name: { ko: "노을 슈트", en: "Dusk Suit", ja: "夕焼けスーツ", zh: "暮光飞行服", fr: "Combinaison Crépuscule", es: "Traje Ocaso" } },
   { slug: "deep-probe", emoji: "🔦", cat: "arcade", name: { ko: "심해 탐사정", en: "Deep Probe", ja: "深海探査艇", zh: "深海探测器", fr: "Sonde des abysses", es: "Sonda abisal" } },
   { slug: "swell-rescue", emoji: "🛟", cat: "arcade", name: { ko: "너울 구조대", en: "Swell Rescue", ja: "うねり救助隊", zh: "涌浪救援队", fr: "Houle & Secours", es: "Rescate en el Oleaje" } },
@@ -523,6 +527,30 @@ const NEW_RELEASES_CONFIG: Array<{ slug: string; tag: Record<Locale, string>; de
       zh: "在夕阳下的高楼间飞行，把屋顶上的人救下来",
       fr: "Volez entre les tours au couchant et secourez les gens sur les toits",
       es: "Vuela entre torres al atardecer y rescata gente de las azoteas",
+    },
+  },
+  {
+    slug: "event-horizon",
+    tag: { ko: "3D 블랙홀 · 우주 3단 이동", en: "3D Black Hole & Cosmic Motion", ja: "3Dブラックホール・宇宙多重運動", zh: "3D黑洞与宇宙三重运动", fr: "Trou Noir 3D & Mouvement Cosmique", es: "Agujero Negro 3D y Movimiento Cósmico" },
+    desc: {
+      ko: "실시간 중력렌즈 블랙홀과 태양계 타원 나선·은하면 파동·라니아케아 600km/s 이동을 360°로 체험해요",
+      en: "Orbit a relativistic raymarched black hole, elliptical solar helices, galactic bobbing waves, and Laniakea bulk flow",
+      ja: "リアルタイム重力レンズのブラックホールと太陽系の楕円らせん・銀河面波動を体験",
+      zh: "实时体验引力透镜黑洞、太阳系椭圆螺旋、银盘波动与拉尼亚凯亚奔流",
+      fr: "Explorez un trou noir relativiste, les hélices elliptiques solaires et le flux Laniakea en 3D",
+      es: "Explora un agujero negro relativista, hélices solares elípticas y el flujo Laniakea en 3D",
+    },
+  },
+  {
+    slug: "spacetime-forge",
+    tag: { ko: "3D 시공간 중력파 · 로슈 한계", en: "3D Gravity Waves & Roche Rings", ja: "3D時空重力波・ロッシュ限界", zh: "3D时空引力波与洛希极限", fr: "Ondes Gravitationnelles 3D", es: "Ondas Gravitacionales 3D" },
+    desc: {
+      ko: "시공간 격자를 휘게 만들고 쌍성 블랙홀 중력파와 로슈 한계 고리 생성을 직접 플레이해요",
+      en: "Bend a live 3D spacetime grid, surf binary black hole gravitational waves, and shatter moons into rings",
+      ja: "3D時空グリッドを曲げ、連星ブラックホールの重力波とロッシュ限界の環を操ります",
+      zh: "弯曲3D时空网格，驾驭双黑洞引力波并触发洛希极限撕碎行星光环",
+      fr: "Courbez la grille 3D de l’espace-temps, surfez les ondes binaires et créez des anneaux de Roche",
+      es: "Curva la malla 3D del espacio-tiempo, surfea ondas binarias y crea anillos de Roche",
     },
   },
   {
