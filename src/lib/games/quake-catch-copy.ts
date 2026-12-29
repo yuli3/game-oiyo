@@ -15,7 +15,7 @@ export interface CatchCopy {
   roundOk: string; roundFail: (lives: number) => string; next: string; retry: string;
   won: string; lost: string; ranks: Record<CatchRank, string>;
   perfects: string; bestCombo: string; stageLabel: string;
-  again: string; share: string; copied: string; card: string; cardDone: string; video: string; videoBusy: string;
+  again: string; share: string; copied: string; card: string; cardCall: string; cardDone: string; video: string; videoBusy: string;
   challenge: (score: string) => string; beat: (diff: string) => string; behind: (diff: string) => string;
   learn: string; shareText: (score: string, url: string) => string; mapLabel: string;
 }
@@ -49,7 +49,7 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     won: "12단계 라면을 모두 지켰어요", lost: "오늘은 그냥 시켜 먹어요",
     ranks: { S: "국물 수호신", A: "뚜껑 장인", B: "분식집 단골", C: "면치기 연습생", D: "바닥 청소 담당" },
     perfects: "딱 맞춘 횟수", bestCombo: "최고 연속", stageLabel: "단계",
-    again: "다시 하기", share: "같은 판으로 도전장 보내기", copied: "링크를 복사했어요", card: "결과 카드", cardDone: "카드를 저장했어요", video: "명장면 영상 저장", videoBusy: "영상 만드는 중",
+    again: "다시 하기", share: "같은 판으로 도전장 보내기", copied: "링크를 복사했어요", card: "결과 카드", cardCall: "같은 지진으로 붙어 볼래요?", cardDone: "카드를 저장했어요", video: "명장면 영상 저장", videoBusy: "영상 만드는 중",
     challenge: (s) => `친구 점수 ${s}점에 도전 중`, beat: (d) => `친구보다 ${d}점 앞섰어요`, behind: (d) => `친구보다 ${d}점 모자라요`,
     learn: "방금 익힌 것: S파는 1초에 약 3.5km를 가요. P파가 온 뒤 그 차이만큼 몸을 피할 시간이 생겨요.",
     shareText: (s, u) => `지진 속에서 라면을 지켜 ${s}점. 같은 판으로 붙어 볼래요? ${u}`, mapLabel: "컵라면이 놓인 한반도 지도",
@@ -82,7 +82,7 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     won: "You saved the noodles in all 12 stages", lost: "Let's just order in today",
     ranks: { S: "Guardian of the broth", A: "Lid master", B: "Noodle bar regular", C: "Trainee slurper", D: "On mopping duty" },
     perfects: "Perfect lids", bestCombo: "Best streak", stageLabel: "Stage",
-    again: "Play again", share: "Challenge a friend to this run", copied: "Link copied", card: "Result card", cardDone: "Card saved", video: "Save the best moment", videoBusy: "Making the video",
+    again: "Play again", share: "Challenge a friend to this run", copied: "Link copied", card: "Result card", cardCall: "Same quakes. Your turn?", cardDone: "Card saved", video: "Save the best moment", videoBusy: "Making the video",
     challenge: (s) => `Your friend scored ${s}`, beat: (d) => `You're ${d} ahead of your friend`, behind: (d) => `${d} short of your friend`,
     learn: "What you just used: S-waves travel about 3.5 km a second. The gap after the P-wave is the time you get to take cover.",
     shareText: (s, u) => `I saved my noodles from earthquakes for ${s} points. Same quakes, your turn: ${u}`, mapLabel: "Map of Korea with noodle cups",
@@ -115,7 +115,7 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     won: "12ステージのラーメンをすべて守りました", lost: "今日は出前にしましょう",
     ranks: { S: "スープの守護神", A: "ふた職人", B: "ラーメン屋の常連", C: "すすり見習い", D: "床そうじ担当" },
     perfects: "ぴったりの回数", bestCombo: "最高連続", stageLabel: "ステージ",
-    again: "もう一度", share: "同じ問題で挑戦状を送る", copied: "リンクをコピーしました", card: "結果カード", cardDone: "カードを保存しました", video: "名場面を動画で保存", videoBusy: "動画を作成中",
+    again: "もう一度", share: "同じ問題で挑戦状を送る", copied: "リンクをコピーしました", card: "結果カード", cardCall: "同じ地震で勝負しませんか?", cardDone: "カードを保存しました", video: "名場面を動画で保存", videoBusy: "動画を作成中",
     challenge: (s) => `友だちの${s}点に挑戦中`, beat: (d) => `友だちより${d}点リード`, behind: (d) => `友だちまであと${d}点`,
     learn: "いま使った知識: S波は1秒に約3.5km進みます。P波のあとの時間差が、身を守るための時間です。",
     shareText: (s, u) => `地震からラーメンを守って${s}点。同じ問題で勝負しませんか? ${u}`, mapLabel: "カップ麺が置かれた韓国の地図",
@@ -148,7 +148,7 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     won: "12关的泡面全都保住了", lost: "今天还是点外卖吧",
     ranks: { S: "汤汁守护神", A: "盖盖子大师", B: "面馆常客", C: "吸面实习生", D: "拖地负责人" },
     perfects: "完美次数", bestCombo: "最高连续", stageLabel: "关卡",
-    again: "再来一次", share: "用同一局向朋友挑战", copied: "链接已复制", card: "结果卡", cardDone: "已保存卡片", video: "保存精彩瞬间", videoBusy: "正在生成视频",
+    again: "再来一次", share: "用同一局向朋友挑战", copied: "链接已复制", card: "结果卡", cardCall: "同样的地震，来比一比？", cardDone: "已保存卡片", video: "保存精彩瞬间", videoBusy: "正在生成视频",
     challenge: (s) => `正在挑战朋友的${s}分`, beat: (d) => `领先朋友${d}分`, behind: (d) => `比朋友少${d}分`,
     learn: "你刚用到的知识：S波每秒约走3.5公里。P波之后的时间差，就是你躲避的时间。",
     shareText: (s, u) => `我在地震中保住泡面，拿了${s}分。同一局，你来试试？${u}`, mapLabel: "摆着泡面的韩国地图",
@@ -181,7 +181,7 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     won: "Les nouilles des 12 niveaux sont sauvées", lost: "Ce soir, on commande",
     ranks: { S: "Gardien du bouillon", A: "Maître du couvercle", B: "Habitué du comptoir", C: "Apprenti slurpeur", D: "De corvée de serpillière" },
     perfects: "Couvercles parfaits", bestCombo: "Meilleure série", stageLabel: "Niveau",
-    again: "Rejouer", share: "Défier un ami sur cette partie", copied: "Lien copié", card: "Carte de résultat", cardDone: "Carte enregistrée", video: "Enregistrer le meilleur moment", videoBusy: "Création de la vidéo",
+    again: "Rejouer", share: "Défier un ami sur cette partie", copied: "Lien copié", card: "Carte de résultat", cardCall: "Mêmes séismes. À vous ?", cardDone: "Carte enregistrée", video: "Enregistrer le meilleur moment", videoBusy: "Création de la vidéo",
     challenge: (s) => `Score à battre : ${s}`, beat: (d) => `${d} points devant votre ami`, behind: (d) => `Il manque ${d} points`,
     learn: "Ce que vous venez d’utiliser : l’onde S parcourt environ 3,5 km par seconde. L’écart après l’onde P est le temps pour s’abriter.",
     shareText: (s, u) => `J’ai sauvé mes nouilles des séismes : ${s} points. Mêmes séismes, à vous : ${u}`, mapLabel: "Carte de la Corée avec des bols de nouilles",
@@ -214,7 +214,7 @@ export const CATCH_COPY: Record<Locale, CatchCopy> = {
     won: "Salvaste los fideos en los 12 niveles", lost: "Hoy mejor pedimos comida",
     ranks: { S: "Guardián del caldo", A: "Maestro de la tapa", B: "Cliente habitual", C: "Aprendiz de sorbo", D: "Encargado de la fregona" },
     perfects: "Tapas perfectas", bestCombo: "Mejor racha", stageLabel: "Nivel",
-    again: "Jugar otra vez", share: "Retar a un amigo con esta partida", copied: "Enlace copiado", card: "Tarjeta de resultado", cardDone: "Tarjeta guardada", video: "Guardar el mejor momento", videoBusy: "Creando el video",
+    again: "Jugar otra vez", share: "Retar a un amigo con esta partida", copied: "Enlace copiado", card: "Tarjeta de resultado", cardCall: "Mismos sismos. ¿Te animas?", cardDone: "Tarjeta guardada", video: "Guardar el mejor momento", videoBusy: "Creando el video",
     challenge: (s) => `Tu amigo hizo ${s} puntos`, beat: (d) => `Le sacas ${d} puntos a tu amigo`, behind: (d) => `Te faltan ${d} puntos`,
     learn: "Lo que acabas de usar: la onda S recorre unos 3,5 km por segundo. El margen tras la onda P es tu tiempo para cubrirte.",
     shareText: (s, u) => `Salvé mis fideos de los sismos: ${s} puntos. Mismos sismos, te toca: ${u}`, mapLabel: "Mapa de Corea con vasos de fideos",

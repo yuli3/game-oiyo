@@ -101,13 +101,6 @@ export function resolveRankTier(slug: string, score: number): string {
     if (score <= 80) return "기사 (KNIGHT)";
     return "초심자 (NOVICE)";
   }
-  if (slug === "quake-wave-sim") {
-    if (score >= 24000) return "BROTH GUARDIAN";
-    if (score >= 16000) return "LID MASTER";
-    if (score >= 10000) return "REGULAR";
-    if (score >= 4000) return "TRAINEE";
-    return "MOP DUTY";
-  }
   if (score >= 1000) return "CHAMPION";
   if (score >= 500) return "VETERAN";
   return "PLAYER";

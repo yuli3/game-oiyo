@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Clapperboard, ImageDown, Link2, Play, RotateCcw, Soup, Volume2, VolumeX } from "lucide-react";
+import { ChevronDown, Clapperboard, ImageDown, Link2, Play, RotateCcw, Soup, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
 import type { Locale } from "../../lib/i18n";
 import {
@@ -12,8 +12,10 @@ import { QuakeWaveWebGlRenderer } from "../../lib/games/quake-wave-renderer";
 import { OFFICIAL_LINKS, P_WAVE_SPEED_KM_S, S_WAVE_SPEED_KM_S, surfaceWaveRadiusKm } from "../../lib/games/quake-wave";
 import { KOREA_BOUNDS, computeViewportTransform, geoToCanvas, type ViewportTransform } from "../../lib/games/korea-map-data";
 import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games/haptics";
-import { buildChallengeUrl, encodeSeed, parseChallengeUrl } from "../../lib/games/seed-challenge";
-import { copyOrDownloadShareCard, createShareCardCanvas } from "../../lib/games/share-card";
+import { buildChallengeUrl, parseChallengeUrl } from "../../lib/games/seed-challenge";
+import { copyOrDownloadShareCard } from "../../lib/games/share-card";
+import { drawNoodleCard } from "../../lib/games/quake-catch-card";
+import { createBurstField, type BurstPreset } from "../../lib/games/juice";
 import { useClipboardShare } from "../../lib/games/use-clipboard-share";
 import { loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
 import { getBest, recordAchievementEvent, recordBest } from "../../lib/games/records";
@@ -29,17 +31,22 @@ const GAME_BOUNDS = { ...KOREA_BOUNDS, minLon: 125.7, maxLon: 130.1, minLat: 33.
 const CUP_PX = 56;
 const READY_SEC = 1.6;
 const TAIL_SEC = 1.1;
+/** 잘 지켰으면 이만큼 뒤에 다음 단계가 저절로 이어진다. */
+const AUTO_NEXT_SEC = 1.7;
+const STEAM: BurstPreset = { shapes: ["star"], count: 16, speed: [60, 170], gravity: -130, drag: 0.5, lifeMs: [500, 950], size: [7, 15], spin: 1, angle: -Math.PI / 2, spread: Math.PI * 1.1, rings: 0 };
+const SPARKLE: BurstPreset = { shapes: ["spark"], count: 34, speed: [180, 430], gravity: 160, drag: 0.4, lifeMs: [420, 850], size: [3, 7], spin: 3, angle: -Math.PI / 2, spread: Math.PI * 2, rings: 0 };
+const BROTH: BurstPreset = { shapes: ["coin"], count: 40, speed: [170, 480], gravity: 950, drag: 0.4, lifeMs: [600, 1100], size: [4, 11], spin: 2, angle: -Math.PI / 2, spread: Math.PI * 1.1, rings: 0 };
 const VIDEO_TYPES = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
 
-interface CupState { tapSec: number | null; grade: CatchGrade | null; pDone: boolean; sDone: boolean; line: string }
+interface CupState { tapSec: number | null; grade: CatchGrade | null; pDone: boolean; sDone: boolean; line: string; shutAt: number }
 interface Moment { round: CatchRound; taps: (number | null)[]; points: number }
 interface Live {
   phase: Phase; round: CatchRound; run: CatchRun; cups: CupState[]; t: number; hold: number; shake: number;
-  points: number; best: Moment | null; seed: number; practice: boolean; recorder: MediaRecorder | null;
+  points: number; auto: number; fx: { i: number; kind: "lid" | "perfect" | "spill" }[]; best: Moment | null; seed: number; practice: boolean; recorder: MediaRecorder | null;
 }
 
 const freshSeed = () => (crypto.getRandomValues(new Uint32Array(1))[0] % 0x7fffffff) + 1;
-const freshCups = (round: CatchRound): CupState[] => round.cups.map(() => ({ tapSec: null, grade: null, pDone: false, sDone: false, line: "" }));
+const freshCups = (round: CatchRound): CupState[] => round.cups.map(() => ({ tapSec: null, grade: null, pDone: false, sDone: false, line: "", shutAt: -9 }));
 const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
 const artFor = (cup: CupState | undefined, playing: boolean): Art => {
   if (!cup) return "open";
@@ -67,6 +74,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
   const [rival, setRival] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const [cardDone, setCardDone] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [recording, setRecording] = useState(false);
   const [artOk, setArtOk] = useState(true);
   const { copied, shareText } = useClipboardShare();
@@ -74,7 +82,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
 
   if (!live.current) {
     const round = makeCatchRound(7, 0);
-    live.current = { phase: "intro", round, run: startRun(), cups: freshCups(round), t: 0, hold: 0, shake: 0, points: 0, best: null, seed: 7, practice: false, recorder: null };
+    live.current = { phase: "intro", round, run: startRun(), cups: freshCups(round), t: 0, hold: 0, shake: 0, points: 0, auto: 0, fx: [], best: null, seed: 7, practice: false, recorder: null };
   }
 
   useEffect(() => {
@@ -131,6 +139,8 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
     }
     cup.tapSec = tapSec;
     cup.grade = res.grade;
+    cup.shutAt = tapSec ?? -9;
+    if (tapSec !== null) l.fx.push({ i, kind: res.grade === "perfect" ? "perfect" : "lid" });
     const said = new Set(l.cups.map((x) => x.line));
     cup.line = pick(c.grades[res.grade].filter((x) => !said.has(x)));
     if (isSafe(res.grade)) sfx.current?.lid(res.grade === "perfect" ? 1 : res.grade === "great" ? 0.6 : 0.2, res.run.combo);
@@ -155,6 +165,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
     l.run = next;
     if (next.outcome === "playing") {
       l.phase = "judged";
+      l.auto = ok ? AUTO_NEXT_SEC : 0;
       if (ok) sfx.current?.clear();
     } else {
       l.phase = "end";
@@ -182,6 +193,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
     renderer?.setBounds(GAME_BOUNDS);
     const ctx = view.getContext("2d");
     const imgs = Object.fromEntries(ART.map((a) => { const im = new Image(); im.src = `/games/quake-catch/${a}.webp`; return [a, im]; })) as Record<Art, HTMLImageElement>;
+    const burst = createBurstField(220);
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const resize = () => {
       renderer?.resize();
@@ -199,6 +211,10 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
       if (l.phase !== "ready" && l.phase !== "play" && l.phase !== "replay" && l.phase !== "judged") return;
       if (l.hold > 0) { l.hold -= dt; return; }
       l.t += dt;
+      if (l.phase === "judged" && l.auto > 0) {
+        l.auto -= dt;
+        if (l.auto <= 0) { beginRound(l.run); return; }
+      }
       if (l.phase === "ready" && l.t >= 0) {
         l.phase = "play";
         sfx.current?.rupture();
@@ -220,7 +236,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
         if (!cup.sDone && l.t >= target.sSec) {
           cup.sDone = true;
           if (!cup.grade) settleCup(i, null);
-          if (cup.grade === "spill") sfx.current?.spill();
+          if (cup.grade === "spill") { sfx.current?.spill(); l.fx.push({ i, kind: "spill" }); }
           else sfx.current?.sSafe(Math.min(1, (target.mmi - 2) / 5));
           // S파가 닿는 순간 잠깐 멈췄다가 흔든다.
           l.hold = calm ? 0 : 0.09;
@@ -234,7 +250,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
       }
     };
 
-    const draw = (clock: number) => {
+    const draw = (clock: number, dt: number) => {
       if (!ctx) return;
       const l = live.current as Live;
       const { round } = l;
@@ -312,16 +328,42 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
           const lift = !calm && cup.sDone && cup.grade !== "spill" ? Math.max(0, Math.sin((l.t - target.sSec) * 14)) * 7 * s * Math.max(0, 1 - (l.t - target.sSec)) : 0;
           if (since > 0 && since < 0.7) ring(p.x, p.y, since * 60 * s * vp.kmPerPx, `rgba(56,217,245,${1 - since / 0.7})`, 3);
           const im = imgs[artFor(cup, true)];
-          if (im.complete && im.naturalWidth) ctx.drawImage(im, p.x - size / 2 + wob, p.y - size * 0.62 - lift, size, size);
+          // 뚜껑을 덮는 순간 납작해졌다가 튀어 오른다.
+          const since2 = l.t - cup.shutAt;
+          const squash = calm || since2 > 0.45 ? 0 : Math.cos(since2 * 22) * 0.24 * (1 - since2 / 0.45);
+          const cw = size * (1 + squash), ch = size * (1 - squash);
+          if (im.complete && im.naturalWidth) ctx.drawImage(im, p.x - cw / 2 + wob, p.y + size * 0.38 - ch - lift, cw, ch);
           else { ctx.beginPath(); ctx.arc(p.x + wob, p.y, 9 * s, 0, Math.PI * 2); ctx.fillStyle = cup.tapSec !== null ? "#f4b942" : "#f1f5f9"; ctx.fill(); }
           const label = shown ? `${target.city.name[locale]} ${Math.round(target.distanceKm)} km` : target.city.name[locale];
           text(label, p.x, p.y + size * 0.52, 12.5, "#f1f5f9");
+          l.fx = l.fx.filter((f) => {
+            if (f.i !== i) return true;
+            if (calm) return false;
+            const top = p.y - size * 0.3;
+            if (f.kind === "spill") burst.emit(BROTH, p.x + size * 0.2, top, ["#e2562a", "#f08a3c", "#c43d1c"], { scale: s });
+            else burst.emit(STEAM, p.x, top, ["rgba(241,245,249,0.5)"], { scale: s });
+            if (f.kind === "perfect") burst.emit(SPARKLE, p.x, top, ["#f4b942", "#fff3cf", "#7ff0c0"], { scale: s });
+            return false;
+          });
+          if (cup.grade === "perfect" && since2 < 0.55 && !calm) {
+            const k = since2 / 0.55;
+            ring(p.x, p.y - size * 0.1, (size * 0.5 + k * 70 * s) * vp.kmPerPx, `rgba(244,185,66,${1 - k})`, 5 * (1 - k) + 1);
+          }
           if (cup.sDone && cup.grade) {
             const lead = cup.tapSec === null ? c.late : c.lead_((target.sSec - cup.tapSec).toFixed(2));
             text(lead, p.x, p.y - size * 0.78, 14, isSafe(cup.grade) ? "#7ff0c0" : "#ff9d7a");
           }
         });
       }
+      burst.step(dt * 1000);
+      burst.forEach((q, k) => {
+        ctx.globalAlpha = Math.max(0, 1 - k);
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, q.size * (q.gravity < 0 ? 0.6 + k : 1 - k * 0.5), 0, Math.PI * 2);
+        ctx.fillStyle = q.color;
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
       const amp = calm ? 0 : l.shake * 7;
       box.style.transform = amp > 0.1 ? `translate(${(Math.random() - 0.5) * amp}px, ${(Math.random() - 0.5) * amp}px)` : "";
     };
@@ -331,12 +373,12 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
     const loop = (now: number) => {
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
       last = now;
-      if (!document.hidden) { step(dt); draw(now / 1000); }
+      if (!document.hidden) { step(dt); draw(now / 1000, dt); }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); renderer?.dispose(); box.style.transform = ""; };
-  }, [c, locale, endRound, refresh, settleCup]);
+  }, [c, locale, beginRound, endRound, refresh, settleCup]);
 
   const l = live.current;
   const { run, round, phase } = l;
@@ -366,11 +408,15 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
 
   const shareUrl = () => buildChallengeUrl({ baseUrl: window.location.origin, locale, slug: SLUG, seed: l.seed, score: run.score });
   const saveCard = async () => {
-    const canvas = createShareCardCanvas({
-      title: c.title, subtitle: run.outcome === "won" && !l.practice ? c.won : `${c.stageLabel} ${run.stage + 1} / ${CATCH_STAGE_COUNT}`,
-      score: run.score, bestScore: best, slug: SLUG, seedCode: encodeSeed(l.seed), locale,
-      ...(l.practice ? {} : { playerTitle: c.ranks[catchRank(run)] }), qrUrl: shareUrl(),
-      customStats: [{ label: c.perfects, value: run.perfects }, { label: c.bestCombo, value: run.bestCombo }],
+    const art = new Image();
+    art.src = `/games/quake-catch/${run.outcome === "won" ? "open" : "spill"}.webp`;
+    const loaded = await art.decode().then(() => true, () => false);
+    const canvas = drawNoodleCard({
+      title: c.title,
+      line: l.practice ? c.practice : run.outcome === "won" ? c.won : `${c.stageLabel} ${run.stage + 1}/${CATCH_STAGE_COUNT}`,
+      rank: l.practice ? "" : c.ranks[catchRank(run)], score: num(run.score),
+      stats: [`${c.perfects} ${run.perfects}`, `${c.bestCombo} ${run.bestCombo}`],
+      call: c.cardCall, url: shareUrl(), art: loaded ? art : null, font: getComputedStyle(document.body).fontFamily,
     });
     await copyOrDownloadShareCard(canvas, "noodles.png");
     setCardDone(true);
@@ -423,7 +469,8 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
         </button>
       </div>
 
-      <div ref={stageRef} className="relative aspect-4/5 w-full overflow-hidden rounded-2xl bg-quake-void text-quake-ink sm:aspect-video">
+      <div className="space-y-3 short:flex short:gap-2 short:space-y-0">
+      <div ref={stageRef} className="relative aspect-4/5 w-full short:aspect-auto short:h-60 short:min-w-0 short:flex-1 overflow-hidden rounded-2xl bg-quake-void text-quake-ink sm:aspect-video short:sm:aspect-auto">
         <canvas ref={glRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
         <canvas ref={viewRef} role="img" aria-label={c.mapLabel} className="absolute inset-0 h-full w-full" />
 
@@ -434,7 +481,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
         )}
 
         {phase === "judged" && (
-          <div className="absolute inset-x-0 bottom-0 space-y-3 bg-quake-panel/95 p-4 text-center" aria-live="assertive">
+          <div className="absolute inset-x-0 bottom-0 space-y-3 bg-quake-panel/95 p-4 text-center short:space-y-1 short:p-2" aria-live="assertive">
             <p className="text-lg font-bold">{l.cups.find((x) => x.grade && !isSafe(x.grade))?.line ?? l.cups[l.cups.length - 1].line}</p>
             <p className="text-sm text-quake-dim">{lost ? c.roundFail(run.lives) : `${c.roundOk} +${num(l.points)}`}</p>
             <button type="button" autoFocus onClick={goNext} className={primary}>{lost ? c.retry : c.next}</button>
@@ -442,10 +489,10 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
         )}
 
         {phase === "intro" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-quake-void/60 p-5 text-center">
-            {artOk && <img src="/games/quake-catch/open.webp" alt="" width={136} height={136} className="h-32 w-32 object-contain" onError={() => setArtOk(false)} />}
-            <h2 className="text-3xl font-bold">{c.title}</h2>
-            <p className="max-w-sm text-base leading-relaxed break-keep">{c.lead}</p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-quake-void/60 p-5 short:gap-1.5 short:p-2 text-center">
+            {artOk && <img src="/games/quake-catch/open.webp" alt="" width={136} height={136} className="h-32 w-32 object-contain short:hidden" onError={() => setArtOk(false)} />}
+            <h2 className="text-3xl font-bold short:text-xl">{c.title}</h2>
+            <p className="max-w-sm text-base leading-relaxed break-keep short:max-w-2xl short:text-sm">{c.lead}</p>
             {rival !== null && <p className="font-semibold text-quake-warn">{c.challenge(num(rival))}</p>}
             <button type="button" onClick={() => start(0)} className={primary}><Play className="h-5 w-5" aria-hidden="true" />{c.start}</button>
             {resume > 0 && cleared.length > 0 && <button type="button" onClick={() => start(resume)} className={second}>{c.continueAt(resume + 1)}</button>}
@@ -453,7 +500,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
         )}
 
         {phase === "end" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-quake-void/90 p-4 text-center">
+          <div className="absolute inset-0 overflow-y-auto bg-quake-void/90"><div className="flex min-h-full flex-col items-center justify-center gap-2 p-4 text-center">
             <p className="text-sm font-medium text-quake-dim">{l.practice ? c.practice : run.outcome === "won" ? c.won : c.lost}</p>
             {!l.practice && <p className="text-2xl font-bold text-quake-warn">{catchRank(run)} · {c.ranks[catchRank(run)]}</p>}
             <p className="text-4xl font-bold tabular-nums">{num(run.score)}</p>
@@ -468,13 +515,13 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
               {l.best && typeof MediaRecorder !== "undefined" && <button type="button" onClick={saveVideo} className={second}><Clapperboard className="h-4 w-4" aria-hidden="true" />{c.video}</button>}
             </div>
             <p className="mt-1 max-w-md text-xs leading-relaxed text-quake-dim">{c.learn}</p>
-          </div>
+          </div></div>
         )}
         {recording && <p className="pointer-events-none absolute top-3 left-3 rounded-lg bg-quake-panel/90 px-3 py-1.5 text-xs">{c.videoBusy}</p>}
       </div>
 
       {(busy || phase === "judged") && (
-        <div className="flex gap-2">
+        <div className="flex gap-2 short:w-44 short:flex-col">
           {round.cups.map((target, i) => {
             const cup = l.cups[i];
             const art = artFor(cup, phase === "play");
@@ -485,9 +532,9 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
                 disabled={phase !== "play" || cup.grade !== null}
                 onPointerDown={(e) => { e.preventDefault(); tapCup(i); }}
                 onClick={() => tapCup(i)}
-                className="flex min-h-24 flex-1 touch-manipulation select-none flex-col items-center justify-center rounded-xl bg-quake-panel p-2 text-quake-ink active:scale-95 disabled:active:scale-100"
+                className="flex min-h-24 min-w-0 flex-1 short:min-h-0 touch-manipulation select-none flex-col items-center justify-center rounded-xl bg-quake-panel p-2 text-quake-ink active:scale-95 disabled:active:scale-100"
               >
-                {artOk ? <img src={`/games/quake-catch/${art}.webp`} alt="" width={72} height={72} draggable={false} className="h-18 w-18 object-contain" /> : <Soup className={`h-9 w-9 ${cup.tapSec !== null ? "text-quake-warn" : ""}`} aria-hidden="true" />}
+                {artOk ? <img src={`/games/quake-catch/${art}.webp`} alt="" width={72} height={72} draggable={false} className="h-18 w-18 object-contain short:h-9 short:w-9" /> : <Soup className={`h-9 w-9 ${cup.tapSec !== null ? "text-quake-warn" : ""}`} aria-hidden="true" />}
                 <span className="text-sm font-semibold break-keep">{phase === "ready" ? c.ready : cup.grade ? cup.line : c.close(target.city.name[locale])}</span>
               </button>
             );
@@ -495,15 +542,19 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
         </div>
       )}
 
+      </div>
+
       {(phase === "intro" || phase === "end") && (
-        <details className="text-sm">
-          <summary className="flex min-h-11 cursor-pointer items-center font-medium">{c.pickStage}</summary>
-          <StageBar count={CATCH_STAGE_COUNT} current={run.stage} cleared={cleared} locale={locale} onSelect={start} />
-        </details>
+        <div className="text-sm">
+          <button type="button" aria-expanded={picking} onClick={() => setPicking((v) => !v)} className="inline-flex min-h-11 items-center gap-1 font-medium">
+            {c.pickStage}<ChevronDown aria-hidden="true" className={`h-4 w-4 ${picking ? "rotate-180" : ""}`} />
+          </button>
+          {picking && <StageBar count={CATCH_STAGE_COUNT} current={run.stage} cleared={cleared} locale={locale} onSelect={start} />}
+        </div>
       )}
       <p className="text-sm leading-relaxed text-muted-foreground">
         {c.safety}{" "}
-        <a href={OFFICIAL_LINKS.safeKorea} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-4">{c.safetyLink}</a>
+        <a href={OFFICIAL_LINKS.safeKorea} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">{c.safetyLink}</a>
       </p>
     </section>
   );
