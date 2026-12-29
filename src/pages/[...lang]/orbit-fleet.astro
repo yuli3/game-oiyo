@@ -1,0 +1,57 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import OrbitFleet from "../../components/games/OrbitFleet";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "초거대 우주전함 함대 — 수천 척 편대로 고리를 닫아 위성 띠를 만드는 3D 우주 전술 게임",
+    description:
+      "함대를 궤도에 배치해 고리를 완성하고 행성 파편이 위성 띠로 재편되는 장면을 지휘해요. 할 때마다 무작위로 바뀌고 점점 어려워지는 12단계, 기함 근접에서 항성계 전체까지 끊김 없이 물러나는 3D WebGL 2 카메라, 같은 판 도전 링크와 영구 저장을 지원해요.",
+  },
+  en: {
+    title: "Orbit Fleet — Command Thousands of Warships to Form a Planetary Satellite Belt",
+    description:
+      "Deploy squadrons into orbital formations to close a ring around a planet and watch its fragments reorganize into a satellite belt. 12 escalating randomized stages, seamless close-up to star-system WebGL 2 zoom with distance LOD clustering, challenge links, and saved progress.",
+  },
+  ja: {
+    title: "超巨大宇宙艦隊 — 数千隻の編隊で軌道リングを完成させ衛星帯をつくる3D宇宙戦術ゲーム",
+    description:
+      "艦隊を軌道に展開してリングを閉じ、砕けた惑星の破片を衛星帯へ再編します。遊ぶたびに変わり難しくなる全12ステージ、旗艦近接から恒星系全体まで途切れなく引けるWebGL 2カメラ、同じ盤の挑戦リンクと進捗保存に対応。",
+  },
+  zh: {
+    title: "太空巨舰队 — 指挥数千艘战舰闭合轨道圆环、重组卫星带的3D太空战术游戏",
+    description:
+      "将舰队编队部署至轨道闭合圆环，让裂解的行星碎片重组成环绕卫星带。共12个逐级递增的随机关卡、从旗舰近景无缝拉远至恒星系全景的WebGL 2镜头、远距集群优化、同局挑战链接与进度保存。",
+  },
+  fr: {
+    title: "Flotte orbitale — Commandez des milliers de vaisseaux pour former une ceinture de satellites",
+    description:
+      "Déployez votre flotte en formation orbitale pour refermer l’anneau et réorganiser les fragments planétaires en ceinture de satellites. 12 étapes aléatoires progressives, zoom WebGL 2 continu du vaisseau amiral au système entier, liens de défi et sauvegarde.",
+  },
+  es: {
+    title: "Flota orbital — Dirige miles de naves para cerrar el anillo y crear un cinturón de satélites",
+    description:
+      "Despliega escuadrones en formación orbital para cerrar el anillo y reorganizar los fragmentos del planeta en un cinturón de satélites. 12 etapas aleatorias crecientes, zoom WebGL 2 continuo de la nave insignia al sistema estelar, enlaces de reto y progreso guardado.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4 sm:py-6">
+    <OrbitFleet client:load locale={locale} />
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="orbit-fleet" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>

@@ -427,4 +427,76 @@ export const RELEASE_GUIDES: Record<string, GameGuide> = {
       },
     ],
   },
+  "orbit-fleet": {
+    origin: {
+      ko: "초거대 우주전함 함대는 OIYO가 2026년에 새로 만든 3D 궤도 전술 게임이에요. 수천 척의 전함이 편대를 이루어 행성을 에워싸고, 고리가 완성되면 행성 파편이 위성 띠로 재편되는 장면을 직접 지휘하는 아이디어에서 출발했어요.",
+      en: "Orbit Fleet is an OIYO original 3D orbital tactics game redesigned in 2026. You command a growing armada of thousands of warships into an orbital ring so the fractured planet reorganizes into a stable satellite debris belt.",
+      ja: "超巨大宇宙艦隊は、OIYOが2026年に刷新した3D軌道戦術ゲームです。数千隻の戦艦を編隊展開して惑星を囲み、リング完成とともに破片が衛星帯へ再編される光景を指揮する構想から生まれました。",
+      zh: "太空巨舰队是 OIYO 在2026年全新升级的3D轨道战术游戏，围绕指挥数千艘战舰闭合轨道圆环、让行星碎片重组为稳定卫星带的构想打造。",
+      fr: "Flotte orbitale est un jeu de tactique orbitale 3D refondu par OIYO en 2026 : vous commandez des milliers de vaisseaux jusqu'à fermer l'anneau et réorganiser les fragments planétaires en ceinture de satellites.",
+      es: "Flota orbital es un juego de táctica orbital 3D renovado por OIYO en 2026: diriges miles de naves hasta cerrar el anillo y reorganizar los fragmentos planetarios en un cinturón de satélites.",
+    },
+    how: {
+      ko: "적도·극지·교차 세 가지 편대 대형 중 하나를 고르고, 붉은 위험 구역을 피해 빈 궤도 칸에 함대를 배치하세요. 모든 궤도 칸이 잠겨 고리가 100% 완성되면 행성 파편이 위성 띠로 모이고, 카메라 줌으로 기함 근접부터 항성계 전체까지 끊김 없이 볼 수 있어요.",
+      en: "Pick Equatorial, Polar, or Cross-Orbit formation and deploy squadrons into open orbital arcs while avoiding red hazard zones. Once every arc locks at 100%, planetary shards form a satellite belt and you can zoom smoothly from the flagship hull out to the entire star system.",
+      ja: "赤道・極軌道・交差の3つの陣形から選び、赤い危険域を避けて空いた軌道区画へ艦隊を展開します。全区画が100%固定されると惑星破片が衛星帯へ再編され、旗艦の近接から恒星系全体まで滑らかにズームできます。",
+      zh: "在赤道、极地、交叉三种阵型中切换，避开红色危险区将舰队部署至空闲轨道扇区。所有扇区100%锁定后，行星碎片会重组成卫星带，并支持从旗舰近景无缝缩放至恒星系全景。",
+      fr: "Choisissez une formation équatoriale, polaire ou croisée et déployez vos escadrons sur les arcs libres en évitant les zones rouges. À 100 %, les fragments forment une ceinture de satellites et vous pouvez zoomer du vaisseau amiral au système complet.",
+      es: "Elige formación ecuatorial, polar o cruzada y despliega escuadrones en los arcos libres evitando las zonas rojas. Al llegar al 100 %, los fragmentos forman un cinturón de satélites y puedes hacer zoom sin cortes de la nave insignia al sistema completo.",
+    },
+    rules: {
+      ko: [
+        "12단계로 갈수록 궤도 칸(4→12개), 최종 함대 규모(320→3,200척), 위험 구역이 늘어납니다.",
+        "칸에 표시된 추천 대형과 같은 편대로 배치하면 공명 일치 보너스 점수와 증원 함선을 얻어요.",
+        "2장부터는 '대형 일치 필수' 칸이 나오며, 다른 대형으로 진입하면 튕겨 나와 함대 내구가 1 줄어요.",
+        "초록색 공명 보너스 칸을 대형 일치로 잠그면 남은 기동 횟수 1회를 돌려받아요.",
+        "위험 구역이 모든 빈 칸을 덮었을 때는 '궤도 정비'를 눌러 내구를 회복하며 다음 주기를 기다리세요.",
+      ],
+      en: [
+        "Across 12 escalating stages, orbital sectors grow from 4 to 12 and armadas swell from 320 to 3,200 warships.",
+        "Matching a sector's preferred formation awards a harmonic bonus and reinforcement ships.",
+        "From Chapter 2 onward, strict resonance sectors bounce mismatched formations for 1 hull damage.",
+        "Locking a highlighted green bonus arc in its matching formation refunds 1 command pulse.",
+        "Use Stabilize when hazards block safe arcs to restore 1 hull integrity and let shear fronts rotate past.",
+      ],
+      ja: [
+        "全12ステージで軌道区画は4から12へ、艦隊規模は320隻から3,200隻へ拡大します。",
+        "区画の推奨陣形と一致させて展開すると共鳴ボーナスと増援艦が得られます。",
+        "第2章以降は陣形一致必須の区画が登場し、不一致だと弾かれて耐久を1失います。",
+        "緑の共鳴ボーナス区画を一致陣形で固定すると残り機動回数が1回復します。",
+        "危険域が重なったときは軌道整備で耐久を回復しながら次の周期を待てます。",
+      ],
+      zh: [
+        "12个关卡逐级升级，轨道扇区从4格增至12格，舰队规模从320艘扩至3,200艘。",
+        "使用与扇区推荐一致的阵型部署，可获得共振加分与增援战舰。",
+        "第2章起会出现需匹配阵型的扇区，阵型不符会被弹回并损失1点耐久。",
+        "用匹配阵型锁定绿色共振奖励扇区，可返还1次机动指令。",
+        "危险区封锁空位时，可使用轨道整备回复1点耐久并等待危险掠过。",
+      ],
+      fr: [
+        "Sur 12 étapes progressives, les secteurs passent de 4 à 12 et la flotte de 320 à 3 200 vaisseaux.",
+        "Aligner la formation recommandée d'un arc rapporte un bonus harmonique et des renforts.",
+        "Dès le chapitre 2, les secteurs à résonance stricte repoussent les formations incompatibles (-1 coque).",
+        "Verrouiller l'arc bonus vert avec la bonne formation rend 1 ordre de manœuvre.",
+        "Utilisez Stabiliser lorsque les zones de danger bloquent les arcs libres pour réparer 1 point de coque.",
+      ],
+      es: [
+        "A lo largo de 12 etapas crecientes, los arcos suben de 4 a 12 y la armada pasa de 320 a 3.200 naves.",
+        "Coincidir con la formación recomendada otorga puntuación armónica y naves de refuerzo.",
+        "Desde el capítulo 2, los sectores de resonancia estricta rechazan formaciones distintas (-1 casco).",
+        "Fijar el arco bono verde con la formación exacta devuelve 1 orden de maniobra.",
+        "Usa Estabilizar cuando los peligros cubran los arcos libres para recuperar 1 de casco.",
+      ],
+    },
+    faqs: [
+      {
+        q: { ko: "같은 판으로 친구에게 도전장을 보낼 수 있나요?", en: "Can I challenge a friend on the exact same board?", ja: "友だちと同じ盤で勝負できますか？", zh: "可以让朋友挑战同一局吗？", fr: "Puis-je défier un ami sur la même partie ?", es: "¿Puedo retar a un amigo en el mismo tablero?" },
+        a: { ko: "네. 끝 화면의 '같은 판 도전 링크' 버튼을 누르면 단계와 판 번호(?stage=&seed=)가 담긴 주소가 복사되어 똑같은 배치와 위험 주기로 겨룰 수 있어요.", en: "Yes. Tap Copy challenge link on the end screen to share a URL with the exact stage and seed so your friend plays the identical layout and hazard cycle.", ja: "はい。終了画面の「同じ盤の挑戦リンク」を押すとステージと盤番号入りのURLがコピーされ、同じ配置と危険周期で競えます。", zh: "可以。在结算界面点击“复制同局挑战链接”，即可分享包含关卡与局号的链接，让好友挑战完全相同的布局。", fr: "Oui. Le bouton Lien de défi sur l'écran de fin copie une URL avec l'étape et la graine exactes pour rejouer le même plateau.", es: "Sí. Pulsa Copiar enlace de reto en la pantalla final para compartir la etapa y semilla exactas del mismo tablero." },
+      },
+      {
+        q: { ko: "수천 척이 나와도 모바일에서 끊기지 않나요?", en: "Does it stay smooth on mobile with thousands of ships?", ja: "数千隻が出てもスマホで重くなりませんか？", zh: "几千艘战舰同屏时手机会卡顿吗？", fr: "Le jeu reste-t-il fluide sur mobile avec des milliers de vaisseaux ?", es: "¿Se mantiene fluido en móvil con miles de naves?" },
+        a: { ko: "네. 가까울 때만 세부 전함 모델을 그리고, 중간 거리에서는 인스턴스 편대로, 항성계 원거리에서는 수천 척을 64개 이하 군집으로 묶어 그리기 때문에 모바일에서도 부드럽게 움직여요.", en: "Yes. Detailed multi-part hulls render only up close (LOD0), mid-range uses a single instanced pass (LOD1), and star-system distance groups thousands of ships into 64 or fewer clusters (LOD2).", ja: "はい。近接時のみ詳細モデルを描画し、中距離は一括インスタンス、恒星系の遠距離では数千隻を64群以下にまとめて描画するためモバイルでも滑らかです。", zh: "是的。仅在近景渲染精细旗舰模型（LOD0），中景采用单次实例化绘制（LOD1），拉远到恒星系全景时自动聚合成不超过64个远距集群（LOD2），手机端也能保持流畅。", fr: "Oui. Les coques détaillées ne s'affichent qu'à courte distance (LOD0), puis en instances uniques (LOD1) et en 64 groupes maximum à l'échelle du système (LOD2).", es: "Sí. Los cascos detallados solo se dibujan de cerca (LOD0), a media distancia en una sola pasada instanciada (LOD1) y a escala estelar se agrupan en 64 racimos o menos (LOD2)." },
+      },
+    ],
+  },
 };

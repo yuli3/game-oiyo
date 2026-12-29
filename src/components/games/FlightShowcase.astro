@@ -27,6 +27,6 @@ const demos = [
  <p class="mb-3 text-xs font-medium text-muted-foreground">Star Tide · WASM / {names[0]} – {names[3]} · {note}</p>
  <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
  <GameTile href={`/prototypes/star-tide.html?lang=${Astro.props.locale}`} slug="star-tide" name={{ko:"별무리 항해",en:"Star Tide",ja:"星の潮流",zh:"星潮",fr:"Marée stellaire",es:"Marea estelar"}[Astro.props.locale]} emoji="" art={tide} tag="WASM" />
- {demos.map(({slug,art},i)=><GameTile href={`/prototypes/${slug}.html`} slug={slug} name={names[i]} emoji="" art={art} />)}
+ {demos.map(({slug,art},i)=><GameTile href={slug === "orbit-fleet" ? `/${Astro.props.locale}/orbit-fleet/` : `/prototypes/${slug}.html`} slug={slug} name={names[i]} emoji="" art={art} />)}
  </div>
 </section>
