@@ -25,7 +25,7 @@
 .bell-bar span { position: absolute; right: .5rem; top: 0; font: 700 .8rem/1.1rem Georgia, serif; text-shadow: 0 1px 2px var(--color-bell-night); }
 .bell-bar-thin { height: .35rem; width: 56%; margin: .5rem auto 0; }
 .bell-me { position: absolute; left: max(1.25rem, env(safe-area-inset-left)); bottom: calc(1.25rem + env(safe-area-inset-bottom)); width: min(18.5rem, 42%); }
-.bell-me small { display: block; margin-top: .5rem; font-size: .85rem; color: var(--color-bell-dim); text-shadow: 0 1px 4px var(--color-bell-night); }
+.bell-me small { display: block; margin-top: .5rem; font-size: .95rem; color: var(--color-bell-dim); text-shadow: 0 1px 4px var(--color-bell-night); }
 .bell-bar-lan { height: .6rem; width: 78%; margin-top: .55rem; }
 .bell-bar-lan[data-full="1"] { box-shadow: 0 0 0 1px var(--color-bell-flame), 0 0 18px var(--color-bell-ember); }
 .bell-bar-sta { height: .3rem; width: 52%; margin-top: .55rem; }
@@ -33,7 +33,7 @@
 .bell-boss[data-on="1"] { opacity: 1; transform: translate(-50%, 0); }
 .bell-boss p { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 .5rem; text-shadow: 0 2px 6px var(--color-bell-night); }
 .bell-boss b { font-size: 1.2rem; }
-.bell-boss p span { font-size: .9rem; color: var(--color-bell-moon); }
+.bell-boss p span { font-size: 1rem; color: var(--color-bell-moon); }
 .bell-boss[data-lit="1"] p span { color: var(--color-bell-flame); }
 .bell-boss[data-broken="1"] .bell-bar-thin { box-shadow: 0 0 14px var(--color-bell-brass); }
 .bell-combo { position: absolute; right: 5%; top: 34%; opacity: 0; transition: opacity .25s; font-size: 2rem; color: var(--color-bell-flame); text-shadow: 0 2px 12px var(--color-bell-night); }
@@ -102,7 +102,7 @@
 .bell-hand { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem .8rem; font-size: .95rem; }
 .bell-hand span, .bell-hand small { color: var(--color-bell-dim); }
 
-.bell-end[data-won="1"] { background: linear-gradient(color-mix(in srgb, var(--color-bell-night) 86%, transparent), color-mix(in srgb, var(--color-bell-night) 78%, transparent) 55%, color-mix(in srgb, var(--color-bell-ember) 48%, transparent)); }
+.bell-end[data-won="1"] { background: linear-gradient(color-mix(in srgb, var(--color-bell-night) 92%, transparent), color-mix(in srgb, var(--color-bell-night) 88%, transparent) 62%, color-mix(in srgb, var(--color-bell-ember) 48%, transparent)); }
 .bell-end[data-won="0"] h2 { color: var(--color-bell-rose); }
 .bell-end h2 { font-size: clamp(1.8rem, 6vmin, 3.2rem); }
 .bell-score { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: .2rem .8rem; color: var(--color-bell-dim); }

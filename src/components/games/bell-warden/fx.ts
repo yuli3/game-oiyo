@@ -54,7 +54,7 @@ export function mark(): FxMesh {
 export function ringWave(): FxMesh {
   const m=new T.Mesh(new T.CylinderGeometry(1,1,1,96,1,true).translate(0,.5,0),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{t:{value:0},al:{value:1},R:{value:1}},
     vertexShader:`varying vec2 u;varying vec3 w;void main(){u=uv;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,
-    fragmentShader:`varying vec2 u;varying vec3 w;uniform float t,al,R;${N2}void main(){float a=u.x*6.283*max(R,1.);float f=fb(vec2(a*1.6,u.y*2.-t*3.));float k=pow(clamp(1.-u.y,0.,1.),1.6)*smoothstep(.1,.75,f+.45-u.y*.8);gl_FragColor=vec4((vec3(1.7,.62,.12)*k+vec3(1.9,1.1,.4)*smoothstep(.12,.0,u.y)*.8)*al,1.);}`}))
+    fragmentShader:`varying vec2 u;varying vec3 w;uniform float t,al,R;${N2}void main(){float a=u.x*6.283*max(R,1.);float f=fb(vec2(a*1.6,u.y*2.-t*3.));float k=pow(clamp(1.-u.y,0.,1.),1.6)*smoothstep(.1,.75,f+.45-u.y*.8);gl_FragColor=vec4((vec3(1.7,.17,.03)*k+vec3(1.9,.3,.08)*smoothstep(.12,.0,u.y)*.8)*al,1.);}`}))
   m.renderOrder=3;m.frustumCulled=false;return m
 }
 interface TrailPoint { a: T.Vector3; b: T.Vector3; l: number }

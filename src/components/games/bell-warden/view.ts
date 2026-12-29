@@ -43,9 +43,9 @@ const HALL: Record<Hall, { stone: [number, number, number, number]; floor: numbe
   cross: { stone: [1.25, 1.04, 0.66, 0.6], floor: 0xa89c80, moon: 0x9fb4d0, fog: 0x080704, sky: 0x5e6272 },
 };
 const BOSSLOOK: Record<BossKind, { rig: RigKind; scale: number; mat: Parameters<typeof sculptMaterial>[0]; emis: C3; light: number; at: C3; tint: C3 }> = {
-  warden: { rig: 'warden', scale: 0.94, mat: { scale: 0.75, rim: [0.11, 0.14, 0.23], bump: 0.9 }, emis: [1.9, 0.42, 0.045], light: 0xff5a18, at: [0, 0.9, 0.9], tint: [1.25, 0.17, 0.015] },
-  knight: { rig: 'unlit', scale: 1.5, mat: { scale: 2.2, rim: [0.12, 0.2, 0.4], emis: [0.35, 0.9, 2.2] }, emis: [0.35, 0.9, 2.2], light: 0x5a9aff, at: [0, 0.5, 0.3], tint: [0.22, 0.5, 1.35] },
-  saint: { rig: 'saint', scale: 1, mat: { scale: 1.1, rim: [0.2, 0.16, 0.12] }, emis: [1.5, 0.55, 0.1], light: 0xffa040, at: [0, 0.6, 0.6], tint: [1.3, 0.5, 0.1] },
+  warden: { rig: 'warden', scale: 0.94, mat: { scale: 0.75, rim: [0.11, 0.14, 0.23], bump: 0.9 }, emis: [1.9, 0.42, 0.045], light: 0xff5a18, at: [0, 0.9, 0.9], tint: [1.3, 0.09, 0.015] },
+  knight: { rig: 'unlit', scale: 1.5, mat: { scale: 2.2, rim: [0.22, 0.36, 0.72], emis: [0.35, 0.9, 2.2] }, emis: [0.35, 0.9, 2.2], light: 0x5a9aff, at: [0, 0.5, 0.3], tint: [0.22, 0.5, 1.35] },
+  saint: { rig: 'saint', scale: 1, mat: { scale: 1.1, rim: [0.2, 0.16, 0.12] }, emis: [1.5, 0.55, 0.1], light: 0xffa040, at: [0, 0.6, 0.6], tint: [1.35, 0.07, 0.02] },
   hound: { rig: 'hound', scale: 1, mat: { scale: 1, rim: [0.12, 0.13, 0.2] }, emis: [0.95, 0.14, 0.025], light: 0xff4a20, at: [0, 0.4, 0.8], tint: [1.3, 0.12, 0.03] },
 };
 const FOES = 18, SHOTS = 96, LINKS = 7;
@@ -106,8 +106,8 @@ export class View {
     this.lan = new T.Mesh(A.knight.lantern, this.mk); K.J.hL.add(this.lan);
     this.head = new T.Mesh(A.arms.flailh0, this.ma); this.head.castShadow = true; this.head.visible = false; s.add(this.head);
     this.links = new T.InstancedMesh(A.arms.link, this.mk, 22); this.links.visible = false; this.links.frustumCulled = false; s.add(this.links);
-    // an outline of the knight wherever something stands in front of them
-    const ghost = new T.ShaderMaterial({ vertexShader: 'varying vec3 n,e;void main(){vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec3 n,e;void main(){float f=pow(clamp(1.-abs(dot(normalize(n),normalize(e))),0.,1.),2.4);gl_FragColor=vec4(vec3(.95,.42,.13)*(f*.75+.018),1.);}', depthFunc: T.GreaterDepth, depthWrite: false, blending: T.AdditiveBlending });
+    // the knight as a solid red shape wherever something stands in front of them, so a big boss never hides them
+    const ghost = new T.ShaderMaterial({ vertexShader: 'varying vec3 n,e;void main(){vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec3 n,e;void main(){float f=pow(clamp(1.-abs(dot(normalize(n),normalize(e))),0.,1.),2.4);float l=.55+.45*normalize(n).y;gl_FragColor=vec4(mix(vec3(.34,.022,.01)*l,vec3(.95,.24,.07),min(1.,f*1.1)),1.);}', depthFunc: T.GreaterDepth, depthWrite: false });
     for (const q of [...K.meshes, this.arm]) { const g = new T.Mesh(q.geometry, ghost); g.renderOrder = 9; q.renderOrder = 10; q.add(g); }
     this.cape = new Cape(s); this.cape.mesh.renderOrder = 10; this.glow = flame(0.13, 0.24); s.add(this.glow);
 
@@ -376,7 +376,7 @@ export class View {
       if (z.hold != null) {
         const len = this.reach(sim, z.x, z.z, z.a, z.r); if (z.t < z.hold) put(z, { kind: 2, f: z.t / z.hold, R: len, W: z.w, al: Math.min(1, z.t * 5) * 0.8, x: z.x, z: z.z, a: z.a });
         else { const m = this.rays[n]; if (!m) continue; n += 1; const u = m.material.uniforms; m.visible = true; m.position.set(z.x, 1.05, z.z); m.rotation.y = z.a; m.scale.set(1, 1, len); u.t.value = t; u.L.value = len; u.al.value = Math.min(1, (z.t - z.hold) * 5, (z.life - z.t) * 4); if (R() < dt * 40) this.spark(z.x + Math.sin(z.a) * len, 0.9, z.z + Math.cos(z.a) * len, 2, null, 4); }
-      } else put(z, { kind: z.k === 'circle' ? 0 : z.k === 'cone' ? 1 : 2, f: z.t / z.life, R: z.r, arc: z.arc, W: z.w, al: Math.min(1, z.t * 7), x: z.x, z: z.z, a: z.a, c: z.kn === 'stone' ? [0.9, 0.75, 0.5] : undefined });
+      } else put(z, { kind: z.k === 'circle' ? 0 : z.k === 'cone' ? 1 : 2, f: z.t / z.life, R: z.r, arc: z.arc, W: z.w, al: Math.min(1, z.t * 7), x: z.x, z: z.z, a: z.a, c: z.kn === 'stone' ? [1.3, 0.09, 0.02] : undefined });
     }
     for (; n < this.rays.length; n += 1) this.rays[n].visible = false;
     for (const h of sim.foes) if (h.st === 'wind') { if (h.kind === 'caster') put(h, { kind: 2, f: Math.min(1, h.t / 0.95), R: this.reach(sim, h.x, h.z, h.a, 7), W: 0.12, al: Math.min(1, h.t * 4) * 0.5, x: h.x, z: h.z, a: h.a, c: [1.25, 0.4, 0.05] }); else put(h, { kind: 1, f: Math.min(1, h.t / (h.big ? 0.75 : 0.55)), R: h.big ? 3 : h.kind === 'runner' ? 2.9 : 2.5, arc: 0.55, al: Math.min(1, h.t * 9) * 0.85, x: h.x, z: h.z, a: h.a, c: BOSSLOOK.warden.tint }); }
