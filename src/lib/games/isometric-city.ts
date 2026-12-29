@@ -213,7 +213,7 @@ export function placeCell(state: CityState, tool: BuildTool, x: number, z: numbe
 
 export function upgradeCost(cell: CityCell) {
   if (!isBuilding(cell.kind)) return 0;
-  return Math.round(BUILD_COST[cell.kind] * (0.75 + cell.level * 0.55));
+  return Math.round(BUILD_COST[cell.kind] * (0.5 + cell.level * 0.45));
 }
 
 export function upgradeCell(state: CityState, x: number, z: number): PlaceResult {

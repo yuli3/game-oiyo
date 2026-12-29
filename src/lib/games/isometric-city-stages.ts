@@ -197,7 +197,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 8,
     chapter: 1,
-    dayLimit: 7.5,
+    dayLimit: 7,
     startingFunds: 6_800,
     startingPop: 184,
     startMinute: 13 * 60,
@@ -220,7 +220,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
     objectives: [
       { metric: "population", target: 620 },
       { metric: "parkLevels", target: 8 },
-      { metric: "parkHomes", target: 12 },
+      { metric: "parkHomes", target: 11 },
       { metric: "happiness", target: 82 },
       { metric: "powerRatio", target: 100 },
     ],
@@ -228,7 +228,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 10,
     chapter: 2,
-    dayLimit: 8,
+    dayLimit: 7,
     startingFunds: 8_200,
     startingPop: 210,
     startMinute: 18 * 60 + 15,
@@ -236,7 +236,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
     objectives: [
       { metric: "population", target: 720 },
       { metric: "maxLevelBuildings", target: 7 },
-      { metric: "jobs", target: 560 },
+      { metric: "parkHomes", target: 13 },
       { metric: "happiness", target: 78 },
     ],
   },
@@ -252,14 +252,14 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
       { metric: "population", target: 840 },
       { metric: "powerPlants", target: 3 },
       { metric: "civicLevels", target: 4 },
-      { metric: "parkHomes", target: 16 },
+      { metric: "parkHomes", target: 13 },
       { metric: "happiness", target: 80 },
     ],
   },
   {
     stage: 12,
     chapter: 2,
-    dayLimit: 8.5,
+    dayLimit: 7.5,
     startingFunds: 9_600,
     startingPop: 242,
     startMinute: 17 * 60,
@@ -269,7 +269,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
       { metric: "jobs", target: 720 },
       { metric: "maxLevelBuildings", target: 10 },
       { metric: "happiness", target: 84 },
-      { metric: "hourlyBalance", target: 120 },
+      { metric: "parkHomes", target: 9 },
     ],
   },
 ];

@@ -169,6 +169,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   const [pending, setPending] = useState<GridPoint | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [coarse, setCoarse] = useState(false);
+  const [glEpoch, setGlEpoch] = useState(0);
   const [webglFailed, setWebglFailed] = useState(false);
   const [guideHidden, setGuideHidden] = useState(false);
   const [showEndModal, setShowEndModal] = useState(false);
@@ -284,14 +285,20 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     };
   }, [hydrated]);
 
-  // Persist legacy sandbox city under the exact v1 key (`oiyo:isometric-city:v1`).
+  // 자유 도시도 같은 방식으로 저장한다(옛 판과 같은 열쇠와 모양).
+  const sandboxRef = useRef(sandboxCity);
+  sandboxRef.current = sandboxCity;
   useEffect(() => {
     if (!hydrated || mode !== "sandbox") return;
-    const id = window.setTimeout(() => {
-      storeLegacySandboxCity(sandboxCity);
-    }, 450);
-    return () => window.clearTimeout(id);
-  }, [sandboxCity, hydrated, mode]);
+    const keep = () => storeLegacySandboxCity(sandboxRef.current);
+    const id = window.setInterval(keep, 2000);
+    window.addEventListener("pagehide", keep);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("pagehide", keep);
+      keep();
+    };
+  }, [hydrated, mode]);
 
   // Detect touch/mobile viewport.
   useEffect(() => {
@@ -446,12 +453,22 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       rafId = window.requestAnimationFrame(loop);
     };
     rafId = window.requestAnimationFrame(loop);
+    // 폰에서 앱을 오래 내려 두면 그래픽 연결이 끊긴다. 돌아오면 화면을 다시 만든다.
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      window.cancelAnimationFrame(rafId);
+    };
+    const onRestored = () => setGlEpoch((n) => n + 1);
+    canvas.addEventListener("webglcontextlost", onLost);
+    canvas.addEventListener("webglcontextrestored", onRestored);
     return () => {
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
       window.cancelAnimationFrame(rafId);
       renderer.dispose();
       rendererRef.current = null;
     };
-  }, [coarse]);
+  }, [coarse, glEpoch]);
 
   const reasonToText = useCallback(
     (reason: ReturnType<typeof placementReason>): string => {
@@ -713,6 +730,8 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       setPending(null);
       setHovered(null);
       clearStageRun();
+      // 링크로 들어온 뒤 다른 판을 열면 주소의 옛 단계 번호를 지운다.
+      if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
       setShowEndModal(false);
       setNewBestRun(false);
       setSave((cur) => ({ ...cur, mode: "campaign", lastStage: fresh.spec.stage, lastSeed: fresh.spec.seed }));
@@ -844,6 +863,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   );
 
   const paused = activeCity.speed === 0;
+  const normalSpeed: SimulationSpeed = mode === "campaign" ? 2 : 1;
   const fromMenu = (run: () => void) => () => {
     setMenuOpen(false);
     run();
@@ -996,7 +1016,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               type="button"
               aria-label={paused ? t.play : t.pause}
               title={paused ? t.play : t.pause}
-              onClick={() => changeSpeed(paused ? 1 : 0)}
+              onClick={() => changeSpeed(paused ? normalSpeed : 0)}
               className={paused ? MAP_BTN_ACTIVE : MAP_BTN}
             >
               {paused ? <CirclePlay className="size-5" aria-hidden="true" /> : <CirclePause className="size-5" aria-hidden="true" />}
@@ -1006,7 +1026,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               aria-label={t.fast}
               aria-pressed={activeCity.speed === 4}
               title={t.fast}
-              onClick={() => changeSpeed(activeCity.speed === 4 ? 1 : 4)}
+              onClick={() => changeSpeed(activeCity.speed === 4 ? normalSpeed : 4)}
               className={activeCity.speed === 4 ? MAP_BTN_ACTIVE : MAP_BTN}
             >
               <FastForward className="size-5" aria-hidden="true" />
@@ -1085,6 +1105,20 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
             </div>
           )}
 
+      {/* 결과 창을 닫고 둘러볼 때도 다음 단계로 갈 길을 남긴다. */}
+      {mode === "campaign" && stageRun.phase !== "playing" && !showEndModal && !pending && (
+        <div className="isocity-bar absolute inset-x-2 bottom-2 z-20 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setShowEndModal(true)}
+            className="flex min-h-11 items-center gap-2 rounded-xl bg-city-forest px-5 text-sm font-black text-city-night-ink transition-transform duration-75 active:scale-95"
+          >
+            <Trophy className="size-4" aria-hidden="true" />
+            {stageRun.phase === "cleared" ? t.nextStageBtn : t.retrySameMap}
+          </button>
+        </div>
+      )}
+
       {/* 지을 자리 미리 보기: 이 칸에 지으면 사람·일자리·행복도·전기가 얼마나 바뀌는지. */}
       {preview && previewCell && (
         <div
@@ -1117,7 +1151,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       )}
 
       {/* Mobile Contextual Building Upgrade Bar */}
-      {!pending && selectedCell && isBuilding(selectedCell.kind) && (
+      {!pending && (mode === "sandbox" || stageRun.phase === "playing") && selectedCell && isBuilding(selectedCell.kind) && (
         <div className="isocity-bar absolute inset-x-2 bottom-2 z-20 flex items-center justify-between gap-2 rounded-2xl bg-city-paper py-1 pl-3 pr-1 lg:hidden">
           <p className="min-w-0 truncate text-xs font-black text-city-ink">
             {t.tools[selectedCell.kind]} · {t.level(selectedCell.level)}
@@ -1140,7 +1174,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               role="dialog"
               aria-modal="true"
               aria-label={stageRun.phase === "cleared" ? t.clearTitle(stageRun.spec.stage) : t.failTitle}
-              className="absolute inset-0 z-40 flex items-center justify-center bg-city-night/80 p-2"
+              className="isocity-end absolute inset-0 z-40 flex items-center justify-center bg-city-night/80 p-2"
             >
               <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-city-line bg-city-paper p-3 text-city-ink sm:p-5">
                 <div className="flex items-start justify-between gap-3">
@@ -1177,7 +1211,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                   </p>
                 )}
 
-                <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
+                <div className="isocity-end-stats mt-3 grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
                   <div className="rounded-xl bg-city-panel p-2">
                     <p className="text-city-muted">{t.population}</p>
                     <p className="font-black text-city-ink">{formatNumber(summary.population)}</p>

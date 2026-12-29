@@ -67,7 +67,7 @@ function runRandomPlayer(stageNumber: number, seed: number, rand: () => number):
 }
 
 describe("isometric city bot proof", () => {
-  const sampleSeeds = [101, 4_209, 88_123];
+  const sampleSeeds = [101, 4_209, 88_123, 7, 555, 9_090, 31_337, 24_680, 1_234, 70_001];
 
   it("clears all 12 progressively harder stages across randomized seeds using the game rules", () => {
     expect(CITY_STAGE_COUNT).toBeGreaterThanOrEqual(10);
