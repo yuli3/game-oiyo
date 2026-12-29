@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import GameGuide from "../../components/GameGuide.astro";
+import PulsarTidal from "../../components/games/PulsarTidal";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "펄서 타이달 — 중성자별 펄서 & 조석력 리듬 아케이드",
+    description:
+      "초고속 자전 중성자별 펄서의 쌍둥이 감마선 빔과 마그네타 성진 충격파를 박자에 맞춰 위상 점프로 돌파하는 4-Pass WebGL 2 우주 리듬 시뮬레이터입니다.",
+  },
+  en: {
+    title: "Pulsar Tidal — Neutron Star Pulsar & Tidal Rhythm Arcade",
+    description:
+      "Hop across resonant Keplerian shells on the pulsar beat to phase-dodge twin relativistic gamma-ray jets and expanding magnetar starquake shockwaves.",
+  },
+  ja: {
+    title: "パルサー・タイダル — 中性子星パルサー＆潮汐力リズムアーケード",
+    description:
+      "高速自転する中性子星パルサーの双子ガンマ線ビームとマグネター星震衝撃波を、ビートに合わせて位相ジャンプで突破するWebGL 2宇宙リズムゲームです。",
+  },
+  zh: {
+    title: "脉冲星潮汐 — 中子星脉冲与潮汐力节奏街机",
+    description:
+      "在高速自转的中子星脉冲星轨道间踩点相位跃迁，闪避双束相对论伽马射线与磁星星震冲击波的 WebGL 2 宇宙节奏模拟器。",
+  },
+  fr: {
+    title: "Pulsar Tidal — Arcade Rythmique Pulsar & Forces de Marée",
+    description:
+      "Sautez d’orbite en rythme autour d’une étoile à neutrons pour esquiver les faisceaux gamma relativistes et les séismes de magnétar en WebGL 2.",
+  },
+  es: {
+    title: "Pulsar Tidal — Arcade Rítmico de Púlsar y Marea Gravitacional",
+    description:
+      "Salta entre órbitas al ritmo del púlsar para esquivar haces gamma relativistas y ondas de choque de magnetar en WebGL 2.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <PulsarTidal client:load locale={locale} />
+    <GameGuide slug="pulsar-tidal" locale={locale} name={m.title} />
+  </div>
+</BaseLayout>
