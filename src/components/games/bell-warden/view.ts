@@ -13,7 +13,7 @@ import { buildRig, capped, sculptMaterial, type Parts, type Rig, type RigKind, t
 export interface Assets { knight: Parts; husk: Parts; folk: Parts; room: Parts; arms: Parts; boss: Partial<Record<BossKind, Parts>>; img: [CanvasImageSource, CanvasImageSource, CanvasImageSource] }
 export interface ViewText { dodge: string; cover: string; broke: string; parry: string; echo: string; revive: string }
 type C3 = [number, number, number];
-interface Num { x: number; y: number; z: number; s: string; t: number; vx: number; dead?: boolean; lit?: boolean; crit?: boolean; sm?: boolean; txt?: boolean; big?: boolean; bad?: boolean; heal?: boolean }
+interface Num { x: number; x0: number; lane: number; y: number; z: number; s: string; t: number; vx: number; dead?: boolean; lit?: boolean; crit?: boolean; sm?: boolean; txt?: boolean; big?: boolean; bad?: boolean; heal?: boolean }
 interface FoeRig extends Rig { id: number; gear: Record<Exclude<FoeKind, 'husk'>, T.Mesh[]> }
 interface BossRig extends Rig { kind: BossKind; arm?: T.Mesh; cape?: Cape }
 interface MarkMesh extends FxMesh { own?: object | null; seen?: number; top?: number }
@@ -184,7 +184,7 @@ export class View {
 
   private weapon(w: Weapon): void {
     if (this.wep === w) return; this.wep = w; const g = this.A.arms[partOf(w)];
-    this.arm.geometry = g; (this.arm.children[0] as T.Mesh).geometry = g; g.computeBoundingBox(); this.tipY = g.boundingBox!.max.y; dressWeapon(this.ma, w); this.trail.color(...weaponGlow(w));
+    this.arm.geometry = g; (this.arm.children[0] as T.Mesh).geometry = g; g.computeBoundingBox(); this.tipY = g.boundingBox!.max.y; dressWeapon(this.ma, w); const G = weaponGlow(w); this.trail.color(G[0] * 0.5, G[1] * 0.5, G[2] * 0.5);
     this.head.visible = this.links.visible = w.fam === 'flail'; if (w.fam === 'flail') this.head.geometry = this.A.arms[`flailh${w.shape}`]; this.chainSet = false;
   }
 
@@ -197,7 +197,12 @@ export class View {
   private rise(x: number, z: number, n: number, r: number, c: C3, up = 2): void { for (let i = 0; i < n; i += 1) { const a = R() * TAU, d = R() * r; this.sp.add(x + Math.sin(a) * d, 0.05 + R() * 0.8, z + Math.cos(a) * d, (R() - 0.5) * 0.8, up * (0.3 + R()), (R() - 0.5) * 0.8, 0.7 + R() * 1.2, 0.05, 0.012, c[0], c[1], c[2], -0.5, 0.8); } }
   // room light for a blow: soft, slow to fade and never more than about twice a second (WCAG 2.3.1 allows three)
   private flash(x: number, y: number, z: number, k: number, c = 0xffc080): void { if (this.calm) return; const w = this.T - this.flT; if ((w < 0.5 && k < 45) || w < 0.34) return; this.flT = this.T; this.fl.position.set(x, Math.max(y, 1.8), z); this.fl.color.set(c); this.flP = Math.min(16, k * 0.24); }
-  private num(x: number, y: number, z: number, s: string | number, o: Partial<Num> = {}): void { if (this.nums.length < 60) this.nums.push({ x: x + (R() - 0.5) * 0.5, y, z, s: String(s), t: 0, vx: (R() - 0.5) * 40, ...o }); }
+  /** each number takes a free lane next to the ones still in the air, so they never pile up unread */
+  private num(x: number, y: number, z: number, s: string | number, o: Partial<Num> = {}): void {
+    if (this.nums.length >= 60) return;
+    const near = this.nums.filter((n) => !n.txt && n.t < 0.6 && Math.hypot(n.x0 - x, n.z - z) < 2.5).map((n) => n.lane), lane = o.txt ? 0 : ([0, 1, -1, 2, -2, 3, -3].find((q) => !near.includes(q)) ?? 0);
+    this.nums.push({ x: x + lane * 0.85, x0: x, lane, y, z, s: String(s), t: 0, vx: lane * 10, ...o });
+  }
   private kick(k: number): void { if (!this.calm) this.shake = Math.min(0.8, Math.max(this.shake, k * 0.72) + k * 0.1); }
   private hold(t: number): void { this.stop = Math.max(this.stop, t); }
   private pulse(x: number, z: number, r: number, life = 0.5, h = 1.4): void { const used = new Set(this.pulses.map((p) => p.m)), m = this.rings.slice(8).find((q) => !used.has(q)); if (m) this.pulses.push({ x, z, t: 0, life, r, h, m }); }
@@ -406,10 +411,10 @@ export class View {
   /** numbers keep below the boss's bars, in css pixels */
   numTop = 0;
   drawNums(x: CanvasRenderingContext2D, dt: number, k: number): void {
-    x.clearRect(0, 0, this.w * k, this.h * k); x.textAlign = 'center'; x.lineJoin = 'round'; const v = V(), base = Math.max(17, Math.min(28, this.h * 0.034));
+    x.clearRect(0, 0, this.w * k, this.h * k); x.textAlign = 'center'; x.lineJoin = 'round'; const v = V(), base = Math.max(17, Math.min(28, this.h * 0.034)), word = this.nums.some((n) => n.big) ? base * 2 * k : 0;
     for (const n of this.nums) {
       n.t += dt; const L = n.big ? 1.2 : n.txt ? 0.9 : 0.85, u = n.t / L; if (u >= 1) { n.dead = true; continue; }
-      v.set(n.x, n.y, n.z).project(this.cam); const pop = n.t < 0.09 ? 0.6 + (n.t / 0.09) * 0.9 : 1.5 - Math.min(1, (n.t - 0.09) / 0.1) * 0.5, s = base * (n.crit || n.big ? 1.7 : n.sm ? 0.7 : n.txt ? 0.86 : n.lit ? 1.15 : 0.95) * pop * k, X = ((v.x * 0.5 + 0.5) * this.w + n.vx * n.t) * k, Y = ((-v.y * 0.5 + 0.5) * this.h - (1 - (1 - u) ** 2) * 46) * k, top = this.numTop * k + s;
+      v.set(n.x, n.y, n.z).project(this.cam); const pop = n.t < 0.09 ? 0.6 + (n.t / 0.09) * 0.9 : 1.5 - Math.min(1, (n.t - 0.09) / 0.1) * 0.5, s = base * (n.crit || n.big ? 1.7 : n.sm ? 0.7 : n.txt ? 0.86 : n.lit ? 1.15 : 0.95) * pop * k, X = ((v.x * 0.5 + 0.5) * this.w + n.vx * n.t) * k, Y = ((-v.y * 0.5 + 0.5) * this.h - (1 - (1 - u) ** 2) * 46) * k, top = this.numTop * k + s + (n.big ? 0 : word);
       x.globalAlpha = Math.min(1, (1 - u) * 2.6); x.font = `${n.txt ? 700 : 800} ${s}px "Noto Serif KR",Georgia,serif`; x.lineWidth = s * 0.17; x.strokeStyle = 'rgba(8,4,2,.85)'; x.fillStyle = n.bad ? '#ff4b34' : n.heal || n.big ? '#ffe3a0' : n.txt ? '#cfe2ff' : n.crit ? '#ffd257' : n.lit ? '#ffb45c' : '#cdd3de'; const y = Math.max(top, Y); x.strokeText(n.s, X, y); x.fillText(n.s, X, y);
     }
     x.globalAlpha = 1; this.nums = this.nums.filter((n) => !n.dead);

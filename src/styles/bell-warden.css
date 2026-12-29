@@ -33,10 +33,10 @@
 .bell-boss[data-on="1"] { opacity: 1; transform: translate(-50%, 0); }
 .bell-boss p { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 .5rem; text-shadow: 0 2px 6px var(--color-bell-night); }
 .bell-boss b { font-size: 1.2rem; }
-.bell-boss p span { font-size: 1rem; color: var(--color-bell-moon); }
+.bell-boss p span { font-size: 1.05rem; font-weight: 700; color: var(--color-bell-moon); }
 .bell-boss[data-lit="1"] p span { color: var(--color-bell-flame); }
 .bell-boss[data-broken="1"] .bell-bar-thin { box-shadow: 0 0 14px var(--color-bell-brass); }
-.bell-combo { position: absolute; right: 5%; top: 34%; opacity: 0; transition: opacity .25s; font-size: 2rem; color: var(--color-bell-flame); text-shadow: 0 2px 12px var(--color-bell-night); }
+.bell-combo { position: absolute; right: 5%; top: 34%; opacity: 0; transition: opacity .25s; font-size: 2rem; color: var(--color-bell-flame); text-shadow: 0 1px 3px var(--color-bell-night), 0 0 14px var(--color-bell-night), 0 0 14px var(--color-bell-night); }
 .bell-combo[data-on="1"] { opacity: .95; }
 .bell-combo b { font-size: 1.5em; }
 .bell-caption { position: absolute; z-index: 2; inset: 27% 1rem auto; text-align: center; opacity: 0; transform: translateY(8px); transition: opacity .6s, transform .6s; pointer-events: none; text-shadow: 0 2px 18px var(--color-bell-night), 0 0 4px var(--color-bell-night); }
