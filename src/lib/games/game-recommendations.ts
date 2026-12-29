@@ -157,6 +157,7 @@ export const CATALOG_GAMES: Record<string, CatalogEntry> = {
   "echo-shift": { emoji: "◖", cat: "arcade", name: {"ko":"에코 시프트","en":"Echo Shift","ja":"エコーシフト","zh":"回声移位","fr":"Décalage d'écho","es":"Cambio de eco"} },
   "foldworld-delivery": { emoji: "◆", cat: "puzzle", name: {"ko":"폴드월드 택배","en":"Foldworld Delivery","ja":"フォールドワールド便","zh":"折叠世界快递","fr":"Livraison pliée","es":"Reparto plegado"} },
   "living-maze": { emoji: "◇", cat: "puzzle", name: {"ko":"살아 있는 미로","en":"Living Maze","ja":"生きている迷路","zh":"活体迷宫","fr":"Labyrinthe vivant","es":"Laberinto vivo"} },
+  "terra": { emoji: "🌍", cat: "arcade", name: {"ko": "TERRA · 살아 있는 행성", "en": "TERRA · Living Planet", "ja": "TERRA · 生きている惑星", "zh": "TERRA · 生机星球", "fr": "TERRA · Planète vivante", "es": "TERRA · Planeta vivo"} },
   "orbit-gardener": { emoji: "◉", cat: "puzzle", name: {"ko":"궤도 정원사","en":"Orbit Gardener","ja":"軌道庭師","zh":"轨道园丁","fr":"Jardinier orbital","es":"Jardinero orbital"} },
   "disaster-control": { emoji: "▦", cat: "arcade", name: {"ko":"재난 관제실","en":"Disaster Control","ja":"災害管制室","zh":"灾害控制室","fr":"Centre de crise","es":"Control de desastres"} },
   "whale-city": { emoji: "◠", cat: "arcade", name: {"ko":"고래 위의 도시","en":"City on a Whale","ja":"クジラの上の街","zh":"鲸背之城","fr":"La ville sur la baleine","es":"La ciudad sobre la ballena"} },
