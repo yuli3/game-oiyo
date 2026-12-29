@@ -308,7 +308,9 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
     const draw = (clock: number, dt: number) => {
       if (!ctx) return;
       const l = live.current as Live;
-      const { round, shift } = l;
+      const { shift } = l;
+      // 영상은 보는 사람이 알아보게 고리를 모두 보여 준다.
+      const round: CatchRound = l.phase === "replay" ? { ...l.round, view: "rings" } : l.round;
       const w = view.width, h = view.height;
       const s = Math.max(1, Math.min(w / 420, h / 430));
       const live_ = l.phase === "play" || l.phase === "replay";
@@ -460,7 +462,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
       ctx.globalAlpha = 1;
       over.forEach((f) => f());
       if (l.phase === "replay") {
-        text(c.title, w / 2, 24 * s, 24, "#f1f5f9");
+        text(c.title, w > h ? w * 0.16 : w / 2, 24 * s, 24, "#f1f5f9");
         text("game.oiyo.net", w / 2, h - 36 * s, 15, "#7fe6f7", 600);
       }
       const amp = calm ? 0 : l.shake * 7;
@@ -524,8 +526,22 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
     setCardDone((await copyOrDownloadShareCard(canvas, "noodles.png")) === "copied" ? c.cardCopied : c.cardDone);
   };
   const saveVideo = () => {
+    if (!l.best || recording) return;
+    l.round = l.best.round;
+    l.cups = freshCups(l.round);
+    l.shift = startShift(l.round);
+    l.t = Math.max(0, l.best.from);
+    for (const tap of l.best.taps) if (tap.at <= l.t) { advanceShift(l.shift, tap.at); closeLid(l.shift, tap.cup, tap.at); }
+    advanceShift(l.shift, l.t);
+    l.hold = 0.6;
+    l.phase = "replay";
+    setRecording(true);
+    // 끝 화면에서 지도로 돌아가 캔버스 크기가 굳은 뒤에 찍는다. 찍는 중에 크기가 바뀌면 영상이 깨진다.
+    window.setTimeout(record, 300);
+  };
+  const record = () => {
     const view = viewRef.current;
-    if (!view || !l.best || recording) return;
+    if (!view) return;
     const type = VIDEO_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
     const stream = view.captureStream(30);
     const rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 6_000_000 });
@@ -542,18 +558,8 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
       (live.current as Live).recorder = null;
       setRecording(false);
     };
-    l.round = l.best.round;
-    l.cups = freshCups(l.round);
-    l.shift = startShift(l.round);
-    l.t = Math.max(0, l.best.from);
-    for (const tap of l.best.taps) if (tap.at <= l.t) { advanceShift(l.shift, tap.at); closeLid(l.shift, tap.cup, tap.at); }
-    advanceShift(l.shift, l.t);
-    l.recorder = rec;
-    l.phase = "replay";
-    l.hold = 0.4;
-    setRecording(true);
-    // 끝 화면보다 낮은 판으로 돌아가 크기가 정해진 뒤에 찍는다.
-    requestAnimationFrame(() => requestAnimationFrame(() => rec.start(500)));
+    (live.current as Live).recorder = rec;
+    rec.start(500);
   };
   const toggleSound = () => { const m = !muted; setMuted(m); sfx.current?.setMuted(m); store.set(MUTE_KEY, m ? "1" : null); };
 
