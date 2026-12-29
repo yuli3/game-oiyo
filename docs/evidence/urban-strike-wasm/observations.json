@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-29",
+  "harness": "실제 소스 컴포넌트와 core.wasm을 묶어 file://에서 연 로컬 미리보기. WASM fetch만 파일 바이트로 대체하고 requestAnimationFrame을 한 프레임씩 진행했다. 운영 경로에서 직접 캡처한 화면은 아님.",
+  "screenshots": [
+    "375-ko.png",
+    "320-ko.png",
+    "320-fr.png"
+  ],
+  "widths": [
+    375,
+    320
+  ],
+  "observed": {
+    "firstScreen": "ready 상태에서 전장이 보이고 첫 조작 전 시계는 2:00",
+    "horizontalOverflow": false,
+    "minimumButtonSize": 44,
+    "webglContextLoss": "WEBGL_lose_context로 실제 context를 잃게 한 뒤 기존 UrbanStrike 대체판이 보임"
+  },
+  "limitations": [
+    "실제 터치 길게 누르기와 두 손가락 입력은 못 돌림: 셸 localhost 연결이 Operation not permitted로 막힘.",
+    "file 미리보기는 웹폰트 파일을 읽지 못해 ERR_FILE_NOT_FOUND가 있었음. 게임 스크립트 예외는 관측되지 않음.",
+    "실기기 성능과 실제 페이지의 첫 조작까지 걸린 시간은 미관측."
+  ]
+}
