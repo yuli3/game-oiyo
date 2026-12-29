@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import GameGuide from "../../components/GameGuide.astro";
+import EpidemicNet from "../../components/games/EpidemicNet";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "전염병 네트워크 — SEIR 슈퍼전파 허브 방역 · 중환자실 곡선 평탄화 시뮬레이터",
+    description:
+      "국제공항 0번 환자·지하철 환승망·무증상 변이 바이러스의 슈퍼전파를 표적 링 백신·허브 봉쇄·추적 격리·이동식 중환자실로 막아내는 4-Pass WebGL 2 네트워크 역학 시뮬레이터입니다.",
+  },
+  en: {
+    title: "Epidemic Net — SEIR Super-Spreader Hub Containment & Curve-Flattening Simulator",
+    description:
+      "Stop super-spreader outbreaks across 22 airports, metro hubs, and commuter rings using Ring Vaccination, Hub Quarantine, Contact Tracing, and Field ICU beds in WebGL 2.",
+  },
+  ja: {
+    title: "感染症ネットワーク — SEIRスーパースプレッダー防疫＆ICU曲線平坦化シミュレーター",
+    description:
+      "国際空港や地下鉄ハブを介した感染拡大を、リングワクチン・ハブ封鎖・接触追跡・移動ICUで食い止めるWebGL 2ネットワーク疫学シミュレーターです。",
+  },
+  zh: {
+    title: "传染病网络 — SEIR 超级传播枢纽防控与压平 ICU 曲线模拟器",
+    description:
+      "在国际机场、地铁枢纽与无症状变异株扩散危机中，运用环形疫苗、枢纽封控、密接追踪与野战 ICU 压平曲线的 WebGL 2 网络流行病学模拟器。",
+  },
+  fr: {
+    title: "Epidemic Net — Simulateur Épidémiologique SEIR & Endiguement de Réseau",
+    description:
+      "Contenez la propagation sur 22 hubs aériens et métropolitains par vaccination en anneau, quarantaine ciblée, traçage et lits de réanimation en WebGL 2.",
+  },
+  es: {
+    title: "Epidemic Net — Simulador Epidemiológico SEIR y Contención de Red",
+    description:
+      "Detén brotes superpropagadores en 22 aeropuertos y nodos de metro usando vacunación en anillo, cuarentena de nodos, rastreo y camas UCI en WebGL 2.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <EpidemicNet client:load locale={locale} />
+    <GameGuide slug="epidemic-net" locale={locale} name={m.title} />
+  </div>
+</BaseLayout>
