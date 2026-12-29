@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_STREAK,
+  bestRoute,
+  streakBonus,
   CAMERA_MAX_DIST,
   CAMERA_MIN_DIST,
   CLOSE_CALL_SCORE,
@@ -176,5 +179,30 @@ describe('star-fleet core rules, camera, and LOD', () => {
 
   it('never makes waiting for a close call worth more than the turn it costs', () => {
     expect(CLOSE_CALL_SCORE).toBeLessThan(150);
+    expect(streakBonus(MAX_STREAK)).toBeLessThan(150);
+    expect([0, 1, 2, 5, 9].map(streakBonus)).toEqual([0, 0, 30, 120, 120]);
+  });
+
+  it('grows the streak on unharmed locks and drops it after a hit or a wait', () => {
+    let grew = 0;
+    let broke = 0;
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const spec = generateStarFleetStage(5, seed);
+      let run = startStarFleetRun(spec);
+      for (let k = 0; k < 5 && run.phase === 'active'; k += 1) {
+        const route = spec.sectors.map((s) => bestRoute(spec, run, s.index)).find((r) => r !== null);
+        if (!route) break;
+        const next = applyFleetAction(spec, run, { type: 'deploy', sector: route.to, dir: route.dir });
+        const harmed = route.hits.length + route.bursts.length > 0;
+        expect(next.streak).toBe(harmed ? 0 : run.streak + 1);
+        expect(next.streakScore).toBe(run.streakScore + (harmed ? 0 : streakBonus(run.streak + 1)));
+        if (harmed) broke += 1;
+        else grew += 1;
+        run = next;
+      }
+      if (run.phase === 'active') expect(applyFleetAction(spec, run, { type: 'stabilize' }).streak).toBe(0);
+    }
+    expect(grew).toBeGreaterThan(20);
+    expect(broke).toBeGreaterThan(0);
   });
 });

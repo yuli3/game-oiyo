@@ -19,6 +19,7 @@ export interface StarFleetCopy {
   hintClose: (points: number) => string;
   routeClose: (points: number) => string;
   closeLabel: string;
+  streakLabel: string;
   routeSafe: string;
   routeRefit: (formation: string) => string;
   routeStorm: (n: number) => string;
@@ -102,6 +103,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     hintClose: (p) => `간발! 폭풍이 바로 뒤를 덮쳤어요. +${p}`,
     routeClose: (p) => `간발로 스쳐요 +${p}`,
     closeLabel: '간발',
+    streakLabel: '연속',
     routeSafe: '폭풍 없이 도착해요',
     routeRefit: (f) => `${f}로 바꾸는 1턴 포함`,
     routeStorm: (n) => `가는 길에 폭풍 ${n}번 · 내구 -${n}`,
@@ -178,7 +180,8 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     launch: (t) => `Launch · ${t} ${t === 1 ? 'turn' : 'turns'}`,
     hintClose: (p) => `Close call! The storm swept in right behind you. +${p}`,
     routeClose: (p) => `Close call +${p}`,
-    closeLabel: 'Close calls',
+    closeLabel: 'Close call',
+    streakLabel: 'Streak',
     routeSafe: 'No storm on the way',
     routeRefit: (f) => `Includes 1 turn to form ${f}`,
     routeStorm: (n) => `${n} storm ${n === 1 ? 'hit' : 'hits'} on the way · hull -${n}`,
@@ -256,6 +259,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     hintClose: (p) => `間一髪！嵐がすぐ後ろを通りました。+${p}`,
     routeClose: (p) => `間一髪 +${p}`,
     closeLabel: '間一髪',
+    streakLabel: '連続',
     routeSafe: '嵐に当たらず着きます',
     routeRefit: (f) => `${f}に組み替える1ターン込み`,
     routeStorm: (n) => `途中で嵐に${n}回・耐久 -${n}`,
@@ -333,6 +337,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     hintClose: (p) => `好险！风暴紧跟着扫过身后。+${p}`,
     routeClose: (p) => `擦身而过 +${p}`,
     closeLabel: '擦身而过',
+    streakLabel: '连续',
     routeSafe: '途中没有风暴',
     routeRefit: (f) => `含换成${f}的1回合`,
     routeStorm: (n) => `途中遇风暴${n}次 · 耐久 -${n}`,
@@ -410,6 +415,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     hintClose: (p) => `Moins une ! La tempête est passée juste derrière vous. +${p}`,
     routeClose: (p) => `De justesse +${p}`,
     closeLabel: 'De justesse',
+    streakLabel: 'Série',
     routeSafe: 'Aucune tempête en route',
     routeRefit: (f) => `Dont 1 tour pour la formation ${f}`,
     routeStorm: (n) => `Tempête en route · coque -${n}`,
@@ -464,7 +470,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     nextStageBtn: 'Étape suivante',
     retrySameBtn: 'Rejouer ce plateau',
     allClearedNote: 'Toutes les 12 étapes de l’armada stellaire sont réussies !',
-    beltsFormedCount: (n) => `${n} ceintures formées`,
+    beltsFormedCount: (n) => (n === 1 ? '1 ceinture formée' : `${n} ceintures formées`),
     shareCardText: ({ stage, seed, rank, stars, score, ships, url }) =>
       `[Flotte orbitale] Étape ${stage} (#${seed}) · Rang ${rank} (${stars})\nScore ${score.toLocaleString('fr')} · ${ships.toLocaleString('fr')} vaisseaux · Ceinture formée\nDéfier la même partie : ${url}`,
     webglFallbackTitle: 'Vue WebGL 2 indisponible',
@@ -487,6 +493,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     hintClose: (p) => `¡Por los pelos! La tormenta pasó justo detrás. +${p}`,
     routeClose: (p) => `Por los pelos +${p}`,
     closeLabel: 'Por los pelos',
+    streakLabel: 'Racha',
     routeSafe: 'Sin tormentas en el camino',
     routeRefit: (f) => `Incluye 1 turno para formar ${f}`,
     routeStorm: (n) => `Tormenta en el camino · casco -${n}`,
