@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import GameGuide from "../../components/GameGuide.astro";
+import BullwhipPort from "../../components/games/BullwhipPort";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "항만 채찍효과 — 글로벌 공급망(SCM) · 수에즈 운하 적체 · MIT 맥주게임 시뮬레이터",
+    description:
+      "소매 수요의 작은 충격이 공장 발주 4배 파동으로 증폭되는 채찍효과(Bullwhip Effect)와 수에즈 운하 좌초 항만 마비를 POS 정보공유·발주 조절·긴급 항공특송으로 제어하는 4-Pass WebGL 2 물류 시뮬레이터입니다.",
+  },
+  en: {
+    title: "Bullwhip Port — Global Supply Chain, Suez Blockage & MIT Beer Game Simulator",
+    description:
+      "Tame the Bullwhip Effect across Factory, Mega Container Port, Distributor, and Retail tiers using order damping, real-time POS sharing, and emergency air freight in WebGL 2.",
+  },
+  ja: {
+    title: "港湾ブルウィップ効果 — サプライチェーン＆スエズ運河渋滞シミュレーター",
+    description:
+      "小売の小さな需要変動が工場発注の4倍波へ増幅するブルウィップ効果と港湾滞留を、POSデータ共有・発注調整・緊急航空便で制御するWebGL 2物流シミュレーターです。",
+  },
+  zh: {
+    title: "港口牛鞭效应 — 全球供应链、苏伊士堵船与啤酒游戏模拟器",
+    description:
+      "体验零售端微小需求波动如何放大为工厂 4 倍订单海啸，运用 POS 信息共享、订单平抑与紧急空运化解港口拥堵的 WebGL 2 供应链模拟器。",
+  },
+  fr: {
+    title: "Bullwhip Port — Simulateur de Chaîne Logistique, Port & Effet Coup de Fouet",
+    description:
+      "Maîtrisez l'effet coup de fouet entre usine, port à conteneurs et détail grâce au partage POS et au fret aérien d'urgence en WebGL 2.",
+  },
+  es: {
+    title: "Bullwhip Port — Simulador de Cadena de Suministro, Puerto y Efecto Látigo",
+    description:
+      "Controla el efecto látigo entre fábrica, megapuerto y comercio minorista usando datos POS compartidos y carga aérea urgente en WebGL 2.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <BullwhipPort client:load locale={locale} />
+    <GameGuide slug="bullwhip-port" locale={locale} name={m.title} />
+  </div>
+</BaseLayout>
