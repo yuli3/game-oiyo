@@ -57,7 +57,7 @@ interface Live {
   how: StartHow;
   phase: Phase; round: CatchRound; shift: Shift; run: CatchRun; cups: CupLook[]; t: number; hold: number; shake: number;
   points: number; auto: number; rattleAt: number; rattleCup: number; taps: Tap[]; hits: { at: number; points: number }[];
-  fx: { i: number; kind: "lid" | "perfect" | "spill" }[]; best: Clip | null; seed: number; practice: boolean; won: boolean; recorder: MediaRecorder | null;
+  fx: { i: number; kind: "lid" | "perfect" | "spill" }[]; best: Clip | null; seed: number; practice: boolean; keep: boolean; won: boolean; recorder: MediaRecorder | null;
 }
 
 const freshSeed = () => (crypto.getRandomValues(new Uint32Array(1))[0] % 0x7fffffff) + 1;
@@ -104,7 +104,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
 
   if (!live.current) {
     const round = makeCatchRound(7, 0);
-    live.current = { how: {}, phase: "intro", round, shift: startShift(round), run: startRun(), cups: freshCups(round), t: 0, hold: 0, shake: 0, points: 0, auto: 0, rattleAt: -9, rattleCup: 0, taps: [], hits: [], fx: [], best: null, seed: 7, practice: false, won: false, recorder: null };
+    live.current = { how: {}, phase: "intro", round, shift: startShift(round), run: startRun(), cups: freshCups(round), t: 0, hold: 0, shake: 0, points: 0, auto: 0, rattleAt: -9, rattleCup: 0, taps: [], hits: [], fx: [], best: null, seed: 7, practice: false, keep: false, won: false, recorder: null };
   }
 
   useEffect(() => {
@@ -143,7 +143,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
     l.shift = startShift(l.round);
     l.cups = freshCups(l.round);
     Object.assign(l, { t: lastView === l.round.view ? -READY_SEC : -READ_SEC, hold: 0, points: 0, rattleAt: -9, taps: [], hits: [], phase: "ready" });
-    if (!l.practice && run.stage > 0) store.set(RUN_KEY, JSON.stringify({ seed: l.seed, run }));
+    if (l.keep && run.stage > 0) store.set(RUN_KEY, JSON.stringify({ seed: l.seed, run }));
     sfx.current?.setAmbience(true, run.stage / (CATCH_STAGE_COUNT - 1));
     refresh();
   }, [refresh]);
@@ -153,6 +153,8 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
     l.how = how;
     l.seed = how.seed ?? shared.current ?? freshSeed();
     l.practice = how.practice !== undefined;
+    // 오늘의 지진과 도전 판은 하던 판을 덮어쓰지 않는다.
+    l.keep = !!how.run || (!l.practice && how.seed === undefined && shared.current === null);
     l.won = false;
     l.best = null;
     setNewBest(false);
@@ -198,8 +200,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
       sfx.current?.setAmbience(false);
       sfx.current?.finish(l.won);
       if (!l.practice) {
-        store.set(RUN_KEY, null);
-        setSaved(null);
+        if (l.keep) { store.set(RUN_KEY, null); setSaved(null); }
         if (l.won) {
           recordAchievementEvent(SLUG, "cleared");
           celebrate(stageRef.current, { preset: "sparks" });
@@ -250,6 +251,11 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
       if (l.phase === "ready" && l.t >= 0) { l.phase = "play"; refresh(); }
       if (l.phase === "ready") return;
       const replay = l.phase === "replay";
+      if (!replay && l.run.outcome === "lost") {
+        // 마지막 라면이 쏟아지는 장면을 보여 주고 끝낸다.
+        if (l.t > Math.max(...l.cups.map((x) => x.hitAt)) + FLASH_SEC) endStage();
+        return;
+      }
       if (l.round.quakes.some((q) => q.startSec >= before && q.startSec < l.t)) { sfx.current?.rupture(); l.shake = Math.max(l.shake, 0.3); }
       const seen = (list: ReturnType<typeof advanceShift>) => list.forEach((h) => {
         const look = l.cups[h.cup];
@@ -299,7 +305,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
       const news = advanceShift(l.shift, l.t);
       seen(news);
       if (news.length) refresh();
-      if (replay ? l.t >= (l.best?.to ?? 0) : l.t >= l.round.endSec || l.run.outcome === "lost") {
+      if (replay ? l.t >= (l.best?.to ?? 0) : l.t >= l.round.endSec) {
         if (!replay) endStage();
         else { l.phase = "end"; l.recorder?.stop(); refresh(); }
       }
@@ -382,7 +388,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
         ctx.restore();
       });
       if (l.phase !== "intro" && l.phase !== "end") {
-        const cupSize = Math.min(CUP_PX * s, h * 0.24);
+        const cupSize = Math.min((CUP_PX - (round.cups.length - 1) * 8) * s, h * 0.24);
         round.cups.forEach((city, i) => {
           const look = l.cups[i];
           const at = geoToCanvas(city, vp);
@@ -489,6 +495,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
       if (e.repeat || (e.target as HTMLElement | null)?.closest?.("input,select,textarea")) return;
       const cur = live.current as Live;
       if (cur.phase === "intro" || cur.phase === "end") return;
+      if (e.key === " " && (e.target as HTMLElement | null)?.closest?.("button")) return;
       const n = Number(e.key);
       if (n >= 1 && n <= cur.cups.length) { e.preventDefault(); tapCup(n - 1); }
       else if (e.key === " ") {
@@ -649,12 +656,13 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
               <button
                 key={`${run.stage}-${city.id}`}
                 type="button"
+                aria-label={c.close(city.name[locale])}
                 aria-disabled={shut || vent || phase !== "play"}
                 onPointerDown={(e) => { e.preventDefault(); tapCup(i); }}
                 onClick={(e) => { if (e.detail === 0) tapCup(i); }}
                 className={`flex min-h-20 min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-xl px-2 py-3 text-lg font-bold break-keep short:min-h-0 short:py-1 short:text-sm ${shut || vent ? "bg-quake-panel text-quake-ink" : "bg-quake-warn text-quake-void active:translate-y-0.5"}`}
               >
-                {c.close(city.name[locale])}
+                {round.cups.length > 1 ? city.name[locale] : c.close(city.name[locale])}
                 <span className={`text-xs font-medium ${shut || vent ? "" : "pointer-coarse:opacity-0"}`}>{shut ? c.holding : vent ? c.venting : `${i + 1}`}</span>
               </button>
             );

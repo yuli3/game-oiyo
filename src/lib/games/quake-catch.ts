@@ -103,7 +103,7 @@ export function makeCatchRound(seed: number, stage: number): CatchRound {
   const rng = mulberry32((seed ^ Math.imul(stage + 11, 0x85ebca6b)) >>> 0);
   const hard = hardness(stage);
   const holdSec = catchHoldSec(stage, shape.view);
-  const minKm = 60, maxKm = 150 + 70 * hard;
+  const minKm = 60, maxKm = 150 + 70 * hard + (shape.cups > 2 ? 25 : 0);
   /** 같은 컵이 다시 맞기까지, 그리고 다른 컵이 맞기까지의 최소 간격. */
   const sameGap = holdSec + 0.25, crossGap = 0.62 - 0.2 * hard;
 
@@ -118,20 +118,27 @@ export function makeCatchRound(seed: number, stage: number): CatchRound {
     // 단추 차례가 지도의 왼쪽부터와 같게 한다.
     cups.sort((a, b) => a.lon - b.lon);
 
-    const quakes: CatchQuake[] = [];
-    let events: CatchEvent[] = [];
-    let startSec = 0;
-    for (let tries = 0; tries < 260 && quakes.length < shape.quakes; tries += 1) {
-      const q: CatchQuake = {
+    // 이 컵들에게 알맞은 거리와 간격으로 닿는 진앙만 먼저 추린다. 어려운 자리면 컵부터 다시 놓는다.
+    const spots: Omit<CatchQuake, "startSec">[] = [];
+    for (let tries = 0; tries < 160 && spots.length < 24 && !(tries > 40 && spots.length < 2); tries += 1) {
+      const spot = {
         epicenter: { lat: 34.6 + rng() * 3.4, lon: 126.3 + rng() * 3.3 },
         depthKm: Math.round(5 + rng() * (8 + 14 * hard)),
         magnitude: Math.round((4.8 + rng() * 1.8) * 10) / 10,
-        startSec: startSec + (quakes.length ? rng() * 0.4 : 0),
       };
+      const e = eventsOf({ ...spot, startSec: 0 }, 0, cups);
+      if (e.every((a, x) => a.km >= minKm && a.km <= maxKm && e.every((b, y) => x === y || Math.abs(a.sSec - b.sSec) >= crossGap))) spots.push(spot);
+    }
+    if (spots.length < 6) continue;
+
+    const quakes: CatchQuake[] = [];
+    let events: CatchEvent[] = [];
+    let startSec = 0;
+    for (let tries = 0; tries < 60 && quakes.length < shape.quakes; tries += 1) {
+      const q: CatchQuake = { ...spots[Math.floor(rng() * spots.length)], startSec: startSec + (quakes.length ? rng() * 0.4 : 0) };
       const next = eventsOf(q, quakes.length, cups);
-      const ok = next.every((e) => e.km >= minKm && e.km <= maxKm
-        && [...events, ...next].every((o) => o === e || Math.abs(o.sSec - e.sSec) >= (o.cup === e.cup ? sameGap : crossGap)));
-      if (!ok) continue;
+      const fits = next.every((e) => events.every((o) => Math.abs(o.sSec - e.sSec) >= (o.cup === e.cup ? sameGap : crossGap)));
+      if (!fits || quakes.some((o) => o.epicenter === q.epicenter)) continue;
       quakes.push(q);
       events = [...events, ...next].sort((a, b) => a.sSec - b.sSec);
       // 겹치는 판은 앞 지진이 한창일 때 다음 지진이 난다. 소리만 듣는 판은 헷갈리지 않게 다 지나간 뒤에 난다.
