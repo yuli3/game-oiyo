@@ -323,6 +323,7 @@ export class QuakeWaveWebGlRenderer {
   };
   private disposed = false;
   private cinemaMode = false;
+  private bounds: MapBounds = KOREA_BOUNDS;
 
   private constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -418,8 +419,13 @@ export class QuakeWaveWebGlRenderer {
     this.cinemaMode = on;
   }
 
+  /** 다른 범위를 크게 보고 싶을 때. */
+  setBounds(bounds: MapBounds): void {
+    this.bounds = bounds;
+  }
+
   private viewport(w: number, h: number): ViewportTransform {
-    return computeViewportTransform(w, h, KOREA_BOUNDS, overlayInsets(w, h, this.cinemaMode));
+    return computeViewportTransform(w, h, this.bounds, overlayInsets(w, h, this.cinemaMode));
   }
 
   resize(): ViewportTransform {

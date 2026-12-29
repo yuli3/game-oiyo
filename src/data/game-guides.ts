@@ -8527,12 +8527,12 @@ GAME_GUIDES["quake-wave-sim"] = {
     es: "El Simulador de ondas sísmicas es una herramienta educativa en WebGL 2 que muestra la diferencia de llegada entre ondas P y S y cómo la profundidad influye en la intensidad.",
   },
   how: {
-    ko: "2016 경주·2017 포항 예시를 고르거나 지도를 눌러 진앙을 놓고 규모(M)와 진원 깊이를 조절해 보세요. 원하는 동네를 고르면 P파·S파 도달 초와 예상 진도, 실시간 지진계 파형을 바로 확인할 수 있어요.",
-    en: "Pick the 2016 Gyeongju or 2017 Pohang preset, or tap the map to place a custom epicenter and tune magnitude and focal depth. Choose any city to check its P/S arrival seconds, predicted MMI, and live seismograph.",
-    ja: "2016年慶州・2017年浦項のプリセットを選ぶか、地図をタップして震央・規模・深さを調整します。都市を選ぶとP波・S波の到達秒数、予想震度、地震計波形を確認できます。",
-    zh: "可选择 2016 庆州或 2017 浦项预设，或点击地图设置自定义震中并调节震级与深度。选定城市后即可查看 P/S 波到达秒数、预计烈度与实时地震仪波形。",
-    fr: "Choisissez Gyeongju 2016, Pohang 2017 ou touchez la carte pour placer votre épicentre. Sélectionnez une ville pour lire les délais P/S, l’intensité MMI estimée et le sismographe en direct.",
-    es: "Elige Gyeongju 2016, Pohang 2017 o toca el mapa para fijar un epicentro propio. Selecciona cualquier ciudad para ver los segundos de llegada P/S, la MMI estimada y el sismógrafo en vivo.",
+    ko: "큰 흔들림(주황 고리, S파)이 도시에 닿기 직전에 컵라면 뚜껑을 누르세요. 너무 일찍 덮으면 면이 불어요. 「자유 실험」에서는 진앙과 규모, 깊이를 직접 바꿔 볼 수 있어요.",
+    en: "Tap the noodle cup right before the big shake (the orange ring, the S-wave) reaches its city. Too early and the noodles go soggy. In the free lab you can set the epicenter, magnitude and depth yourself.",
+    ja: "大きな揺れ(オレンジの輪、S波)が街に届く直前にカップのふたを押してください。早すぎると麺がのびます。「自由実験」では震央・規模・深さを自分で変えられます。",
+    zh: "在强烈晃动（橙圈，S波）到达城市前一刻点按泡面盖。盖得太早面会泡烂。在“自由实验”中可以自己调整震中、震级和深度。",
+    fr: "Touchez le bol juste avant que la grosse secousse (anneau orange, onde S) n’atteigne la ville. Trop tôt, les nouilles ramollissent. Dans le labo libre, réglez vous-même l’épicentre, la magnitude et la profondeur.",
+    es: "Toca el vaso justo antes de que la sacudida fuerte (anillo naranja, onda S) llegue a la ciudad. Si es muy pronto, los fideos se pasan. En el laboratorio libre puedes cambiar el epicentro, la magnitud y la profundidad.",
   },
   rules: {
     ko: [
