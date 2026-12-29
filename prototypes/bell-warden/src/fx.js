@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {capped} from './model.js'
 // instanced quads: sparks stretch along their velocity, smoke is soft and lit by nothing
 export class Particles{
   constructor(scene,n,additive){
@@ -41,19 +42,19 @@ export function mark(){
       else{e=max(max(abs(p.x)-W,p.y-R),-p.y-.1);fill=smoothstep(.0,.25,f*R-p.y);}
       float ins=smoothstep(.02,-.05,e);float edge=smoothstep(.09,0.,abs(e+.03));
       float cr=1.-smoothstep(.0,.055,abs(fb(p*1.7+7.)-.5));float glow=fb(p*2.6+t*.25);
-      vec3 c=vec3(1.25,.17,.015)*edge*(1.2+.5*sin(t*14.))+ins*(vec3(.36,.045,.006)*(.45+glow)+vec3(1.35,.2,.018)*cr*(.35+f*1.1))*mix(.4,1.25,fill);
+      vec3 c=vec3(1.25,.17,.015)*edge*(1.25+.2*sin(t*6.))+ins*(vec3(.2,.026,.004)*(.45+glow)+vec3(.85,.12,.012)*cr*(.3+f*.6))*mix(.4,1.1,fill);
       gl_FragColor=vec4(c*al,1.);}`}))
   m.renderOrder=2;m.frustumCulled=false;return m
 }
 export function ringWave(){
   const m=new T.Mesh(new T.CylinderGeometry(1,1,1,96,1,true).translate(0,.5,0),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{t:{value:0},al:{value:1},R:{value:1}},
     vertexShader:`varying vec2 u;varying vec3 w;void main(){u=uv;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,
-    fragmentShader:`varying vec2 u;varying vec3 w;uniform float t,al,R;${N2}void main(){float a=u.x*6.283*max(R,1.);float f=fb(vec2(a*1.6,u.y*2.-t*3.));float k=pow(1.-u.y,1.6)*smoothstep(.1,.75,f+.45-u.y*.8);gl_FragColor=vec4((vec3(1.7,.62,.12)*k+vec3(1.9,1.1,.4)*smoothstep(.12,.0,u.y)*.8)*al,1.);}`}))
+    fragmentShader:`varying vec2 u;varying vec3 w;uniform float t,al,R;${N2}void main(){float a=u.x*6.283*max(R,1.);float f=fb(vec2(a*1.6,u.y*2.-t*3.));float k=pow(clamp(1.-u.y,0.,1.),1.6)*smoothstep(.1,.75,f+.45-u.y*.8);gl_FragColor=vec4((vec3(1.7,.62,.12)*k+vec3(1.9,1.1,.4)*smoothstep(.12,.0,u.y)*.8)*al,1.);}`}))
   m.renderOrder=3;m.frustumCulled=false;return m
 }
 export class Trail{
   constructor(scene,n=22,col=[2.2,1.5,.8]){this.n=n;this.pts=[];this.pos=new Float32Array(n*6);this.a=new Float32Array(n*2);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(this.pos,3).setUsage(T.DynamicDrawUsage));g.setAttribute('a',new T.BufferAttribute(this.a,1).setUsage(T.DynamicDrawUsage));const e=new Float32Array(n*2);for(let i=0;i<n;i++)e[i*2+1]=1;g.setAttribute('e',new T.BufferAttribute(e,1));const ix=[];for(let i=0;i<n-1;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);g.setIndex(ix)
-    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{c:{value:new T.Vector3(...col)}},vertexShader:`attribute float a,e;varying float A,E;void main(){A=a;E=e;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying float A,E;uniform vec3 c;void main(){float k=pow(A,1.7)*(pow(E,2.2)*.75+smoothstep(.86,.97,E)*.9);gl_FragColor=vec4(c*k,1.);}`}));this.mesh.frustumCulled=false;this.mesh.renderOrder=7;scene.add(this.mesh)}
+    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{c:{value:new T.Vector3(...col)}},vertexShader:`attribute float a,e;varying float A,E;void main(){A=a;E=e;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying float A,E;uniform vec3 c;void main(){float k=pow(max(A,0.),1.7)*(pow(clamp(E,0.,1.),2.2)*.75+smoothstep(.86,.97,E)*.9);gl_FragColor=vec4(c*k,1.);}`}));this.mesh.frustumCulled=false;this.mesh.renderOrder=7;scene.add(this.mesh)}
   push(a,b,dt,c,on){if(on){const q=this.q&&{a:this.q.a,b:this.q.b};if(q){const pol=(p,r)=>{const x=p.x-c.x,z=p.z-c.z,R=Math.hypot(x,z),X=r.x-c.x,Z=r.z-c.z,S=Math.hypot(X,Z),A=Math.atan2(x,z);let d=(Math.atan2(X,Z)-A)%6.28319;if(d>Math.PI)d-=6.28319;if(d<-Math.PI)d+=6.28319;return u=>new T.Vector3(c.x+Math.sin(A+d*u)*(R+(S-R)*u),p.y+(r.y-p.y)*u,c.z+Math.cos(A+d*u)*(R+(S-R)*u))},f=pol(q.a,a),g=pol(q.b,b),n=8;for(let i=1;i<=n;i++)this.pts.unshift({a:f(i/n),b:g(i/n),l:1-dt*7*(1-i/n)})}else this.pts.unshift({a:a.clone(),b:b.clone(),l:1});this.q={a:a.clone(),b:b.clone()}}else this.q=null;for(const p of this.pts)p.l-=dt*7;while(this.pts.length&&(this.pts.length>this.n||this.pts[this.pts.length-1].l<=0))this.pts.pop()
     for(let i=0;i<this.n;i++){const p=this.pts[Math.min(i,this.pts.length-1)],j=i*6;if(!p){this.a[i*2]=this.a[i*2+1]=0;continue}this.pos.set([p.a.x,p.a.y,p.a.z,p.b.x,p.b.y,p.b.z],j);this.a[i*2]=this.a[i*2+1]=i<this.pts.length?Math.max(0,p.l):0}
     this.mesh.geometry.attributes.position.needsUpdate=this.mesh.geometry.attributes.a.needsUpdate=true}
@@ -64,7 +65,7 @@ export class Cape{
     const g=new T.PlaneGeometry(1,1,w-1,h-1);const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,256,256);let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647
     x.fillStyle='#fff';x.beginPath();x.moveTo(0,0);x.lineTo(256,0);for(let i=0;i<=24;i++){x.lineTo(256-i*256/24,(i%2?250:196)-r()*38)}x.fill();x.fillStyle='#000';for(let i=0;i<9;i++){x.beginPath();x.ellipse(r()*256,130+r()*90,2+r()*6,5+r()*15,r(),0,7);x.fill()}
     const al=new T.CanvasTexture(cv);const c2=document.createElement('canvas');c2.width=c2.height=256;const y=c2.getContext('2d');const gr=y.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#5a1210');gr.addColorStop(.6,'#3c0b0b');gr.addColorStop(1,'#120606');y.fillStyle=gr;y.fillRect(0,0,256,256);for(let i=0;i<2600;i++){y.fillStyle=`rgba(${r()<.5?0:120},${r()*20|0},10,${r()*.14})`;y.fillRect(r()*256,r()*256,1+r()*2,4+r()*22)}const map=new T.CanvasTexture(c2);map.colorSpace=T.SRGBColorSpace
-    this.mesh=new T.Mesh(g,new T.MeshStandardMaterial({map,alphaMap:al,alphaTest:.5,side:T.DoubleSide,roughness:.95}));this.mesh.castShadow=true;this.mesh.receiveShadow=true;this.mesh.frustumCulled=false;scene.add(this.mesh);this.t=0}
+    this.mesh=new T.Mesh(g,capped(new T.MeshStandardMaterial({map,alphaMap:al,alphaTest:.5,side:T.DoubleSide,roughness:.95})));this.mesh.castShadow=true;this.mesh.receiveShadow=true;this.mesh.frustumCulled=false;scene.add(this.mesh);this.t=0}
   step(dt,m,body,wind=0){
     const w=this.w,h=this.h,v=new T.Vector3(),d=new T.Vector3();this.t+=dt
     for(let i=0;i<w;i++){const u=i/(w-1)*2-1;v.set(u*.235,.385-Math.abs(u)*.03,-.155+u*u*.07).applyMatrix4(m);this.p[i].copy(v);this.o[i].copy(v)}

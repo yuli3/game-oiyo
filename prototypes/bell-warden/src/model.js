@@ -15,6 +15,9 @@ export function unpack(buf){
   }
   return out
 }
+// a one-pixel highlight on wet iron can be hundreds of times brighter than the room; bloom then lights the whole screen for one frame
+export const CAP='gl_FragColor.rgb=clamp(gl_FragColor.rgb,vec3(0.),vec3(3.));'
+export const capped=m=>{const o=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{o?.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','#include <opaque_fragment>\n'+CAP)};return m}
 let detail
 function detailTex(){
   if(detail)return detail
@@ -42,6 +45,7 @@ export function sculptMaterial({scale=3,rim=[.10,.13,.2],emis=[1.9,.42,.045],bum
     .replace('#include <normal_fragment_maps>',`{vec2 a=dx.xy*2.-1.,b2=dy.xy*2.-1.,c2=dz.xy*2.-1.;vec3 o=vec3(0.,a.y,a.x)*tw.x+vec3(b2.x,0.,b2.y)*tw.y+vec3(c2.x,c2.y,0.)*tw.z;normal=normalize(normal-normalize(vNM*o+1e-5)*length(o)*uBump*(gl_FrontFacing?1.:-1.));}`)
     .replace('#include <emissivemap_fragment>',`float fr=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=uEmis*smoothstep(.25,.95,vMat.w)*(.65+.7*dT.z)+uRim*fr*vMat.z+vec3(1.,.82,.6)*uFlash*(.05+fr*.8);
       if(uDis>0.)totalEmissiveRadiance+=vec3(5.,1.4,.2)*(1.-smoothstep(0.,.12,dT.z*1.1-uDis*1.05));`)
+    .replace('#include <opaque_fragment>','#include <opaque_fragment>\n'+CAP)
     .replace('#include <aomap_fragment>','float ao=vMat.z;reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao;reflectedLight.directDiffuse*=mix(1.,ao,.6);reflectedLight.directSpecular*=mix(1.,ao,.7);')
   }
   return m

@@ -73,6 +73,7 @@ async function main(){
   try{view=new View(cv,A,{low:touch,calm})}catch(e){T('#load',lang==='ko'?'이 브라우저에서는 3D 화면을 열 수 없습니다.':'This browser cannot open the 3D view.');return}
   view.tx={dodge:TX.dodge,cover:TX.cover,broke:TX.brk};dpr=REC?+(Q.get('d')||1):Math.min(maxD,touch?1.25:1.5);size();addEventListener('resize',size);fresh();title();$('#load').hidden=true
   window.__g={get sim(){return sim},view,snd,begin,tick,offer,finish};if(REC){view.frame(sim,.016,.016);window.done=1;return}
-  let last=performance.now(),n=0,sum=0;const loop=t=>{requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;tick(dt);n++;sum+=dt;if(n===50){const f=sum/n;if(f>.024&&dpr>.75){dpr=Math.max(.75,dpr*.85);size()}else if(f<.0135&&dpr<maxD){dpr=Math.min(maxD,dpr*1.08);size()}n=sum=0}};requestAnimationFrame(loop);window.done=1
+  // resizing clears the canvas, so it happens before a frame is drawn, only downwards, and at most a few times: going up and down again showed as black blinks
+  let last=performance.now(),n=0,sum=0,cut=0;const loop=t=>{requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;n++;sum+=dt;if(n===90){if(sum/n>.024&&dpr>.75&&cut<4){cut++;dpr=Math.max(.75,dpr*.85);size()}n=sum=0}tick(dt)};requestAnimationFrame(loop);window.done=1
 }
 main()
