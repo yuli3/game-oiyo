@@ -1334,8 +1334,9 @@ export class OrbitFleetRenderer {
     if (!run.beltFormed) {
       for (const storm of spec.storms) {
         const ang = this.stormAngle(spec, storm, turn);
-        for (let i = 0; i < (storm.every === 1 ? 2 : 1); i += 1) {
-          arrow(ang + storm.dir * (span * 0.5 + (i * 2.4) / R), storm.dir, R - 3.6, 1.7, danger, 0.95);
+        // 화살표는 다음 턴에 움직일 폭풍에만 붙는다. 없으면 한 턴 쉰다.
+        if (storm.every === 1 || (Math.floor(turn) + 1) % storm.every === 0) {
+          arrow(ang + storm.dir * span * 0.5, storm.dir, R - 3.6, 2.1, danger, 0.95);
         }
       }
     }

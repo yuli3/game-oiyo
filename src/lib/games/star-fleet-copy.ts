@@ -48,6 +48,7 @@ export interface StarFleetCopy {
   exitFullscreen: string;
   shipsUnit: (count: string) => string;
   hullLabel: string;
+  cameraLabel: string;
   cameraClose: string;
   cameraRing: string;
   cameraSystem: string;
@@ -85,9 +86,9 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     turnsLabel: '남은 턴',
     formations: { equatorial: '원형 편대', polar: '쐐기 편대', cross: '십자 편대' },
     stageIntro: [
-      '숫자가 적힌 칸을 누르고 출발하세요. 숫자는 걸리는 턴이에요.',
+      '고리의 모든 칸을 이으세요. 칸의 숫자는 걸리는 턴이에요.',
       '칸 색이 바뀌면 대형을 바꾸느라 1턴이 더 들어요. 같은 색부터 이어 보세요.',
-      '화살표가 두 개인 폭풍은 매 턴 움직여요. 잠근 칸 위에서는 맞지 않아요.',
+      '화살표가 보이는 폭풍은 다음 턴에 움직여요. 안 보이면 한 턴 쉬어요.',
       '붉은 테두리 칸은 적힌 턴 안에 잠그지 않으면 터져요.',
     ],
     sectorAria: (n, f, t, h) => `${n}번 칸, ${f}, ${t}턴${h > 0 ? `, 폭풍 ${h}번` : ''}`,
@@ -127,6 +128,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     exitFullscreen: '화면 축소',
     shipsUnit: (c) => `${c}척`,
     hullLabel: '함대 내구',
+    cameraLabel: '시점',
     cameraClose: '기함 근접',
     cameraRing: '궤도 고리',
     cameraSystem: '항성계 전체',
@@ -158,9 +160,9 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     turnsLabel: 'Turns left',
     formations: { equatorial: 'Circle wing', polar: 'Wedge wing', cross: 'Cross wing' },
     stageIntro: [
-      'Tap a numbered arc, then launch. The number is how many turns it takes.',
+      'Link every arc of the ring. The number on an arc is the turns it takes.',
       'A different colour costs 1 extra turn to change formation. Link the same colour first.',
-      'Storms with two arrows move every turn. Linked arcs shelter your fleet.',
+      'A storm with an arrow moves next turn. No arrow means it rests one turn.',
       'Arcs with a red edge burst unless you link them in time.',
     ],
     sectorAria: (n, f, t, h) => `Arc ${n}, ${f}, ${t} ${t === 1 ? 'turn' : 'turns'}${h > 0 ? `, storm hits ${h}` : ''}`,
@@ -200,6 +202,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     exitFullscreen: 'Exit fullscreen',
     shipsUnit: (c) => `${c} ships`,
     hullLabel: 'Fleet hull',
+    cameraLabel: 'View',
     cameraClose: 'Flagship',
     cameraRing: 'Orbit ring',
     cameraSystem: 'Star system',
@@ -231,9 +234,9 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     turnsLabel: '残りターン',
     formations: { equatorial: '円形編隊', polar: 'くさび編隊', cross: '十字編隊' },
     stageIntro: [
-      '数字のある区画を押して出発しましょう。数字はかかるターン数です。',
+      'リングの全区画をつなぎましょう。数字はかかるターン数です。',
       '色が変わると編隊の組み替えに1ターン余計にかかります。同じ色からつなぎましょう。',
-      '矢印が2つの嵐は毎ターン動きます。つないだ区画の上なら当たりません。',
+      '矢印のある嵐は次のターンに動きます。矢印がなければ1ターン休みます。',
       '赤い縁の区画は、書かれたターン以内につながないと爆発します。',
     ],
     sectorAria: (n, f, t, h) => `区画${n}、${f}、${t}ターン${h > 0 ? `、嵐${h}回` : ''}`,
@@ -273,6 +276,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     exitFullscreen: '縮小',
     shipsUnit: (c) => `${c}隻`,
     hullLabel: '艦隊耐久',
+    cameraLabel: '視点',
     cameraClose: '旗艦近接',
     cameraRing: '軌道リング',
     cameraSystem: '恒星系全体',
@@ -304,9 +308,9 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     turnsLabel: '剩余回合',
     formations: { equatorial: '圆形编队', polar: '楔形编队', cross: '十字编队' },
     stageIntro: [
-      '点一个有数字的格子，然后出发。数字是需要的回合数。',
+      '把圆环的每一格都连上。数字是所需回合数。',
       '颜色不同时，换队形要多花1回合。先连同色的格子吧。',
-      '有两个箭头的风暴每回合都会移动。已连上的格子可以避风。',
+      '带箭头的风暴下回合会移动，没有箭头就停一回合。',
       '红边的格子如果没在规定回合内连上就会爆炸。',
     ],
     sectorAria: (n, f, t, h) => `第${n}格，${f}，${t}回合${h > 0 ? `，遇风暴${h}次` : ''}`,
@@ -346,6 +350,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     exitFullscreen: '退出全屏',
     shipsUnit: (c) => `${c} 艘`,
     hullLabel: '舰队耐久',
+    cameraLabel: '视角',
     cameraClose: '旗舰近景',
     cameraRing: '轨道圆环',
     cameraSystem: '恒星系全景',
@@ -377,9 +382,9 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     turnsLabel: 'Tours',
     formations: { equatorial: 'Cercle', polar: 'Flèche', cross: 'Croix' },
     stageIntro: [
-      'Touchez un arc numéroté, puis partez. Le nombre indique les tours nécessaires.',
+      'Reliez tous les arcs de l’anneau. Le chiffre indique les tours nécessaires.',
       'Changer de couleur coûte 1 tour de plus. Reliez d’abord la même couleur.',
-      'Une tempête à deux flèches avance à chaque tour. Les arcs reliés vous abritent.',
+      'Une tempête avec flèche avance au prochain tour. Sans flèche, elle attend un tour.',
       'Un arc bordé de rouge explose s’il n’est pas relié à temps.',
     ],
     sectorAria: (n, f, t, h) => `Arc ${n}, ${f}, ${t} ${t === 1 ? 'tour' : 'tours'}${h > 0 ? `, ${h} choc de tempête` : ''}`,
@@ -419,6 +424,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     exitFullscreen: 'Réduire',
     shipsUnit: (c) => `${c} vaisseaux`,
     hullLabel: 'Coque',
+    cameraLabel: 'Vue',
     cameraClose: 'Vaisseau amiral',
     cameraRing: 'Anneau orbital',
     cameraSystem: 'Système entier',
@@ -450,9 +456,9 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     turnsLabel: 'Turnos',
     formations: { equatorial: 'Círculo', polar: 'Cuña', cross: 'Cruz' },
     stageIntro: [
-      'Toca un arco con número y despega. El número son los turnos que tarda.',
+      'Une todos los arcos del anillo. El número indica los turnos.',
       'Cambiar de color cuesta 1 turno más. Une primero los del mismo color.',
-      'Las tormentas con dos flechas avanzan cada turno. Los arcos unidos te protegen.',
+      'Una tormenta con flecha avanza el próximo turno. Sin flecha, espera un turno.',
       'Los arcos de borde rojo estallan si no los unes a tiempo.',
     ],
     sectorAria: (n, f, t, h) => `Arco ${n}, ${f}, ${t} ${t === 1 ? 'turno' : 'turnos'}${h > 0 ? `, ${h} golpe de tormenta` : ''}`,
@@ -492,6 +498,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     exitFullscreen: 'Salir',
     shipsUnit: (c) => `${c} naves`,
     hullLabel: 'Casco',
+    cameraLabel: 'Vista',
     cameraClose: 'Nave insignia',
     cameraRing: 'Anillo orbital',
     cameraSystem: 'Sistema estelar',

@@ -141,7 +141,7 @@ interface StageCurve {
 const STAGE_CURVE: readonly StageCurve[] = [
   { sectors: 5, kinds: 1, slowStorms: 1, fastStorms: 0, deadlines: 0, slack: 4, hull: 3, ships: 320 },
   { sectors: 6, kinds: 2, slowStorms: 1, fastStorms: 0, deadlines: 0, slack: 4, hull: 3, ships: 480 },
-  { sectors: 7, kinds: 2, slowStorms: 1, fastStorms: 1, deadlines: 0, slack: 4, hull: 3, ships: 680 },
+  { sectors: 7, kinds: 2, slowStorms: 1, fastStorms: 1, deadlines: 0, slack: 5, hull: 3, ships: 680 },
   { sectors: 7, kinds: 2, slowStorms: 1, fastStorms: 1, deadlines: 1, slack: 3, hull: 3, ships: 900 },
   { sectors: 8, kinds: 3, slowStorms: 2, fastStorms: 0, deadlines: 1, slack: 3, hull: 3, ships: 1180 },
   { sectors: 8, kinds: 3, slowStorms: 1, fastStorms: 1, deadlines: 1, slack: 3, hull: 3, ships: 1480 },

@@ -599,6 +599,15 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
   .orbit-fleet-deck > div:first-child > span {
     margin-left: 0;
   }
+  .orbit-fleet-chip {
+    display: none;
+  }
+  .orbit-fleet-stage-tag {
+    display: block;
+  }
+  .orbit-fleet-corner {
+    flex-direction: column;
+  }
 }
 /* 칸 버튼: 3D 화면이 transform·opacity를 직접 옮긴다. 3D가 없으면 납작한 고리로 놓는다. */
 .orbit-fleet-arc {

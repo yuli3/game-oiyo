@@ -157,6 +157,8 @@ export default function OrbitFleet({ locale }: { locale: string }) {
       sfxRef.current?.setAmbience(true);
       recordAchievementEvent(SLUG, 'played');
       persistSave(withStarFleetRun(saveRef.current, { stage: nextSpec.stage, seed: nextSpec.seed, actions: nextRun.actions }));
+      // 도전 링크로 들어온 뒤 다른 판을 시작하면 주소의 옛 판 번호를 지운다.
+      if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
       requestAnimationFrame(() => containerRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' }));
     },
     [chooseView, containerRef, introFor, persistSave],
@@ -176,7 +178,9 @@ export default function OrbitFleet({ locale }: { locale: string }) {
     const linked = parseChallengeParams(window.location.search);
     if (linked.stage !== null && linked.seed !== null) {
       const s = generateStarFleetStage(linked.stage, linked.seed);
-      const r = startStarFleetRun(s);
+      // 링크로 연 판도 새로고침하면 두던 데서 이어진다.
+      const kept = loaded.run && loaded.run.stage === s.stage && loaded.run.seed === s.seed ? replayFleetActions(s, loaded.run.actions) : null;
+      const r = kept && kept.phase === 'active' ? kept : startStarFleetRun(s);
       setSpec(s);
       setRun(r);
       setHintText(introFor(s.stage));
@@ -550,7 +554,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
                       ? `pointer-events-none ${kind.held}`
                       : picked
                         ? `pointer-events-auto border-2 ${harm > 0 ? 'border-fleet-ember bg-fleet-ember' : 'border-fleet-ink bg-fleet-ink'} text-fleet-void`
-                        : `pointer-events-auto border-2 ${storms.has(i) && !flying ? 'bg-fleet-storm' : 'bg-fleet-void/85'} ${kind.open} ${left !== null ? 'orbit-fleet-arc-due' : ''}`
+                        : `pointer-events-auto border-2 ${storms.has(i) && !flying ? 'bg-fleet-storm' : 'bg-fleet-void/85'} ${kind.open} ${left !== null ? 'orbit-fleet-arc-due z-10' : ''}`
                   }`}
                 >
                   {locked ? (
@@ -560,9 +564,9 @@ export default function OrbitFleet({ locale }: { locale: string }) {
                       <span className="text-xs">{kind.glyph}</span>
                       <span className={`mt-0.5 ${!picked && harm > 0 ? 'text-fleet-ember' : ''}`}>{flying ? '·' : (r?.turns ?? '·')}</span>
                       {left !== null && (
-                        <span className="absolute -right-3 -top-3.5 inline-flex items-center gap-0.5 rounded-full bg-fleet-ember px-1.5 py-0.5 text-xs text-fleet-void">
+                        <span className="absolute -top-3.5 left-1/2 inline-flex -translate-x-1/2 items-center gap-0.5 rounded-full bg-fleet-ember px-1.5 py-0.5 text-xs text-fleet-void">
                           <Clock className="size-3" />
-                          {Math.max(0, left)}
+                          {left > 0 ? left : '!'}
                         </span>
                       )}
                     </>
@@ -589,7 +593,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
                 <ChevronLeft className="size-5" />
               </button>
             )}
-            <div className={`flex min-h-11 flex-col justify-center rounded-xl border border-fleet-rim bg-fleet-glass/85 px-3 py-1 backdrop-blur ${view === 'play' && !showResult ? '' : 'hidden'}`}>
+            <div className={`orbit-fleet-chip min-h-11 flex-col justify-center rounded-xl border border-fleet-rim bg-fleet-glass/85 px-3 py-1 backdrop-blur ${view === 'play' && !showResult ? 'hidden sm:flex' : 'hidden'}`}>
               <div className="flex items-center gap-2 text-xs font-black tracking-wide text-fleet-ink">
                 <span>
                   {c.stageLabel(spec.stage)}
@@ -608,13 +612,13 @@ export default function OrbitFleet({ locale }: { locale: string }) {
             </div>
           </div>
 
-          <div className="pointer-events-auto flex items-center gap-1.5">
+          <div className="orbit-fleet-corner pointer-events-auto flex items-center gap-1.5">
             {view === 'play' && run.phase === 'active' && (
               <button
                 type="button"
                 className={iconBtn}
                 onClick={() => chooseView(VIEW_ORDER[(VIEW_ORDER.indexOf(cameraView) + 1) % VIEW_ORDER.length]!)}
-                aria-label={`${cameraView === 'close' ? c.cameraClose : cameraView === 'system' ? c.cameraSystem : c.cameraRing}`}
+                aria-label={`${c.cameraLabel}: ${cameraView === 'close' ? c.cameraClose : cameraView === 'system' ? c.cameraSystem : c.cameraRing}`}
               >
                 <Camera className="size-5" />
               </button>
@@ -756,7 +760,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
                     {[1, 2, 3].map((k) => (
                       <Star
                         key={k}
-                        className={k <= run.stars ? 'size-3.5 fill-current' : 'size-3.5 opacity-30'}
+                        className={k <= (save.stars[spec.stage - 1] ?? 0) ? 'size-3.5 fill-current' : 'size-3.5 opacity-30'}
                       />
                     ))}
                   </div>
@@ -802,15 +806,18 @@ export default function OrbitFleet({ locale }: { locale: string }) {
 
       {view === 'play' && (
         <div className={`orbit-fleet-deck ${panelSurface} px-3 py-2.5 sm:px-4 ${isImmersive ? 'rounded-none border-x-0 border-b-0' : ''}`}>
-          <div className="flex items-center gap-4 text-sm font-black tabular-nums">
-            <span className="inline-flex items-center gap-1 text-fleet-gold">
+          <div className="flex items-center gap-3 text-sm font-black tabular-nums">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-fleet-gold">
               <Hourglass className="size-4" />
               {c.turnsLabel} {run.pulsesLeft}
               {route && <span className="text-fleet-dim">→ {Math.max(0, run.pulsesLeft - route.turns)}</span>}
             </span>
-            <span className="inline-flex items-center gap-1 text-fleet-mint">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-fleet-mint">
               <Shield className="size-4" />
               {c.hullLabel} {run.hull}/{run.maxHull}
+            </span>
+            <span className="orbit-fleet-stage-tag ml-auto min-w-0 truncate text-xs text-fleet-dim sm:hidden">
+              {c.stageLabel(spec.stage)} · {lockedCount}/{spec.sectorCount}
             </span>
             <span className={`ml-auto hidden text-xs sm:inline ${KIND[run.formation].text}`}>
               {KIND[run.formation].glyph} {c.formations[run.formation]}
@@ -827,9 +834,9 @@ export default function OrbitFleet({ locale }: { locale: string }) {
               type="button"
               disabled={!route || flying || run.phase !== 'active'}
               onClick={() => route && goRoute(route)}
-              className={`${primaryBtn} min-w-0 flex-1 whitespace-nowrap px-2`}
+              className={`${primaryBtn} min-w-0 flex-1 overflow-hidden whitespace-nowrap px-1.5 text-xs min-[360px]:px-2 min-[360px]:text-sm`}
             >
-              <Rocket className="size-4 shrink-0" />
+              <Rocket className="hidden size-4 shrink-0 min-[360px]:block" />
               {route ? c.launch(route.turns) : c.pickFirst}
             </button>
             {otherRoute && (
