@@ -7,7 +7,7 @@ import { createBellWardenSfx, type BellWardenSfx } from '../../lib/games/bell-wa
 import type { BellCopy } from '../../lib/games/bell-warden/copy/ko';
 import { allLooks, dayNumber, freshSave, loadSave, lookOf, makeSeed, noTotals, openBells, seedDay, writeSave, type Run, type Save } from '../../lib/games/bell-warden/save';
 import { BELLS, carryAt, type Card, type Sim } from '../../lib/games/bell-warden/sim';
-import { fill, powerName, powerText, weaponName } from '../../lib/games/bell-warden/text';
+import { bellLine, fill, powerName, powerText, weaponName } from '../../lib/games/bell-warden/text';
 import { FAMILIES, LOOKS, dailyWeapon, rack, weaponKey, worth, type Weapon } from '../../lib/games/bell-warden/weapons';
 import { createHaptics, readHapticsEnabled } from '../../lib/games/haptics';
 import { recordAchievementEvent, recordBest, recordResult } from '../../lib/games/records';
@@ -161,11 +161,11 @@ export default function BellWarden({ locale, copy: c }: { locale: Locale; copy: 
             <p className="bell-goal">{rival != null ? fill(c.rival, { n: rival.toLocaleString(locale) }) : c.goal}</p>
             <div className="bell-row">
               {run && rival == null
-                ? <><button type="button" className="bell-go" onClick={resume}>{fill(c.resume, { n: run.tier + 1 })}</button><button type="button" className="bell-ghost" onClick={() => void openRack(0)}>{c.fresh}</button></>
+                ? <><button type="button" className="bell-go" onClick={resume}>{bellLine(c.resume, run.tier + 1)}</button><button type="button" className="bell-ghost" onClick={() => void openRack(0)}>{c.fresh}</button></>
                 : <button type="button" className="bell-go" onClick={() => void openRack(0)}>{c.start}</button>}
             </div>
             {openBells(save.deep).length > 1 && rival == null && (
-              <div className="bell-row">{openBells(save.deep).slice(1).map((b) => <button key={b} type="button" className="bell-chip" onClick={() => void openRack(b)}>{fill(c.from, { n: b + 1 })}</button>)}</div>
+              <div className="bell-row">{openBells(save.deep).slice(1).map((b) => <button key={b} type="button" className="bell-chip" onClick={() => void openRack(b)}>{bellLine(c.from, b + 1)}</button>)}</div>
             )}
             <div className="bell-today">
               {today && <p>{picture(today)}<span><b>{c.daily}</b>{weaponName(c, today)}<small>{c.dailyNote}</small></span></p>}
@@ -239,7 +239,7 @@ export default function BellWarden({ locale, copy: c }: { locale: Locale; copy: 
         {pane === 'end' && ending && sharing && (
           <div className="bell-pane bell-veil bell-end" data-won={ending.won ? '1' : '0'}>
             <h2>{ending.won ? c.won : c.lost}</h2>
-            <p className="bell-sub">{ending.won ? c.ending : ending.left != null ? fill(c.left, { b: c.boss[ending.sim.bossKind], n: Math.ceil(ending.left * 100) }) : fill(c.bell, { n: ending.run.tier + 1 })}</p>
+            <p className="bell-sub">{ending.won ? c.ending : ending.left != null ? fill(c.left, { b: c.boss[ending.sim.bossKind], n: Math.ceil(ending.left * 100) }) : bellLine(c.bell, ending.run.tier + 1)}</p>
             <p className="bell-score"><span>{c.stats.score}</span><b>{sharing.s.toLocaleString(locale)}</b>{ending.record ? <em>{c.record}</em> : <small>{fill(c.top, { n: save.best.toLocaleString(locale) })}</small>}</p>
             {rival != null && <p className="bell-goal">{sharing.s > rival ? c.beat : fill(c.short, { n: (rival - sharing.s).toLocaleString(locale) })}</p>}
             <div className="bell-result">

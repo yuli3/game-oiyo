@@ -3,7 +3,7 @@ import type { BellCopy } from '../../../lib/games/bell-warden/copy/ko';
 import type { BellWardenSfx } from '../../../lib/games/bell-warden-sfx';
 import { BELLS, BOSSES, Sim, type Ev, type Input } from '../../../lib/games/bell-warden/sim';
 import { bellScore, partScore, type Run } from '../../../lib/games/bell-warden/save';
-import { fill } from '../../../lib/games/bell-warden/text';
+import { bellLine, fill } from '../../../lib/games/bell-warden/text';
 import type { Weapon } from '../../../lib/games/bell-warden/weapons';
 import { loadBoss, loadCore } from './assets';
 import { View, type Assets } from './view';
@@ -42,7 +42,7 @@ export class Engine {
     this.run = run; const s = this.sim = new Sim(run.seed, run.tier, run.carry); this.view.load(s); this.ghost = 1; this.hinted = run.tier > 0; this.acc = 0; this.wait = false; this.endAt = 0;
     void loadBoss(this.A, s.bossKind).then(() => { for (const k of BOSSES) void loadBoss(this.A!, k).catch(() => {}); }, () => {});
     this.sfx.setBed('calm'); this.sfx.setDuck(false); s.start(); this.live = true; this.paused = false; this.hooks.hold(run.carry.w);
-    const [o, od] = this.c.omens[s.omen]; if (o) this.caption(`${fill(this.c.bell, { n: run.tier + 1 })} · ${o}`, od, 3.4); else this.caption(fill(this.c.bell, { n: run.tier + 1 }), this.c.halls[s.hall], 2.6);
+    const [o, od] = this.c.omens[s.omen]; if (o) this.caption(`${bellLine(this.c.bell, run.tier + 1)} · ${o}`, od, 3.4); else this.caption(bellLine(this.c.bell, run.tier + 1), this.c.halls[s.hall], 2.6);
     this.go();
   }
   choose(i: number): void {
@@ -117,7 +117,7 @@ export class Engine {
     if (full && !this.hinted && s.phase === 'fight') { this.hinted = true; this.caption(this.c.ready, this.c.burst[this.touch ? 1 : 0], 2.6); }
     const on = !!b && b.st !== 'enter' && s.phase !== 'done'; this.flag('boss', 'on', on); if (this.view) this.view.numTop = on ? this.el.boss.offsetTop + this.el.boss.offsetHeight + 6 : 0;
     if (b) { const v = Math.max(0, b.hp / b.max), lit = s.lit(b.x, b.z); this.ghost += (v - this.ghost) * 0.045; this.fillBar('bHp', v); this.fillBar('bGhost', this.ghost); this.fillBar('bBrk', b.st === 'broken' ? 1 - b.t / 3.3 : b.brk / b.brkMax); this.flag('boss', 'broken', b.st === 'broken'); this.flag('boss', 'lit', lit); this.put('bName', this.c.boss[b.kind]); this.put('bLit', lit ? this.c.lit : this.c.dark); }
-    const n = s.stats.combo; this.flag('combo', 'on', n > 2); if (n > 2) this.put('comboN', String(n)); this.put('bell', fill(this.c.bell, { n: s.tier + 1 }));
+    const n = s.stats.combo; this.flag('combo', 'on', n > 2); if (n > 2) this.put('comboN', String(n)); this.put('bell', bellLine(this.c.bell, s.tier + 1));
   }
 
   // ── hands ──
