@@ -18,22 +18,22 @@ export async function getStaticPaths() {
 const { locale } = Astro.props as { locale: Locale };
 
 const meta: Record<Locale, { title: string; description: string }> = {
-  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 324종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 324종." },
-  en: { title: "OIYO Arcade — 324 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 324 free games you can play instantly in your browser." },
-  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム324種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム324種。" },
-  zh: { title: "OIYO 街机 — 无需安装的324款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，324款游戏无需安装即可畅玩。" },
-  fr: { title: "OIYO Arcade — 324 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 324 jeux gratuits dans le navigateur." },
-  es: { title: "OIYO Arcade — 324 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 324 juegos gratuitos en el navegador." },
+  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 325종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 325종." },
+  en: { title: "OIYO Arcade — 325 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 325 free games you can play instantly in your browser." },
+  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム325種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム325種。" },
+  zh: { title: "OIYO 街机 — 无需安装的325款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，325款游戏无需安装即可畅玩。" },
+  fr: { title: "OIYO Arcade — 325 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 325 jeux gratuits dans le navigateur." },
+  es: { title: "OIYO Arcade — 325 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 325 juegos gratuitos en el navegador." },
 };
 const m = meta[locale] ?? meta.en;
 
 const hero: Record<Locale, { eyebrow: string; title: string; sub: string }> = {
-  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 324종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
-  en: { eyebrow: "🎮 OIYO Arcade", title: "324 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
-  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム324種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
-  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的324款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
-  fr: { eyebrow: "🎮 OIYO Arcade", title: "324 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
-  es: { eyebrow: "🎮 OIYO Arcade", title: "324 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
+  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 325종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
+  en: { eyebrow: "🎮 OIYO Arcade", title: "325 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
+  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム325種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
+  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的325款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
+  fr: { eyebrow: "🎮 OIYO Arcade", title: "325 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
+  es: { eyebrow: "🎮 OIYO Arcade", title: "325 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
 };
 const h = hero[locale] ?? hero.en;
 
@@ -386,6 +386,7 @@ const GAMES: Game[] = [
   { slug: "yut-nori", emoji: "🎋", cat: "board", name: { ko: "윷놀이", en: "Yut Nori", ja: "ユンノリ", zh: "尤茨游戏", fr: "Yut Nori", es: "Yut Nori" } },
   { slug: "snowman-stack", emoji: "⛄", cat: "arcade", name: { ko: "눈사람 쌓기", en: "Snowman Stack", ja: "雪だるま積み", zh: "堆雪人", fr: "Bonhomme en équilibre", es: "Torre de muñecos de nieve" } },
   { slug: "firefly-keeper", emoji: "🏮", cat: "arcade", name: { ko: "반딧불 등지기", en: "Firefly Keeper", ja: "ほたるの灯守り", zh: "萤火守灯人", fr: "Gardien des lucioles", es: "Guardián de luciérnagas" } },
+  { slug: "bell-warden", emoji: "🔔", cat: "arcade", name: { ko: "마지막 종지기", en: "The Last Bell-Warden", ja: "最後の鐘守", zh: "最后的守钟人", fr: "Le Dernier Sonneur", es: "El último campanero" } },
   { slug: "threshing-day", emoji: "🌾", cat: "arcade", name: { ko: "타작 마당", en: "Threshing Day", ja: "脱穀の庭", zh: "打谷场", fr: "Jour de battage", es: "Día de trilla" } },
   { slug: "inwang-after-rain", emoji: "🏔️", cat: "arcade", name: { ko: "인왕 비 갠 뒤", en: "After the Rain on Inwang", ja: "雨上がりの仁王山", zh: "雨后仁王山", fr: "Inwang après la pluie", es: "Inwang tras la lluvia" } },
   { slug: "seodang-nap", emoji: "😴", cat: "arcade", name: { ko: "서당 몰래 졸기", en: "Sneaky Nap at Seodang", ja: "書堂でこっそり居眠り", zh: "书堂偷偷打瞌睡", fr: "Sieste en douce au seodang", es: "Siesta a escondidas en el seodang" } },
@@ -443,6 +444,18 @@ const newReleasesLabel: Record<Locale, { sectionTitle: string; badge: string; su
 const newReleaseLabels = newReleasesLabel[locale] ?? newReleasesLabel.en;
 
 const NEW_RELEASES_CONFIG: Array<{ slug: string; tag: Record<Locale, string>; desc: Record<Locale, string> }> = [
+  {
+    slug: "bell-warden",
+    tag: { ko: "날마다 다른 무기, 3D 던전 액션", en: "3D dungeon action, a new weapon daily", ja: "毎日変わる武器の3Dダンジョン", zh: "每天换武器的3D地牢动作", fr: "Donjon 3D, une arme nouvelle chaque jour", es: "Mazmorra 3D, un arma nueva cada día" },
+    desc: {
+      ko: "등불 빛 안에서 싸우며 열두 종과 네 보스를 멈추는 모험",
+      en: "Fight inside the lamplight through twelve bells and four bosses",
+      ja: "灯の光の中で戦い、十二の鐘と四体のボスを止める",
+      zh: "在灯光里战斗，停下十二口钟与四位首领",
+      fr: "Douze cloches et quatre boss à vaincre dans la lumière",
+      es: "Doce campanas y cuatro jefes, luchando dentro de la luz",
+    },
+  },
   {
     slug: "inwang-after-rain",
     tag: { ko: "수묵화 안개를 문질러 지우기", en: "Rub the mist off an ink painting", ja: "水墨画の霧をこすって消す", zh: "擦去水墨画里的雾", fr: "Effacer la brume d'un lavis", es: "Frota la niebla de una pintura a tinta" },

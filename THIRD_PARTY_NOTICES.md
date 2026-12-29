@@ -105,6 +105,11 @@ derived from d3-celestial:
 > WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 > OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+### The Last Bell-Warden (`public/games/bell-warden/sfx/`)
+
+Metal, thud, rubble and footstep recordings from Kenney (kenney.nl) Impact Sounds, RPG Audio and Sci-fi Sounds, released
+under CC0 1.0. The two pieces of music (`calm.mp3`, `war.mp3`) and every other sound are written and synthesized by OIYO.
+
 ### Threshing Day (`public/prototypes/threshing-day/sfx/`)
 
 Sound effects from Kenney (kenney.nl) Impact Sounds, Music Jingles, Interface Sounds and RPG Audio, released under

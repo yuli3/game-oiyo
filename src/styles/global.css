@@ -3,6 +3,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
+@import "./bell-warden.css";
 
 /* 한글 본문 서체. `@fontsource-variable/inter` 에는 한글 글리프가 없어서
    지금까지 한글은 OS 폴백으로 렌더됐다 — Mac 은 Apple SD Gothic Neo, Windows 는
@@ -71,6 +72,20 @@
   --color-rumor-vermilion: #c8442c;
   --color-rumor-jade: #3f9a7a;
   --color-rumor-rope: #8a7650;
+  /* The Last Bell-Warden (마지막 종지기, 2026-12-29): unlit stone, lamp flame, old brass, dried blood. */
+  --color-bell-night: #07070a;
+  --color-bell-stone: #211a16;
+  --color-bell-ink: #efe3cc;
+  --color-bell-bone: #e2cfa9;
+  --color-bell-dim: #d2c6ae;
+  --color-bell-flame: #ffc070;
+  --color-bell-ember: #e07a1f;
+  --color-bell-brass: #d6b070;
+  --color-bell-blood: #d8483a;
+  --color-bell-blood-deep: #5e0f0c;
+  --color-bell-rose: #ff8f80;
+  --color-bell-moon: #aebbd0;
+  --color-bell-leaf: #a5dc9a;
   /* Echo Shift: sonar vault, wet basalt and phosphor teal (2026-12-14). Kept equal to SONAR_VAULT in
      src/lib/games/echo-shift.ts by echo-shift.test.ts. */
   --color-sonar-abyss: #05090c;

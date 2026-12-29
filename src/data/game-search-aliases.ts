@@ -40,6 +40,7 @@ export const GAME_SEARCH_ALIASES: Record<string, readonly string[]> = {
   "stack-tower": ["스택", "stack", "탑쌓기", "블록쌓기", "원터치"],
   "spin-sumo": ["팽이", "베이블레이드", "알까기", "스모", "밀어내기"],
   "snowy-slide": ["빙판퍼즐", "슬라이드퍼즐", "북극곰", "얼음퍼즐", "ice slide", "polar bear", "snowy slide"],
+  "bell-warden": ["종지기", "던전", "로그라이크", "보스", "액션", "핵앤슬래시", "dungeon", "roguelike", "boss rush", "action rpg", "hack and slash", "ダンジョン", "地牢"],
   "quake-wave-sim": ["지진", "지진파", "p파", "s파", "진도", "경주지진", "포항지진", "earthquake", "seismic", "quake"],
 };
 
