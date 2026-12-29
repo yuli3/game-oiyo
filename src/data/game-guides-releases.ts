@@ -283,6 +283,42 @@ export const RELEASE_GUIDES: Record<string, GameGuide> = {
       },
     ],
   },
+  "inwang-after-rain": {
+    origin: {
+      ko: "인왕 비 갠 뒤는 OIYO가 2026년에 만든 수묵화 게임입니다. 겸재 정선의 「인왕제색도」에서 영감을 받아, 비 갠 뒤 안개가 걷히는 인왕산을 새로 그린 수묵화로 옮기고, 지울수록 시대가 엉뚱하게 바뀌는 장난을 더했습니다.",
+      en: "After the Rain on Inwang is an OIYO original ink-painting game from 2026. It takes its scene from Clearing After Rain on Mount Inwang by the Joseon painter Jeong Seon, redraws the mountain as the mist lifts, and adds a joke: the more you clear, the stranger the era becomes.",
+      ja: "雨上がりの仁王山は、OIYOが2026年に作った水墨画ゲームです。朝鮮時代の画家・鄭敾の「仁王霽色図」に着想を得て、雨上がりに霧が晴れる仁王山を新しく描いた水墨画で表し、消すほど時代がとんでもなく変わる遊びを加えました。",
+      zh: "雨后仁王山是 OIYO 在2026年制作的水墨画游戏，灵感来自朝鲜时代画家郑敾的《仁王霁色图》，用重新绘制的水墨画再现雨后雾散的仁王山，并加入越擦时代越离谱的玩笑。",
+      fr: "Inwang après la pluie est un jeu de lavis créé par OIYO en 2026. Il s'inspire de L'Éclaircie sur le mont Inwang du peintre coréen Jeong Seon, redessine la montagne quand la brume se lève, et ajoute une plaisanterie : plus on efface, plus l'époque devient étrange.",
+      es: "Inwang tras la lluvia es un juego de pintura a tinta creado por OIYO en 2026. Se inspira en Despejando tras la lluvia en el monte Inwang del pintor coreano Jeong Seon, redibuja la montaña mientras se levanta la niebla y añade una broma: cuanto más borras, más extraña se vuelve la época.",
+    },
+    how: {
+      ko: "화면을 문지르면 바람이 불어 안개가 걷힙니다. 아래 먹 원이 가장 작아질 때 시작한 획은 큰바람이 되어 넓게 지워져요. 목표 비율만큼 걷어 내거나 붉은 점으로 표시된 숨은 그림을 모두 찾으면 다음 단계로 갑니다. 조선, 서울, 2097년, 웜홀 너머 용궁 하늘, 뒤집힌 인왕산을 지나 16단계를 마치면 끝입니다.",
+      en: "Rub the screen and the wind lifts the mist. A stroke started when the ink ring at the bottom is smallest becomes a strong gust that clears a wide path. Clear the goal share or find every hidden picture marked by a red dot to move on. Pass through Joseon, Seoul, 2097, a dragon sky beyond a wormhole and an upside-down Inwang to finish all 16 stages.",
+      ja: "画面をこすると風が吹いて霧が晴れます。下の墨の輪がいちばん小さくなった時に始めた一筆は強風になり、広く消せます。目標の割合まで晴らすか、赤い点で示された隠し絵をすべて見つければ次の段階へ。朝鮮、ソウル、2097年、ワームホールの先の竜の空、逆さまの仁王山を経て16段階を終えればクリアです。",
+      zh: "擦动屏幕就会起风吹散雾气。在下方墨圈最小时起笔会刮起大风，一次擦开一大片。擦开目标比例，或找到所有用红点标出的隐藏画，就能进入下一关。经过朝鲜、首尔、2097年、虫洞那头的龙宫天空和倒过来的仁王山，完成16关即通关。",
+      fr: "Frottez l'écran et le vent dissipe la brume. Un trait commencé quand l'anneau d'encre en bas est le plus petit devient une rafale qui dégage une large bande. Atteignez la part visée ou trouvez toutes les images cachées marquées d'un point rouge pour avancer. Traversez Joseon, Séoul, 2097, un ciel de dragons et un Inwang à l'envers pour finir les 16 étapes.",
+      es: "Frota la pantalla y el viento disipa la niebla. Un trazo empezado cuando el anillo de tinta de abajo es más pequeño se vuelve una ráfaga que despeja una franja amplia. Despeja el porcentaje objetivo o encuentra todas las imágenes ocultas marcadas con un punto rojo para avanzar. Pasa por Joseon, Seúl, 2097, un cielo de dragones y un Inwang al revés para completar las 16 etapas.",
+    },
+    rules: {
+      ko: ["박에 맞춰 시작한 획은 ‘바람 장단’ 콤보가 되고, 콤보가 쌓일수록 한 획의 점수가 커집니다. 한 박을 건너뛰면 콤보가 끊겨요.", "숨은 그림을 찾으면 150점, 셀카 찍는 등산객을 찾으면 500점입니다. 단계를 깨면 남은 시간도 점수가 됩니다.", "단계마다 산바람·소나기·짙은 안개·해 질 녘 가운데 하나가 붙고, 시간이 지나면 안개가 다시 차오릅니다.", "시대가 바뀔수록 스쿠터 탄 선비, 지하철 호랑이, 떡 배달 로봇, 아파트를 진 거북 같은 엉뚱한 그림이 커지고 움직입니다.", "제한 시간 안에 못 걷어 내면 판이 끝나고 결과 카드에 도달한 시대가 표시됩니다."],
+      en: ["A stroke started on the beat builds a wind combo, and each combo makes a stroke worth more. Skipping a beat breaks the combo.", "A hidden picture is worth 150 points and the selfie-taking hikers 500. Clearing a stage turns the time left into points too.", "Each stage draws a mountain wind, a shower, thick fog or sunset, and the mist creeps back over time.", "As the eras change, odd pictures such as a scholar on a scooter, a subway tiger, a rice-cake delivery robot and a turtle carrying apartments grow bigger and move.", "If time runs out before you clear the stage, the run ends and the result card shows the era you reached."],
+      ja: ["拍子に合わせて始めた一筆は「風の拍子」コンボになり、コンボが重なるほど一筆の点が大きくなります。一拍飛ばすとコンボが切れます。", "隠し絵は150点、自撮りする登山客は500点。段階をクリアすると残り時間も点になります。", "段階ごとに山風・にわか雨・濃い霧・夕暮れのどれかが付き、時間がたつと霧がまた満ちてきます。", "時代が変わるほど、スクーターに乗る士人、地下鉄の虎、餅配達ロボット、マンションを背負った亀のような妙な絵が大きくなり、動きます。", "制限時間内に晴らせないと終了し、結果カードに到達した時代が表示されます。"],
+      zh: ["踩准节拍起笔会累积“风之节拍”连击，连击越多每一笔的分数越高。跳过一拍连击就会中断。", "找到隐藏画得150分，找到自拍的登山客得500分。过关时剩余时间也会变成分数。", "每关会抽到山风、阵雨、浓雾或黄昏之一，雾气也会随时间重新弥漫。", "时代越往后，骑滑板车的书生、地铁老虎、送年糕的机器人、背着公寓的乌龟这些离谱的画会越来越大并动起来。", "限时内没能擦开就会结束，结果卡上会显示你到达的时代。"],
+      fr: ["Un trait commencé sur le temps lance un combo de vent, et chaque combo augmente la valeur d'un trait. Sauter un temps casse le combo.", "Une image cachée vaut 150 points et les randonneurs en selfie 500. Réussir une étape convertit aussi le temps restant en points.", "Chaque étape tire un vent de montagne, une averse, un brouillard épais ou un coucher de soleil, et la brume revient avec le temps.", "Au fil des époques, des images loufoques comme un lettré en scooter, un tigre dans le métro, un robot livreur de gâteaux de riz et une tortue portant des immeubles grandissent et s'animent.", "Si le temps s'écoule avant d'avoir dégagé l'étape, la partie s'arrête et la carte de résultat indique l'époque atteinte."],
+      es: ["Un trazo empezado al pulso suma un combo de viento, y cada combo hace que un trazo valga más. Saltarse un pulso rompe el combo.", "Una imagen oculta vale 150 puntos y los excursionistas haciéndose un selfi, 500. Superar una etapa convierte también el tiempo restante en puntos.", "Cada etapa trae viento de montaña, chubasco, niebla espesa o atardecer, y la niebla vuelve con el tiempo.", "Según cambian las épocas, imágenes absurdas como un erudito en scooter, un tigre en el metro, un robot repartidor de pasteles de arroz y una tortuga que carga edificios crecen y se mueven.", "Si se acaba el tiempo antes de despejar la etapa, la partida termina y la tarjeta de resultado muestra la época alcanzada."],
+    },
+    faqs: [
+      {
+        q: { ko: "친구와 같은 판으로 겨룰 수 있나요?", en: "Can I race a friend on the same board?", ja: "友だちと同じ盤で競えますか？", zh: "能和朋友在同一局里比拼吗？", fr: "Puis-je affronter un ami sur la même partie ?", es: "¿Puedo competir con un amigo en la misma partida?" },
+        a: { ko: "네. 결과 카드의 ‘친구에게 도전장’이 판 번호가 담긴 링크를 만들어요. 같은 판 번호에서는 숨은 그림의 자리와 날씨가 똑같아요.", en: "Yes. The challenge button on the result card makes a link with the board number. The same number gives the same hidden pictures and weather.", ja: "はい。結果カードの「友だちに挑戦状」で盤番号入りのリンクを作れます。同じ盤番号なら隠し絵の位置と天気が同じです。", zh: "可以。结果卡上的“向朋友挑战”会生成带局号的链接，同一局号里隐藏画的位置和天气完全相同。", fr: "Oui. Le bouton de défi de la carte de résultat crée un lien avec le numéro de partie. Le même numéro donne les mêmes images cachées et la même météo.", es: "Sí. El botón de reto de la tarjeta de resultado crea un enlace con el número de partida. El mismo número da las mismas imágenes ocultas y el mismo tiempo." },
+      },
+      {
+        q: { ko: "소리나 진동을 끌 수 있나요?", en: "Can I turn off sound or vibration?", ja: "音や振動は切れますか？", zh: "可以关闭声音或振动吗？", fr: "Puis-je couper le son ou les vibrations ?", es: "¿Puedo quitar el sonido o la vibración?" },
+        a: { ko: "아래 왼쪽의 소리 버튼과 오른쪽의 진동 버튼으로 끄고 켤 수 있고, 설정은 기기에 저장돼요.", en: "Yes, with the sound button at the bottom left and the vibration button at the bottom right. The setting is saved on your device.", ja: "左下の音ボタンと右下の振動ボタンで切り替えられ、設定は端末に保存されます。", zh: "可以，用左下角的声音按钮和右下角的振动按钮切换，设置会保存在设备上。", fr: "Oui, avec le bouton son en bas à gauche et le bouton vibration en bas à droite. Le réglage est enregistré sur l'appareil.", es: "Sí, con el botón de sonido abajo a la izquierda y el de vibración abajo a la derecha. El ajuste se guarda en tu dispositivo." },
+      },
+    ],
+  },
   "seodang-nap": {
     origin: {
       ko: "서당 몰래 졸기는 OIYO가 2026년에 만든 원터치 게임입니다. 단원 김홍도의 풍속화 「서당」에서 영감을 받아, 훈장님 눈을 피해 꾸벅꾸벅 조는 학동을 새로 그린 디오라마 그림으로 옮겼습니다.",

@@ -10,6 +10,7 @@ describe("gameDisplayName", () => {
     expect(gameDisplayName("whale-city", "en")).toBe("City on a Whale");
     expect(gameDisplayName("steel-dock", "fr")).toBe("Opération Quai d'acier");
     expect(gameDisplayName("seodang-nap", "ja")).toBe("書堂でこっそり居眠り");
+    expect(gameDisplayName("inwang-after-rain", "es")).toBe("Inwang tras la lluvia");
   });
 
   it("localizes difficulty, puzzle size and aim-trainer dimensions", () => {
