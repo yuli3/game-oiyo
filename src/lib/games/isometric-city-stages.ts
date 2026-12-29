@@ -1,0 +1,842 @@
+import {
+  BUILD_COST,
+  GRID_SIZE,
+  SAVE_VERSION,
+  cellIndex,
+  citySummary,
+  connectedRoadCount,
+  getCell,
+  hasAdjacentRoad,
+  homesByPark,
+  inBounds,
+  isBuilding,
+  placeCell,
+  simulateCity,
+  upgradeCell,
+  upgradeCost,
+  weatherAt,
+  type BuildTool,
+  type BuildableKind,
+  type CityCell,
+  type CityState,
+  type GridPoint,
+  type PlaceResult,
+} from "./isometric-city";
+import { freshVariant, turnCell } from "./stage-variety";
+import {
+  FUSS_AFTER_MINUTES,
+  FUSS_FUNDS,
+  FUSS_SCORE,
+  FUSS_WISH,
+  comboTip,
+  countKind,
+  fussProgress,
+  isGoodNeighborSpot,
+  planFuss,
+  type CityFuss,
+} from "./isometric-city-fuss";
+
+/**
+ * Progressive 12-stage urban planning campaign for Isometric City v2.
+ * Each play rolls a fresh seed (or replays a shared ?stage=N&seed=S challenge link),
+ * producing a randomized, fully connected starter district with escalating targets
+ * and a strict day budget so planning matters while Stage 1 remains clearable in <1 min.
+ */
+
+export const CITY_STAGE_COUNT = 12;
+export const CITY_MAX_SEED = 999_999;
+
+export type StageChapter = 0 | 1 | 2;
+export type StageRank = "S" | "A" | "B" | "C" | "F";
+
+export type StageObjectiveMetric =
+  | "population"
+  | "jobs"
+  | "happiness"
+  | "parkHomes"
+  | "parkLevels"
+  | "civicLevels"
+  | "powerPlants"
+  | "maxLevelBuildings"
+  | "hourlyBalance"
+  | "powerRatio";
+
+export interface StageObjective {
+  readonly metric: StageObjectiveMetric;
+  readonly target: number;
+}
+
+export interface CityStageBlueprint {
+  readonly stage: number;
+  readonly chapter: StageChapter;
+  readonly dayLimit: number;
+  readonly startingFunds: number;
+  readonly startingPop: number;
+  readonly startMinute: number;
+  readonly starterCounts: {
+    readonly residential: number;
+    readonly commercial: number;
+    readonly park: number;
+    readonly civic: number;
+    readonly power: number;
+    readonly lv2Res?: number;
+  };
+  readonly objectives: readonly StageObjective[];
+}
+
+export interface CityStageSpec extends CityStageBlueprint {
+  readonly seed: number;
+  readonly hintCell: GridPoint;
+}
+
+export interface CityStageRun {
+  readonly spec: CityStageSpec;
+  readonly city: CityState;
+  readonly phase: "playing" | "cleared" | "failed";
+  readonly elapsedMinutes: number;
+  readonly actions: number;
+  readonly builtCount: number;
+  readonly upgradedCount: number;
+  readonly score: number;
+  readonly stars: 0 | 1 | 2 | 3;
+  readonly rank: StageRank;
+  readonly failReason: "time" | null;
+  /** 이 단계에 찾아오는 엉뚱한 손님. */
+  readonly fuss: CityFuss;
+  /** 이웃 덕을 보는 자리에 잇달아 지은 수. */
+  readonly combo: number;
+}
+
+export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
+  {
+    stage: 1,
+    chapter: 0,
+    dayLimit: 4,
+    startingFunds: 3_200,
+    startingPop: 92,
+    startMinute: 8 * 60,
+    starterCounts: { residential: 4, commercial: 3, park: 1, civic: 0, power: 1 },
+    objectives: [
+      { metric: "population", target: 165 },
+      { metric: "parkLevels", target: 2 },
+    ],
+  },
+  {
+    stage: 2,
+    chapter: 0,
+    dayLimit: 5,
+    startingFunds: 3_800,
+    startingPop: 110,
+    startMinute: 9 * 60 + 30,
+    starterCounts: { residential: 5, commercial: 2, park: 1, civic: 0, power: 1 },
+    objectives: [
+      { metric: "population", target: 210 },
+      { metric: "jobs", target: 180 },
+      { metric: "happiness", target: 65 },
+    ],
+  },
+  {
+    stage: 3,
+    chapter: 0,
+    dayLimit: 4,
+    startingFunds: 4_400,
+    startingPop: 118,
+    startMinute: 11 * 60,
+    starterCounts: { residential: 5, commercial: 3, park: 1, civic: 0, power: 1 },
+    objectives: [
+      { metric: "population", target: 250 },
+      { metric: "parkLevels", target: 5 },
+      { metric: "parkHomes", target: 5 },
+      { metric: "happiness", target: 74 },
+    ],
+  },
+  {
+    stage: 4,
+    chapter: 0,
+    dayLimit: 5,
+    startingFunds: 5_200,
+    startingPop: 138,
+    startMinute: 15 * 60 + 30,
+    starterCounts: { residential: 6, commercial: 4, park: 2, civic: 0, power: 1 },
+    objectives: [
+      { metric: "population", target: 310 },
+      { metric: "jobs", target: 260 },
+      { metric: "powerPlants", target: 2 },
+      { metric: "powerRatio", target: 100 },
+    ],
+  },
+  {
+    stage: 5,
+    chapter: 1,
+    dayLimit: 4,
+    startingFunds: 6_000,
+    startingPop: 152,
+    startMinute: 16 * 60 + 45,
+    starterCounts: { residential: 6, commercial: 4, park: 2, civic: 0, power: 1, lv2Res: 1 },
+    objectives: [
+      { metric: "population", target: 360 },
+      { metric: "maxLevelBuildings", target: 2 },
+      { metric: "happiness", target: 72 },
+    ],
+  },
+  {
+    stage: 6,
+    chapter: 1,
+    dayLimit: 5,
+    startingFunds: 6_400,
+    startingPop: 162,
+    startMinute: 7 * 60 + 15,
+    starterCounts: { residential: 6, commercial: 4, park: 2, civic: 0, power: 1 },
+    objectives: [
+      { metric: "population", target: 420 },
+      { metric: "civicLevels", target: 2 },
+      { metric: "jobs", target: 340 },
+      { metric: "parkHomes", target: 8 },
+      { metric: "happiness", target: 76 },
+    ],
+  },
+  {
+    stage: 7,
+    chapter: 1,
+    dayLimit: 4,
+    startingFunds: 5_800,
+    startingPop: 174,
+    startMinute: 17 * 60 + 30,
+    starterCounts: { residential: 7, commercial: 4, park: 2, civic: 1, power: 1 },
+    objectives: [
+      { metric: "population", target: 480 },
+      { metric: "hourlyBalance", target: 65 },
+      { metric: "happiness", target: 74 },
+      { metric: "powerRatio", target: 100 },
+    ],
+  },
+  {
+    stage: 8,
+    chapter: 1,
+    dayLimit: 7,
+    startingFunds: 6_800,
+    startingPop: 184,
+    startMinute: 13 * 60,
+    starterCounts: { residential: 7, commercial: 4, park: 2, civic: 1, power: 1 },
+    objectives: [
+      { metric: "population", target: 540 },
+      { metric: "jobs", target: 460 },
+      { metric: "maxLevelBuildings", target: 4 },
+      { metric: "happiness", target: 75 },
+    ],
+  },
+  {
+    stage: 9,
+    chapter: 2,
+    dayLimit: 5,
+    startingFunds: 7_400,
+    startingPop: 196,
+    startMinute: 6 * 60 + 40,
+    starterCounts: { residential: 7, commercial: 5, park: 2, civic: 1, power: 1 },
+    objectives: [
+      { metric: "population", target: 620 },
+      { metric: "parkLevels", target: 8 },
+      { metric: "parkHomes", target: 11 },
+      { metric: "happiness", target: 82 },
+      { metric: "powerRatio", target: 100 },
+    ],
+  },
+  {
+    stage: 10,
+    chapter: 2,
+    dayLimit: 7,
+    startingFunds: 8_200,
+    startingPop: 210,
+    startMinute: 18 * 60 + 15,
+    starterCounts: { residential: 8, commercial: 5, park: 2, civic: 1, power: 2 },
+    objectives: [
+      { metric: "population", target: 720 },
+      { metric: "maxLevelBuildings", target: 7 },
+      { metric: "parkHomes", target: 13 },
+      { metric: "happiness", target: 78 },
+    ],
+  },
+  {
+    stage: 11,
+    chapter: 2,
+    dayLimit: 6.5,
+    startingFunds: 8_800,
+    startingPop: 224,
+    startMinute: 20 * 60,
+    starterCounts: { residential: 8, commercial: 5, park: 3, civic: 1, power: 2 },
+    objectives: [
+      { metric: "population", target: 840 },
+      { metric: "powerPlants", target: 3 },
+      { metric: "civicLevels", target: 4 },
+      { metric: "parkHomes", target: 13 },
+      { metric: "happiness", target: 80 },
+    ],
+  },
+  {
+    stage: 12,
+    chapter: 2,
+    dayLimit: 7.5,
+    startingFunds: 9_600,
+    startingPop: 242,
+    startMinute: 17 * 60,
+    starterCounts: { residential: 8, commercial: 6, park: 3, civic: 2, power: 2, lv2Res: 2 },
+    objectives: [
+      { metric: "population", target: 980 },
+      { metric: "jobs", target: 720 },
+      { metric: "maxLevelBuildings", target: 10 },
+      { metric: "happiness", target: 84 },
+      { metric: "parkHomes", target: 9 },
+    ],
+  },
+];
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+export function normalizeSeed(seed?: number | null): number {
+  if (typeof seed === "number" && Number.isFinite(seed) && seed > 0) {
+    return (Math.floor(seed) % CITY_MAX_SEED) || 1;
+  }
+  return (freshVariant() % CITY_MAX_SEED) + 1;
+}
+
+export function clampStageNumber(stage: number): number {
+  if (!Number.isFinite(stage)) return 1;
+  return Math.max(1, Math.min(CITY_STAGE_COUNT, Math.floor(stage)));
+}
+
+export function getStageBlueprint(stageNumber: number): CityStageBlueprint {
+  return CITY_STAGE_BLUEPRINTS[clampStageNumber(stageNumber) - 1]!;
+}
+
+/**
+ * Generates a randomized, always-connected starter city for `(stageNumber, seed)`.
+ * Same `(stageNumber, seed)` always yields the exact same city so challenge links match.
+ */
+export function buildStageSetup(stageNumber: number, seed?: number): { spec: CityStageSpec; city: CityState } {
+  const blueprint = getStageBlueprint(stageNumber);
+  const resolvedSeed = normalizeSeed(seed);
+  const rand = mulberry32((blueprint.stage * 2654435761) ^ (resolvedSeed * 1597334677));
+  const turn = Math.floor(rand() * 8) & 7;
+
+  const cells: CityCell[] = Array.from({ length: GRID_SIZE * GRID_SIZE }, (_, idx) => ({
+    x: idx % GRID_SIZE,
+    z: Math.floor(idx / GRID_SIZE),
+    kind: "grass",
+    level: 0,
+    placedAt: 0,
+  }));
+
+  const putTurned = (kind: BuildableKind, x: number, z: number, level = 1) => {
+    if (!inBounds(x, z)) return;
+    const at = turnCell(cellIndex(x, z), GRID_SIZE, turn);
+    const tx = at % GRID_SIZE;
+    const tz = Math.floor(at / GRID_SIZE);
+    cells[at] = { x: tx, z: tz, kind, level, placedAt: 0 };
+  };
+
+  // Pick 3 vertical and 3 horizontal arterial avenues with randomized offsets while keeping clean blocks.
+  const vLines = [
+    2 + Math.floor(rand() * 2),
+    7 + Math.floor(rand() * 3),
+    13 + Math.floor(rand() * 3),
+  ];
+  const hLines = [
+    2 + Math.floor(rand() * 2),
+    7 + Math.floor(rand() * 3),
+    13 + Math.floor(rand() * 3),
+  ];
+
+  for (const x of vLines) {
+    for (let z = 0; z < GRID_SIZE; z += 1) putTurned("road", x, z);
+  }
+  for (const z of hLines) {
+    for (let x = 0; x < GRID_SIZE; x += 1) putTurned("road", x, z);
+  }
+
+  // Optional short connector street on higher stages for extra visual variety.
+  if (blueprint.stage >= 3 && rand() > 0.35) {
+    const midX = vLines[0] + 2;
+    if (midX < vLines[1] - 1) {
+      for (let z = hLines[0]; z <= hLines[1]; z += 1) putTurned("road", midX, z);
+    }
+  }
+
+  const baseState: CityState = {
+    version: SAVE_VERSION,
+    cells,
+    funds: blueprint.startingFunds,
+    population: blueprint.startingPop,
+    day: 1,
+    minuteOfDay: blueprint.startMinute,
+    speed: 2,
+    weather: weatherAt(1, blueprint.startMinute),
+    revision: 0,
+  };
+
+  // Collect all grass lots adjacent to roads, preferring central lots first.
+  const candidates: GridPoint[] = [];
+  for (let z = 1; z < GRID_SIZE - 1; z += 1) {
+    for (let x = 1; x < GRID_SIZE - 1; x += 1) {
+      const cell = getCell(baseState, x, z);
+      if (cell?.kind === "grass" && hasAdjacentRoad(baseState, x, z)) {
+        candidates.push({ x, z });
+      }
+    }
+  }
+
+  // Shuffle deterministically, keeping central lots toward the front.
+  for (let i = candidates.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    [candidates[i], candidates[j]] = [candidates[j]!, candidates[i]!];
+  }
+  candidates.sort((a, b) => {
+    const da = Math.abs(a.x - 8.5) + Math.abs(a.z - 8.5) + rand() * 3.5;
+    const db = Math.abs(b.x - 8.5) + Math.abs(b.z - 8.5) + rand() * 3.5;
+    return da - db;
+  });
+
+  const used = new Set<number>();
+  const takeLot = (preferEdge = false): GridPoint | null => {
+    if (preferEdge) {
+      for (let i = candidates.length - 1; i >= 0; i -= 1) {
+        const pt = candidates[i]!;
+        const idx = cellIndex(pt.x, pt.z);
+        if (!used.has(idx)) {
+          used.add(idx);
+          return pt;
+        }
+      }
+    }
+    for (const pt of candidates) {
+      const idx = cellIndex(pt.x, pt.z);
+      if (!used.has(idx)) {
+        used.add(idx);
+        return pt;
+      }
+    }
+    return null;
+  };
+
+  const assign = (kind: BuildableKind, count: number, level = 1, preferEdge = false) => {
+    for (let i = 0; i < count; i += 1) {
+      const pt = takeLot(preferEdge);
+      if (!pt) break;
+      const idx = cellIndex(pt.x, pt.z);
+      cells[idx] = { x: pt.x, z: pt.z, kind, level, placedAt: 0 };
+    }
+  };
+
+  const sc = blueprint.starterCounts;
+  const lv2Res = Math.min(sc.lv2Res ?? 0, sc.residential);
+  assign("power", sc.power, 1, true);
+  assign("residential", lv2Res, 2, false);
+  assign("residential", sc.residential - lv2Res, 1, false);
+  assign("commercial", sc.commercial, 1, false);
+  assign("park", sc.park, 1, false);
+  assign("civic", sc.civic, 1, false);
+
+  // Pick a prominent road-adjacent empty grass lot near the center for the first-minute onboarding beacon.
+  const hintCell = takeLot(false) ?? { x: 4, z: 4 };
+
+  // Guarantee initial weather is clear on Stage 1 for bright first-minute readability.
+  const city: CityState = {
+    ...baseState,
+    weather: blueprint.stage === 1 ? "clear" : baseState.weather,
+  };
+
+  const spec: CityStageSpec = {
+    ...blueprint,
+    seed: resolvedSeed,
+    hintCell,
+  };
+
+  return { spec, city };
+}
+
+export function stageObjectiveValue(city: CityState, metric: StageObjectiveMetric): number {
+  const summary = citySummary(city);
+  switch (metric) {
+    case "population":
+      return summary.population;
+    case "jobs":
+      return summary.jobs;
+    case "happiness":
+      return summary.happiness;
+    case "hourlyBalance":
+      return Math.round(summary.hourlyBalance);
+    case "powerRatio":
+      return Math.round(summary.powerRatio * 100);
+    case "parkHomes":
+      return homesByPark(city);
+    case "parkLevels":
+    case "civicLevels":
+    case "powerPlants":
+    case "maxLevelBuildings": {
+      let total = 0;
+      for (const cell of city.cells) {
+        if (!isBuilding(cell.kind)) continue;
+        if (metric === "parkLevels" && cell.kind === "park") total += cell.level;
+        else if (metric === "civicLevels" && cell.kind === "civic") total += cell.level;
+        else if (metric === "powerPlants" && cell.kind === "power") total += 1;
+        else if (metric === "maxLevelBuildings" && cell.level >= 3) total += 1;
+      }
+      return total;
+    }
+  }
+}
+
+export function isObjectiveMet(city: CityState, objective: StageObjective): boolean {
+  return stageObjectiveValue(city, objective.metric) >= objective.target;
+}
+
+export function allStageObjectivesMet(city: CityState, spec: CityStageSpec): boolean {
+  return spec.objectives.every((obj) => isObjectiveMet(city, obj));
+}
+
+export function stageDayLimitMinutes(spec: CityStageSpec): number {
+  return spec.dayLimit * 1_440;
+}
+
+export function scoreStageClear(run: Pick<CityStageRun, "spec" | "city" | "elapsedMinutes">): {
+  score: number;
+  stars: 1 | 2 | 3;
+  rank: Exclude<StageRank, "F">;
+} {
+  const summary = citySummary(run.city);
+  const limitMinutes = stageDayLimitMinutes(run.spec);
+  const timeLeftRatio = Math.max(0, Math.min(1, (limitMinutes - run.elapsedMinutes) / limitMinutes));
+  const base = 1_000 + run.spec.stage * 250;
+  const popBonus = Math.round(summary.population * 1.4);
+  const happyBonus = Math.round(summary.happiness * 12);
+  const fundsBonus = Math.round(Math.min(run.city.funds, 30_000) * 0.08);
+  const speedBonus = Math.round(timeLeftRatio * 1_600);
+  const score = base + popBonus + happyBonus + fundsBonus + speedBonus;
+
+  let stars: 1 | 2 | 3 = 1;
+  if (timeLeftRatio >= 0.35 && summary.happiness >= 75 && summary.powerRatio >= 0.99) {
+    stars = 3;
+  } else if (timeLeftRatio >= 0.15 && summary.happiness >= 65) {
+    stars = 2;
+  }
+
+  let rank: Exclude<StageRank, "F"> = "C";
+  if (stars === 3 && timeLeftRatio >= 0.42) rank = "S";
+  else if (stars === 3 || (stars === 2 && timeLeftRatio >= 0.22)) rank = "A";
+  else if (stars >= 2 || timeLeftRatio >= 0.08) rank = "B";
+
+  return { score, stars, rank };
+}
+
+export function startStageRun(stageNumber: number, seed?: number): CityStageRun {
+  const { spec, city } = buildStageSetup(stageNumber, seed);
+  return {
+    spec,
+    city,
+    phase: "playing",
+    fuss: planFuss(spec.stage, spec.seed, city),
+    combo: 0,
+    elapsedMinutes: 0,
+    actions: 0,
+    builtCount: 0,
+    upgradedCount: 0,
+    score: 0,
+    stars: 0,
+    rank: "F",
+    failReason: null,
+  };
+}
+
+/** 손님이 올 때가 됐는지, 부탁을 다 들어줬는지 본다. 단계를 깨는 조건에는 끼지 않는다. */
+function advanceFuss(run: CityStageRun): CityStageRun {
+  const { fuss } = run;
+  if (fuss.state === "waiting" && run.elapsedMinutes >= FUSS_AFTER_MINUTES && run.builtCount >= 2) {
+    return { ...run, fuss: { ...fuss, state: "active", base: countKind(run.city, FUSS_WISH[fuss.kind].build) } };
+  }
+  if (fuss.state === "active" && fussProgress(fuss, run.city) >= FUSS_WISH[fuss.kind].count) {
+    return {
+      ...run,
+      fuss: { ...fuss, state: "done" },
+      city: { ...run.city, funds: run.city.funds + FUSS_FUNDS },
+    };
+  }
+  return run;
+}
+
+function evaluateRunPhase(before: CityStageRun): CityStageRun {
+  if (before.phase !== "playing") return before;
+  const run = advanceFuss(before);
+  if (allStageObjectivesMet(run.city, run.spec)) {
+    const scored = scoreStageClear(run);
+    return {
+      ...run,
+      phase: "cleared",
+      score: scored.score + (run.fuss.state === "done" ? FUSS_SCORE : 0),
+      stars: scored.stars,
+      rank: scored.rank,
+      failReason: null,
+    };
+  }
+  if (run.elapsedMinutes >= stageDayLimitMinutes(run.spec)) {
+    return {
+      ...run,
+      phase: "failed",
+      score: Math.max(0, Math.round(citySummary(run.city).population * 2)),
+      stars: 0,
+      rank: "F",
+      failReason: "time",
+    };
+  }
+  return run;
+}
+
+export function applyStagePlace(
+  run: CityStageRun,
+  tool: BuildTool,
+  x: number,
+  z: number,
+): { run: CityStageRun; result: PlaceResult } {
+  if (run.phase !== "playing") {
+    return { run, result: { ok: false, reason: "bounds", state: run.city, cost: 0 } };
+  }
+  const result = placeCell(run.city, tool, x, z);
+  if (!result.ok) return { run, result };
+  const combo =
+    tool === "road" || tool === "bulldoze" ? run.combo : isGoodNeighborSpot(run.city, tool, x, z) ? run.combo + 1 : 0;
+  const tip = combo > run.combo ? comboTip(combo) : 0;
+  const next: CityStageRun = {
+    ...run,
+    combo,
+    city: tip > 0 ? { ...result.state, funds: result.state.funds + tip } : result.state,
+    actions: run.actions + 1,
+    builtCount: tool === "bulldoze" ? run.builtCount : run.builtCount + 1,
+  };
+  return { run: evaluateRunPhase(next), result };
+}
+
+export function applyStageUpgrade(
+  run: CityStageRun,
+  x: number,
+  z: number,
+): { run: CityStageRun; result: PlaceResult } {
+  if (run.phase !== "playing") {
+    return { run, result: { ok: false, reason: "bounds", state: run.city, cost: 0 } };
+  }
+  const result = upgradeCell(run.city, x, z);
+  if (!result.ok) return { run, result };
+  const next: CityStageRun = {
+    ...run,
+    city: result.state,
+    actions: run.actions + 1,
+    upgradedCount: run.upgradedCount + 1,
+  };
+  return { run: evaluateRunPhase(next), result };
+}
+
+export function tickStageRun(run: CityStageRun, realSeconds: number): CityStageRun {
+  if (run.phase !== "playing" || run.city.speed === 0 || realSeconds <= 0) return run;
+  const gameMinutes = realSeconds * run.city.speed * 10;
+  const nextCity = simulateCity(run.city, realSeconds);
+  return evaluateRunPhase({
+    ...run,
+    city: nextCity,
+    elapsedMinutes: run.elapsedMinutes + gameMinutes,
+  });
+}
+
+export function buildChallengeQuery(stageNumber: number, seed: number): string {
+  return `?stage=${clampStageNumber(stageNumber)}&seed=${normalizeSeed(seed)}`;
+}
+
+export function parseChallengeQuery(search: string): { stage: number | null; seed: number | null } {
+  try {
+    const params = new URLSearchParams(search);
+    const rawStage = params.get("stage");
+    const rawSeed = params.get("seed");
+    const stageNum = rawStage ? Number(rawStage) : Number.NaN;
+    const seedNum = rawSeed ? Number(rawSeed) : Number.NaN;
+    const stage = Number.isInteger(stageNum) && stageNum >= 1 && stageNum <= CITY_STAGE_COUNT ? stageNum : null;
+    const seed = Number.isInteger(seedNum) && seedNum >= 1 && seedNum <= CITY_MAX_SEED ? seedNum : null;
+    return { stage, seed };
+  } catch {
+    return { stage: null, seed: null };
+  }
+}
+
+/**
+ * Rule-driven urban planner bot used in `isometric-city-bot.test.ts` to verify every
+ * stage across randomized seeds is clearable through the exact same rules players use.
+ */
+export function chooseCityBotAction(run: CityStageRun, placement: "smart" | "careless" = "smart"):
+  | { type: "place"; tool: BuildableKind; x: number; z: number }
+  | { type: "upgrade"; x: number; z: number }
+  | { type: "wait" } {
+  if (run.phase !== "playing") return { type: "wait" };
+  const { city, spec } = run;
+  const summary = citySummary(city);
+
+  const touchesPark = (x: number, z: number): boolean => {
+    for (let dz = -1; dz <= 1; dz += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) if (getCell(city, x + dx, z + dz)?.kind === "park") return true;
+    }
+    return false;
+  };
+
+  const lotValue = (tool: BuildableKind, x: number, z: number): number => {
+    if (placement === "careless") return 0;
+    const around = { residential: 0, park: 0, commercial: 0, power: 0 };
+    let homesWithoutPark = 0;
+    for (let dz = -1; dz <= 1; dz += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        const kind = getCell(city, x + dx, z + dz)?.kind;
+        if (kind && kind in around && (dx !== 0 || dz !== 0)) around[kind as keyof typeof around] += 1;
+        if (kind === "residential" && (dx !== 0 || dz !== 0) && !touchesPark(x + dx, z + dz)) homesWithoutPark += 1;
+      }
+    }
+    if (tool === "residential") return Math.min(2, around.park) * 30 + Math.min(1, around.commercial) * 12 - around.power * 80;
+    if (tool === "commercial") return Math.min(3, around.residential) * 30;
+    if (tool === "park") return homesWithoutPark * 40 + around.residential * 10;
+    if (tool === "civic") return Math.min(4, around.residential) * 25;
+    if (tool === "power") return -around.residential * 80 - around.commercial * 5;
+    return 0;
+  };
+
+  const findEmptyLot = (tool: BuildableKind): GridPoint | null => {
+    let best: GridPoint | null = null;
+    let bestScore = -Infinity;
+    for (let z = 0; z < GRID_SIZE; z += 1) {
+      for (let x = 0; x < GRID_SIZE; x += 1) {
+        const cell = getCell(city, x, z);
+        if (cell?.kind !== "grass" || !hasAdjacentRoad(city, x, z)) continue;
+        // Prefer central well-connected lots.
+        const dist = Math.abs(x - 8.5) + Math.abs(z - 8.5);
+        const s = 30 - dist + lotValue(tool, x, z);
+        if (s > bestScore) {
+          bestScore = s;
+          best = { x, z };
+        }
+      }
+    }
+    return best;
+  };
+
+  const tryPlace = (tool: BuildableKind): { type: "place"; tool: BuildableKind; x: number; z: number } | null => {
+    if (city.funds < BUILD_COST[tool]) return null;
+    const lot = findEmptyLot(tool);
+    if (!lot) return null;
+    return { type: "place", tool, x: lot.x, z: lot.z };
+  };
+
+  const tryUpgrade = (
+    preferredKinds: readonly BuildableKind[],
+    preferHigherLevel = false,
+  ): { type: "upgrade"; x: number; z: number } | null => {
+    let best: CityCell | null = null;
+    let bestKey = Infinity;
+    for (const cell of city.cells) {
+      if (!isBuilding(cell.kind) || cell.level >= 3) continue;
+      if (!preferredKinds.includes(cell.kind)) continue;
+      const cost = upgradeCost(cell);
+      const key = preferHigherLevel ? (3 - cell.level) * 100_000 + cost : cost;
+      if (key < bestKey) {
+        best = cell;
+        bestKey = key;
+      }
+    }
+    if (!best) return null;
+    return upgradeCost(best) <= city.funds ? { type: "upgrade", x: best.x, z: best.z } : null;
+  };
+
+  // 1. Secure power before brownouts (only spend on new plant when headroom is genuinely low or required).
+  const powerObjective = spec.objectives.find((o) => o.metric === "powerPlants");
+  const needPowerCount = powerObjective && stageObjectiveValue(city, "powerPlants") < powerObjective.target;
+  if (summary.powerCapacity < summary.powerDemand + 18 || (needPowerCount && city.funds >= BUILD_COST.power)) {
+    const p = tryPlace("power");
+    if (p) return p;
+    const u = tryUpgrade(["power"]);
+    if (u) return u;
+    if (summary.powerCapacity <= summary.powerDemand) return { type: "wait" };
+  }
+
+  // 2. Check target goals and prioritize bottlenecks.
+  const targetPop = spec.objectives.find((o) => o.metric === "population")?.target ?? 0;
+  const targetJobs = spec.objectives.find((o) => o.metric === "jobs")?.target ?? 0;
+  const targetParks = spec.objectives.find((o) => o.metric === "parkLevels")?.target ?? 0;
+  const targetCivic = spec.objectives.find((o) => o.metric === "civicLevels")?.target ?? 0;
+  const targetHappy = spec.objectives.find((o) => o.metric === "happiness")?.target ?? 65;
+  const targetMaxLv = spec.objectives.find((o) => o.metric === "maxLevelBuildings")?.target ?? 0;
+  const targetBalance = spec.objectives.find((o) => o.metric === "hourlyBalance")?.target ?? 0;
+
+  const needPopCap = Math.max(targetPop + 55, targetBalance > 0 ? targetBalance * 4.5 : 0);
+  const needJobs = Math.max(targetJobs, Math.ceil((needPopCap - 36) / 1.72) + 25);
+
+  // 3. Keep happiness above 64 so population growth stays in the fast regime (>= 62).
+  if (summary.happiness < 64) {
+    const p = tryPlace("park");
+    return p ?? { type: "wait" };
+  }
+
+  // 4. Grow population capacity & jobs in balance early (cheapest Lv1 lots first for maximum growth per dollar).
+  const needMorePop = summary.populationCapacity < needPopCap;
+  const needMoreJobs = summary.jobs < needJobs;
+  if (needMorePop && summary.jobs * 1.68 + 36 >= summary.populationCapacity) {
+    const r = tryPlace("residential") ?? tryUpgrade(["residential"], targetMaxLv > 0);
+    return r ?? { type: "wait" };
+  }
+
+  if (needMoreJobs) {
+    const c = tryPlace("commercial") ?? tryUpgrade(["commercial"], targetMaxLv > 0);
+    return c ?? { type: "wait" };
+  }
+
+  // 5. Meet park & civic & happiness targets.
+  if (targetParks > 0 && stageObjectiveValue(city, "parkLevels") < targetParks) {
+    return tryPlace("park") ?? tryUpgrade(["park"], targetMaxLv > 0) ?? { type: "wait" };
+  }
+  const targetParkHomes = spec.objectives.find((o) => o.metric === "parkHomes")?.target ?? 0;
+  if (stageObjectiveValue(city, "parkHomes") < targetParkHomes) {
+    return tryPlace("park") ?? { type: "wait" };
+  }
+  if (targetCivic > 0 && stageObjectiveValue(city, "civicLevels") < targetCivic) {
+    return tryPlace("civic") ?? tryUpgrade(["civic"], targetMaxLv > 0) ?? { type: "wait" };
+  }
+  if (summary.happiness < targetHappy) {
+    return tryPlace("park") ?? tryPlace("civic") ?? tryUpgrade(["park", "civic"], targetMaxLv > 0) ?? { type: "wait" };
+  }
+
+  // 6. Meet Level-3 skyscraper / building targets (always push Lv2 -> Lv3 first, cheapest kinds like park/res first).
+  if (targetMaxLv > 0 && stageObjectiveValue(city, "maxLevelBuildings") < targetMaxLv) {
+    return tryUpgrade(["park", "residential", "commercial", "civic"], true) ?? { type: "wait" };
+  }
+
+  // 7. Extra residential / commercial buffer to push population past target rapidly.
+  if (summary.population < targetPop && summary.populationCapacity < targetPop * 1.45) {
+    const r = tryPlace("residential") ?? tryUpgrade(["residential"]);
+    if (r) return r;
+  }
+  if (targetBalance > 0 && summary.hourlyBalance < targetBalance) {
+    if (summary.jobs * 1.65 + 36 < summary.populationCapacity) {
+      const c = tryPlace("commercial") ?? tryUpgrade(["commercial"]);
+      if (c) return c;
+    } else {
+      const r = tryPlace("residential") ?? tryUpgrade(["residential"]);
+      if (r) return r;
+    }
+  }
+
+  // 8. Ensure road network remains connected if somehow disconnected.
+  if (connectedRoadCount(city) < summary.roadCells) {
+    const road = tryPlace("road");
+    if (road) return road;
+  }
+
+  return { type: "wait" };
+}

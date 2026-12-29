@@ -1,0 +1,47 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { locales } from "../../lib/i18n";
+import IsometricCity from "./IsometricCity";
+
+describe("IsometricCity v2 server render & contracts", () => {
+  it("renders cleanly in all 6 locales with no Korean leaking outside ko", () => {
+    for (const locale of locales) {
+      const html = renderToString(<IsometricCity locale={locale} />);
+      expect(html, locale).toContain("<canvas");
+      expect(html, locale).toContain("data-game-surface");
+      if (locale !== "ko") {
+        expect(/[가-힣]/.test(html), locale).toBe(false);
+      }
+    }
+  });
+
+  it("enforces a 44px touch floor and press feedback on every rendered button", () => {
+    const html = renderToString(<IsometricCity locale="ko" />);
+    const buttons = html.match(/<button[^>]*>/g) ?? [];
+    expect(buttons.length).toBeGreaterThanOrEqual(12);
+    for (const btn of buttons) {
+      expect(btn, btn).toMatch(/min-h-1[1-4]/);
+      expect(btn, btn).toMatch(/active:scale-95/);
+    }
+  });
+
+  it("renders deterministically across repeated SSR passes", () => {
+    expect(renderToString(<IsometricCity locale="ko" />)).toBe(renderToString(<IsometricCity locale="ko" />));
+  });
+
+  it("uses zero Three.js or React Three Fiber imports", () => {
+    const root = process.cwd();
+    const files = [
+      "src/components/games/IsometricCity.tsx",
+      "src/components/games/IsometricCityScene.tsx",
+      "src/lib/games/isometric-city-renderer.ts",
+    ];
+    for (const rel of files) {
+      const src = readFileSync(path.join(root, rel), "utf8");
+      expect(src, rel).not.toMatch(/from\s+["']three["']/);
+      expect(src, rel).not.toMatch(/from\s+["']@react-three\//);
+    }
+  });
+});

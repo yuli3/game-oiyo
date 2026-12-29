@@ -9,7 +9,6 @@ import { pickResultTool, type ToolLink } from "@/lib/games/result-tool-link";
  * Rules that keep it out of the way of play:
  * - at most once per browser session, and never in real fullscreen;
  * - it waits a moment so the game's own result and share buttons come first;
- * - a page that marks its game with `data-hold-result-tool` keeps it away while a run or its result is on screen;
  * - when the page's own result bar sits at the bottom of the screen, it opens at the top instead;
  * - it hides by itself, and the next press anywhere outside it hides it at once,
  *   so starting the next run is never blocked;
@@ -58,9 +57,7 @@ export default function ResultToolNudge() {
     const onRun = () => {
       if (timer || shownThisSession()) return;
       timer = window.setTimeout(() => {
-        timer = 0;
         if (document.fullscreenElement || shownThisSession()) return;
-        if (document.querySelector("[data-hold-result-tool]")) return;
         const { gameId, locale } = gameContextFromPath(location.pathname);
         const pick = pickResultTool(gameId, locale, new Date().getMonth() + 1);
         markShown();

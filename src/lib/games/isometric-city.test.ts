@@ -12,6 +12,7 @@ import {
   jumpToTime,
   parseCitySave,
   placeCell,
+  previewBuild,
   serializeCity,
   simulateCity,
   upgradeCell,
@@ -108,5 +109,33 @@ describe("isometric city simulation and persistence", () => {
     expect(parseCitySave(JSON.stringify({ ...city, cells: city.cells.slice(1) }))).toBeNull();
     const poisoned = { ...city, cells: city.cells.map((cell, i) => i === 0 ? { ...cell, kind: "casino" } : cell) };
     expect(parseCitySave(JSON.stringify(poisoned))).toBeNull();
+  });
+});
+
+describe("isometric city neighbours", () => {
+  it("rewards homes by parks and shops by homes, and punishes homes by power plants", () => {
+    const city = { ...createStarterCity(0), funds: 1_000_000 };
+    const base = previewBuild(city, "residential", 0, 4)!;
+    expect(base.homes).toBe(30);
+    const withPark = placeCell(city, "park", 0, 5).state;
+    const beside = placeCell(placeCell(withPark, "road", 1, 5).state, "park", 0, 5).state;
+    const nearPark = previewBuild(beside, "residential", 0, 4)!;
+    const parked = beside.cells.some((cell) => cell.x === 0 && cell.z === 5 && cell.kind === "park");
+    expect(parked).toBe(true);
+    expect(nearPark.homes).toBeGreaterThan(base.homes);
+
+    const nearPower = previewBuild(placeCell(city, "power", 1, 4).state, "residential", 0, 4)!;
+    expect(nearPower.homes).toBeLessThan(base.homes);
+    expect(nearPower.happiness).toBeLessThan(0);
+
+    const shopAlone = previewBuild(city, "commercial", 0, 4)!;
+    const shopByHome = previewBuild(placeCell(city, "residential", 1, 4).state, "commercial", 0, 4)!;
+    expect(shopByHome.jobs).toBeGreaterThan(shopAlone.jobs);
+  });
+
+  it("previews nothing on a lot where the tool cannot be used, and ignores missing funds", () => {
+    const city = { ...createStarterCity(0), funds: 0 };
+    expect(previewBuild(city, "residential", 0, 0)).toBeNull();
+    expect(previewBuild(city, "residential", 0, 4)).not.toBeNull();
   });
 });
