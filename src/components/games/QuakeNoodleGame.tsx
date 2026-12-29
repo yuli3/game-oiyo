@@ -426,6 +426,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
         });
         over.forEach((f) => f());
       }
+      if (l.phase === "replay") text(c.speed(CATCH_SPEED), w / 2, h - 16 * s, 13, "#cbd5e1", 500);
       burst.step(dt * 1000);
       burst.forEach((q, k) => {
         ctx.globalAlpha = Math.max(0, 1 - k);
@@ -552,11 +553,10 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
 
         {busy && (
           <p className="pointer-events-none absolute inset-x-3 bottom-3 rounded-lg bg-quake-panel/90 px-3 py-2 text-center text-sm font-medium break-keep short:bottom-1 short:py-1 short:text-xs" aria-live="polite">
-            {hint}
+            {hint}<span className="block text-xs font-normal text-quake-dim">{c.speed(CATCH_SPEED)}</span>
           </p>
         )}
 
-        {(busy || phase === "replay") && <p className="pointer-events-none absolute top-2 right-2 rounded-md bg-quake-panel/80 px-2 py-1 text-xs text-quake-dim">{c.speed(CATCH_SPEED)}</p>}
         {phase === "judged" && (
           <div className="pointer-events-none absolute inset-x-3 bottom-3 rounded-lg bg-quake-panel/95 px-3 py-2 text-center" aria-live="assertive">
             <p className="text-lg font-bold">{c.stageClear} <span className="tabular-nums text-quake-warn">+{num(l.points)}</span></p>

@@ -160,7 +160,7 @@ export type Happening =
   | { readonly kind: "soggy"; readonly at: number; readonly cup: number };
 
 export const startShift = (round: CatchRound): Shift => ({
-  round, lids: round.cups.map(() => null), ventUntil: round.cups.map(() => -1), nextS: 0, rattled: round.events.map(() => false),
+  round, lids: round.cups.map(() => null), ventUntil: round.cups.map(() => -Infinity), nextS: 0, rattled: round.events.map(() => false),
 });
 
 export function closeLid(shift: Shift, cup: number, at: number): boolean {
