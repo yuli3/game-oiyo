@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import GameGuide from "../../components/GameGuide.astro";
+import CashflowCliff from "../../components/games/CashflowCliff";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "흑자도산 — 90일 현금흐름 & 운전자본 생존 시뮬레이터",
+    description:
+      "매출과 장부상 순이익은 폭증하는데 왜 통장은 0원이 될까? 매출채권(AR)·선결제 원가(AP)·급여·부가세 폭탄을 실시간 WebGL 2 유체 탱크로 체험하는 CFO 생존 시뮬레이터입니다.",
+  },
+  en: {
+    title: "Cashflow Cliff — 90-Day Profitable Bankruptcy & Working Capital Simulator",
+    description:
+      "Why do fast-growing profitable companies run out of cash? Watch Accounts Receivable lag, upfront COGS, payroll, and VAT collide in a live WebGL 2 hydraulic finance simulator.",
+  },
+  ja: {
+    title: "黒字倒産シミュレーター — 90日キャッシュフロー＆運転資金防衛",
+    description:
+      "売上と帳簿上の利益は急増しているのに口座残高が尽きる「黒字倒産」のメカニズムを、WebGL 2の流体タンクとリアルタイムCFO操作で体感する経営シミュレーターです。",
+  },
+  zh: {
+    title: "黑字倒产 — 90天现金流与营运资金生存模拟器",
+    description:
+      "为什么账面高盈利的高速增长企业会突然资金链断裂？通过 WebGL 2 流体资金舱实时模拟应收账款、预付成本、发薪日与税负冲击。",
+  },
+  fr: {
+    title: "Cashflow Cliff — Simulateur de Trésorerie & BFR 90 Jours",
+    description:
+      "Comprenez comment une entreprise rentable fait faillite par manque de liquidités grâce à un simulateur hydraulique WebGL 2 des créances, stocks et TVA.",
+  },
+  es: {
+    title: "Cashflow Cliff — Simulador de Flujo de Caja y Quiebra Rentable",
+    description:
+      "Experimenta por qué empresas con grandes beneficios quiebran sin efectivo: cobros diferidos, pagos anticipados, nóminas e IVA en un simulador hidráulico WebGL 2.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <CashflowCliff client:load locale={locale} />
+    <GameGuide slug="cashflow-cliff" locale={locale} name={m.title} />
+  </div>
+</BaseLayout>
