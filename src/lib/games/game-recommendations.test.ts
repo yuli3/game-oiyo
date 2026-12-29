@@ -5,7 +5,7 @@ import { locales } from "../i18n";
 
 describe("game-recommendations", () => {
   it("contains all 324 catalog games", () => {
-    expect(Object.keys(CATALOG_GAMES)).toHaveLength(324);
+    expect(Object.keys(CATALOG_GAMES)).toHaveLength(325);
   });
 
   // 2026-11-10: CATALOG_GAMES는 index.astro GAMES의 스냅샷이다. 신작이 index에만

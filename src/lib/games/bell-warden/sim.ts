@@ -214,7 +214,7 @@ export class Sim {
       if (p.st === 'dash' && !p.saved) { p.saved = true; this.stats.perfect += 1; p.flare = Math.min(100, p.flare + 14); p.ward = true; if (this.has('poise')) p.stam = Math.min(this.stamMax(), p.stam + 1); this.emit('dodge', { x: p.x, z: p.z }); }
       return false;
     }
-    dmg = Math.round(dmg * (1 + 0.055 * this.tier) * (this.has('stone') ? 0.78 : 1) * this.s.taken);
+    dmg = Math.round(dmg * (this.tier ? 1 + 0.055 * this.tier : 0.82) * (this.has('stone') ? 0.78 : 1) * this.s.taken);
     p.hp -= dmg; p.inv = 0.75; p.hitT = 0.3; this.stats.hurt += 1; this.stats.taken += dmg; this.stats.combo = 0;
     const d = hyp(p.x - x, p.z - z) || 1; p.vx = ((p.x - x) / d) * 7; p.vz = ((p.z - z) / d) * 7;
     if (p.st !== 'dash') { p.st = 'hit'; p.t = 0; p.q = 0; }

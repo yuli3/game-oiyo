@@ -355,6 +355,82 @@ export const RELEASE_GUIDES: Record<string, GameGuide> = {
       },
     ],
   },
+  "bell-warden": {
+    origin: {
+      ko: "마지막 종지기는 OIYO가 2026년에 만든 3D 던전 액션이에요. ‘빛이 곧 힘’이라는 규칙 하나에서 시작해, 등불을 든 종지기가 저절로 울리는 열두 종을 멈추러 땅 밑으로 내려가는 이야기가 됐어요.",
+      en: "The Last Bell-Warden is a 3D dungeon action game OIYO made in 2026. It grew from one rule, light is strength, into the tale of a warden with a lantern who goes underground to silence twelve bells that ring by themselves.",
+      ja: "最後の鐘守は、OIYOが2026年に作った3Dダンジョンアクションです。「光がそのまま力になる」というひとつの決まりから、灯を持つ鐘守がひとりでに鳴る十二の鐘を止めに地下へ降りる物語になりました。",
+      zh: "最后的守钟人是OIYO于2026年制作的3D地牢动作游戏。它从“光就是力量”这一条规则开始，写成了守钟人提着灯走入地下，让十二口自己鸣响的钟停下来的故事。",
+      fr: "Le Dernier Sonneur est un jeu d’action 3D créé par OIYO en 2026. Il part d’une seule règle, la lumière fait la force, et raconte la descente d’un sonneur, lanterne en main, vers douze cloches qui sonnent toutes seules.",
+      es: "El último campanero es un juego de acción 3D creado por OIYO en 2026. Nació de una sola regla, la luz es fuerza, y cuenta cómo un campanero baja con su farol a callar doce campanas que suenan solas.",
+    },
+    how: {
+      ko: "무기 하나를 고르고 내려가 방마다 두 무리의 적과 보스를 쓰러뜨리세요. 불 켜진 화로 곁의 적은 훨씬 아프게 맞고, 어둠 속의 적은 덜 아파해요. 보스가 불을 끄면 등불을 터뜨리거나 화로를 쳐서 다시 켜세요. 방을 치울 때마다 새 무기, 벼리기, 등불의 힘 가운데 하나를 골라요.",
+      en: "Pick one weapon, go down, and beat two waves and a boss at every bell. Foes standing near a lit brazier take far more damage, and foes in the dark take less. When a boss snuffs the fires, burst your lantern or strike a brazier to light it again. After each fight choose a new weapon, a sharper edge or a power for your lantern.",
+      ja: "武器をひとつ選んで降り、鐘ごとに二組の敵とボスを倒しましょう。火のついた火鉢のそばの敵には大きく効き、暗がりの敵にはあまり効きません。ボスが火を消したら、灯をはじけさせるか火鉢を叩いてつけ直します。戦いのあとは、新しい武器、鍛え、灯の力からひとつを選びます。",
+      zh: "选一件武器下去，在每口钟前击败两拨敌人和一位首领。站在点燃火盆旁的敌人受伤更重，黑暗里的敌人受伤较轻。首领熄灭火焰时，爆发提灯或敲击火盆重新点亮。每场战斗后，从新武器、锻打、提灯之力中选一项。",
+      fr: "Choisissez une arme, descendez et battez à chaque cloche deux vagues et un boss. Les ennemis près d’un brasero allumé souffrent bien plus, ceux dans le noir bien moins. Si un boss éteint les feux, faites éclater la lanterne ou frappez un brasero. Après chaque combat, prenez une arme, un affûtage ou un pouvoir de lanterne.",
+      es: "Elige un arma, baja y vence en cada campana a dos oleadas y un jefe. Los enemigos junto a un brasero encendido sufren mucho más; en la oscuridad, menos. Si un jefe apaga los fuegos, haz estallar el farol o golpea un brasero. Tras cada combate escoge arma nueva, un temple o un poder del farol.",
+    },
+    rules: {
+      ko: [
+        "베기를 이어 누르면 연속 공격이 되고, 마지막 한 방이 가장 세요. 구르는 동안에는 맞지 않아요.",
+        "공격은 모두 바닥에 미리 보여요. 큰 종소리는 기둥 뒤에 숨거나 물결이 닿는 순간 구르면 피할 수 있어요.",
+        "보스가 달려들 때 기둥 앞에서 비키면 기둥에 부딪혀 크게 비틀거려요.",
+        "종은 모두 열둘이고 세 개마다 쉬어 갈 자리가 생겨, 다음에는 거기서 시작할 수 있어요.",
+        "종 하나를 멈출 때마다 자동으로 저장돼요. 찾은 무기는 무기 도감에 남아요.",
+      ],
+      en: [
+        "Keep attacking to chain blows; the last one hits hardest. You cannot be hurt while rolling.",
+        "Every attack shows on the floor first. Hide behind a pillar from the great toll, or roll as the wave reaches you.",
+        "Step aside in front of a pillar when a boss charges and it will crash and stagger.",
+        "There are twelve bells. Every third one becomes a place you can start from next time.",
+        "Your run is saved after each bell, and every weapon you find stays in the armory.",
+      ],
+      ja: [
+        "続けて斬ると連撃になり、最後の一撃がいちばん重いです。転がっている間は当たりません。",
+        "攻撃はすべて先に床に見えます。大きな鐘の音は柱の後ろに隠れるか、波が届く瞬間に転がって避けましょう。",
+        "ボスが突進してきたら柱の前で横によけると、柱にぶつかって大きくよろめきます。",
+        "鐘は全部で十二。三つごとに、次からそこで始められる場所ができます。",
+        "鐘をひとつ止めるたびに自動で保存され、見つけた武器は武器図鑑に残ります。",
+      ],
+      zh: [
+        "连续挥砍会形成连击，最后一下最重。翻滚时不会受伤。",
+        "所有攻击都会先显示在地面上。大钟声可以躲在柱子后，或在波纹到达的瞬间翻滚。",
+        "首领冲撞时在柱子前闪开，它会撞上柱子，踉跄很久。",
+        "一共十二口钟，每过三口就多一处可以直接开始的地方。",
+        "每停下一口钟都会自动保存，找到的武器会留在武器图鉴里。",
+      ],
+      fr: [
+        "Enchaînez les coups : le dernier frappe le plus fort. On ne peut pas être touché pendant une roulade.",
+        "Chaque attaque s’affiche d’abord au sol. Contre le grand glas, abritez-vous derrière un pilier ou roulez quand l’onde arrive.",
+        "Si un boss charge, écartez-vous devant un pilier : il s’y écrase et chancelle.",
+        "Il y a douze cloches. Toutes les trois, vous gagnez un point de départ pour la prochaine fois.",
+        "La partie se sauvegarde après chaque cloche et les armes trouvées restent dans l’armurerie.",
+      ],
+      es: [
+        "Encadena golpes: el último es el más fuerte. Mientras ruedas no pueden herirte.",
+        "Todo ataque se ve antes en el suelo. Ante el gran tañido, cúbrete tras un pilar o rueda cuando llegue la onda.",
+        "Si un jefe embiste, apártate delante de un pilar: chocará y quedará aturdido.",
+        "Hay doce campanas. Cada tres ganas un punto desde el que empezar la próxima vez.",
+        "La partida se guarda tras cada campana y las armas halladas quedan en la armería.",
+      ],
+    },
+    faqs: [
+      {
+        q: { ko: "오늘의 무기는 무엇인가요?", en: "What is the weapon of the day?", ja: "今日の武器とは何ですか？", zh: "什么是今日武器？", fr: "Qu’est-ce que l’arme du jour ?", es: "¿Qué es el arma del día?" },
+        a: { ko: "날마다 자정에 바뀌는 첫 번째 무기예요. 그날 접속한 모두가 같은 무기를 받고, 나머지 두 자루는 판마다 달라요. 무기 겉모습은 160가지이고 이름난 무기 16자루에는 저마다 다른 힘이 붙어 있어요.", en: "It is the first weapon on the rack and it changes at midnight. Everyone gets the same one that day, while the other two differ every run. There are 160 looks to find, and 16 named weapons carry powers of their own.", ja: "武器選びの最初の一本で、毎日0時に変わります。その日は全員が同じ武器を受け取り、残りの二本は毎回違います。姿は160種、名のある16本にはそれぞれ独自の力があります。", zh: "它是武器架上的第一件，每天零点更换。当天所有人拿到的都一样，另外两件每局不同。武器外观共160种，其中16件名器各有独特的力量。", fr: "C’est la première arme du râtelier ; elle change à minuit. Tout le monde reçoit la même ce jour-là, les deux autres varient à chaque partie. Il y a 160 apparences à trouver, dont 16 armes légendaires aux pouvoirs propres.", es: "Es la primera del armero y cambia a medianoche. Ese día es igual para todos; las otras dos varían en cada partida. Hay 160 aspectos por encontrar y 16 armas con nombre y poderes propios." },
+      },
+      {
+        q: { ko: "친구와 같은 판으로 겨룰 수 있나요?", en: "Can a friend play the same run?", ja: "友だちと同じ条件で競えますか？", zh: "可以和朋友玩同一局吗？", fr: "Un ami peut-il jouer la même partie ?", es: "¿Puede un amigo jugar la misma partida?" },
+        a: { ko: "네. 끝 화면의 ‘같은 판 도전 링크’를 보내면 방, 적, 보상 순서가 똑같은 판을 시작하고, 끝나면 점수 차이를 알려 줘요.", en: "Yes. Send the challenge link from the end screen. Your friend starts with the same rooms, foes and rewards, and sees the score gap at the end.", ja: "はい。終了画面の挑戦リンクを送ると、部屋も敵も報酬も同じ条件で始まり、終わると点差が分かります。", zh: "可以。在结算界面发送挑战链接，朋友会从相同的房间、敌人和奖励开始，结束时能看到分差。", fr: "Oui. Envoyez le lien de défi de l’écran de fin : mêmes salles, mêmes ennemis, mêmes récompenses, et l’écart de score s’affiche à la fin.", es: "Sí. Envía el enlace de reto de la pantalla final: mismas salas, enemigos y premios, y al acabar verá la diferencia de puntos." },
+      },
+      {
+        q: { ko: "번쩍임이 눈에 부담스러우면요?", en: "What if the flashes bother my eyes?", ja: "点滅がまぶしいときは？", zh: "闪光让眼睛不舒服怎么办？", fr: "Et si les éclairs me gênent ?", es: "¿Y si me molestan los destellos?" },
+        a: { ko: "멈춤 화면에서 ‘번쩍임 줄이기’를 켜세요. 화면 흔들림과 번쩍임이 줄어요. 기기에서 움직임 줄이기를 켜 두었다면 처음부터 줄어든 상태로 시작해요.", en: "Turn on reduced flashes in the pause menu. It softens screen shake and flashes, and it is already on if your device asks for reduced motion.", ja: "一時停止画面で点滅を抑える設定をオンにしてください。揺れと光が弱まります。端末で視差効果を減らす設定をしていれば、最初から抑えた状態で始まります。", zh: "在暂停界面打开减少闪光，画面晃动和闪光都会减弱。如果设备已开启减少动态效果，一开始就是减弱状态。", fr: "Activez la réduction des éclairs dans le menu pause : secousses et flashs s’adoucissent. C’est déjà actif si votre appareil demande moins d’animations.", es: "Activa la reducción de destellos en la pausa: suaviza temblores y destellos. Ya estará activa si tu dispositivo pide menos movimiento." },
+      },
+    ],
+  },
   "threshing-day": {
     origin: {
       ko: "타작 마당은 OIYO가 2026년에 만든 원터치 리듬 게임입니다. 단원 김홍도의 풍속화 「타작」에서 영감을 받아, 일꾼들이 장단에 맞춰 볏단을 내리치는 가을 마당을 민화풍으로 옮겼습니다.",

@@ -84,7 +84,7 @@ export function forge(r: Rand, w: Weapon, luck = 0): { w: Weapon; got: Forged[] 
     const x = r(), weak = out.pow.filter(([, l]) => l < MAX_POWER);
     if (x < 0.3 && weak.length) { const q = pick(r, weak); q[1] += 1; got.push({ k: 'up', p: q[0], n: q[1] }); }
     else if (x < 0.52 && out.pow.length < 4) { const p = pick(r, POWERS.filter((k) => !out.pow.some(([o]) => o === k))); out.pow.push([p, 1]); got.push({ k: 'new', p }); }
-    else if (x < 0.6 && out.uniq == null) { const f = pick(r, FINISHES.filter((k) => k !== out.finish)); out.finish = f; out.plus += 1; got.push({ k: 'finish', f }, { k: 'plus', n: 1 }); }
+    else if (x < 0.6 && out.uniq == null) { const f = pick(r, FINISHES.filter((k) => k !== out.finish)); const was = worth(out), p0 = out.plus; out.finish = f; do out.plus += 1; while (worth(out) <= was); got.push({ k: 'finish', f }, { k: 'plus', n: out.plus - p0 }); } // a new metal never leaves the weapon weaker
     else { const k = r() < 0.25 ? 2 : 1; out.plus += k; got.push({ k: 'plus', n: k }); }
   }
   return { w: out, got };

@@ -386,6 +386,7 @@ const GAMES: Game[] = [
   { slug: "yut-nori", emoji: "🎋", cat: "board", name: { ko: "윷놀이", en: "Yut Nori", ja: "ユンノリ", zh: "尤茨游戏", fr: "Yut Nori", es: "Yut Nori" } },
   { slug: "snowman-stack", emoji: "⛄", cat: "arcade", name: { ko: "눈사람 쌓기", en: "Snowman Stack", ja: "雪だるま積み", zh: "堆雪人", fr: "Bonhomme en équilibre", es: "Torre de muñecos de nieve" } },
   { slug: "firefly-keeper", emoji: "🏮", cat: "arcade", name: { ko: "반딧불 등지기", en: "Firefly Keeper", ja: "ほたるの灯守り", zh: "萤火守灯人", fr: "Gardien des lucioles", es: "Guardián de luciérnagas" } },
+  { slug: "bell-warden", emoji: "🔔", cat: "arcade", name: { ko: "마지막 종지기", en: "The Last Bell-Warden", ja: "最後の鐘守", zh: "最后的守钟人", fr: "Le Dernier Sonneur", es: "El último campanero" } },
   { slug: "threshing-day", emoji: "🌾", cat: "arcade", name: { ko: "타작 마당", en: "Threshing Day", ja: "脱穀の庭", zh: "打谷场", fr: "Jour de battage", es: "Día de trilla" } },
   { slug: "inwang-after-rain", emoji: "🏔️", cat: "arcade", name: { ko: "인왕 비 갠 뒤", en: "After the Rain on Inwang", ja: "雨上がりの仁王山", zh: "雨后仁王山", fr: "Inwang après la pluie", es: "Inwang tras la lluvia" } },
   { slug: "seodang-nap", emoji: "😴", cat: "arcade", name: { ko: "서당 몰래 졸기", en: "Sneaky Nap at Seodang", ja: "書堂でこっそり居眠り", zh: "书堂偷偷打瞌睡", fr: "Sieste en douce au seodang", es: "Siesta a escondidas en el seodang" } },
@@ -443,6 +444,18 @@ const newReleasesLabel: Record<Locale, { sectionTitle: string; badge: string; su
 const newReleaseLabels = newReleasesLabel[locale] ?? newReleasesLabel.en;
 
 const NEW_RELEASES_CONFIG: Array<{ slug: string; tag: Record<Locale, string>; desc: Record<Locale, string> }> = [
+  {
+    slug: "bell-warden",
+    tag: { ko: "날마다 다른 무기, 3D 던전 액션", en: "3D dungeon action, a new weapon daily", ja: "毎日変わる武器の3Dダンジョン", zh: "每天换武器的3D地牢动作", fr: "Donjon 3D, une arme nouvelle chaque jour", es: "Mazmorra 3D, un arma nueva cada día" },
+    desc: {
+      ko: "등불 빛 안에서 싸우며 열두 종과 네 보스를 멈추는 모험",
+      en: "Fight inside the lamplight through twelve bells and four bosses",
+      ja: "灯の光の中で戦い、十二の鐘と四体のボスを止める",
+      zh: "在灯光里战斗，停下十二口钟与四位首领",
+      fr: "Douze cloches et quatre boss à vaincre dans la lumière",
+      es: "Doce campanas y cuatro jefes, luchando dentro de la luz",
+    },
+  },
   {
     slug: "inwang-after-rain",
     tag: { ko: "수묵화 안개를 문질러 지우기", en: "Rub the mist off an ink painting", ja: "水墨画の霧をこすって消す", zh: "擦去水墨画里的雾", fr: "Effacer la brume d'un lavis", es: "Frota la niebla de una pintura a tinta" },

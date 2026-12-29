@@ -47,6 +47,7 @@ export const GAME_DISPLAY_NAMES: Record<string, LocalizedName> = {
   "orbit-gardener": name("궤도 정원사", "Orbit Gardener", "軌道庭師", "轨道园丁", "Jardinier orbital", "Jardinero orbital"),
   "disaster-control": name("재난 관제실", "Disaster Control", "災害管制室", "灾害控制室", "Centre de crise", "Control de desastres"),
   "whale-city": name("고래 위의 도시", "City on a Whale", "クジラの上の街", "鲸背之城", "La ville sur la baleine", "La ciudad sobre la ballena"),
+  "bell-warden": name("마지막 종지기", "The Last Bell-Warden", "最後の鐘守", "最后的守钟人", "Le Dernier Sonneur", "El último campanero"),
   "threshing-day": name("타작 마당", "Threshing Day", "脱穀の庭", "打谷场", "Jour de battage", "Día de trilla"),
   "inwang-after-rain": name("인왕 비 갠 뒤", "After the Rain on Inwang", "雨上がりの仁王山", "雨后仁王山", "Inwang après la pluie", "Inwang tras la lluvia"),
   "seodang-nap": name("서당 몰래 졸기", "Sneaky Nap at Seodang", "書堂でこっそり居眠り", "书堂偷偷打瞌睡", "Sieste en douce au seodang", "Siesta a escondidas en el seodang"),

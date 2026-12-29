@@ -1,0 +1,33 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BellWarden from "../../components/games/BellWarden";
+import { BELL_COPY } from "../../lib/games/bell-warden/copy";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+import GameGuide from "../../components/GameGuide.astro";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: { title: "마지막 종지기 — 불빛 안에서 싸우는 3D 던전 액션", description: "등불 하나와 무기 하나로 열두 종을 멈추러 내려가세요. 보스 넷, 날마다 바뀌는 오늘의 무기, 모양이 다른 무기 160가지. 할 때마다 방과 적과 보상이 달라지고 자동으로 저장돼요." },
+  en: { title: "The Last Bell-Warden — A 3D Dungeon Action Game Fought in the Light", description: "Take one lantern and one weapon down to silence twelve bells. Four bosses, a new weapon of the day every day, and 160 weapon looks to find. Rooms, foes and rewards change every run, and progress saves itself." },
+  ja: { title: "最後の鐘守 — 光の中で戦う3Dダンジョンアクション", description: "灯ひとつと武器ひとつで、十二の鐘を止めに降りましょう。ボスは四体、武器は毎日変わる「今日の武器」と160種の姿。遊ぶたびに部屋も敵も報酬も変わり、自動で保存されます。" },
+  zh: { title: "最后的守钟人 — 在火光里战斗的3D地牢动作游戏", description: "只带一盏提灯和一件武器，下去让十二口钟停下。四位首领、每天更换的今日武器、160种武器外观。每一局的房间、敌人和奖励都不同，进度自动保存。" },
+  fr: { title: "Le Dernier Sonneur — Un donjon 3D où l’on se bat dans la lumière", description: "Une lanterne, une arme, douze cloches à faire taire. Quatre boss, une arme du jour qui change chaque nuit et 160 armes à découvrir. Salles, ennemis et récompenses changent à chaque partie, avec sauvegarde automatique." },
+  es: { title: "El último campanero — Mazmorra 3D donde se lucha dentro de la luz", description: "Un farol, un arma y doce campanas que hacer callar. Cuatro jefes, un arma del día que cambia cada noche y 160 armas por descubrir. Salas, enemigos y premios cambian en cada partida, con guardado automático." },
+};
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="mx-auto max-w-7xl px-0 py-2 sm:px-4 sm:py-4">
+    <BellWarden client:load locale={locale} copy={BELL_COPY[locale]} />
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="bell-warden" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>
