@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import GameGuide from "../../components/GameGuide.astro";
+import SkylineAtc from "../../components/games/SkylineAtc";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "스카이라인 ATC — 항공관제 레이더 & 활주로 충돌회피 시뮬레이터",
+    description:
+      "실시간 WebGL 2 인광 항공 레이더와 도플러 기상 뇌우 속에서 항공기를 직접 드래그해 ILS 접근 콘으로 유도하고 3NM 수평 분리를 지키는 항공교통관제 시뮬레이터입니다.",
+  },
+  en: {
+    title: "Skyline ATC — Aviation Approach Radar & Runway Separation Simulator",
+    description:
+      "Vector arriving jets into glowing ILS funnels on a live WebGL 2 phosphor TRACON radar, dodge drifting NEXRAD thunderstorms, and maintain 3 NM ICAO separation.",
+  },
+  ja: {
+    title: "スカイラインATC — 航空管制レーダー＆滑走路誘導シミュレーター",
+    description:
+      "WebGL 2の蛍光レーダーとドップラー雷雲の中で航空機を直接ドラッグ誘導し、3NM水平間隔を守りながらILS着陸へ導く進入管制シミュレーターです。",
+  },
+  zh: {
+    title: "天际线 ATC — 航空进近管制雷达与跑道防撞模拟器",
+    description:
+      "在 WebGL 2 荧光进近雷达与多普勒雷暴中直接拖动航班规划航线，保持 3 海里水平间隔并引导客机安全截获 ILS 降落。",
+  },
+  fr: {
+    title: "Skyline ATC — Radar d’Approche Aérienne & Contrôle Piste",
+    description:
+      "Guidez les avions vers les faisceaux ILS sur un radar phosphore WebGL 2, contournez les orages Doppler et maintenez la séparation de 3 NM.",
+  },
+  es: {
+    title: "Skyline ATC — Radar de Control Aéreo y Separación de Pistas",
+    description:
+      "Vectoriza aviones hacia los conos ILS en un radar de fósforo WebGL 2, esquiva tormentas Doppler y mantén la separación de 3 NM.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <SkylineAtc client:load locale={locale} />
+    <GameGuide slug="skyline-atc" locale={locale} name={m.title} />
+  </div>
+</BaseLayout>
