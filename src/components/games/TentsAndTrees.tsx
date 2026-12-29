@@ -1063,13 +1063,7 @@ const TentsAndTrees: React.FC<{ locale?: string }> = ({ locale = 'ko' }) => {
                                             key={`${r}-${c}`}
                                             ref={(node) => { cellRefs.current[index] = node; }} type="button" role="gridcell"
                                             onClick={() => { setActiveCell(index); handleCellClick(r, c); }}
-                                            onPointerDown={(e) => {
-                                                if (e.pointerType === 'touch') {
-                                                    e.preventDefault();
-                                                    setActiveCell(index);
-                                                    handleCellClick(r, c);
-                                                }
-                                            }}
+                                            // Native click also covers touch and keyboard; a second pointer path cycles the mark twice.
                                             aria-disabled={playLocked || lockedKey === `${r}:${c}`}
                                             tabIndex={activeCell === index ? 0 : -1} aria-rowindex={r + 2} aria-colindex={c + 2}
                                             aria-label={`${position}: ${mark === 'tent' ? a11y.tent : mark === 'grass' ? a11y.grass : a11y.empty}${verdictLabel}`}

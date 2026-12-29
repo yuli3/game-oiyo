@@ -1,3 +1,4 @@
+import type { FlashRun } from '../../lib/games/aim-run-save';
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AimDifficulty } from "../../lib/games/aim-trainer";
 import {
@@ -37,6 +38,8 @@ export interface AimFlashCopy {
 }
 
 interface Props {
+  initialSnapshot?: FlashRun | null;
+  snapshotRef?: React.MutableRefObject<(() => FlashRun) | null>;
   diff: AimDifficulty;
   copy: AimFlashCopy;
   tone: (frequency: number, duration?: number) => void;
@@ -63,7 +66,7 @@ function readSens(): number {
   }
 }
 
-export default function AimFlashField({ diff, copy, tone, onHit, onMiss }: Props) {
+export default function AimFlashField({ diff, copy, tone, onHit, onMiss, initialSnapshot, snapshotRef }: Props) {
   const reducedMotion = usePrefersReducedMotion();
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -72,6 +75,8 @@ export default function AimFlashField({ diff, copy, tone, onHit, onMiss }: Props
   const [sens, setSens] = useState(FLASH_SENS_DEFAULT);
 
   // Per-frame state lives in refs: a re-render per mouse move would stutter the view.
+  const awaitingInput = useRef(Boolean(initialSnapshot));
+  const restoreOnce = useRef(initialSnapshot);
   const yaw = useRef(0);
   const sensRef = useRef(FLASH_SENS_DEFAULT);
   const stage = useRef<Stage>("wait");
@@ -127,7 +132,7 @@ export default function AimFlashField({ diff, copy, tone, onHit, onMiss }: Props
       play(180, 0.06);
       miss();
     }
-  }, [diff, startRound]);
+  }, [diff, startRound, snapshotRef]);
 
   // Pointer lock (mouse). The lock is asked for on mount because the Start click that mounted
   // this field still counts as a user gesture; if the browser refuses, the overlay asks for a click.
@@ -217,6 +222,20 @@ export default function AimFlashField({ diff, copy, tone, onHit, onMiss }: Props
     observer.observe(wrap);
 
     startRound();
+    const saved = restoreOnce.current;
+    restoreOnce.current = null;
+    if (saved) {
+      yaw.current = saved.yaw;
+      stage.current = saved.stage;
+      round.current = saved.round;
+      facedMs.current = saved.facedMs;
+      stageAt.current = performance.now() - saved.stageAgeMs;
+      blindness.current = saved.blindness;
+    }
+    if (snapshotRef) snapshotRef.current = () => ({
+      yaw: yaw.current, stage: stage.current, round: round.current, facedMs: facedMs.current,
+      stageAgeMs: Math.max(0, performance.now() - stageAt.current), blindness: blindness.current,
+    });
     lastFrame.current = null;
     let raf = 0;
 
@@ -320,7 +339,9 @@ export default function AimFlashField({ diff, copy, tone, onHit, onMiss }: Props
       const delta = lastFrame.current === null ? 0 : Math.min(50, Math.max(0, now - lastFrame.current));
       lastFrame.current = now;
       const active = (lockedRef.current || coarseRef.current) && !document.hidden;
+      if (awaitingInput.current && !active) stageAt.current += delta;
       if (active) {
+        awaitingInput.current = false;
         if (stage.current === "wait") {
           if (Math.abs(angleDiff(yaw.current, 0)) <= FACING_DEG) facedMs.current += delta;
           if (facedMs.current >= round.current.delayMs) {
@@ -345,7 +366,7 @@ export default function AimFlashField({ diff, copy, tone, onHit, onMiss }: Props
           callbacks.current.onMiss();
           startRound();
         }
-      } else if (stage.current !== "wait") {
+      } else if (!awaitingInput.current && stage.current !== "wait") {
         startRound();
       }
       draw(now);
@@ -354,9 +375,10 @@ export default function AimFlashField({ diff, copy, tone, onHit, onMiss }: Props
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
+      if (snapshotRef) snapshotRef.current = null;
       observer.disconnect();
     };
-  }, [diff, startRound]);
+  }, [diff, startRound, snapshotRef]);
 
   const changeSens = (value: number) => {
     const next = clampFlashSens(value);
