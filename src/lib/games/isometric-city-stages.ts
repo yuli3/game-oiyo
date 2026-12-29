@@ -662,30 +662,35 @@ export function chooseCityBotAction(run: CityStageRun):
     return { type: "place", tool, x: lot.x, z: lot.z };
   };
 
-  const tryUpgrade = (preferredKinds: readonly BuildableKind[]): { type: "upgrade"; x: number; z: number } | null => {
+  const tryUpgrade = (
+    preferredKinds: readonly BuildableKind[],
+    preferHigherLevel = false,
+  ): { type: "upgrade"; x: number; z: number } | null => {
     let best: CityCell | null = null;
-    let bestCost = Infinity;
+    let bestKey = Infinity;
     for (const cell of city.cells) {
       if (!isBuilding(cell.kind) || cell.level >= 3) continue;
       if (!preferredKinds.includes(cell.kind)) continue;
       const cost = upgradeCost(cell);
-      if (cost <= city.funds && cost < bestCost) {
+      const key = preferHigherLevel ? (3 - cell.level) * 100_000 + cost : cost;
+      if (key < bestKey) {
         best = cell;
-        bestCost = cost;
+        bestKey = key;
       }
     }
-    return best ? { type: "upgrade", x: best.x, z: best.z } : null;
+    if (!best) return null;
+    return upgradeCost(best) <= city.funds ? { type: "upgrade", x: best.x, z: best.z } : null;
   };
 
-  // 1. Always secure power first (reserve 25% headroom so growth never stalls).
+  // 1. Secure power before brownouts (only spend on new plant when headroom is genuinely low or required).
   const powerObjective = spec.objectives.find((o) => o.metric === "powerPlants");
   const needPowerCount = powerObjective && stageObjectiveValue(city, "powerPlants") < powerObjective.target;
-  if (summary.powerCapacity < summary.powerDemand + 45 || (needPowerCount && city.funds >= BUILD_COST.power)) {
+  if (summary.powerCapacity < summary.powerDemand + 18 || (needPowerCount && city.funds >= BUILD_COST.power)) {
     const p = tryPlace("power");
     if (p) return p;
     const u = tryUpgrade(["power"]);
     if (u) return u;
-    if (summary.powerCapacity < summary.powerDemand + 20) return { type: "wait" };
+    if (summary.powerCapacity <= summary.powerDemand) return { type: "wait" };
   }
 
   // 2. Check target goals and prioritize bottlenecks.
@@ -697,70 +702,42 @@ export function chooseCityBotAction(run: CityStageRun):
   const targetMaxLv = spec.objectives.find((o) => o.metric === "maxLevelBuildings")?.target ?? 0;
   const targetBalance = spec.objectives.find((o) => o.metric === "hourlyBalance")?.target ?? 0;
 
-  const needPopCap = Math.max(targetPop + 45, targetBalance > 0 ? targetBalance * 4.5 : 0);
+  const needPopCap = Math.max(targetPop + 55, targetBalance > 0 ? targetBalance * 4.5 : 0);
   const needJobs = Math.max(targetJobs, Math.ceil((needPopCap - 36) / 1.72) + 25);
 
   // 3. Keep happiness above 64 so population growth stays in the fast regime (>= 62).
-  if (summary.happiness < 66) {
+  if (summary.happiness < 64) {
     const p = tryPlace("park");
-    if (p) return p;
+    return p ?? { type: "wait" };
   }
 
-  // 4. Grow population capacity & jobs in balance early so tax revenue accelerates quickly.
-  if (summary.populationCapacity < needPopCap && summary.jobs * 1.65 + 36 >= summary.populationCapacity) {
-    // Prefer upgrading existing residential if maxLevelBuildings is also needed.
-    if (targetMaxLv > 0 && stageObjectiveValue(city, "maxLevelBuildings") < targetMaxLv) {
-      const up = tryUpgrade(["residential"]);
-      if (up) return up;
-    }
-    const r = tryPlace("residential");
-    if (r) return r;
-    const up = tryUpgrade(["residential"]);
-    if (up) return up;
+  // 4. Grow population capacity & jobs in balance early (cheapest Lv1 lots first for maximum growth per dollar).
+  const needMorePop = summary.populationCapacity < needPopCap;
+  const needMoreJobs = summary.jobs < needJobs;
+  if (needMorePop && summary.jobs * 1.68 + 36 >= summary.populationCapacity) {
+    const r = tryPlace("residential") ?? tryUpgrade(["residential"], targetMaxLv > 0);
+    return r ?? { type: "wait" };
   }
 
-  if (summary.jobs < needJobs) {
-    if (targetMaxLv > 0 && stageObjectiveValue(city, "maxLevelBuildings") < targetMaxLv) {
-      const up = tryUpgrade(["commercial"]);
-      if (up) return up;
-    }
-    const c = tryPlace("commercial");
-    if (c) return c;
-    const up = tryUpgrade(["commercial"]);
-    if (up) return up;
+  if (needMoreJobs) {
+    const c = tryPlace("commercial") ?? tryUpgrade(["commercial"], targetMaxLv > 0);
+    return c ?? { type: "wait" };
   }
 
   // 5. Meet park & civic & happiness targets.
   if (targetParks > 0 && stageObjectiveValue(city, "parkLevels") < targetParks) {
-    const p = tryPlace("park") ?? tryUpgrade(["park"]);
-    if (p) return p;
+    return tryPlace("park") ?? tryUpgrade(["park"], targetMaxLv > 0) ?? { type: "wait" };
   }
   if (targetCivic > 0 && stageObjectiveValue(city, "civicLevels") < targetCivic) {
-    const c = tryPlace("civic") ?? tryUpgrade(["civic"]);
-    if (c) return c;
+    return tryPlace("civic") ?? tryUpgrade(["civic"], targetMaxLv > 0) ?? { type: "wait" };
   }
   if (summary.happiness < targetHappy) {
-    const p = tryPlace("park") ?? tryPlace("civic") ?? tryUpgrade(["park", "civic"]);
-    if (p) return p;
+    return tryPlace("park") ?? tryPlace("civic") ?? tryUpgrade(["park", "civic"], targetMaxLv > 0) ?? { type: "wait" };
   }
 
-  // 6. Meet Level-3 skyscraper / building targets (cheapest buildings to Lv3 first: parks, residential, commercial).
+  // 6. Meet Level-3 skyscraper / building targets (always push Lv2 -> Lv3 first, cheapest kinds like park/res first).
   if (targetMaxLv > 0 && stageObjectiveValue(city, "maxLevelBuildings") < targetMaxLv) {
-    // Upgrade level-2 buildings first to hit level 3 fast.
-    let bestLv2: CityCell | null = null;
-    let bestLv2Cost = Infinity;
-    for (const cell of city.cells) {
-      if (isBuilding(cell.kind) && cell.level === 2) {
-        const c = upgradeCost(cell);
-        if (c <= city.funds && c < bestLv2Cost) {
-          bestLv2 = cell;
-          bestLv2Cost = c;
-        }
-      }
-    }
-    if (bestLv2) return { type: "upgrade", x: bestLv2.x, z: bestLv2.z };
-    const upAny = tryUpgrade(["park", "residential", "commercial", "civic"]);
-    if (upAny) return upAny;
+    return tryUpgrade(["park", "residential", "commercial", "civic"], true) ?? { type: "wait" };
   }
 
   // 7. Extra residential / commercial buffer to push population past target rapidly.

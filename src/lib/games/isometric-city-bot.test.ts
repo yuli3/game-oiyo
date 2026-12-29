@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GRID_SIZE, getCell, hasAdjacentRoad, type BuildableKind } from "./isometric-city";
+import { GRID_SIZE, citySummary, getCell, hasAdjacentRoad, type BuildableKind } from "./isometric-city";
 import {
   CITY_STAGE_COUNT,
   applyStagePlace,
@@ -7,6 +7,7 @@ import {
   buildChallengeQuery,
   chooseCityBotAction,
   parseChallengeQuery,
+  stageObjectiveValue,
   startStageRun,
   tickStageRun,
   type CityStageRun,
@@ -73,7 +74,14 @@ describe("isometric city bot proof", () => {
     for (let stage = 1; stage <= CITY_STAGE_COUNT; stage += 1) {
       for (const seed of sampleSeeds) {
         const result = runPlannerBot(stage, seed);
-        expect(result.phase, `stage ${stage} seed ${seed}`).toBe("cleared");
+        const sum = citySummary(result.city);
+        const detail = result.spec.objectives
+          .map((o) => `${o.metric}:${stageObjectiveValue(result.city, o.metric)}/${o.target}`)
+          .join(" ");
+        expect(
+          result.phase,
+          `stage ${stage} seed ${seed} funds=$${Math.round(result.city.funds)} pwr=${sum.powerDemand}/${sum.powerCapacity} cap=${sum.populationCapacity} ${detail}`,
+        ).toBe("cleared");
         expect(result.stars, `stage ${stage} seed ${seed}`).toBeGreaterThanOrEqual(1);
         expect(["S", "A", "B", "C"]).toContain(result.rank);
         expect(result.score, `stage ${stage} seed ${seed}`).toBeGreaterThan(1_000);

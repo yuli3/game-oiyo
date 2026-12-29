@@ -173,6 +173,18 @@
   --color-greenhouse-lamp: #f5c45e;
   --color-greenhouse-bloom: #f29bb8;
   --color-greenhouse-scorch: #ef6a43;
+  /* Isometric City v2: architectural daylight paper, forest slate, golden-hour amber, waterfront sky (2026-12-29). */
+  --color-city-paper: #f6f4ee;
+  --color-city-panel: #eae6dc;
+  --color-city-ink: #1e2a24;
+  --color-city-muted: #526158;
+  --color-city-line: #d4cfc3;
+  --color-city-forest: #2e5b44;
+  --color-city-amber: #d47e24;
+  --color-city-coral: #c44738;
+  --color-city-sky: #276887;
+  --color-city-night: #121c24;
+  --color-city-night-ink: #f1f5f2;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;
