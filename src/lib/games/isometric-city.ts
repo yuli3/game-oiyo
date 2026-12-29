@@ -325,6 +325,32 @@ export function createMobilityRoutes(state: CityState, count: number, seed = 81)
   return routes;
 }
 
+/** 이웃 여덟 칸(대각선 포함)에 있는 건물을 종류별로 센다. */
+function countAround(cells: readonly CityCell[], x: number, z: number, kind: CellKind): number {
+  let count = 0;
+  for (let dz = -1; dz <= 1; dz += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      if ((dx !== 0 || dz !== 0) && inBounds(x + dx, z + dz) && cells[cellIndex(x + dx, z + dz)]!.kind === kind) count += 1;
+    }
+  }
+  return count;
+}
+
+/**
+ * 어디에 짓느냐가 만드는 차이. 공원 옆 집은 더 많이 살고, 발전소 옆 집은 덜 산다.
+ * 상가는 집 옆일수록 일자리가 늘고, 공공건물은 집 옆일수록 행복도를 더 올린다.
+ */
+export const NEIGHBOR_EFFECT = {
+  homePerPark: 8,
+  homeParkMax: 2,
+  homeNearPower: -14,
+  shopPerHome: 8,
+  shopHomeMax: 3,
+  civicPerHome: 0.8,
+  civicHomeMax: 4,
+  powerPerHome: -2.5,
+} as const;
+
 export function citySummary(state: CityState): CitySummary {
   let populationCapacity = 0;
   let jobs = 0;
@@ -334,6 +360,8 @@ export function citySummary(state: CityState): CitySummary {
   let civic = 0;
   let roadCells = 0;
   let hourlyUpkeep = 0;
+  let neighborHappiness = 0;
+  const near = (cell: CityCell, kind: CellKind) => countAround(state.cells, cell.x, cell.z, kind);
 
   for (const cell of state.cells) {
     if (cell.kind === "road") {
@@ -342,11 +370,13 @@ export function citySummary(state: CityState): CitySummary {
       continue;
     }
     if (cell.kind === "residential") {
-      populationCapacity += 30 * cell.level;
+      const parkBonus = NEIGHBOR_EFFECT.homePerPark * Math.min(NEIGHBOR_EFFECT.homeParkMax, near(cell, "park"));
+      const powerLoss = near(cell, "power") > 0 ? NEIGHBOR_EFFECT.homeNearPower : 0;
+      populationCapacity += (30 + parkBonus + powerLoss) * cell.level;
       powerDemand += 8 * cell.level;
       hourlyUpkeep += 0.28 * cell.level;
     } else if (cell.kind === "commercial") {
-      jobs += 36 * cell.level;
+      jobs += (36 + NEIGHBOR_EFFECT.shopPerHome * Math.min(NEIGHBOR_EFFECT.shopHomeMax, near(cell, "residential"))) * cell.level;
       powerDemand += 18 * cell.level;
       hourlyUpkeep += 0.55 * cell.level;
     } else if (cell.kind === "park") {
@@ -355,11 +385,13 @@ export function citySummary(state: CityState): CitySummary {
       hourlyUpkeep += 1.35 * cell.level;
     } else if (cell.kind === "civic") {
       civic += cell.level;
+      neighborHappiness += NEIGHBOR_EFFECT.civicPerHome * Math.min(NEIGHBOR_EFFECT.civicHomeMax, near(cell, "residential"));
       jobs += 12 * cell.level;
       powerDemand += 14 * cell.level;
       hourlyUpkeep += 2.4 * cell.level;
     } else if (cell.kind === "power") {
       powerCapacity += 260 * cell.level;
+      neighborHappiness += NEIGHBOR_EFFECT.powerPerHome * near(cell, "residential");
       jobs += 9 * cell.level;
       hourlyUpkeep += 3.8 * cell.level;
     }
@@ -372,7 +404,7 @@ export function citySummary(state: CityState): CitySummary {
   const weatherPenalty = state.weather === "rain" ? 2 : state.weather === "fog" ? 1 : 0;
   const happiness = Math.round(Math.max(20, Math.min(
     100,
-    58 + parks * 3.8 + civic * 5.5 - Math.max(0, congestion - 0.55) * 19 - (1 - powerRatio) * 42 - weatherPenalty,
+    58 + parks * 3.8 + civic * 5.5 + neighborHappiness - Math.max(0, congestion - 0.55) * 19 - (1 - powerRatio) * 42 - weatherPenalty,
   )));
   const hourlyIncome = state.population * 0.18 + filledJobs * 0.11;
 
@@ -391,6 +423,32 @@ export function citySummary(state: CityState): CitySummary {
     hourlyIncome,
     hourlyUpkeep,
     hourlyBalance: hourlyIncome - hourlyUpkeep,
+  };
+}
+
+export interface BuildPreview {
+  readonly homes: number;
+  readonly jobs: number;
+  readonly happiness: number;
+  readonly power: number;
+}
+
+/** 공원과 맞닿은 집의 수. 단계 목표로 쓴다. */
+export function homesByPark(state: CityState): number {
+  return state.cells.filter((cell) => cell.kind === "residential" && countAround(state.cells, cell.x, cell.z, "park") > 0).length;
+}
+
+/** 이 칸에 지금 고른 건물을 지으면 도시 숫자가 얼마나 바뀌는지. 돈이 모자라도 보여 준다. */
+export function previewBuild(state: CityState, tool: BuildTool, x: number, z: number): BuildPreview | null {
+  const result = placeCell({ ...state, funds: Number.MAX_SAFE_INTEGER }, tool, x, z);
+  if (!result.ok) return null;
+  const before = citySummary(state);
+  const after = citySummary(result.state);
+  return {
+    homes: after.populationCapacity - before.populationCapacity,
+    jobs: after.jobs - before.jobs,
+    happiness: after.happiness - before.happiness,
+    power: after.powerCapacity - after.powerDemand - (before.powerCapacity - before.powerDemand),
   };
 }
 

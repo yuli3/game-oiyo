@@ -10,18 +10,21 @@ import {
 import { CITY_GOAL_SLUG } from "./isometric-city-goals";
 import {
   CITY_CAMPAIGN_SAVE_KEY,
+  CITY_RUN_SAVE_KEY,
   emptyCampaignSave,
   loadCampaignSave,
   loadLegacySandboxCity,
+  loadStageRun,
   parseCampaignSave,
   readLegacyCitySnapshot,
   recordStageClear,
   storeCampaignSave,
   storeLegacySandboxCity,
+  storeStageRun,
   totalCampaignStars,
   unlockedStageNumber,
 } from "./isometric-city-save";
-import { CITY_STAGE_COUNT } from "./isometric-city-stages";
+import { CITY_STAGE_COUNT, applyStagePlace, startStageRun, tickStageRun } from "./isometric-city-stages";
 import { stageKey } from "./stage-progress";
 
 function createMemoryStorage(initial: Record<string, string> = {}) {
@@ -136,5 +139,32 @@ describe("isometric city save & legacy v1 compatibility", () => {
 
     const brokenStorage = createMemoryStorage({ [CITY_CAMPAIGN_SAVE_KEY]: "{not-json" });
     expect(loadCampaignSave(brokenStorage).campaign).toEqual(emptyCampaignSave());
+  });
+});
+
+describe("isometric city run in progress", () => {
+  it("restores a half-built stage after a reload and rejects broken or expired runs", () => {
+    const storage = createMemoryStorage();
+    let run = startStageRun(4, 4_209);
+    run = applyStagePlace(run, "residential", run.spec.hintCell.x, run.spec.hintCell.z).run;
+    run = tickStageRun(run, 5);
+    storeStageRun(run, storage);
+    expect(loadStageRun(storage)).toEqual(run);
+
+    const raw = JSON.parse(storage.getItem(CITY_RUN_SAVE_KEY)!);
+    const broken = [
+      "{nope",
+      JSON.stringify({ ...raw, stage: 99 }),
+      JSON.stringify({ ...raw, elapsed: 1e9 }),
+      JSON.stringify({ ...raw, elapsed: -1 }),
+      JSON.stringify({ ...raw, city: "{}" }),
+    ];
+    for (const value of broken) expect(loadStageRun(createMemoryStorage({ [CITY_RUN_SAVE_KEY]: value }))).toBeNull();
+  });
+
+  it("opens the old city first for people who only have a v1 save", () => {
+    const old = createMemoryStorage({ [CITY_SAVE_KEY]: serializeCity(createStarterCity(0)) });
+    expect(loadCampaignSave(old).campaign.mode).toBe("sandbox");
+    expect(loadCampaignSave(createMemoryStorage()).campaign.mode).toBe("campaign");
   });
 });

@@ -1268,17 +1268,30 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
 .isocity-root { height: max(28rem, calc(100svh - var(--city-top, 9rem) - 0.5rem)); max-height: 60rem; }
 .isocity-tool-name { font-size: 0.75rem; letter-spacing: -0.03em; }
 @media (max-width: 479px) { .isocity-tool-name { font-size: 0.6875rem; } }
+@media (max-width: 359px) {
+  .isocity-tool-name { font-size: 0.5625rem; }
+  .isocity-metrics > div { gap: 0.125rem; font-size: 0.6875rem; letter-spacing: -0.03em; }
+}
 .arcade-shell .isocity-root { height: calc(100dvh - 1rem); max-height: none; }
 @media (orientation: landscape) and (max-height: 520px) {
-  .isocity-root { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) 13.5rem; height: max(15rem, calc(100svh - var(--city-top, 6rem) - 0.5rem)); }
+  .isocity-root { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) 15rem; height: max(15rem, calc(100svh - var(--city-top, 6rem) - 0.5rem)); }
   .isocity-map { grid-column: 1; grid-row: 1 / -1; }
   .isocity-top, .isocity-goals, .isocity-dock { grid-column: 2; }
   .isocity-dock { overflow-y: auto; }
   .isocity-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .isocity-metrics, .isocity-tip, .isocity-cost, .isocity-top > button { display: none; }
-  .isocity-top { flex-direction: column; align-items: flex-start; gap: 0.125rem; padding: 0.375rem 4rem 0.375rem 0.625rem; }
-  .isocity-top > span { margin-left: 0; }
-  .isocity-tools > button { min-height: 2.75rem; padding-block: 0.25rem; }
+  .isocity-metrics { grid-column: 1; grid-row: 1 / -1; z-index: 10; align-self: end; border-top: 0; background: color-mix(in srgb, var(--color-city-paper) 92%, transparent); pointer-events: none; }
+  .isocity-bar { bottom: 2.25rem; right: 3.75rem; }
+  .isocity-toast { bottom: 5.75rem; }
+  .isocity-extra, .isocity-metric-name { display: none; }
+  .isocity-goals { gap: 0.1875rem; padding: 0.25rem 0.375rem; }
+  .isocity-goals > span { padding: 0.125rem 0.375rem; font-size: 0.6875rem; }
+  .isocity-tool-name { margin-top: 0.125rem; font-size: 0.625rem; }
+  .isocity-tip { display: none; }
+  .isocity-top > button[aria-label] { display: none; }
+  .isocity-top { gap: 0.625rem; padding: 0.25rem 4rem 0.25rem 0.625rem; min-height: 3.25rem; }
+  .isocity-dock { padding: 0.25rem 0.375rem; }
+  .isocity-tools > button { min-height: 2.75rem; padding-block: 0.125rem; }
+  .isocity-tools > button > span + span { margin-top: 0; font-size: 0.6875rem; line-height: 0.875rem; }
   #main-content > div:has(+ * .isocity-root) :is(nav, p) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #main-content > div:has(+ * .isocity-root) h1 { overflow: hidden; font-size: 1rem; line-height: 1.5rem; white-space: nowrap; text-overflow: ellipsis; }
 }

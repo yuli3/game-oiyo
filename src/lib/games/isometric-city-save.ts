@@ -8,6 +8,9 @@ import { CITY_GOAL_COUNT, CITY_GOAL_SLUG } from "./isometric-city-goals";
 import {
   CITY_MAX_SEED,
   CITY_STAGE_COUNT,
+  buildStageSetup,
+  stageDayLimitMinutes,
+  type CityStageRun,
   type StageRank,
 } from "./isometric-city-stages";
 import { loadClearedStages, stageKey } from "./stage-progress";
@@ -23,6 +26,8 @@ import { loadClearedStages, stageKey } from "./stage-progress";
  */
 
 export const CITY_CAMPAIGN_SAVE_KEY = "oiyo:isometric-city:campaign:v2";
+/** 하던 판. 새로고침하거나 창을 닫아도 짓던 도시에서 이어 한다. */
+export const CITY_RUN_SAVE_KEY = "oiyo:isometric-city:run:v1";
 const VALID_RANKS: readonly StageRank[] = ["S", "A", "B", "C", "F"];
 const MAX_SCORE = 500_000;
 
@@ -211,6 +216,8 @@ export function loadCampaignSave(
       stars,
       bestRank,
       onboardingDone: legacy.sandboxCity !== null && legacy.sandboxCity.revision >= 2,
+      // 전에 도시를 짓던 사람은 처음 열었을 때 자기 도시부터 본다.
+      mode: legacy.sandboxCity !== null ? "sandbox" : "campaign",
     };
   }
 
@@ -225,6 +232,71 @@ export function storeCampaignSave(
     storage?.setItem(CITY_CAMPAIGN_SAVE_KEY, JSON.stringify(save));
   } catch {
     // Private browsing or quota full.
+  }
+}
+
+export function storeStageRun(
+  run: CityStageRun,
+  storage: Pick<Storage, "setItem"> | null = safeStorage(),
+): void {
+  try {
+    storage?.setItem(
+      CITY_RUN_SAVE_KEY,
+      JSON.stringify({
+        v: 1,
+        stage: run.spec.stage,
+        seed: run.spec.seed,
+        elapsed: run.elapsedMinutes,
+        actions: run.actions,
+        built: run.builtCount,
+        upgraded: run.upgradedCount,
+        city: serializeCity(run.city),
+      }),
+    );
+  } catch {
+    // Private browsing or quota full.
+  }
+}
+
+export function clearStageRun(storage: Pick<Storage, "removeItem"> | null = safeStorage()): void {
+  try {
+    storage?.removeItem(CITY_RUN_SAVE_KEY);
+  } catch {
+    // Private browsing.
+  }
+}
+
+export function loadStageRun(storage: Pick<Storage, "getItem"> | null = safeStorage()): CityStageRun | null {
+  try {
+    const raw = storage?.getItem(CITY_RUN_SAVE_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw) as Record<string, unknown>;
+    if (!obj || typeof obj !== "object" || obj.v !== 1) return null;
+    const stage = intInRange(obj.stage, 1, CITY_STAGE_COUNT);
+    const seed = intInRange(obj.seed, 1, CITY_MAX_SEED);
+    const actions = intInRange(obj.actions, 0, 100_000);
+    const built = intInRange(obj.built, 0, 100_000);
+    const upgraded = intInRange(obj.upgraded, 0, 100_000);
+    const city = typeof obj.city === "string" ? parseCitySave(obj.city) : null;
+    if (stage === null || seed === null || actions === null || built === null || upgraded === null || !city) return null;
+    const { spec } = buildStageSetup(stage, seed);
+    const elapsed = obj.elapsed;
+    if (typeof elapsed !== "number" || !(elapsed >= 0) || elapsed >= stageDayLimitMinutes(spec)) return null;
+    return {
+      spec,
+      city,
+      phase: "playing",
+      elapsedMinutes: elapsed,
+      actions,
+      builtCount: built,
+      upgradedCount: upgraded,
+      score: 0,
+      stars: 0,
+      rank: "F",
+      failReason: null,
+    };
+  } catch {
+    return null;
   }
 }
 

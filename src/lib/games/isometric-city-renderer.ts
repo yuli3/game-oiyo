@@ -724,7 +724,7 @@ export class IsometricCityRenderer {
     if (!gl) throw new Error("WebGL2 unavailable");
     this.gl = gl;
     this.shadowSize = coarse ? 512 : 1024;
-    if (coarse) this.camera.zoom = 15.5;
+    if (coarse) this.camera.zoom = 12.5;
 
     this.program = linkProgram(gl, CITY_VERT, CITY_FRAG);
     this.shadowProgram = linkProgram(gl, SHADOW_VERT, SHADOW_FRAG);

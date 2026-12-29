@@ -25,13 +25,13 @@ function mulberry(seed: number) {
 }
 
 /** Plays one stage using the exact rule functions the UI invokes. */
-function runPlannerBot(stageNumber: number, seed: number): CityStageRun {
+function runPlannerBot(stageNumber: number, seed: number, placement: "smart" | "careless" = "smart"): CityStageRun {
   let run = startStageRun(stageNumber, seed);
   // Bot simulates at 4x speed, taking up to 3 decisions every 6 real seconds (4 game hours).
   run = { ...run, city: { ...run.city, speed: 4 } };
   for (let tick = 0; tick < 600 && run.phase === "playing"; tick += 1) {
     for (let step = 0; step < 3 && run.phase === "playing"; step += 1) {
-      const action = chooseCityBotAction(run);
+      const action = chooseCityBotAction(run, placement);
       if (action.type === "wait") break;
       if (action.type === "place") {
         run = applyStagePlace(run, action.tool, action.x, action.z).run;
@@ -101,6 +101,24 @@ describe("isometric city bot proof", () => {
 
     const query = buildChallengeQuery(7, 54_321);
     expect(parseChallengeQuery(query)).toEqual({ stage: 7, seed: 54_321 });
+  });
+
+  it("where you build decides the result: same plan, careless lots, fewer stars", () => {
+    const seeds = [101, 4_209, 88_123, 7, 555, 9_090];
+    let smartStars = 0;
+    let carelessStars = 0;
+    let carelessFails = 0;
+    for (const stage of [6, 9, 10, 11, 12]) {
+      for (const seed of seeds) {
+        smartStars += runPlannerBot(stage, seed).stars;
+        const careless = runPlannerBot(stage, seed, "careless");
+        carelessStars += careless.stars;
+        if (careless.phase === "failed") carelessFails += 1;
+      }
+    }
+    expect(smartStars).toBeGreaterThanOrEqual(80);
+    expect(carelessStars).toBeLessThan(smartStars - 15);
+    expect(carelessFails).toBeGreaterThanOrEqual(3);
   });
 
   it("idle or random careless play fails to clear the campaign", () => {

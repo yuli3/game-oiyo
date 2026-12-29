@@ -2926,6 +2926,7 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
     },
     rules: {
       ko: [
+        "공원 옆 집에는 사람이 더 많이 살고, 발전소 옆 집에는 덜 삽니다. 상가는 집 옆일수록 일자리가 늘고, 공공건물은 집들 사이에서 행복도를 더 올립니다. 이웃은 대각선을 포함한 여덟 칸입니다.",
         "주거는 인구 수용력을, 상업·공공·전력 시설은 일자리를 만듭니다. 일자리와 수용력 중 부족한 쪽이 성장 상한이 됩니다.",
         "전력 공급률이 100% 아래로 내려가면 인구 성장과 행복도가 떨어집니다. 전력 시설은 많은 공급량 대신 유지비가 큽니다.",
         "공원과 공공 시설은 행복도를 올리지만 시간당 유지비가 듭니다. 수입은 실제 거주 인구와 채워진 일자리에서 발생합니다.",
@@ -2934,6 +2935,7 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
         "도시는 독립 키를 사용해 localStorage에만 자동 저장됩니다. 계정, 서버 저장, 실제 화폐는 없습니다.",
       ],
       en: [
+        "Homes beside a park hold more people and homes beside a power plant hold fewer. Shops create more jobs next to homes, and civic buildings lift happiness more among homes. Neighbours are the eight surrounding tiles.",
         "Homes create population capacity; commerce, civic services and power create jobs. Whichever of jobs or capacity is scarcer limits growth.",
         "When power coverage falls below 100%, growth and happiness drop. Power facilities add substantial supply but carry higher upkeep.",
         "Parks and civic buildings lift happiness but cost hourly upkeep. Revenue comes from actual residents and filled jobs.",
@@ -2942,6 +2944,7 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
         "The city auto-saves only to a dedicated localStorage key. There is no account, server save or real currency.",
       ],
       ja: [
+        "公園の隣の家には多く、発電所の隣の家には少なく住みます。店は家の隣ほど雇用が増え、公共施設は家に囲まれるほど幸福度を上げます。隣は斜めを含む8マスです。",
         "住宅は人口容量を、商業・公共・電力施設は雇用を生みます。雇用と容量の不足する側が成長上限です。",
         "電力供給率が100%を下回ると成長と幸福度が低下。発電施設は大きな供給力と引き換えに維持費が高くなります。",
         "公園と公共施設は幸福度を上げますが時間維持費が必要。収入は実際の居住人口と充足した雇用から生まれます。",
@@ -2950,6 +2953,7 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
         "都市は専用localStorageキーだけに自動保存。アカウント、サーバー保存、実通貨はありません。",
       ],
       zh: [
+        "公园旁的住宅住得更多，发电厂旁的住宅住得更少。商店旁边住宅越多岗位越多，公共建筑在住宅之间更能提升幸福度。相邻指包括斜角在内的八格。",
         "住宅提供人口容量，商业、公共与电力设施创造岗位。岗位与容量中较少的一项会限制增长。",
         "电力覆盖低于100%时，增长和幸福度会下降。电力设施供应量大，但维护费也更高。",
         "公园与公共建筑提高幸福度，但产生每小时维护费。收入来自实际居民与已填补岗位。",
@@ -2958,6 +2962,7 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
         "城市仅使用独立localStorage键自动保存。没有账号、服务器存档或真实货币。",
       ],
       fr: [
+        "Les maisons près d'un parc logent plus d'habitants, celles près d'une centrale moins. Les commerces créent plus d'emplois à côté des maisons, et les services publics rendent plus heureux entre les maisons. Les voisins sont les huit cases autour.",
         "Les logements créent de la capacité ; commerce, services publics et énergie créent des emplois. Le plus rare des deux limite la croissance.",
         "Sous 100 % d'alimentation, croissance et bonheur diminuent. Les centrales fournissent beaucoup mais coûtent davantage en entretien.",
         "Parcs et bâtiments publics améliorent le bonheur mais ont un coût horaire. Les recettes viennent des habitants et emplois réellement occupés.",
@@ -2966,6 +2971,7 @@ export const GAME_GUIDES: Record<string, GameGuide> = {
         "La ville se sauvegarde seulement dans une clé localStorage dédiée. Aucun compte, serveur ou argent réel.",
       ],
       es: [
+        "Las casas junto a un parque alojan a más gente y las que están junto a una central, a menos. Las tiendas crean más empleo al lado de casas y los edificios cívicos suben más la felicidad entre viviendas. Los vecinos son las ocho casillas de alrededor.",
         "Las viviendas crean capacidad; comercio, servicios y energía crean empleos. El recurso más escaso entre empleo y capacidad limita el crecimiento.",
         "Por debajo del 100 % de energía, crecimiento y felicidad bajan. Las centrales aportan mucho suministro, pero tienen mayor mantenimiento.",
         "Parques y edificios cívicos mejoran la felicidad, pero cuestan por hora. Los ingresos vienen de residentes y empleos ocupados.",

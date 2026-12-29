@@ -48,6 +48,7 @@ import {
   jumpToTime,
   placeCell,
   placementReason,
+  previewBuild,
   simulateCity,
   upgradeCell,
   upgradeCost,
@@ -67,11 +68,14 @@ import {
 } from "../../lib/games/isometric-city-goals";
 import { IsometricCityRenderer } from "../../lib/games/isometric-city-renderer";
 import {
+  clearStageRun,
   emptyCampaignSave,
   loadCampaignSave,
+  loadStageRun,
   recordStageClear,
   storeCampaignSave,
   storeLegacySandboxCity,
+  storeStageRun,
   totalCampaignStars,
   unlockedStageNumber,
   type CityCampaignSave,
@@ -161,6 +165,8 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   const [tool, setTool] = useState<BuildTool>("residential");
   const [hovered, setHovered] = useState<GridPoint | null>(null);
   const [selected, setSelected] = useState<GridPoint | null>(null);
+  // 손가락으로는 한 번 눌러 미리 보고, 「짓기」나 한 번 더 눌러 짓는다.
+  const [pending, setPending] = useState<GridPoint | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [coarse, setCoarse] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
@@ -230,12 +236,17 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     if (link.stage !== null) {
       const seed = link.seed ?? normalizeSeed();
       setMode("campaign");
-      setStageRun(startStageRun(link.stage, seed));
+      const resumed = loadStageRun();
+      const same = resumed !== null && resumed.spec.stage === link.stage && resumed.spec.seed === normalizeSeed(seed);
+      setStageRun(same ? resumed : startStageRun(link.stage, seed));
+      if (same) setNotice(t.resumedRun);
     } else {
+      const resumed = loadStageRun();
       const targetStage = unlockedStageNumber(campaign);
       const seed = normalizeSeed();
       setMode(campaign.mode === "sandbox" && legacy.sandboxCity ? "sandbox" : "campaign");
-      setStageRun(startStageRun(targetStage, seed));
+      setStageRun(resumed ?? startStageRun(targetStage, seed));
+      if (resumed && resumed.actions > 0 && campaign.mode === "campaign") setNotice(t.resumedRun);
     }
 
     const sfx = getSfx();
@@ -245,13 +256,33 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       sfxRef.current?.close();
       sfxRef.current = null;
     };
-  }, [getSfx]);
+  }, [getSfx, t.resumedRun]);
 
   // Persist campaign progress whenever save changes.
   useEffect(() => {
     if (!hydrated) return;
     storeCampaignSave(save);
   }, [save, hydrated]);
+
+  // 하던 판을 2초마다, 그리고 화면을 떠날 때 저장한다. 끝난 판은 지운다.
+  const runRef = useRef(stageRun);
+  runRef.current = stageRun;
+  useEffect(() => {
+    if (!hydrated) return;
+    const keep = () => {
+      const run = runRef.current;
+      if (run.phase === "playing") {
+        if (run.actions > 0) storeStageRun(run);
+      } else clearStageRun();
+    };
+    const id = window.setInterval(keep, 2000);
+    window.addEventListener("pagehide", keep);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("pagehide", keep);
+      keep();
+    };
+  }, [hydrated]);
 
   // Persist legacy sandbox city under the exact v1 key (`oiyo:isometric-city:v1`).
   useEffect(() => {
@@ -281,6 +312,11 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   // Active city snapshot for rendering & HUD.
   const activeCity = mode === "campaign" ? stageRun.city : sandboxCity;
   const summary = useMemo(() => citySummary(activeCity), [activeCity]);
+  const previewCell = pending ?? hovered;
+  const preview = useMemo(
+    () => (previewCell ? previewBuild(activeCity, tool, previewCell.x, previewCell.z) : null),
+    [activeCity, previewCell, tool],
+  );
   const clock = formatClock(activeCity);
   const isNight = clock.hour < 6 || clock.hour >= 19;
 
@@ -376,7 +412,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   const renderInputRef = useRef({
     city: activeCity,
     tool,
-    hovered,
+    hovered: pending ?? hovered,
     selected,
     hintCell: onboardingStep === 1 ? stageRun.spec.hintCell : null,
     coarse,
@@ -385,7 +421,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   renderInputRef.current = {
     city: activeCity,
     tool,
-    hovered,
+    hovered: pending ?? hovered,
     selected,
     hintCell: onboardingStep === 1 ? stageRun.spec.hintCell : null,
     coarse,
@@ -431,13 +467,14 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
 
   // Tile tap/click handler: selects cell; if occupied building tapped with non-bulldoze tool, focuses it for easy upgrade!
   const handleCellAction = useCallback(
-    (x: number, z: number) => {
+    (x: number, z: number, touch = false) => {
       markPlayed();
       const sfx = getSfx();
       const currentCell = getCell(activeCity, x, z);
 
       // Tapping an existing building with a build tool selects it (second tap upgrades on mobile!).
       if (tool !== "bulldoze" && currentCell && isBuilding(currentCell.kind)) {
+        setPending(null);
         const alreadySelected = selected && selected.x === x && selected.z === z;
         setSelected({ x, z });
         if (alreadySelected) {
@@ -471,7 +508,22 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
         return;
       }
 
-      setSelected({ x, z });
+      if (touch && !(pending && pending.x === x && pending.z === z)) {
+        const reason = placementReason(activeCity, tool, x, z);
+        if (reason !== "ok" && reason !== "funds") {
+          setPending(null);
+          sfx.deny();
+          setNotice(reasonToText(reason));
+          return;
+        }
+        setSelected(null);
+        setPending({ x, z });
+        setNotice(null);
+        sfx.select();
+        buzz("tap");
+        return;
+      }
+
       if (mode === "campaign") {
         const { run: nextRun, result } = applyStagePlace(stageRun, tool, x, z);
         if (!result.ok) {
@@ -492,6 +544,8 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
         setSandboxCity(result.state);
       }
 
+      setPending(null);
+      setSelected(tool === "bulldoze" || tool === "road" ? null : { x, z });
       rendererRef.current?.triggerPunch(tool === "bulldoze" ? 0.35 : 0.18);
       if (tool === "bulldoze") {
         sfx.bulldoze();
@@ -511,7 +565,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
         setNotice(t.built);
       }
     },
-    [activeCity, buzz, getSfx, markPlayed, mode, reasonToText, sandboxCity, selected, stageRun, t, tool],
+    [activeCity, buzz, getSfx, markPlayed, mode, pending, reasonToText, sandboxCity, selected, stageRun, t, tool],
   );
 
   const handleUpgradeSelected = useCallback(() => {
@@ -551,7 +605,20 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     downY: number;
     moved: boolean;
     pinchDist: number;
-  }>({ active: new Map(), downX: 0, downY: 0, moved: false, pinchDist: 0 });
+    turning: boolean;
+  }>({ active: new Map(), downX: 0, downY: 0, moved: false, pinchDist: 0, turning: false });
+
+  // 지도를 화면에서 dx·dy만큼 끈다.
+  const panBy = (dx: number, dy: number, height: number) => {
+    const cam = rendererRef.current?.camera;
+    if (!cam) return;
+    const perPx = (cam.zoom * 2) / Math.max(1, height);
+    const across = -dx * perPx;
+    const along = (-dy * perPx) / Math.sin(cam.pitch);
+    const limit = (v: number) => Math.max(-14, Math.min(14, v));
+    cam.panX = limit(cam.panX + across * Math.cos(cam.yaw) + along * Math.sin(cam.yaw));
+    cam.panZ = limit(cam.panZ - across * Math.sin(cam.yaw) + along * Math.cos(cam.yaw));
+  };
 
   const onCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     markPlayed();
@@ -562,6 +629,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       ps.downX = e.clientX;
       ps.downY = e.clientY;
       ps.moved = false;
+      ps.turning = e.button === 2 || e.shiftKey;
     } else if (ps.active.size === 2) {
       const pts = [...ps.active.values()];
       ps.pinchDist = Math.hypot(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y);
@@ -587,20 +655,15 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
         }
         ps.pinchDist = dist;
         // 두 손가락을 함께 밀면 지도가 따라온다. 확대한 채 가장자리까지 볼 수 있게.
-        const cam = renderer.camera;
-        const perPx = cam.zoom / Math.max(1, e.currentTarget.clientHeight);
-        const across = -dx * perPx;
-        const along = (-dy * perPx) / Math.sin(cam.pitch);
-        const limit = (v: number) => Math.max(-14, Math.min(14, v));
-        cam.panX = limit(cam.panX + across * Math.cos(cam.yaw) + along * Math.sin(cam.yaw));
-        cam.panZ = limit(cam.panZ - across * Math.sin(cam.yaw) + along * Math.cos(cam.yaw));
+        panBy(dx / 2, dy / 2, e.currentTarget.clientHeight);
         return;
       }
 
       if (Math.hypot(e.clientX - ps.downX, e.clientY - ps.downY) > 7) {
         ps.moved = true;
       }
-      if (ps.moved) {
+      if (ps.moved && !ps.turning) panBy(dx, dy, e.currentTarget.clientHeight);
+      else if (ps.moved) {
         renderer.camera.yaw -= dx * 0.007;
         renderer.camera.pitch = Math.max(0.42, Math.min(0.95, renderer.camera.pitch + dy * 0.004));
       }
@@ -616,12 +679,15 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
 
   const onCanvasPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const ps = pointerStateRef.current;
-    const wasSingleTap = ps.active.size === 1 && !ps.moved;
+    const wasSingleTap = ps.active.size === 1 && !ps.moved && !ps.turning && e.type !== "pointercancel";
     ps.active.delete(e.pointerId);
     if (wasSingleTap && rendererRef.current) {
       const cell = rendererRef.current.pickCell(e.clientX, e.clientY);
-      if (cell) handleCellAction(cell.x, cell.z);
-      else setSelected(null);
+      if (cell) handleCellAction(cell.x, cell.z, e.pointerType !== "mouse");
+      else {
+        setSelected(null);
+        setPending(null);
+      }
     }
   };
 
@@ -644,7 +710,9 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       setMode("campaign");
       setStageRun(fresh);
       setSelected(null);
+      setPending(null);
       setHovered(null);
+      clearStageRun();
       setShowEndModal(false);
       setNewBestRun(false);
       setSave((cur) => ({ ...cur, mode: "campaign", lastStage: fresh.spec.stage, lastSeed: fresh.spec.seed }));
@@ -658,10 +726,21 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     setMode("sandbox");
     setShowEndModal(false);
     setSelected(null);
+    setPending(null);
     setSave((cur) => ({ ...cur, mode: "sandbox" }));
     getSfx().select();
     if (hasLegacyCity) setNotice(t.legacyLoaded);
   }, [getSfx, hasLegacyCity, markPlayed, t.legacyLoaded]);
+
+  // 자유 도시에서 돌아올 때는 하던 단계 그대로 이어 한다.
+  const backToStages = () => {
+    markPlayed();
+    setMode("campaign");
+    setSelected(null);
+    setPending(null);
+    setSave((cur) => ({ ...cur, mode: "campaign" }));
+    getSfx().select();
+  };
 
   const changeSpeed = (speed: SimulationSpeed) => {
     markPlayed();
@@ -792,11 +871,11 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
             <div className="min-w-0">
               <p className="truncate text-sm font-black leading-tight text-city-ink">
                 {t.stageLabel(stageRun.spec.stage, CITY_STAGE_COUNT)}
-                <span className="hidden sm:inline"> · {t.chapters[stageRun.spec.chapter]}</span>
+                <span className="isocity-extra hidden sm:inline"> · {t.chapters[stageRun.spec.chapter]}</span>
               </p>
               <p className="truncate text-xs font-semibold leading-tight text-city-muted tabular-nums">
                 ★ {totalStars}/{CITY_STAGE_COUNT * 3}
-                <span className="hidden sm:inline"> · {t.seedTag(stageRun.spec.seed)}</span>
+                <span className="isocity-extra hidden sm:inline"> · {t.seedTag(stageRun.spec.seed)}</span>
               </p>
             </div>
             <button
@@ -819,7 +898,17 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
             </span>
           </>
         ) : (
-          <p className="min-h-11 min-w-0 flex-1 content-center pl-2 text-sm font-black text-city-ink">{t.modeSandbox}</p>
+          <>
+            <p className="min-h-11 min-w-0 flex-1 content-center truncate pl-2 text-sm font-black text-city-ink">{t.modeSandbox}</p>
+            <button
+              type="button"
+              onClick={backToStages}
+              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-city-forest px-3 text-xs font-black text-city-night-ink transition-transform duration-75 active:scale-95"
+            >
+              <Trophy className="size-4" aria-hidden="true" />
+              {t.modeCampaign}
+            </button>
+          </>
         )}
       </div>
 
@@ -870,6 +959,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               onPointerCancel={onCanvasPointerUp}
               onPointerLeave={() => setHovered(null)}
               onWheel={onCanvasWheel}
+              onContextMenu={(e) => e.preventDefault()}
             />
           )}
 
@@ -958,7 +1048,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                   <button
                     type="button"
                     className={MENU_BTN}
-                    onClick={fromMenu(() => launchStage(stageRun.spec.stage, stageRun.spec.seed))}
+                    onClick={fromMenu(backToStages)}
                   >
                     <Trophy className="size-4" aria-hidden="true" />
                     {t.modeCampaign}
@@ -989,15 +1079,46 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
             <div
               role="status"
               aria-live="polite"
-              className="pointer-events-none absolute inset-x-0 bottom-16 z-20 mx-auto w-fit max-w-xs rounded-full bg-city-night px-4 py-2 text-center text-xs font-bold text-city-night-ink"
+              className="isocity-toast pointer-events-none absolute inset-x-0 bottom-16 z-20 mx-auto w-fit max-w-xs rounded-full bg-city-night px-4 py-2 text-center text-xs font-bold text-city-night-ink"
             >
               {notice}
             </div>
           )}
 
+      {/* 지을 자리 미리 보기: 이 칸에 지으면 사람·일자리·행복도·전기가 얼마나 바뀌는지. */}
+      {preview && previewCell && (
+        <div
+          data-city-preview
+          className={
+            pending
+              ? "isocity-bar absolute inset-x-2 bottom-2 z-20 mx-auto flex max-w-md items-center justify-between gap-2 rounded-2xl bg-city-paper py-1 pl-3 pr-1"
+              : "isocity-bar pointer-events-none absolute bottom-2 left-2 z-20 flex min-h-11 items-center gap-2 rounded-2xl bg-city-paper px-3"
+          }
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-black tabular-nums">
+            <span className="text-city-ink">{t.tools[tool]}</span>
+            <PreviewDelta icon={Users} label={t.capacity} value={preview.homes} />
+            <PreviewDelta icon={BriefcaseBusiness} label={t.jobs} value={preview.jobs} />
+            <PreviewDelta icon={Smile} label={t.happiness} value={preview.happiness} />
+            <PreviewDelta icon={Zap} label={t.power} value={preview.power} />
+          </div>
+          {pending && (
+            <button
+              type="button"
+              disabled={tool !== "bulldoze" && activeCity.funds < BUILD_COST[tool]}
+              onClick={() => handleCellAction(pending.x, pending.z)}
+              className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-city-forest px-4 text-xs font-black text-city-night-ink transition-transform duration-75 active:scale-95 disabled:opacity-45"
+            >
+              <span>{tool === "bulldoze" ? t.tools.bulldoze : t.buildHere}</span>
+              {tool !== "bulldoze" && <span>${formatNumber(BUILD_COST[tool])}</span>}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Mobile Contextual Building Upgrade Bar */}
-      {selectedCell && isBuilding(selectedCell.kind) && (
-        <div className="absolute inset-x-2 bottom-2 z-20 flex items-center justify-between gap-2 rounded-2xl bg-city-paper py-1 pl-3 pr-1 lg:hidden">
+      {!pending && selectedCell && isBuilding(selectedCell.kind) && (
+        <div className="isocity-bar absolute inset-x-2 bottom-2 z-20 flex items-center justify-between gap-2 rounded-2xl bg-city-paper py-1 pl-3 pr-1 lg:hidden">
           <p className="min-w-0 truncate text-xs font-black text-city-ink">
             {t.tools[selectedCell.kind]} · {t.level(selectedCell.level)}
           </p>
@@ -1243,7 +1364,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                 <Icon className="size-4" aria-hidden="true" />
                 <span className="isocity-tool-name mt-1 font-black leading-none">{t.tools[item]}</span>
                 {cost !== null && (
-                  <span className={active ? "isocity-cost mt-0.5 text-xs opacity-80 tabular-nums" : "isocity-cost mt-0.5 text-xs text-city-muted tabular-nums"}>
+                  <span className={active ? "mt-0.5 text-xs opacity-80 tabular-nums" : "mt-0.5 text-xs text-city-muted tabular-nums"}>
                     ${cost}
                   </span>
                 )}
@@ -1263,6 +1384,17 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   );
 }
 
+function PreviewDelta({ icon: Icon, label, value }: { icon: typeof Banknote; label: string; value: number }) {
+  if (Math.round(value) === 0) return null;
+  return (
+    <span className={value < 0 ? "inline-flex items-center gap-0.5 text-city-coral" : "inline-flex items-center gap-0.5 text-city-forest"} title={label}>
+      <Icon className="size-3.5" aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+      {formatSigned(value)}
+    </span>
+  );
+}
+
 function MetricCell({
   icon: Icon,
   label,
@@ -1277,7 +1409,7 @@ function MetricCell({
   return (
     <div className="flex min-w-0 items-center justify-center gap-1 px-0.5 py-1.5 text-xs sm:text-sm" title={label}>
       <Icon className={warn ? "size-3.5 shrink-0 text-city-coral" : "size-3.5 shrink-0 text-city-muted"} aria-hidden="true" />
-      <span className="sr-only sm:not-sr-only sm:text-city-muted">{label}</span>
+      <span className="isocity-metric-name sr-only sm:not-sr-only sm:text-city-muted">{label}</span>
       <span className={warn ? "truncate font-black text-city-coral" : "truncate font-black text-city-ink"}>{value}</span>
     </div>
   );

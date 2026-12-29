@@ -7,6 +7,7 @@ import {
   connectedRoadCount,
   getCell,
   hasAdjacentRoad,
+  homesByPark,
   inBounds,
   isBuilding,
   placeCell,
@@ -40,6 +41,7 @@ export type StageObjectiveMetric =
   | "population"
   | "jobs"
   | "happiness"
+  | "parkHomes"
   | "parkLevels"
   | "civicLevels"
   | "powerPlants"
@@ -120,7 +122,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 3,
     chapter: 0,
-    dayLimit: 5,
+    dayLimit: 4,
     startingFunds: 4_400,
     startingPop: 118,
     startMinute: 11 * 60,
@@ -128,13 +130,14 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
     objectives: [
       { metric: "population", target: 250 },
       { metric: "parkLevels", target: 5 },
+      { metric: "parkHomes", target: 5 },
       { metric: "happiness", target: 74 },
     ],
   },
   {
     stage: 4,
     chapter: 0,
-    dayLimit: 6,
+    dayLimit: 5,
     startingFunds: 5_200,
     startingPop: 138,
     startMinute: 15 * 60 + 30,
@@ -149,7 +152,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 5,
     chapter: 1,
-    dayLimit: 6,
+    dayLimit: 4,
     startingFunds: 6_000,
     startingPop: 152,
     startMinute: 16 * 60 + 45,
@@ -163,7 +166,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 6,
     chapter: 1,
-    dayLimit: 7,
+    dayLimit: 5,
     startingFunds: 6_400,
     startingPop: 162,
     startMinute: 7 * 60 + 15,
@@ -172,13 +175,14 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
       { metric: "population", target: 420 },
       { metric: "civicLevels", target: 2 },
       { metric: "jobs", target: 340 },
+      { metric: "parkHomes", target: 8 },
       { metric: "happiness", target: 76 },
     ],
   },
   {
     stage: 7,
     chapter: 1,
-    dayLimit: 7,
+    dayLimit: 4,
     startingFunds: 5_800,
     startingPop: 174,
     startMinute: 17 * 60 + 30,
@@ -193,7 +197,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 8,
     chapter: 1,
-    dayLimit: 8,
+    dayLimit: 7.5,
     startingFunds: 6_800,
     startingPop: 184,
     startMinute: 13 * 60,
@@ -208,7 +212,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 9,
     chapter: 2,
-    dayLimit: 9,
+    dayLimit: 5,
     startingFunds: 7_400,
     startingPop: 196,
     startMinute: 6 * 60 + 40,
@@ -216,6 +220,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
     objectives: [
       { metric: "population", target: 620 },
       { metric: "parkLevels", target: 8 },
+      { metric: "parkHomes", target: 12 },
       { metric: "happiness", target: 82 },
       { metric: "powerRatio", target: 100 },
     ],
@@ -223,7 +228,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 10,
     chapter: 2,
-    dayLimit: 10,
+    dayLimit: 8,
     startingFunds: 8_200,
     startingPop: 210,
     startMinute: 18 * 60 + 15,
@@ -238,7 +243,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 11,
     chapter: 2,
-    dayLimit: 11,
+    dayLimit: 6.5,
     startingFunds: 8_800,
     startingPop: 224,
     startMinute: 20 * 60,
@@ -247,13 +252,14 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
       { metric: "population", target: 840 },
       { metric: "powerPlants", target: 3 },
       { metric: "civicLevels", target: 4 },
+      { metric: "parkHomes", target: 16 },
       { metric: "happiness", target: 80 },
     ],
   },
   {
     stage: 12,
     chapter: 2,
-    dayLimit: 12,
+    dayLimit: 8.5,
     startingFunds: 9_600,
     startingPop: 242,
     startMinute: 17 * 60,
@@ -453,6 +459,8 @@ export function stageObjectiveValue(city: CityState, metric: StageObjectiveMetri
       return Math.round(summary.hourlyBalance);
     case "powerRatio":
       return Math.round(summary.powerRatio * 100);
+    case "parkHomes":
+      return homesByPark(city);
     case "parkLevels":
     case "civicLevels":
     case "powerPlants":
@@ -628,7 +636,7 @@ export function parseChallengeQuery(search: string): { stage: number | null; see
  * Rule-driven urban planner bot used in `isometric-city-bot.test.ts` to verify every
  * stage across randomized seeds is clearable through the exact same rules players use.
  */
-export function chooseCityBotAction(run: CityStageRun):
+export function chooseCityBotAction(run: CityStageRun, placement: "smart" | "careless" = "smart"):
   | { type: "place"; tool: BuildableKind; x: number; z: number }
   | { type: "upgrade"; x: number; z: number }
   | { type: "wait" } {
@@ -636,7 +644,33 @@ export function chooseCityBotAction(run: CityStageRun):
   const { city, spec } = run;
   const summary = citySummary(city);
 
-  const findEmptyLot = (): GridPoint | null => {
+  const touchesPark = (x: number, z: number): boolean => {
+    for (let dz = -1; dz <= 1; dz += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) if (getCell(city, x + dx, z + dz)?.kind === "park") return true;
+    }
+    return false;
+  };
+
+  const lotValue = (tool: BuildableKind, x: number, z: number): number => {
+    if (placement === "careless") return 0;
+    const around = { residential: 0, park: 0, commercial: 0, power: 0 };
+    let homesWithoutPark = 0;
+    for (let dz = -1; dz <= 1; dz += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        const kind = getCell(city, x + dx, z + dz)?.kind;
+        if (kind && kind in around && (dx !== 0 || dz !== 0)) around[kind as keyof typeof around] += 1;
+        if (kind === "residential" && (dx !== 0 || dz !== 0) && !touchesPark(x + dx, z + dz)) homesWithoutPark += 1;
+      }
+    }
+    if (tool === "residential") return Math.min(2, around.park) * 30 + Math.min(1, around.commercial) * 12 - around.power * 80;
+    if (tool === "commercial") return Math.min(3, around.residential) * 30;
+    if (tool === "park") return homesWithoutPark * 40 + around.residential * 10;
+    if (tool === "civic") return Math.min(4, around.residential) * 25;
+    if (tool === "power") return -around.residential * 80 - around.commercial * 5;
+    return 0;
+  };
+
+  const findEmptyLot = (tool: BuildableKind): GridPoint | null => {
     let best: GridPoint | null = null;
     let bestScore = -Infinity;
     for (let z = 0; z < GRID_SIZE; z += 1) {
@@ -645,7 +679,7 @@ export function chooseCityBotAction(run: CityStageRun):
         if (cell?.kind !== "grass" || !hasAdjacentRoad(city, x, z)) continue;
         // Prefer central well-connected lots.
         const dist = Math.abs(x - 8.5) + Math.abs(z - 8.5);
-        const s = 30 - dist;
+        const s = 30 - dist + lotValue(tool, x, z);
         if (s > bestScore) {
           bestScore = s;
           best = { x, z };
@@ -657,7 +691,7 @@ export function chooseCityBotAction(run: CityStageRun):
 
   const tryPlace = (tool: BuildableKind): { type: "place"; tool: BuildableKind; x: number; z: number } | null => {
     if (city.funds < BUILD_COST[tool]) return null;
-    const lot = findEmptyLot();
+    const lot = findEmptyLot(tool);
     if (!lot) return null;
     return { type: "place", tool, x: lot.x, z: lot.z };
   };
@@ -727,6 +761,10 @@ export function chooseCityBotAction(run: CityStageRun):
   // 5. Meet park & civic & happiness targets.
   if (targetParks > 0 && stageObjectiveValue(city, "parkLevels") < targetParks) {
     return tryPlace("park") ?? tryUpgrade(["park"], targetMaxLv > 0) ?? { type: "wait" };
+  }
+  const targetParkHomes = spec.objectives.find((o) => o.metric === "parkHomes")?.target ?? 0;
+  if (stageObjectiveValue(city, "parkHomes") < targetParkHomes) {
+    return tryPlace("park") ?? { type: "wait" };
   }
   if (targetCivic > 0 && stageObjectiveValue(city, "civicLevels") < targetCivic) {
     return tryPlace("civic") ?? tryUpgrade(["civic"], targetMaxLv > 0) ?? { type: "wait" };
