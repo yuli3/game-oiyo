@@ -23,6 +23,18 @@ import {
   type PlaceResult,
 } from "./isometric-city";
 import { freshVariant, turnCell } from "./stage-variety";
+import {
+  FUSS_AFTER_MINUTES,
+  FUSS_FUNDS,
+  FUSS_SCORE,
+  FUSS_WISH,
+  comboTip,
+  countKind,
+  fussProgress,
+  isGoodNeighborSpot,
+  planFuss,
+  type CityFuss,
+} from "./isometric-city-fuss";
 
 /**
  * Progressive 12-stage urban planning campaign for Isometric City v2.
@@ -89,6 +101,10 @@ export interface CityStageRun {
   readonly stars: 0 | 1 | 2 | 3;
   readonly rank: StageRank;
   readonly failReason: "time" | null;
+  /** 이 단계에 찾아오는 엉뚱한 손님. */
+  readonly fuss: CityFuss;
+  /** 이웃 덕을 보는 자리에 잇달아 지은 수. */
+  readonly combo: number;
 }
 
 export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
@@ -526,6 +542,8 @@ export function startStageRun(stageNumber: number, seed?: number): CityStageRun 
     spec,
     city,
     phase: "playing",
+    fuss: planFuss(spec.stage, spec.seed, city),
+    combo: 0,
     elapsedMinutes: 0,
     actions: 0,
     builtCount: 0,
@@ -537,14 +555,31 @@ export function startStageRun(stageNumber: number, seed?: number): CityStageRun 
   };
 }
 
-function evaluateRunPhase(run: CityStageRun): CityStageRun {
-  if (run.phase !== "playing") return run;
+/** 손님이 올 때가 됐는지, 부탁을 다 들어줬는지 본다. 단계를 깨는 조건에는 끼지 않는다. */
+function advanceFuss(run: CityStageRun): CityStageRun {
+  const { fuss } = run;
+  if (fuss.state === "waiting" && run.elapsedMinutes >= FUSS_AFTER_MINUTES && run.builtCount >= 2) {
+    return { ...run, fuss: { ...fuss, state: "active", base: countKind(run.city, FUSS_WISH[fuss.kind].build) } };
+  }
+  if (fuss.state === "active" && fussProgress(fuss, run.city) >= FUSS_WISH[fuss.kind].count) {
+    return {
+      ...run,
+      fuss: { ...fuss, state: "done" },
+      city: { ...run.city, funds: run.city.funds + FUSS_FUNDS },
+    };
+  }
+  return run;
+}
+
+function evaluateRunPhase(before: CityStageRun): CityStageRun {
+  if (before.phase !== "playing") return before;
+  const run = advanceFuss(before);
   if (allStageObjectivesMet(run.city, run.spec)) {
     const scored = scoreStageClear(run);
     return {
       ...run,
       phase: "cleared",
-      score: scored.score,
+      score: scored.score + (run.fuss.state === "done" ? FUSS_SCORE : 0),
       stars: scored.stars,
       rank: scored.rank,
       failReason: null,
@@ -574,9 +609,13 @@ export function applyStagePlace(
   }
   const result = placeCell(run.city, tool, x, z);
   if (!result.ok) return { run, result };
+  const combo =
+    tool === "road" || tool === "bulldoze" ? run.combo : isGoodNeighborSpot(run.city, tool, x, z) ? run.combo + 1 : 0;
+  const tip = combo > run.combo ? comboTip(combo) : 0;
   const next: CityStageRun = {
     ...run,
-    city: result.state,
+    combo,
+    city: tip > 0 ? { ...result.state, funds: result.state.funds + tip } : result.state,
     actions: run.actions + 1,
     builtCount: tool === "bulldoze" ? run.builtCount : run.builtCount + 1,
   };

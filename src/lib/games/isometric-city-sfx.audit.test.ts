@@ -11,6 +11,10 @@ const CUES: CueSpec<IsometricCitySfx>[] = [
   { name: "bulldoze", maxDuration: 0.6, play: (s) => s.bulldoze() },
   { name: "deny", maxDuration: 0.35, play: (s) => s.deny() },
   { name: "milestone", maxDuration: 0.85, play: (s) => s.milestone() },
+  { name: "combo", maxDuration: 0.6, play: (s) => s.combo(2) },
+  { name: "comboHigh", maxDuration: 0.6, play: (s) => s.combo(9) },
+  { name: "visitor", maxDuration: 0.8, play: (s) => s.visitor() },
+  { name: "visitorGone", maxDuration: 0.9, play: (s) => s.visitorGone() },
   { name: "stageClear", maxDuration: 1.6, play: (s) => s.stageClear() },
   { name: "stageFail", maxDuration: 1.4, play: (s) => s.stageFail() },
   {
@@ -30,7 +34,7 @@ describe("isometric city sound audit", () => {
     report: renderCue((ctor) => createIsometricCitySfx(ctor), spec),
   }));
 
-  it("renders all 10 cues plus background ambience", () => {
+  it("renders all 13 cues plus background ambience", () => {
     expect(reports.length).toBeGreaterThanOrEqual(7);
     for (const { report } of reports) {
       expect(Number.isFinite(report.peakDb), report.name).toBe(true);

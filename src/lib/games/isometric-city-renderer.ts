@@ -11,6 +11,7 @@
  *  - Exact orthographic ray-plane picking + pulsing onboarding beacon for mobile first-minute UX
  */
 
+import type { FussKind } from "./isometric-city-fuss";
 import { FrameBudgetGovernor } from "./gravity-atlas/frame-governor";
 import { createShake } from "./juice";
 import {
@@ -64,6 +65,26 @@ export interface CityLightingState {
   fogDensity: number;
 }
 
+const FUSS_SIZE: Record<FussKind, number> = { ducks: 1.75, ufo: 1.5, cat: 2, ghost: 1.9, robot: 2, whale: 1.5 };
+
+type DrawInstance = (
+  mesh: GpuMesh,
+  ox: number,
+  oy: number,
+  oz: number,
+  sx: number,
+  sy: number,
+  sz: number,
+  yaw: number,
+  color: readonly [number, number, number, number],
+  rough: number,
+  metal: number,
+  emissive: number,
+  seed: number,
+  matKind: number,
+  shadowPass: boolean,
+) => void;
+
 export interface CityRenderInput {
   city: CityState;
   tool: BuildTool;
@@ -72,6 +93,8 @@ export interface CityRenderInput {
   hintCell: GridPoint | null;
   coarse: boolean;
   reducedMotion: boolean;
+  /** 찾아온 손님. shown 은 0(없음)에서 1(다 나타남). */
+  fuss?: { kind: FussKind; at: GridPoint; shown: number } | null;
 }
 
 interface GpuMesh {
@@ -234,6 +257,9 @@ export interface CityMeshLibrary {
   readonly pitchedRoof: MeshData;
   readonly coolingTower: MeshData;
   readonly dome: MeshData;
+  /** 지름 1, 가운데가 원점인 공. 손님들의 둥근 몸. */
+  readonly ball: MeshData;
+  readonly cone: MeshData;
 }
 
 function buildPitchedRoofMesh(): MeshData {
@@ -247,6 +273,14 @@ function buildPitchedRoofMesh(): MeshData {
 
 export function buildCityMeshLibrary(): CityMeshLibrary {
   const box = buildBoxMesh(1, 1, 1, 0, 0.5, 0);
+  const ball = revolveProfile(
+    Array.from({ length: 15 }, (_, i): [number, number] => {
+      const a = (i / 14) * Math.PI;
+      return [Math.max(0.004, Math.sin(a) * 0.5), -Math.cos(a) * 0.5];
+    }),
+    24,
+  );
+  const cone = revolveProfile([[0.5, 0], [0.3, 0.45], [0.02, 1]], 16);
   const disc = buildDiscMesh(0.5, 24);
   const cylinder = revolveProfile(
     [
@@ -293,6 +327,8 @@ export function buildCityMeshLibrary(): CityMeshLibrary {
   );
   return {
     box,
+    ball,
+    cone,
     disc,
     cylinder,
     treeCanopy,
@@ -713,6 +749,8 @@ export class IsometricCityRenderer {
   private pedestrians: PedestrianAgent[] = [];
   private buildRiseMap = new Map<string, number>();
   private lastFrameMs = 0;
+  /** 사진을 찍는 동안만 쓰는 그림 크기. */
+  private photoSize: { w: number; h: number } | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement, coarse: boolean) {
     const gl = canvas.getContext("webgl2", {
@@ -765,6 +803,8 @@ export class IsometricCityRenderer {
       pitchedRoof: this.uploadMesh(lib.pitchedRoof),
       coolingTower: this.uploadMesh(lib.coolingTower),
       dome: this.uploadMesh(lib.dome),
+      ball: this.uploadMesh(lib.ball),
+      cone: this.uploadMesh(lib.cone),
     };
 
     // Light-space depth shadow map FBO.
@@ -835,6 +875,43 @@ export class IsometricCityRenderer {
     return screenToCityCell(ndcX, ndcY, this.invViewProj, 0.08);
   }
 
+  /** 칸 위 h 높이의 점이 화면 어디에 있는지. 말풍선 자리. */
+  public projectCell(x: number, z: number, h: number): { x: number; y: number } | null {
+    const p = gridToWorld(x, z);
+    const m = this.viewProj;
+    const w = m[3]! * p.x + m[7]! * h + m[11]! * p.z + m[15]!;
+    if (w <= 0) return null;
+    const nx = (m[0]! * p.x + m[4]! * h + m[8]! * p.z + m[12]!) / w;
+    const ny = (m[1]! * p.x + m[5]! * h + m[9]! * p.z + m[13]!) / w;
+    return { x: (nx * 0.5 + 0.5) * this.canvas.clientWidth, y: (0.5 - ny * 0.5) * this.canvas.clientHeight };
+  }
+
+  /** 도시 전체가 들어오게 물러나 한 장 찍는다. 그린 직후라야 그림이 남아 있어서 같은 호출 안에서 복사한다. */
+  public snapshot(input: CityRenderInput, width: number, height: number): HTMLCanvasElement | null {
+    const kept = { ...this.camera };
+    const shot = document.createElement("canvas");
+    shot.width = width;
+    shot.height = height;
+    const ctx = shot.getContext("2d");
+    if (!ctx) return null;
+    try {
+      // 건물이 모인 곳을 가운데 두고 꽉 차게 잡는다.
+      const spots = input.city.cells.filter((cell) => isBuilding(cell.kind)).map((cell) => gridToWorld(cell.x, cell.z));
+      const n = Math.max(1, spots.length);
+      const panX = spots.reduce((sum, q) => sum + q.x, 0) / n;
+      const panZ = spots.reduce((sum, q) => sum + q.z, 0) / n;
+      const reach = Math.sqrt(spots.reduce((sum, q) => sum + (q.x - panX) ** 2 + (q.z - panZ) ** 2, 0) / n);
+      this.camera = { yaw: Math.PI * 0.25, pitch: 0.55, zoom: Math.max(6, Math.min(14, reach * 1.05 + 1.5)), panX, panZ };
+      this.photoSize = { w: width, h: height };
+      this.render({ ...input, hovered: null, selected: null, hintCell: null }, this.lastFrameMs);
+      ctx.drawImage(this.canvas, 0, 0, width, height);
+      return shot;
+    } finally {
+      this.camera = kept;
+      this.photoSize = null;
+    }
+  }
+
   private syncAgents(city: CityState, coarse: boolean): void {
     if (city.revision === this.lastRevision && this.vehicles.length > 0) return;
     this.lastRevision = city.revision;
@@ -873,8 +950,8 @@ export class IsometricCityRenderer {
     // Resize drawing buffer cleanly with DPR & FrameBudgetGovernor.
     const rect = this.canvas.getBoundingClientRect();
     const dpr = Math.min(input.coarse ? 1.5 : 2, window.devicePixelRatio || 1) * this.governor.scale;
-    const w = Math.max(1, Math.round(rect.width * dpr));
-    const h = Math.max(1, Math.round(rect.height * dpr));
+    const w = this.photoSize?.w ?? Math.max(1, Math.round(rect.width * dpr));
+    const h = this.photoSize?.h ?? Math.max(1, Math.round(rect.height * dpr));
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;
@@ -933,7 +1010,7 @@ export class IsometricCityRenderer {
     orthoMat4(-27, 27, -27, 27, 6, 95, this.lightProj);
     multiplyMat4(this.lightProj, this.lightView, this.lightViewProj);
 
-    const drawInstance = (
+    const drawInstance: DrawInstance = (
       mesh: GpuMesh,
       ox: number,
       oy: number,
@@ -1126,6 +1203,7 @@ export class IsometricCityRenderer {
       gl.useProgram(this.shadowProgram);
       gl.uniformMatrix4fv(this.suLightViewProj, false, this.lightViewProj);
       drawBuildingsAndTraffic(true);
+      if (input.fuss) this.drawFuss(input.fuss, nowMs, input.reducedMotion, drawInstance, true);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
 
@@ -1220,6 +1298,7 @@ export class IsometricCityRenderer {
 
     // Multi-part buildings + living 3D vehicles + pedestrians.
     drawBuildingsAndTraffic(false);
+    if (input.fuss) this.drawFuss(input.fuss, nowMs, input.reducedMotion, drawInstance, false);
 
     // ── Translucent overlays: hover build ghost, selection frame, first-minute hint beacon, rain ──
     gl.enable(gl.BLEND);
@@ -1341,6 +1420,157 @@ export class IsometricCityRenderer {
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
+  }
+
+  /** 찾아온 손님. 둥근 덩어리를 모아 크게 만들고, 늘 보는 사람 쪽을 쳐다본다. */
+  private drawFuss(fuss: NonNullable<CityRenderInput["fuss"]>, nowMs: number, still: boolean, draw: DrawInstance, shadow: boolean): void {
+    const p = gridToWorld(fuss.at.x, fuss.at.z);
+    const t = still ? 0 : nowMs * 0.001;
+    // 건물 사이에서도 눈에 띄게 크게.
+    const g = Math.max(0.01, fuss.shown) * FUSS_SIZE[fuss.kind];
+    const { box, ball, cone, cylinder } = this.meshes;
+    type Rgb = readonly [number, number, number];
+    /** 앞(+z)을 보는 몸 하나의 자리. 돌리고 옮긴 뒤 조각을 붙인다. */
+    const body = (ox: number, oy: number, oz: number, turn: number, size = 1) => {
+      const c = Math.cos(turn);
+      const s = Math.sin(turn);
+      const k = g * size;
+      return (mesh: GpuMesh, x: number, y: number, z: number, sx: number, sy: number, sz: number, color: Rgb, glow = 0) =>
+        draw(
+          mesh, p.x + ox * g + (x * c - z * s) * k, 0.1 + oy * g + y * k, p.z + oz * g + (x * s + z * c) * k,
+          sx * k, sy * k, sz * k, turn, [color[0], color[1], color[2], 1], 0.55, 0, glow, 0, glow > 0 ? 8 : 7, shadow,
+        );
+    };
+    const face = -this.camera.yaw;
+    const ink: Rgb = [0.05, 0.05, 0.07];
+    const white: Rgb = [1, 1, 1];
+    if (fuss.kind === "ducks") {
+      for (let i = 0; i < 6; i += 1) {
+        const a = t * 0.55 - (i === 0 ? 0 : 0.35 + i * 0.52);
+        const size = i === 0 ? 1.05 : 0.5;
+        const hop = Math.abs(Math.sin(t * 6 + i * 1.3)) * 0.07;
+        const at = body(Math.cos(a) * 1.05, hop, Math.sin(a) * 1.05, a + Math.sin(t * 6 + i) * 0.12, size);
+        const c: Rgb = i === 0 ? [0.97, 0.96, 0.92] : [1, 0.82, 0.22];
+        const wing: Rgb = i === 0 ? [0.85, 0.85, 0.82] : [0.95, 0.68, 0.14];
+        at(ball, 0, 0.36, 0, 0.74, 0.62, 1, c);
+        at(ball, 0, 0.52, -0.48, 0.34, 0.26, 0.4, c);
+        at(ball, 0.36, 0.42, -0.06, 0.16, 0.36, 0.62, wing);
+        at(ball, -0.36, 0.42, -0.06, 0.16, 0.36, 0.62, wing);
+        at(ball, 0, 0.86, 0.36, 0.5, 0.5, 0.48, c);
+        at(ball, 0, 0.8, 0.66, 0.28, 0.12, 0.32, [1, 0.5, 0.1]);
+        at(ball, 0.19, 0.93, 0.5, 0.09, 0.12, 0.09, ink);
+        at(ball, -0.19, 0.93, 0.5, 0.09, 0.12, 0.09, ink);
+      }
+    } else if (fuss.kind === "ufo") {
+      const y = 3.3 + Math.sin(t * 1.6) * 0.22;
+      const ship = body(0, y, 0, t * 0.7);
+      ship(ball, 0, 0, 0, 3, 0.62, 3, [0.68, 0.73, 0.8]);
+      ship(ball, 0, 0.12, 0, 2.1, 0.62, 2.1, [0.5, 0.55, 0.66]);
+      ship(ball, 0, 0.36, 0, 1.25, 1.05, 1.25, [0.4, 0.92, 0.85], 0.35);
+      for (let i = 0; i < 10; i += 1) {
+        const a = (i / 10) * Math.PI * 2;
+        ship(ball, Math.cos(a) * 1.34, -0.02, Math.sin(a) * 1.34, 0.2, 0.2, 0.2, i % 2 ? [1, 0.42, 0.72] : [1, 0.88, 0.35], 1.2);
+      }
+      const at = body(0, Math.abs(Math.sin(t * 3)) * 0.12, 0, face);
+      const green: Rgb = [0.42, 0.82, 0.36];
+      if (!shadow) at(cylinder, 0, 0, 0, 1.5, 0.03, 1.5, [0.6, 1, 0.85], 0.5);
+      at(ball, 0, 0.42, 0, 0.5, 0.72, 0.42, green);
+      at(ball, 0, 1.12, 0, 1, 0.82, 0.78, green);
+      at(ball, 0.23, 1.12, 0.31, 0.27, 0.36, 0.2, ink);
+      at(ball, -0.23, 1.12, 0.31, 0.27, 0.36, 0.2, ink);
+      at(ball, 0.27, 1.2, 0.4, 0.08, 0.1, 0.05, white, 0.6);
+      at(ball, -0.19, 1.2, 0.4, 0.08, 0.1, 0.05, white, 0.6);
+      for (const side of [1, -1]) {
+        at(cylinder, side * 0.22, 1.42, 0, 0.06, 0.36, 0.06, green);
+        at(ball, side * 0.22, 1.84, 0, 0.17, 0.17, 0.17, [1, 0.88, 0.35], 0.9);
+        at(ball, side * 0.36, 0.52 + (side > 0 ? Math.sin(t * 7) * 0.1 : 0), 0.08, 0.34, 0.16, 0.16, green);
+      }
+    } else if (fuss.kind === "cat") {
+      const at = body(0, 0, 0, face);
+      const c: Rgb = [0.92, 0.54, 0.2];
+      const dark: Rgb = [0.7, 0.34, 0.1];
+      const pale: Rgb = [0.99, 0.93, 0.84];
+      const nod = Math.sin(t * 1.5) * 0.04;
+      const blink = still || Math.sin(t * 0.9) < 0.96 ? 1 : 0.12;
+      at(ball, 0, 0.82, -0.12, 1.55, 1.8, 1.45, c);
+      at(ball, 0, 0.72, 0.22, 1.05, 1.3, 1, pale);
+      for (const side of [1, -1]) {
+        at(ball, side * 0.36, 0.16, 0.72, 0.46, 0.34, 0.56, pale);
+        at(cone, side * 0.47, 2.36 + nod, 0.08, 0.56, 0.62, 0.4, c);
+        at(cone, side * 0.47, 2.38 + nod, 0.17, 0.32, 0.4, 0.26, [0.95, 0.6, 0.6]);
+        at(ball, side * 0.17, 1.78 + nod, 0.66, 0.42, 0.34, 0.32, pale);
+        at(ball, side * 0.38, 2.08 + nod, 0.6, 0.27, 0.34 * blink, 0.18, ink);
+        if (blink === 1) at(ball, side * 0.38 + 0.06, 2.16 + nod, 0.68, 0.09, 0.1, 0.06, white, 0.6);
+        at(ball, side * 0.68, 1.02, -0.2, 0.22, 0.2, 0.8, dark);
+        at(ball, side * 0.66, 0.74, -0.2, 0.26, 0.2, 0.8, dark);
+      }
+      at(ball, 0, 2 + nod, 0.1, 1.55, 1.2, 1.15, c);
+      at(ball, 0, 1.9 + nod, 0.8, 0.17, 0.12, 0.1, [0.95, 0.42, 0.48]);
+      for (const x of [-0.2, 0, 0.2]) at(ball, x, 2.48 + nod, 0.3, 0.1, 0.2, 0.42, dark);
+      for (let i = 0; i < 7; i += 1) {
+        const sway = Math.sin(t * 2 - i * 0.45) * 0.05 * i;
+        at(ball, 0.72 + i * 0.12 + sway, 0.2 + i * i * 0.032, -0.72, 0.36, 0.36, 0.36, i % 2 ? dark : c);
+      }
+    } else if (fuss.kind === "ghost") {
+      const at = body(0, 0.9 + Math.sin(t * 1.8) * 0.18, 0, face + Math.sin(t * 0.9) * 0.12);
+      const c: Rgb = [0.93, 0.95, 1];
+      at(ball, 0, 1.45, 0, 1.3, 1.3, 1.15, c, 0.12);
+      at(cylinder, 0, 0.35, 0, 1.3, 1.1, 1.15, c, 0.12);
+      for (let i = 0; i < 9; i += 1) {
+        const a = (i / 9) * Math.PI * 2;
+        at(ball, Math.cos(a) * 0.5, 0.34 + Math.sin(t * 4 + i * 1.4) * 0.05, Math.sin(a) * 0.44, 0.42, 0.46, 0.38, c, 0.12);
+      }
+      for (const side of [1, -1]) {
+        at(ball, side * 0.23, 1.52, 0.5, 0.2, 0.32, 0.16, ink);
+        at(ball, side * 0.42, 1.24, 0.46, 0.22, 0.12, 0.1, [1, 0.66, 0.7]);
+      }
+      at(ball, 0, 1.18, 0.56, 0.16, 0.2, 0.1, ink);
+      at(ball, -0.74, 1, 0.24, 0.42, 0.28, 0.32, c, 0.12);
+      at(ball, 0.72, 1.02, 0.32, 0.42, 0.28, 0.32, c, 0.12);
+      // 손에 든 민원 서류.
+      at(box, 0.86, 1.02 + Math.sin(t * 5) * 0.05, 0.42, 0.5, 0.64, 0.05, [1, 0.95, 0.7]);
+      for (let i = 0; i < 3; i += 1) at(box, 0.86, 1.18 + i * 0.14 + Math.sin(t * 5) * 0.05, 0.46, 0.34, 0.04, 0.03, [0.5, 0.45, 0.4]);
+    } else if (fuss.kind === "robot") {
+      const at = body(0, 0, 0, face + Math.sin(t * 1.1) * 0.1);
+      const shell: Rgb = [0.9, 0.92, 0.9];
+      const steel: Rgb = [0.34, 0.4, 0.46];
+      const lean = Math.sin(t * 2.2) * 0.04;
+      const alarm = Math.sin(t * 6) > 0 ? 1 : 0.1;
+      for (const side of [1, -1]) {
+        at(ball, side * 0.36, 0.22, 0.04, 0.4, 0.5, 0.66, steel);
+        at(ball, side * 0.74, 1.04, 0, 0.3, 0.3, 0.3, steel);
+        at(ball, side * 0.8, 0.72, 0.1, 0.24, 0.66, 0.26, shell);
+        at(ball, side * 0.24 + lean, 1.98, 0.5, 0.19, 0.22, 0.1, [0.35, 1, 0.95], 1.1);
+      }
+      at(ball, 0, 0.88, 0, 1.3, 1.25, 1, shell);
+      at(cylinder, 0, 1.38, 0, 0.4, 0.24, 0.4, steel);
+      at(ball, lean, 1.95, 0, 1.25, 0.95, 0.95, shell);
+      at(ball, lean, 1.96, 0.16, 1, 0.62, 0.72, ink);
+      at(cylinder, lean, 2.38, 0, 0.07, 0.34, 0.07, steel);
+      at(ball, lean, 2.8, 0, 0.24, 0.24, 0.24, [1, 0.3, 0.25], 1.4 * alarm);
+      // 배에 붙은 배터리: 한 칸만 남아 깜박인다.
+      at(box, 0, 0.76, 0.42, 0.68, 0.32, 0.12, ink);
+      at(box, -0.23, 0.81, 0.5, 0.13, 0.22, 0.08, [1, 0.32, 0.22], 1.3 * alarm);
+      for (const x of [-0.06, 0.1, 0.26]) at(box, x, 0.81, 0.5, 0.13, 0.22, 0.08, [0.2, 0.22, 0.25]);
+    } else {
+      const at = body(0, 4.1 + Math.sin(t * 0.8) * 0.3, 0, face + 0.75 + Math.sin(t * 0.4) * 0.2);
+      const c: Rgb = [0.26, 0.45, 0.7];
+      const flap = Math.sin(t * 2) * 0.2;
+      at(ball, 0, 0, 0, 2, 1.55, 3.4, c);
+      at(ball, 0, -0.2, 0.18, 1.8, 1.24, 3.06, [0.9, 0.94, 0.97]);
+      at(ball, 0, 0.16, -1.65, 0.8, 0.6, 1.5, c);
+      for (const side of [1, -1]) {
+        at(ball, side * 0.5, 0.36 + flap, -2.35, 1.1, 0.2, 0.62, c);
+        at(ball, side * 1.1, -0.35 - flap * 0.6, 0.35, 1, 0.17, 0.56, c);
+        at(ball, side * 0.83, 0.12, 0.98, 0.2, 0.24, 0.24, ink);
+        at(ball, side * 0.9, 0.18, 1.04, 0.07, 0.08, 0.08, white, 0.6);
+      }
+      for (let i = 0; i < 8; i += 1) {
+        const q = (t * 0.8 + i / 8) % 1;
+        const a = i * 2.4;
+        at(ball, Math.cos(a) * q * 0.7, 0.8 + q * 2.6 * (1.15 - q), 0.5 + Math.sin(a) * q * 0.7, 0.2, 0.2, 0.2, [0.78, 0.93, 1], 0.3);
+      }
+    }
   }
 
   private drawRoads(

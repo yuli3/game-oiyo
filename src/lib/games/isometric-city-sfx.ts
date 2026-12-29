@@ -17,6 +17,10 @@ export interface IsometricCitySfx {
   bulldoze(): void;
   deny(): void;
   milestone(): void;
+  /** 좋은 이웃이 이어질수록 한 음씩 올라간다. */
+  combo(step: number): void;
+  visitor(): void;
+  visitorGone(): void;
   stageClear(): void;
   stageFail(): void;
   setAmbience(on: boolean, weather?: "clear" | "rain" | "fog"): void;
@@ -250,6 +254,23 @@ export function createIsometricCitySfx(
       chime(0, 880, 0.09, 0.34);
       chime(0.14, 1318.51, 0.085, 0.38);
       tone("sine", 1760, 1760, 0.16, 0.26, 0.035, 0.012);
+    },
+    combo(step) {
+      const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
+      const hz = scale[Math.max(0, Math.min(scale.length - 1, step - 2))]!;
+      chime(0.05, hz, 0.1, 0.22);
+      chime(0.13, hz * 1.5, 0.06, 0.24);
+    },
+    visitor() {
+      // 엉뚱한 손님: 미끄러지는 두 음과 통통 튀는 끝소리.
+      tone("triangle", 392, 740, 0, 0.18, 0.13, 0.01);
+      tone("triangle", 740, 494, 0.19, 0.16, 0.12, 0.01);
+      tone("sine", 988, 1319, 0.38, 0.09, 0.1, 0.006);
+      tone("sine", 1319, 1760, 0.49, 0.1, 0.08, 0.006);
+    },
+    visitorGone() {
+      [659.25, 830.61, 987.77, 1318.51, 1661.22].forEach((hz, idx) => chime(idx * 0.06, hz, 0.08, 0.3));
+      tone("triangle", 494, 988, 0, 0.3, 0.07, 0.015);
     },
     stageClear() {
       // Warm ascending city fanfare + sparkling finish.

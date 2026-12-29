@@ -1267,7 +1267,17 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
 /* 아이소메트릭 시티: 목표·지도·건설 단추가 스크롤 없이 첫 화면에 들어온다. --city-top 은 게임 위에 놓인 글의 높이. */
 .isocity-root { height: max(28rem, calc(100svh - var(--city-top, 9rem) - 0.5rem)); max-height: 60rem; }
 .isocity-tool-name { font-size: 0.75rem; letter-spacing: -0.03em; }
-@media (max-width: 479px) { .isocity-tool-name { font-size: 0.6875rem; } }
+@media (max-width: 479px) { .isocity-tool-name { font-size: 0.75rem; letter-spacing: -0.05em; } }
+/* 시민 말풍선 꼬리와 좋은 이웃 표시. */
+.isocity-say { max-width: 13rem; animation: isocity-say 0.22s ease-out; }
+.isocity-say::after { content: ""; position: absolute; left: 50%; top: 100%; width: 0; border: 0.375rem solid transparent; border-top-color: var(--color-city-paper); transform: translateX(-50%); }
+.isocity-combo { animation: isocity-combo 1.5s ease-out forwards; }
+@keyframes isocity-say { from { opacity: 0; scale: 0.7; } to { opacity: 1; scale: 1; } }
+@keyframes isocity-combo { 0% { opacity: 0; scale: 0.5; } 12% { opacity: 1; scale: 1.15; } 22% { scale: 1; } 75% { opacity: 1; translate: 0 -0.5rem; } 100% { opacity: 0; translate: 0 -1.5rem; } }
+@media (prefers-reduced-motion: reduce) { .isocity-say, .isocity-combo { animation: none; } }
+.isocity-postcard { aspect-ratio: 5 / 2; }
+@media (min-width: 768px) { .isocity-postcard { aspect-ratio: auto; } }
+@media (orientation: landscape) and (max-height: 520px) { .isocity-end-card { display: grid; max-width: 44rem; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 0.75rem; } .isocity-postcard { aspect-ratio: auto; height: 100%; margin-bottom: 0; } }
 @media (max-width: 359px) {
   .isocity-tool-name { font-size: 0.5625rem; }
   .isocity-metrics > div { gap: 0.125rem; font-size: 0.6875rem; letter-spacing: -0.03em; }

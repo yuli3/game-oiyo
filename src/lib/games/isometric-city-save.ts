@@ -13,6 +13,7 @@ import {
   type CityStageRun,
   type StageRank,
 } from "./isometric-city-stages";
+import { planFuss } from "./isometric-city-fuss";
 import { loadClearedStages, stageKey } from "./stage-progress";
 
 /**
@@ -250,6 +251,9 @@ export function storeStageRun(
         actions: run.actions,
         built: run.builtCount,
         upgraded: run.upgradedCount,
+        fuss: run.fuss.state,
+        fussBase: run.fuss.base,
+        combo: run.combo,
         city: serializeCity(run.city),
       }),
     );
@@ -279,7 +283,10 @@ export function loadStageRun(storage: Pick<Storage, "getItem"> | null = safeStor
     const upgraded = intInRange(obj.upgraded, 0, 100_000);
     const city = typeof obj.city === "string" ? parseCitySave(obj.city) : null;
     if (stage === null || seed === null || actions === null || built === null || upgraded === null || !city) return null;
-    const { spec } = buildStageSetup(stage, seed);
+    const { spec, city: starter } = buildStageSetup(stage, seed);
+    // 손님이 생기기 전에 저장한 판은 처음부터 기다리는 것으로 본다.
+    const plan = planFuss(stage, seed, starter);
+    const fussState = obj.fuss === "active" || obj.fuss === "done" ? obj.fuss : "waiting";
     const elapsed = obj.elapsed;
     if (typeof elapsed !== "number" || !(elapsed >= 0) || elapsed >= stageDayLimitMinutes(spec)) return null;
     return {
@@ -290,6 +297,8 @@ export function loadStageRun(storage: Pick<Storage, "getItem"> | null = safeStor
       actions,
       builtCount: built,
       upgradedCount: upgraded,
+      fuss: { ...plan, state: fussState, base: intInRange(obj.fussBase, 0, 400) ?? 0 },
+      combo: intInRange(obj.combo, 0, 400) ?? 0,
       score: 0,
       stars: 0,
       rank: "F",

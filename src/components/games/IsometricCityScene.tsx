@@ -66,7 +66,17 @@ import {
   cityGoalText,
   cityGoalValue,
 } from "../../lib/games/isometric-city-goals";
-import { IsometricCityRenderer } from "../../lib/games/isometric-city-renderer";
+import {
+  CITY_FUSS_COPY,
+  FUSS_FUNDS,
+  FUSS_WISH,
+  chatterSpot,
+  chatterTopic,
+  comboTip,
+  fussProgress,
+  type CityFuss,
+} from "../../lib/games/isometric-city-fuss";
+import { IsometricCityRenderer, gridToWorld } from "../../lib/games/isometric-city-renderer";
 import {
   clearStageRun,
   emptyCampaignSave,
@@ -151,6 +161,7 @@ export interface IsometricCitySceneProps {
 
 export default function IsometricCityScene({ locale }: IsometricCitySceneProps) {
   const t = ISOMETRIC_CITY_COPY[locale] ?? ISOMETRIC_CITY_COPY.en;
+  const fussCopy = CITY_FUSS_COPY[locale] ?? CITY_FUSS_COPY.en;
   const reducedMotion = usePrefersReducedMotion();
 
   // Deterministic initial SSR state (Stage 1, seed 101) — replaced on hydration with saved progress or ?stage&seed.
@@ -175,6 +186,11 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   const [showEndModal, setShowEndModal] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [newBestRun, setNewBestRun] = useState(false);
+  // 찾아온 손님 알림, 시민 말풍선, 좋은 이웃 표시, 밤 도시 사진.
+  const [visitorNote, setVisitorNote] = useState<string | null>(null);
+  const [chatter, setChatter] = useState<{ key: number; text: string; x: number; z: number; h: number } | null>(null);
+  const [comboPop, setComboPop] = useState<{ key: number; text: string; x: number; z: number } | null>(null);
+  const [postcard, setPostcard] = useState<string | null>(null);
   const [cardState, setCardState] = useState<null | "copied" | "downloaded">(null);
 
   const { copied: linkCopied, shareText: copyChallengeText } = useClipboardShare(2200);
@@ -186,6 +202,12 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   const hapticsRef = useRef<Haptics | null>(null);
   const playedRef = useRef(false);
   const completedObjectivesRef = useRef(0);
+  const chatterRef = useRef<HTMLParagraphElement>(null);
+  const comboRef = useRef<HTMLParagraphElement>(null);
+  const fussShownRef = useRef(0);
+  /** 손님이 오면 지도가 그쪽으로 스르륵 옮겨 간다. 손을 대면 바로 멈춘다. */
+  const glideRef = useRef<{ x: number; z: number } | null>(null);
+  const postcardCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const prevPhaseRef = useRef<CityStageRun["phase"]>("playing");
 
   const getSfx = useCallback((): IsometricCitySfx => {
@@ -226,7 +248,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     setSave(campaign);
     setGuideHidden(campaign.onboardingDone);
     if (legacy.sandboxCity) {
-      setSandboxCity({ ...legacy.sandboxCity, speed: 1 });
+      setSandboxCity(legacy.sandboxCity);
       setHasLegacyCity(true);
     } else {
       setSandboxCity(createStarterCity(freshVariant()));
@@ -379,6 +401,10 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       setShowEndModal(true);
       if (stageRun.phase === "cleared") {
         getSfx().stageClear();
+        const night = { ...jumpToTime(stageRun.city, 21 * 60), weather: "clear" as const };
+        const shot = rendererRef.current?.snapshot({ ...renderInputRef.current, city: night }, 1200, 675) ?? null;
+        postcardCanvasRef.current = shot;
+        setPostcard(shot ? shot.toDataURL("image/jpeg", 0.86) : null);
         buzz("win");
         recordAchievementEvent(SLUG, "cleared");
         if (containerRef.current) celebrate(containerRef.current, { preset: "coins" });
@@ -424,7 +450,11 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     hintCell: onboardingStep === 1 ? stageRun.spec.hintCell : null,
     coarse,
     reducedMotion,
+    fuss: null as { kind: CityFuss["kind"]; at: GridPoint; shown: number } | null,
   });
+  const fuss = mode === "campaign" ? stageRun.fuss : null;
+  const fussRef = useRef(fuss);
+  fussRef.current = fuss;
   renderInputRef.current = {
     city: activeCity,
     tool,
@@ -433,6 +463,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     hintCell: onboardingStep === 1 ? stageRun.spec.hintCell : null,
     coarse,
     reducedMotion,
+    fuss: null,
   };
 
   // Mount & drive custom WebGL2 PBR 3D renderer.
@@ -448,8 +479,38 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     }
     rendererRef.current = renderer;
     let rafId = 0;
+    let last = 0;
+    const pin = (el: HTMLElement | null, h: number) => {
+      if (!el) return;
+      const p = renderer.projectCell(Number(el.dataset.x), Number(el.dataset.z), h);
+      if (!p) return;
+      // 말풍선이 지도 밖으로 잘리지 않게 안쪽으로 당긴다.
+      const half = el.offsetWidth / 2 + 6;
+      const x = Math.max(half, Math.min(canvas.clientWidth - half - 52, p.x));
+      const y = Math.max(el.offsetHeight + 54, Math.min(canvas.clientHeight - 8, p.y));
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+      el.style.visibility = "visible";
+    };
     const loop = (now: number) => {
-      renderer.render(renderInputRef.current, now);
+      const visitor = fussRef.current;
+      const goal = visitor?.state === "active" ? 1 : 0;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      fussShownRef.current += (goal - fussShownRef.current) * Math.min(1, dt * 7);
+      const shown = fussShownRef.current;
+      const glide = glideRef.current;
+      if (glide) {
+        const k = renderInputRef.current.reducedMotion ? 1 : Math.min(1, dt * 3.2);
+        renderer.camera.panX += (glide.x - renderer.camera.panX) * k;
+        renderer.camera.panZ += (glide.z - renderer.camera.panZ) * k;
+        if (Math.hypot(glide.x - renderer.camera.panX, glide.z - renderer.camera.panZ) < 0.05) glideRef.current = null;
+      }
+      renderer.render(
+        { ...renderInputRef.current, fuss: visitor && shown > 0.02 ? { kind: visitor.kind, at: visitor.at, shown } : null },
+        now,
+      );
+      pin(chatterRef.current, Number(chatterRef.current?.dataset.h ?? 2));
+      pin(comboRef.current, 2.4);
       rafId = window.requestAnimationFrame(loop);
     };
     rafId = window.requestAnimationFrame(loop);
@@ -469,6 +530,68 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       rendererRef.current = null;
     };
   }, [coarse, glEpoch]);
+
+  // 손님이 오고 가는 순간.
+  const prevFussRef = useRef<CityFuss["state"]>("waiting");
+  useEffect(() => {
+    if (!hydrated || !fuss) return;
+    const before = prevFussRef.current;
+    prevFussRef.current = fuss.state;
+    if (before === fuss.state) return;
+    if (before === "waiting" && fuss.state === "active") {
+      if (playedRef.current) getSfx().visitor();
+      setVisitorNote(fussCopy.arrive[fuss.kind]);
+      const spot = gridToWorld(fuss.at.x, fuss.at.z);
+      glideRef.current = { x: spot.x * 0.85, z: spot.z * 0.85 };
+    } else if (before === "active" && fuss.state === "done") {
+      getSfx().visitorGone();
+      buzz("win");
+      setVisitorNote(`${fussCopy.done[fuss.kind]} +$${formatNumber(FUSS_FUNDS)}`);
+      if (containerRef.current) celebrate(containerRef.current, { preset: "sparks" });
+    }
+  }, [hydrated, fuss, fussCopy, getSfx, buzz]);
+  useEffect(() => {
+    if (!visitorNote) return;
+    const id = window.setTimeout(() => setVisitorNote(null), 6500);
+    return () => window.clearTimeout(id);
+  }, [visitorNote]);
+  useEffect(() => {
+    if (!comboPop) return;
+    const id = window.setTimeout(() => setComboPop(null), 1500);
+    return () => window.clearTimeout(id);
+  }, [comboPop]);
+
+  // 시민들이 5초마다 한마디씩 한다. 멈춰 두거나 결과를 보는 동안은 조용하다.
+  const cityRef = useRef(activeCity);
+  cityRef.current = activeCity;
+  const visiting = fuss?.state === "active";
+  const chatting = hydrated && activeCity.speed > 0 && !showEndModal && (mode === "sandbox" || stageRun.phase === "playing");
+  useEffect(() => {
+    if (!chatting) {
+      setChatter(null);
+      return;
+    }
+    // 손님이 막 왔으면 손님이 먼저 말한다. 아니면 아무 말에서나 시작한다.
+    let turn = visiting ? 0 : 1 + Math.floor(Math.random() * 12) * 2;
+    let hide = 0;
+    const speak = () => {
+      const city = cityRef.current;
+      const visitor = fussRef.current ?? undefined;
+      const topic = chatterTopic(city, citySummary(city), visitor, turn);
+      const spot = chatterSpot(city, visitor, topic, turn);
+      const lines = fussCopy.chatter[topic];
+      if (spot) setChatter({ key: turn, text: lines[Math.floor(turn / 2) % lines.length]!, ...spot });
+      turn += 1;
+      hide = window.setTimeout(() => setChatter(null), 3600);
+    };
+    const first = window.setTimeout(speak, visiting ? 1600 : 2500);
+    const id = window.setInterval(speak, 5200);
+    return () => {
+      window.clearTimeout(first);
+      window.clearTimeout(hide);
+      window.clearInterval(id);
+    };
+  }, [chatting, visiting, fussCopy]);
 
   const reasonToText = useCallback(
     (reason: ReturnType<typeof placementReason>): string => {
@@ -550,6 +673,10 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
           return;
         }
         setStageRun(nextRun);
+        if (nextRun.combo > stageRun.combo && nextRun.combo >= 2) {
+          sfx.combo(nextRun.combo);
+          setComboPop({ key: nextRun.actions, text: `${fussCopy.combo(nextRun.combo)} +$${comboTip(nextRun.combo)}`, x, z });
+        }
       } else {
         const result = placeCell(sandboxCity, tool, x, z);
         if (!result.ok) {
@@ -582,7 +709,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
         setNotice(t.built);
       }
     },
-    [activeCity, buzz, getSfx, markPlayed, mode, pending, reasonToText, sandboxCity, selected, stageRun, t, tool],
+    [activeCity, buzz, getSfx, markPlayed, mode, pending, reasonToText, sandboxCity, selected, stageRun, t, tool, fussCopy],
   );
 
   const handleUpgradeSelected = useCallback(() => {
@@ -639,6 +766,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
 
   const onCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     markPlayed();
+    glideRef.current = null;
     e.currentTarget.setPointerCapture(e.pointerId);
     const ps = pointerStateRef.current;
     ps.active.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -724,6 +852,13 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       const fresh = startStageRun(stageNum, nextSeed);
       completedObjectivesRef.current = 0;
       prevPhaseRef.current = "playing";
+      prevFussRef.current = "waiting";
+      fussShownRef.current = 0;
+      glideRef.current = null;
+      postcardCanvasRef.current = null;
+      setPostcard(null);
+      setVisitorNote(null);
+      setComboPop(null);
       setMode("campaign");
       setStageRun(fresh);
       setSelected(null);
@@ -822,7 +957,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     const isCampaign = mode === "campaign";
     const query = buildChallengeQuery(stageRun.spec.stage, stageRun.spec.seed);
     const shareUrl = `${window.location.origin}${window.location.pathname}${query}`;
-    const canvas = createShareCardCanvas({
+    const card = createShareCardCanvas({
       title: t.title,
       subtitle: isCampaign
         ? `${t.stageLabel(stageRun.spec.stage, CITY_STAGE_COUNT)} · ${t.chapters[stageRun.spec.chapter]}`
@@ -840,6 +975,19 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
         { label: t.funds, value: `$${formatNumber(activeCity.funds)}` },
       ],
     });
+    // 단계를 깼으면 밤이 된 내 도시 사진을 카드 위에 붙인다.
+    const photo = isCampaign && stageRun.phase === "cleared" ? postcardCanvasRef.current : null;
+    let canvas = card;
+    const joined = photo ? document.createElement("canvas") : null;
+    const ctx = joined?.getContext("2d");
+    if (photo && joined && ctx) {
+      const photoHeight = Math.round((card.width * photo.height) / photo.width);
+      joined.width = card.width;
+      joined.height = photoHeight + card.height;
+      ctx.drawImage(photo, 0, 0, card.width, photoHeight);
+      ctx.drawImage(card, 0, photoHeight);
+      canvas = joined;
+    }
     const ok = await copyShareCardToClipboard(canvas);
     if (ok) {
       setCardState("copied");
@@ -872,6 +1020,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   return (
     <section
       ref={containerRef}
+      data-result={mode === "campaign" && stageRun.phase !== "playing" ? stageRun.phase : undefined}
       className="isocity-root flex flex-col overflow-hidden border-y border-city-line bg-city-paper text-city-ink sm:rounded-3xl sm:border-x"
       onPointerDownCapture={markPlayed}
     >
@@ -935,7 +1084,8 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       {/* 목표: 무엇을 얼마나 더 지어야 하는지. */}
       <div className="isocity-goals flex flex-wrap items-center gap-1.5 border-b border-city-line px-2 py-1.5 text-xs sm:px-4">
         {mode === "campaign" ? (
-          stageRun.spec.objectives.map((obj) => {
+          <>
+          {stageRun.spec.objectives.map((obj) => {
             const val = stageObjectiveValue(stageRun.city, obj.metric);
             const met = val >= obj.target;
             return (
@@ -951,7 +1101,18 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                 {t.metrics[obj.metric]} {formatNumber(Math.min(val, obj.target))}/{formatNumber(obj.target)}
               </span>
             );
-          })
+          })}
+          {fuss && fuss.state !== "waiting" && (
+            <span
+              data-city-wish={fuss.state}
+              className="inline-flex items-center gap-1 rounded-full bg-city-amber px-2.5 py-1 font-bold text-city-night tabular-nums"
+            >
+              {fuss.state === "done" ? <Check className="size-3.5" aria-hidden="true" /> : <Sparkles className="size-3.5" aria-hidden="true" />}
+              {fussCopy.wish[fuss.kind]}{" "}
+              {fuss.state === "done" ? `+$${formatNumber(FUSS_FUNDS)}` : `${fussProgress(fuss, stageRun.city)}/${FUSS_WISH[fuss.kind].count}`}
+            </span>
+          )}
+          </>
         ) : (
           <p className="py-1 font-bold text-city-ink" data-city-goal>
             {allLegacyGoalsDone
@@ -983,8 +1144,44 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
             />
           )}
 
+          {/* 시민 말풍선과 좋은 이웃 표시. 자리는 그림을 그릴 때마다 다시 잡는다. */}
+          {chatter && !pending && (
+            <p
+              key={`say-${chatter.key}`}
+              ref={chatterRef}
+              data-x={chatter.x}
+              data-z={chatter.z}
+              data-h={chatter.h}
+              className="isocity-say pointer-events-none invisible absolute left-0 top-0 z-10 w-max break-keep rounded-2xl bg-city-paper px-3 py-1.5 text-xs font-bold leading-snug text-city-ink"
+            >
+              {chatter.text}
+            </p>
+          )}
+          {comboPop && (
+            <p
+              key={`combo-${comboPop.key}`}
+              ref={comboRef}
+              data-x={comboPop.x}
+              data-z={comboPop.z}
+              className="isocity-combo pointer-events-none invisible absolute left-0 top-0 z-20 w-max rounded-full bg-city-amber px-3 py-1 text-sm font-black text-city-night tabular-nums"
+            >
+              {comboPop.text}
+            </p>
+          )}
+
+          {visitorNote && !showEndModal && (
+            <div
+              role="status"
+              data-city-visitor
+              className="absolute left-2 right-16 top-2 z-20 flex min-h-11 items-center gap-2 break-keep rounded-2xl bg-city-amber px-3 py-2 text-sm font-black leading-snug text-city-night"
+            >
+              <Sparkles className="size-4 shrink-0" aria-hidden="true" />
+              <span>{visitorNote}</span>
+            </div>
+          )}
+
           {/* First-1-Minute Mobile Guide Strip (auto-advances 1 -> 2 -> 3) */}
-          {onboardingStep > 0 && (
+          {onboardingStep > 0 && !visitorNote && (
             <div className="absolute left-2 right-16 top-2 z-20 flex items-center justify-between gap-2 rounded-2xl bg-city-night/90 py-1 pl-3 text-xs font-bold text-city-night-ink">
               <div className="flex items-center gap-2">
                 <Sparkles className="size-4 shrink-0 text-city-amber" aria-hidden="true" />
@@ -1176,7 +1373,17 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               aria-label={stageRun.phase === "cleared" ? t.clearTitle(stageRun.spec.stage) : t.failTitle}
               className="isocity-end absolute inset-0 z-40 flex items-center justify-center bg-city-night/80 p-2"
             >
-              <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-city-line bg-city-paper p-3 text-city-ink sm:p-5">
+              <div
+                className={
+                  stageRun.phase === "cleared" && postcard
+                    ? "isocity-end-card max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-city-line bg-city-paper p-3 text-city-ink md:grid md:max-w-3xl md:grid-cols-2 md:items-center md:gap-4 md:p-4"
+                    : "max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-city-line bg-city-paper p-3 text-city-ink sm:p-5"
+                }
+              >
+                {stageRun.phase === "cleared" && postcard && (
+                  <img src={postcard} alt={fussCopy.postcard} className="isocity-postcard mb-3 w-full rounded-xl object-cover md:mb-0 md:h-full" />
+                )}
+                <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold text-city-muted">
@@ -1285,6 +1492,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                       {t.closeResult}
                     </button>
                   </div>
+                </div>
                 </div>
               </div>
             </div>
