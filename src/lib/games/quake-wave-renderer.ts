@@ -20,16 +20,18 @@
 import type { Locale } from "../i18n";
 import {
   KOREA_BOUNDS,
-  KOREA_ISLANDS,
-  NORTH_KOREA_LOWER,
-  SOUTH_KOREA_MAINLAND,
-  TSUSHIMA_CONTEXT,
+  ISLAND_MARKS,
   computeViewportTransform,
   geoToCanvas,
   type GeoPoint,
+  type MapBounds,
+  type ViewportInsets,
   type ViewportTransform,
 } from "./korea-map-data";
+import { NEIGHBOR_RINGS, SOUTH_KOREA_RINGS } from "./korea-coastline";
+import { layoutLabels, type LabelRequest, type Rect } from "./quake-label-layout";
 import {
+  AWW12_COEFFS,
   P_WAVE_SPEED_KM_S,
   S_WAVE_SPEED_KM_S,
   sampleSeismogram,
@@ -37,7 +39,21 @@ import {
   type StationQuakeReport,
 } from "./quake-wave";
 
-const LAND_TEX_SIZE = 512;
+/** 지도 무늬가 덮는 범위. 가로·세로 어느 화면비에서도 땅이 화면 끝까지 이어지게 넓게 잡는다. */
+const LAND_TEX_BOUNDS: MapBounds = { minLon: 119.5, maxLon: 137.5, minLat: 29, maxLat: 43, refLatDeg: 36.2 };
+const LAND_TEX_W = 2048;
+const LAND_TEX_H = 1976;
+
+/** 화면 크기에 맞춘 글자·선 배율. */
+function overlayScale(w: number, h: number): number {
+  return Math.max(0.75, Math.min(2, Math.min(w, h) / 480));
+}
+
+/** 위 띠와 아래 지진계가 차지하는 높이. 지도는 그 사이에 그린다. */
+function overlayInsets(w: number, h: number, cinemaMode: boolean): ViewportInsets {
+  const s = overlayScale(w, h);
+  return cinemaMode ? { top: 96 * s, bottom: 118 * s } : { top: 8 * s, bottom: 96 * s };
+}
 
 const FULLSCREEN_VERT = /* glsl */ `#version 300 es
 precision highp float;
@@ -54,6 +70,9 @@ void main() {
 }
 `;
 
+/** GLSL 실수 표기. */
+const glf = (v: number): string => v.toFixed(4);
+
 const QUAKE_FRAG = /* glsl */ `#version 300 es
 precision highp float;
 
@@ -62,6 +81,8 @@ in vec2 vUv;
 uniform sampler2D uLandTex;
 uniform vec2 uResolution;
 uniform vec4 uMapRect;      // (mapX, mapY, mapW, mapH) in pixels
+uniform vec4 uViewGeo;     // (minLon, maxLon, minLat, maxLat) of uMapRect
+uniform vec4 uTexGeo;      // same for the land texture
 uniform vec2 uEpicenterPx;  // epicenter (x, y) in pixels
 uniform float uKmPerPx;
 uniform float uMagnitude;
@@ -96,9 +117,12 @@ vec3 mmiColor(float mmi) {
 void main() {
   vec2 px = vUv * uResolution;
   vec2 mapUv = (px - uMapRect.xy) / max(vec2(1.0), uMapRect.zw);
-  float inMap = step(0.0, mapUv.x) * step(mapUv.x, 1.0) * step(0.0, mapUv.y) * step(mapUv.y, 1.0);
-
-  vec4 land = texture(uLandTex, clamp(mapUv, 0.0, 1.0)) * inMap;
+  vec2 lonLat = vec2(mix(uViewGeo.x, uViewGeo.y, mapUv.x), mix(uViewGeo.w, uViewGeo.z, mapUv.y));
+  vec2 landUv = vec2(
+    (lonLat.x - uTexGeo.x) / (uTexGeo.y - uTexGeo.x),
+    (uTexGeo.w - lonLat.y) / (uTexGeo.w - uTexGeo.z)
+  );
+  vec4 land = texture(uLandTex, landUv);
   float southMask = land.r;
   float relief = land.g;
   float neighborMask = land.b;
@@ -113,30 +137,31 @@ void main() {
   vec2 centered = vUv - 0.5;
   vec3 ocean = mix(vec3(0.024, 0.046, 0.084), vec3(0.012, 0.022, 0.044), clamp(length(centered) * 1.4, 0.0, 1.0));
 
-  // Subtle 1-degree lat/lon radar grid inside map bounds
-  vec2 degGrid = mapUv * vec2(6.6, 6.2);
-  vec2 gf = abs(fract(degGrid) - 0.5) / max(vec2(0.001), fwidth(degGrid));
-  float gridLine = (1.0 - min(min(gf.x, gf.y), 1.0)) * inMap;
-  ocean += vec3(0.05, 0.11, 0.19) * gridLine * 0.45;
+  // Subtle 1-degree lat/lon radar grid
+  vec2 gf = abs(fract(lonLat - 0.5) - 0.5) / max(vec2(0.0001), fwidth(lonLat));
+  float gridLine = 1.0 - min(min(gf.x, gf.y), 1.0);
+  ocean += vec3(0.05, 0.11, 0.19) * gridLine * 0.18;
 
   // Bathymetric coastal shelf glow around South Korea
   ocean += vec3(0.03, 0.12, 0.20) * relief * (1.0 - southMask) * 0.65;
 
-  // Neighbor land (North Korea / Tsushima) rendered subtly darker for clean focus on South Korea
-  vec3 neighborCol = vec3(0.048, 0.070, 0.105);
+  // Neighbor land (North Korea, Japan, China, Russia) rendered subtly darker for clean focus on South Korea
+  vec3 neighborCol = vec3(0.040, 0.056, 0.078);
   vec3 col = mix(ocean, neighborCol, neighborMask * (1.0 - southMask));
 
   // South Korea landmass with subtle warm-slate topographic elevation
-  vec3 skBase = mix(vec3(0.095, 0.135, 0.190), vec3(0.155, 0.210, 0.275), relief);
+  vec3 skBase = mix(vec3(0.050, 0.085, 0.092), vec3(0.082, 0.125, 0.118), relief);
   col = mix(col, skBase, southMask);
 
   // Subtle topographic coastline crisp rim
   col += vec3(0.28, 0.48, 0.66) * coastLine * 0.52;
 
-  // Allen, Wald & Worden (2012) MMI intensity evaluated smoothly on GPU
-  float rSat = 1.0 + 0.813 * exp(uMagnitude - 5.0);
+  // 도시 표와 같은 식(predictContinuousMmi, AWW12 진원거리)을 같은 상수로 계산한다.
+  float rSat = ${glf(AWW12_COEFFS.m1)} + ${glf(AWW12_COEFFS.m2)} * exp(uMagnitude - 5.0);
   float rEff = sqrt(rHyp * rHyp + rSat * rSat);
-  float mmi = clamp(3.950 + 0.913 * uMagnitude - 1.107 * log(rEff), 1.0, 12.0);
+  float mmiRaw = ${glf(AWW12_COEFFS.c0)} + ${glf(AWW12_COEFFS.c1)} * uMagnitude + ${glf(AWW12_COEFFS.c2)} * log(rEff);
+  mmiRaw += ${glf(AWW12_COEFFS.c4)} * log(max(rHyp, 50.0) / 50.0);
+  float mmi = clamp(mmiRaw, 1.0, 12.0);
 
   // Expanding S-wave ShakeMap heatmap (only illuminates after S-wave passes each pixel)
   if (uShowHeatmap > 0.5 && uSRadiusKm > 0.5) {
@@ -192,120 +217,75 @@ void main() {
 }
 `;
 
-function buildLandTextureCanvas(): HTMLCanvasElement {
+/**
+ * 지도 무늬(R=남한, G=남한 둘레의 부드러운 음영, B=이웃 나라, A=해안선).
+ * 캔버스에 담아 올리면 알파가 0인 곳의 RGB가 지워지므로 바이트 배열로 바로 올린다.
+ */
+function buildLandTexture(): Uint8Array {
+  const W = LAND_TEX_W;
+  const H = LAND_TEX_H;
+  const B = LAND_TEX_BOUNDS;
+  const out = new Uint8Array(W * H * 4);
+
+  const toPath = (rings: readonly string[]): Path2D => {
+    const path = new Path2D();
+    for (const ring of rings) {
+      const v = ring.split(" ").map(Number);
+      for (let i = 0; i + 1 < v.length; i += 2) {
+        const x = ((v[i] - B.minLon) / (B.maxLon - B.minLon)) * W;
+        const y = ((B.maxLat - v[i + 1]) / (B.maxLat - B.minLat)) * H;
+        if (i === 0) path.moveTo(x, y);
+        else path.lineTo(x, y);
+      }
+      path.closePath();
+    }
+    return path;
+  };
+
   const canvas = document.createElement("canvas");
-  canvas.width = LAND_TEX_SIZE;
-  canvas.height = LAND_TEX_SIZE;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return canvas;
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext("2d", { willReadFrequently: true });
+  if (!g) return out;
+  const south = toPath(SOUTH_KOREA_RINGS);
+  const near = toPath(NEIGHBOR_RINGS);
 
-  const toTex = (lon: number, lat: number): [number, number] => {
-    const x = ((lon - KOREA_BOUNDS.minLon) / (KOREA_BOUNDS.maxLon - KOREA_BOUNDS.minLon)) * LAND_TEX_SIZE;
-    const y = ((KOREA_BOUNDS.maxLat - lat) / (KOREA_BOUNDS.maxLat - KOREA_BOUNDS.minLat)) * LAND_TEX_SIZE;
-    return [x, y];
-  };
-
-  const tracePoly = (pts: readonly (readonly [number, number])[]) => {
-    ctx.beginPath();
-    pts.forEach(([lon, lat], idx) => {
-      const [x, y] = toTex(lon, lat);
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
-  };
-
-  // Start transparent black
-  ctx.clearRect(0, 0, LAND_TEX_SIZE, LAND_TEX_SIZE);
-
-  // Helper canvases for each RGBA channel so we pack cleanly without alpha premultiply artifacts
-  const makeMask = (draw: (c: CanvasRenderingContext2D) => void): Uint8ClampedArray => {
-    const c = document.createElement("canvas");
-    c.width = LAND_TEX_SIZE;
-    c.height = LAND_TEX_SIZE;
-    const g = c.getContext("2d");
-    if (!g) return new Uint8ClampedArray(LAND_TEX_SIZE * LAND_TEX_SIZE * 4);
-    draw(g);
-    return g.getImageData(0, 0, LAND_TEX_SIZE, LAND_TEX_SIZE).data;
-  };
-
-  const traceOn = (g: CanvasRenderingContext2D, pts: readonly (readonly [number, number])[]) => {
-    g.beginPath();
-    pts.forEach(([lon, lat], idx) => {
-      const [x, y] = toTex(lon, lat);
-      if (idx === 0) g.moveTo(x, y);
-      else g.lineTo(x, y);
-    });
-    g.closePath();
-  };
-
-  // R: South Korea mainland + islands solid mask
-  const rData = makeMask((g) => {
+  const bake = (channel: number, draw: () => void) => {
+    g.globalCompositeOperation = "source-over";
+    g.fillStyle = "#000000";
+    g.fillRect(0, 0, W, H);
     g.fillStyle = "#ffffff";
-    traceOn(g, SOUTH_KOREA_MAINLAND);
-    g.fill();
-    for (const isl of KOREA_ISLANDS) {
-      traceOn(g, isl);
-      g.fill();
-    }
-  });
+    draw();
+    const data = g.getImageData(0, 0, W, H).data;
+    for (let i = 0; i < data.length; i += 4) out[i + channel] = data[i];
+  };
 
-  // G: Soft elevation / bathymetric glow via blurred South Korea mask
-  const gData = makeMask((g) => {
-    g.filter = "blur(10px)";
-    g.fillStyle = "#ffffff";
-    traceOn(g, SOUTH_KOREA_MAINLAND);
-    g.fill();
-    for (const isl of KOREA_ISLANDS) {
-      traceOn(g, isl);
-      g.fill();
-    }
-    g.filter = "none";
-  });
-
-  // B: Neighbor landmass context (North Korea + Tsushima)
-  const bData = makeMask((g) => {
-    g.fillStyle = "#ffffff";
-    traceOn(g, NORTH_KOREA_LOWER);
-    g.fill();
-    traceOn(g, TSUSHIMA_CONTEXT);
-    g.fill();
-  });
-
-  // A: Crisp coastline outline
-  const aData = makeMask((g) => {
-    g.strokeStyle = "#ffffff";
-    g.lineWidth = 2.4;
+  bake(0, () => g.fill(south));
+  bake(2, () => g.fill(near));
+  bake(3, () => {
     g.lineJoin = "round";
-    traceOn(g, SOUTH_KOREA_MAINLAND);
-    g.stroke();
-    for (const isl of KOREA_ISLANDS) {
-      traceOn(g, isl);
-      g.stroke();
-    }
-    g.lineWidth = 1.4;
-    g.strokeStyle = "#888888";
-    traceOn(g, NORTH_KOREA_LOWER);
-    g.stroke();
-    traceOn(g, TSUSHIMA_CONTEXT);
-    g.stroke();
+    g.lineWidth = 1.6;
+    g.strokeStyle = "#5c5c5c";
+    g.stroke(near);
+    g.lineWidth = 2.2;
+    g.strokeStyle = "#ffffff";
+    g.stroke(south);
   });
-
-  // Pack directly into ImageData (R=south, G=relief, B=neighbor, A=coast)
-  const out = ctx.createImageData(LAND_TEX_SIZE, LAND_TEX_SIZE);
-  const pxCount = LAND_TEX_SIZE * LAND_TEX_SIZE;
-  for (let i = 0; i < pxCount; i += 1) {
-    const idx = i * 4;
-    out.data[idx] = rData[idx];
-    out.data[idx + 1] = gData[idx];
-    out.data[idx + 2] = bData[idx];
-    out.data[idx + 3] = aData[idx];
-  }
-  ctx.putImageData(out, 0, 0);
-
-  // Silence unused warning helper
-  void tracePoly;
-  return canvas;
+  bake(1, () => {
+    // 작게 줄였다 다시 키워 흐린다. ctx.filter는 사파리에서 동작하지 않는다.
+    const small = document.createElement("canvas");
+    small.width = 128;
+    small.height = Math.round((128 * H) / W);
+    const sg = small.getContext("2d");
+    if (!sg) return;
+    sg.fillStyle = "#ffffff";
+    sg.scale(small.width / W, small.height / H);
+    sg.fill(south);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(small, 0, 0, W, H);
+  });
+  return out;
 }
 
 export interface QuakeRenderParams {
@@ -326,6 +306,8 @@ export class QuakeWaveWebGlRenderer {
     uLandTex: WebGLUniformLocation | null;
     uResolution: WebGLUniformLocation | null;
     uMapRect: WebGLUniformLocation | null;
+    uViewGeo: WebGLUniformLocation | null;
+    uTexGeo: WebGLUniformLocation | null;
     uEpicenterPx: WebGLUniformLocation | null;
     uKmPerPx: WebGLUniformLocation | null;
     uMagnitude: WebGLUniformLocation | null;
@@ -337,6 +319,7 @@ export class QuakeWaveWebGlRenderer {
     uClockSec: WebGLUniformLocation | null;
   };
   private disposed = false;
+  private cinemaMode = false;
 
   private constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -348,20 +331,23 @@ export class QuakeWaveWebGlRenderer {
     this.vao = gl.createVertexArray();
 
     // Upload rasterized cartographic RGBA8 texture
-    const landCanvas = buildLandTextureCanvas();
+    const land = buildLandTexture();
     this.landTex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.landTex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, landCanvas);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, LAND_TEX_W, LAND_TEX_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, land);
+    gl.generateMipmap(gl.TEXTURE_2D);
 
     this.uniforms = {
       uLandTex: gl.getUniformLocation(program, "uLandTex"),
       uResolution: gl.getUniformLocation(program, "uResolution"),
       uMapRect: gl.getUniformLocation(program, "uMapRect"),
+      uViewGeo: gl.getUniformLocation(program, "uViewGeo"),
+      uTexGeo: gl.getUniformLocation(program, "uTexGeo"),
       uEpicenterPx: gl.getUniformLocation(program, "uEpicenterPx"),
       uKmPerPx: gl.getUniformLocation(program, "uKmPerPx"),
       uMagnitude: gl.getUniformLocation(program, "uMagnitude"),
@@ -425,6 +411,14 @@ export class QuakeWaveWebGlRenderer {
     return new QuakeWaveWebGlRenderer(canvas, gl, program);
   }
 
+  setCinemaMode(on: boolean): void {
+    this.cinemaMode = on;
+  }
+
+  private viewport(w: number, h: number): ViewportTransform {
+    return computeViewportTransform(w, h, KOREA_BOUNDS, overlayInsets(w, h, this.cinemaMode));
+  }
+
   resize(): ViewportTransform {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(2, Math.round(this.canvas.clientWidth * dpr));
@@ -436,11 +430,11 @@ export class QuakeWaveWebGlRenderer {
       }
       this.gl.viewport(0, 0, w, h);
     }
-    return computeViewportTransform(w, h, KOREA_BOUNDS);
+    return this.viewport(w, h);
   }
 
   render(params: QuakeRenderParams): ViewportTransform {
-    const vp = computeViewportTransform(this.canvas.width, this.canvas.height, KOREA_BOUNDS);
+    const vp = this.viewport(this.canvas.width, this.canvas.height);
     if (this.disposed) return vp;
 
     const gl = this.gl;
@@ -455,6 +449,10 @@ export class QuakeWaveWebGlRenderer {
     gl.uniform1i(this.uniforms.uLandTex, 0);
     gl.uniform2f(this.uniforms.uResolution, this.canvas.width, this.canvas.height);
     gl.uniform4f(this.uniforms.uMapRect, vp.mapX, vp.mapY, vp.mapW, vp.mapH);
+    const vb = vp.bounds;
+    const tb = LAND_TEX_BOUNDS;
+    gl.uniform4f(this.uniforms.uViewGeo, vb.minLon, vb.maxLon, vb.minLat, vb.maxLat);
+    gl.uniform4f(this.uniforms.uTexGeo, tb.minLon, tb.maxLon, tb.minLat, tb.maxLat);
     gl.uniform2f(this.uniforms.uEpicenterPx, epiPx.x, epiPx.y);
     gl.uniform1f(this.uniforms.uKmPerPx, vp.kmPerPx);
     gl.uniform1f(this.uniforms.uMagnitude, params.magnitude);
@@ -532,6 +530,162 @@ function roundRectPath(
   ctx.closePath();
 }
 
+interface MapLabel extends LabelRequest {
+  readonly text: string;
+  readonly font: string;
+  readonly fill: string;
+  readonly ink: string;
+  readonly border?: string;
+}
+
+function drawMapLabels(
+  ctx: CanvasRenderingContext2D,
+  opts: OverlayDrawOptions,
+  selected: StationQuakeReport | undefined,
+  epiPx: { x: number; y: number },
+  scale: number,
+): void {
+  const { vp, reports, locale, cinemaMode } = opts;
+  const w = vp.width;
+  const h = vp.height;
+  const pad = 14 * scale;
+  const font = (weight: number, size: number) => `${weight} ${Math.round(size * scale)}px Inter, system-ui, sans-serif`;
+
+  const labels: MapLabel[] = [];
+  // sizeText는 가장 길어질 때의 글자다. 진도가 붙어도 자리가 흔들리지 않게 미리 재 둔다.
+  const add = (l: Omit<MapLabel, "w" | "h">, padX: number, boxH: number, sizeText = l.text) => {
+    ctx.font = l.font;
+    labels.push({ ...l, w: ctx.measureText(sizeText).width + padX * 2 * scale, h: boxH * scale });
+  };
+
+  add(
+    {
+      id: "epicenter",
+      ...epiPx,
+      r: 12 * scale,
+      required: true,
+      text: `M ${opts.magnitude.toFixed(1)} · ${opts.depthKm} km`,
+      font: font(700, 11.5),
+      fill: "rgba(185, 28, 28, 0.94)",
+      ink: "#ffffff",
+    },
+    7,
+    20,
+  );
+
+  const cityLabel = (r: StationQuakeReport) => {
+    const name = r.station.name[locale] ?? r.station.name.en;
+    const arrived = r.phase === "s-shaking" || r.phase === "passed";
+    const isSelected = r === selected;
+    add(
+      {
+        id: r.station.id,
+        ...geoToCanvas(r.station, vp),
+        r: (isSelected ? 6.5 : 4) * scale,
+        required: isSelected,
+        text: isSelected ? `${name} · ${opts.mmiLabel} ${r.mmiSpec.roman}` : arrived ? `${name} ${r.mmiSpec.roman}` : name,
+        font: font(isSelected ? 700 : 600, isSelected ? 13 : 11),
+        fill: isSelected ? "rgba(10, 20, 38, 0.94)" : "rgba(8, 16, 30, 0.72)",
+        ink: isSelected ? "#ffffff" : "#e2e8f0",
+        border: isSelected ? mmiAccentHex(r.mmiSpec.level) : undefined,
+      },
+      5,
+      isSelected ? 22 : 17,
+      isSelected ? undefined : `${name} ${r.mmiSpec.roman}`,
+    );
+  };
+
+  if (selected) cityLabel(selected);
+  for (const r of reports) if (r !== selected && r.station.major) cityLabel(r);
+  if (selected && selected.epicentralKm >= 12) {
+    const sel = geoToCanvas(selected.station, vp);
+    add(
+      {
+        id: "distance",
+        x: (epiPx.x + sel.x) / 2,
+        y: (epiPx.y + sel.y) / 2,
+        r: 0,
+        text: `${Math.round(selected.epicentralKm)} km`,
+        font: font(600, 11),
+        fill: "rgba(8, 17, 32, 0.82)",
+        ink: "#dbeafe",
+      },
+      6,
+      18,
+    );
+  }
+  if (!cinemaMode) for (const r of reports) if (r !== selected && !r.station.major) cityLabel(r);
+  for (const isl of ISLAND_MARKS) {
+    const pt = geoToCanvas(isl, vp);
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 1.8 * scale, 0, Math.PI * 2);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fill();
+    add(
+      {
+        id: isl.id,
+        ...pt,
+        r: 2 * scale,
+        text: isl.name[locale] ?? isl.name.en,
+        font: font(500, 10),
+        fill: "rgba(8, 16, 30, 0.45)",
+        ink: "#b6c4d6",
+      },
+      3,
+      14,
+    );
+  }
+
+  // 글자표가 가리면 안 되는 것: 도시 점, 진앙, 범례
+  const dots: Rect[] = reports
+    .filter((r) => r === selected || r.station.major || !cinemaMode)
+    .map((r) => {
+      const pt = geoToCanvas(r.station, vp);
+      const d = (r === selected ? 7 : 4) * scale;
+      return { x: pt.x - d, y: pt.y - d, w: d * 2, h: d * 2 };
+    });
+  const e = 11 * scale;
+  const obstacles: Rect[] = [...dots, { x: epiPx.x - e, y: epiPx.y - e, w: e * 2, h: e * 2 }];
+  if (!cinemaMode) {
+    obstacles.push({ x: w - 148 * scale - pad, y: 0, w: 148 * scale + pad, h: 62 * scale + pad });
+    // 왼쪽 위 경과 시간과 안내(HTML)
+    obstacles.push({ x: 0, y: 0, w: Math.min(w * 0.4, 300 * scale), h: 66 * scale });
+  }
+  const insets = overlayInsets(w, h, cinemaMode);
+  const edge = 6 * scale;
+  const area: Rect = { x: edge, y: Math.max(edge, insets.top - 8 * scale), w: w - edge * 2, h: h - insets.top - insets.bottom + 8 * scale };
+  const placed = layoutLabels(labels, area, obstacles, 4 * scale);
+
+  // 덜 중요한 것부터 그려 중요한 글자표가 위에 오게 한다
+  for (const l of [...labels].reverse()) {
+    const box = placed.get(l.id);
+    if (!box) continue;
+    const cx = Math.max(box.x, Math.min(l.x, box.x + box.w));
+    const cy = Math.max(box.y, Math.min(l.y, box.y + box.h));
+    if (Math.hypot(cx - l.x, cy - l.y) > l.r + 12 * scale) {
+      ctx.beginPath();
+      ctx.moveTo(l.x, l.y);
+      ctx.lineTo(cx, cy);
+      ctx.strokeStyle = l.border ?? "rgba(226, 232, 240, 0.7)";
+      ctx.lineWidth = 1.4 * scale;
+      ctx.stroke();
+    }
+    roundRectPath(ctx, box.x, box.y, box.w, box.h, 5 * scale);
+    ctx.fillStyle = l.fill;
+    ctx.fill();
+    if (l.border) {
+      ctx.strokeStyle = l.border;
+      ctx.lineWidth = 1.5 * scale;
+      ctx.stroke();
+    }
+    ctx.font = l.font;
+    ctx.fillStyle = l.ink;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(l.text, box.x + box.w / 2, box.y + box.h / 2);
+  }
+}
+
 /**
  * Draws the crisp 2D cartographic overlay (city markers, arrival labels, epicenter pin,
  * scale bar, and live 3-phase seismograph) in pixel coordinates matching the WebGL 2 canvas.
@@ -543,7 +697,7 @@ export function drawSeismicOverlay(
   const { vp, reports, selectedCityId, elapsedSec, clockSec, cinemaMode } = opts;
   const w = vp.width;
   const h = vp.height;
-  const scale = Math.max(0.75, Math.min(2, Math.min(w, h) / 480));
+  const scale = overlayScale(w, h);
 
   ctx.clearRect(0, 0, w, h);
   ctx.save();
@@ -564,21 +718,6 @@ export function drawSeismicOverlay(
     ctx.stroke();
     ctx.restore();
 
-    // Distance tag at midpoint
-    if (selected.epicentralKm >= 12) {
-      const mx = (epiPx.x + selPx.x) * 0.5;
-      const my = (epiPx.y + selPx.y) * 0.5;
-      const distText = `${Math.round(selected.epicentralKm)} km`;
-      ctx.font = `600 ${Math.round(11 * scale)}px Inter, system-ui, sans-serif`;
-      const tw = ctx.measureText(distText).width;
-      roundRectPath(ctx, mx - tw * 0.5 - 6 * scale, my - 9 * scale, tw + 12 * scale, 18 * scale, 9 * scale);
-      ctx.fillStyle = "rgba(8, 17, 32, 0.82)";
-      ctx.fill();
-      ctx.fillStyle = "#dbeafe";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(distText, mx, my);
-    }
   }
 
   // 2. City markers & live arrival indicators
@@ -625,39 +764,6 @@ export function drawSeismicOverlay(
     ctx.lineWidth = (isSelected ? 2.4 : 1.2) * scale;
     ctx.strokeStyle = isSelected ? "#0b1324" : "rgba(6, 12, 24, 0.85)";
     ctx.stroke();
-
-    // City name label
-    const showLabel = isSelected || r.station.major || w > 900;
-    if (showLabel) {
-      const cityName = r.station.name[opts.locale] ?? r.station.name.en;
-      const fontSize = Math.round((isSelected ? 13 : 11) * scale);
-      ctx.font = `${isSelected ? 700 : 600} ${fontSize}px Inter, system-ui, sans-serif`;
-      const label =
-        isSelected
-          ? `${cityName} · ${opts.mmiLabel} ${r.mmiSpec.roman}`
-          : r.phase === "s-shaking" || r.phase === "passed"
-            ? `${cityName} ${r.mmiSpec.roman}`
-            : cityName;
-      const tw = ctx.measureText(label).width;
-      const lx = cx + 9 * scale;
-      const ly = cy;
-      const alignRight = lx + tw + 12 * scale > w - 10 * scale;
-      const boxX = alignRight ? cx - 9 * scale - tw - 10 * scale : lx;
-      const boxH = (isSelected ? 22 : 17) * scale;
-
-      roundRectPath(ctx, boxX, ly - boxH * 0.5, tw + 10 * scale, boxH, 5 * scale);
-      ctx.fillStyle = isSelected ? "rgba(10, 20, 38, 0.92)" : "rgba(8, 16, 30, 0.72)";
-      ctx.fill();
-      if (isSelected) {
-        ctx.strokeStyle = mmiAccentHex(r.mmiSpec.level);
-        ctx.lineWidth = 1.5 * scale;
-        ctx.stroke();
-      }
-      ctx.fillStyle = isSelected ? "#ffffff" : "#e2e8f0";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(label, boxX + 5 * scale, ly);
-    }
   }
 
   // 3. Epicenter crosshairs & diamond marker
@@ -686,18 +792,8 @@ export function drawSeismicOverlay(
   ctx.stroke();
   ctx.restore();
 
-  // Epicenter pill tag
-  const epiTag = `M ${opts.magnitude.toFixed(1)} · ${opts.depthKm} km`;
-  ctx.font = `700 ${Math.round(11.5 * scale)}px Inter, system-ui, sans-serif`;
-  const epiTw = ctx.measureText(epiTag).width;
-  const epiBoxY = epiPx.y - 26 * scale < 56 * scale ? epiPx.y + 14 * scale : epiPx.y - 30 * scale;
-  roundRectPath(ctx, epiPx.x - epiTw * 0.5 - 7 * scale, epiBoxY, epiTw + 14 * scale, 20 * scale, 6 * scale);
-  ctx.fillStyle = "rgba(185, 28, 28, 0.92)";
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(epiTag, epiPx.x, epiBoxY + 10 * scale);
+  // 글자표: 중요한 것부터 자리를 잡고, 겹치면 옮기거나 뺀다
+  drawMapLabels(ctx, opts, selected, epiPx, scale);
 
   // 4. Scale bar (100 km) & P/S legend (top-right in landscape, mid-left in vertical)
   const barPx = 100 / Math.max(1e-6, vp.kmPerPx);

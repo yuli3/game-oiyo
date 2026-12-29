@@ -21,17 +21,12 @@ export interface MapBounds {
   readonly refLatDeg: number;
 }
 
-/**
- * Geographic bounds covering the Korean Peninsula, Jeju, Ulleungdo, and Dokdo.
- * Aspect-calibrated in km:
- *   dLon = 6.6° × 111.32 × cos(36.2°) ≈ 593 km
- *   dLat = 6.2° × 110.57 ≈ 686 km
- */
+/** 처음 화면에 꼭 들어와야 하는 범위: 남한 전체와 백령도, 제주도, 울릉도, 독도. */
 export const KOREA_BOUNDS: MapBounds = {
-  minLon: 124.8,
-  maxLon: 131.4,
-  minLat: 32.8,
-  maxLat: 39.0,
+  minLon: 124.5,
+  maxLon: 132.1,
+  minLat: 33.0,
+  maxLat: 38.7,
   refLatDeg: 36.2,
 };
 
@@ -162,139 +157,26 @@ export const KOREA_CITIES: readonly CityStation[] = [
   },
 ];
 
-/**
- * Simplified accurate coastline polygons [lon, lat] for rendering South Korea & neighbors.
- * Coordinates trace coastal landmarks clockwise from the northwest coast around the peninsula.
- */
-export const SOUTH_KOREA_MAINLAND: readonly (readonly [number, number])[] = [
-  [126.68, 37.78], // Gimpo / Han estuary
-  [126.58, 37.54], // Incheon
-  [126.66, 37.36], // Siheung / Ansan
-  [126.62, 37.16], // Hwaseong
-  [126.44, 36.96], // Dangjin
-  [126.14, 36.82], // Taean peninsula west tip
-  [126.32, 36.58], // Anmyeondo coast
-  [126.49, 36.32], // Boryeong
-  [126.62, 36.02], // Seocheon / Gunsan
-  [126.48, 35.82], // Saemangeum / Buan
-  [126.42, 35.58], // Gochang
-  [126.34, 35.34], // Yeonggwang
-  [126.32, 35.06], // Muan / Sinan
-  [126.36, 34.78], // Mokpo
-  [126.52, 34.48], // Haenam / Jindo strait
-  [126.78, 34.40], // Wando
-  [127.08, 34.50], // Goheung west
-  [127.36, 34.54], // Goheung east
-  [127.68, 34.72], // Yeosu
-  [127.86, 34.86], // Namhae
-  [128.14, 34.94], // Sacheon
-  [128.44, 34.84], // Tongyeong
-  [128.66, 35.04], // Changwon / Jinhae
-  [128.94, 35.08], // Busan Nakdong mouth
-  [129.14, 35.16], // Haeundae
-  [129.26, 35.34], // Gijang
-  [129.36, 35.48], // Ulsan / Ganjeolgot
-  [129.44, 35.64], // Ulsan north
-  [129.48, 35.86], // Gyeongju Gampo
-  [129.58, 36.06], // Homigot cape (Pohang)
-  [129.38, 36.04], // Yeongil bay
-  [129.41, 36.36], // Yeongdeok
-  [129.44, 36.74], // Uljin
-  [129.34, 37.04], // Uljin north
-  [129.24, 37.36], // Samcheok
-  [129.12, 37.54], // Donghae
-  [128.94, 37.78], // Gangneung
-  [128.72, 38.08], // Yangyang
-  [128.60, 38.22], // Sokcho
-  [128.44, 38.52], // Goseong (east MDL)
-  [128.12, 38.30], // Inje / Yanggu
-  [127.64, 38.28], // Hwacheon
-  [127.24, 38.26], // Cheorwon
-  [126.90, 38.04], // Yeoncheon
-  [126.68, 37.78],
+/** 도시가 아닌 섬 표시. 작은 섬은 해안선만으로는 보이지 않아 점과 이름을 함께 그린다. */
+export const ISLAND_MARKS: readonly { id: string; lat: number; lon: number; name: Record<Locale, string> }[] = [
+  {
+    id: "ulleungdo",
+    lat: 37.5,
+    lon: 130.87,
+    name: { ko: "울릉도", en: "Ulleungdo", ja: "鬱陵島", zh: "郁陵岛", fr: "Ulleungdo", es: "Ulleungdo" },
+  },
+  {
+    id: "dokdo",
+    lat: 37.241,
+    lon: 131.867,
+    name: { ko: "독도", en: "Dokdo", ja: "独島", zh: "独岛", fr: "Dokdo", es: "Dokdo" },
+  },
 ];
 
-export const NORTH_KOREA_LOWER: readonly (readonly [number, number])[] = [
-  [125.10, 38.00], // Ongjin west
-  [125.56, 37.74], // Haeju south
-  [126.14, 37.78], // Yeonan
-  [126.68, 37.78], // Imjin mouth
-  [126.90, 38.04],
-  [127.24, 38.26],
-  [127.64, 38.28],
-  [128.12, 38.30],
-  [128.44, 38.52], // East MDL
-  [128.14, 38.86], // Tongcheon
-  [127.82, 39.20], // Wonsan (extends slightly past top edge)
-  [125.00, 39.20],
-  [125.10, 38.00],
-];
-
-export const KOREA_ISLANDS: readonly (readonly (readonly [number, number])[])[] = [
-  // Jeju Island
-  [
-    [126.16, 33.32],
-    [126.32, 33.22],
-    [126.58, 33.24],
-    [126.86, 33.34],
-    [126.96, 33.48],
-    [126.78, 33.56],
-    [126.50, 33.54],
-    [126.26, 33.44],
-    [126.16, 33.32],
-  ],
-  // Geoje Island
-  [
-    [128.54, 34.86],
-    [128.66, 34.78],
-    [128.74, 34.88],
-    [128.68, 35.00],
-    [128.56, 34.96],
-    [128.54, 34.86],
-  ],
-  // Ganghwa Island
-  [
-    [126.34, 37.66],
-    [126.48, 37.60],
-    [126.54, 37.74],
-    [126.40, 37.79],
-    [126.34, 37.66],
-  ],
-  // Jindo Island
-  [
-    [126.12, 34.42],
-    [126.26, 34.36],
-    [126.36, 34.48],
-    [126.22, 34.54],
-    [126.12, 34.42],
-  ],
-  // Ulleungdo
-  [
-    [130.80, 37.48],
-    [130.90, 37.46],
-    [130.93, 37.53],
-    [130.84, 37.55],
-    [130.80, 37.48],
-  ],
-  // Dokdo (slightly accentuated for visual visibility)
-  [
-    [131.83, 37.22],
-    [131.90, 37.22],
-    [131.90, 37.27],
-    [131.83, 37.27],
-    [131.83, 37.22],
-  ],
-];
-
-/** Subtle Tsushima Island silhouette for geographic context in the Korea Strait. */
-export const TSUSHIMA_CONTEXT: readonly (readonly [number, number])[] = [
-  [129.22, 34.16],
-  [129.36, 34.22],
-  [129.48, 34.68],
-  [129.34, 34.70],
-  [129.22, 34.40],
-  [129.22, 34.16],
-];
+export interface ViewportInsets {
+  readonly top: number;
+  readonly bottom: number;
+}
 
 export interface ViewportTransform {
   /** Pixel offset and scale of the projected km-true map inside the canvas. */
@@ -317,6 +199,7 @@ export function computeViewportTransform(
   width: number,
   height: number,
   bounds: MapBounds = KOREA_BOUNDS,
+  insets: ViewportInsets = { top: 0, bottom: 0 },
 ): ViewportTransform {
   const safeW = Math.max(1, width);
   const safeH = Math.max(1, height);
@@ -324,11 +207,12 @@ export function computeViewportTransform(
   const spanKmY = (bounds.maxLat - bounds.minLat) * KM_PER_DEG_LAT;
 
   // Choose scale so the entire Korea bounding box fits comfortably with breathing margin
-  const pxPerKm = Math.min((safeW * 0.92) / spanKmX, (safeH * 0.88) / spanKmY);
+  const freeH = Math.max(safeH * 0.3, safeH - insets.top - insets.bottom);
+  const pxPerKm = Math.min((safeW * 0.94) / spanKmX, (freeH * 0.94) / spanKmY);
   const mapW = spanKmX * pxPerKm;
   const mapH = spanKmY * pxPerKm;
   const mapX = (safeW - mapW) * 0.5;
-  const mapY = (safeH - mapH) * 0.5;
+  const mapY = insets.top + (freeH - mapH) * 0.5;
 
   return {
     width: safeW,

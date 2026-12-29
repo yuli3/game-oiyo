@@ -843,7 +843,8 @@ export default function QuakeWaveSim({ locale }: QuakeWaveSimProps) {
         }
       }
 
-      const clockSec = (now - bootMs) / 1000;
+      const clockSec = Math.max(0, now - bootMs) / 1000;
+      renderer.setCinemaMode(st.cinemaMode);
       const vp = renderer.render({
         epicenter: st.epicenter,
         magnitude: st.magnitude,
@@ -1175,7 +1176,7 @@ export default function QuakeWaveSim({ locale }: QuakeWaveSimProps) {
         className={
           cinemaMode
             ? "relative mx-auto h-160 w-full max-w-90 overflow-hidden rounded-2xl border border-border bg-quake-void shadow-xl"
-            : "relative aspect-square w-full overflow-hidden rounded-2xl border border-border bg-quake-void shadow-xl sm:aspect-video"
+            : "relative aspect-4/5 w-full overflow-hidden rounded-2xl border border-border bg-quake-void shadow-xl sm:aspect-video"
         }
       >
         {webglFailed ? (
