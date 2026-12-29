@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import GameGuide from "../../components/GameGuide.astro";
+import FedRate from "../../components/games/FedRate";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "연준 금리 & 인플레 랠리 — FOMC 기준금리 · 장단기 금리역전 · 연착륙 시뮬레이터",
+    description:
+      "미 연준 의장이 되어 +50bp 빅스텝·금리인하·양적완화(QE/QT)·포워드 가이던스로 미국채 수익률 곡선과 필립스 곡선(CPI 2% · 실업률 4%) 연착륙을 지휘하는 4-Pass WebGL 2 거시경제 시뮬레이터입니다.",
+  },
+  en: {
+    title: "Fed Rate & Inflation Rally — FOMC Yield Curve & Soft Landing Simulator",
+    description:
+      "Step into the Federal Reserve Chair seat to steer CPI inflation, unemployment, bank stress, and the 10Y-2Y Treasury yield curve using rate hikes, cuts, QE/QT, and forward guidance in WebGL 2.",
+  },
+  ja: {
+    title: "FRB金利＆インフレラリー — FOMC利回り曲線＆ソフトランディングシミュレーター",
+    description:
+      "FRB議長として+50bp利上げ・利下げ・QE/QT・フォワードガイダンスを駆使し、米国債イールドカーブ逆転とインフレ2%軟着陸に挑むWebGL 2マクロ経済シミュレーターです。",
+  },
+  zh: {
+    title: "美联储利率与通胀博弈 — FOMC 收益率曲线与软着陆模拟器",
+    description:
+      "化身美联储主席，运用加息50bp、降息、QE/QT 与前瞻指引驾驭美债收益率倒挂与菲利普斯曲线软着陆的 WebGL 2 宏观经济模拟器。",
+  },
+  fr: {
+    title: "Fed Rate — Simulateur FOMC, Courbe des Taux & Atterrissage en Douceur",
+    description:
+      "Prenez les commandes de la Fed pour ramener l'inflation à 2% face à l'inversion des taux et au stress bancaire en WebGL 2.",
+  },
+  es: {
+    title: "Fed Rate — Simulador de la Reserva Federal, Inflación y Curva de Tipos",
+    description:
+      "Dirige la política monetaria del FOMC con subidas de tipos, QE/QT y forward guidance para lograr el aterrizaje suave en WebGL 2.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <FedRate client:load locale={locale} />
+    <GameGuide slug="fed-rate" locale={locale} name={m.title} />
+  </div>
+</BaseLayout>
