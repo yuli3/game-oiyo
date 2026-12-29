@@ -1,0 +1,58 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import QuakeWavePage from "../../components/games/QuakeWavePage";
+import GameGuide from "../../components/GameGuide.astro";
+import { CATCH_COPY } from "../../lib/games/quake-catch-copy";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "지진파 시뮬레이터 — 한반도 P파·S파 도달 시간과 예상 진도",
+    description:
+      "지도에서 진앙과 규모·깊이를 정하면 P파와 S파가 퍼지며, 고른 동네에 몇 초 뒤 닿는지와 예상 흔들림 세기(진도)를 실시간 WebGL 2로 보여 드려요.",
+  },
+  en: {
+    title: "Quake Wave Simulator — P-Wave & S-Wave Arrival & Intensity Map",
+    description:
+      "Place an epicenter on the Korean Peninsula, adjust magnitude and depth, and watch real-time WebGL 2 P-waves, S-waves, city arrival countdowns, and predicted MMI intensity.",
+  },
+  ja: {
+    title: "地震波シミュレーター — P波・S波の到達時間と予想震度マップ",
+    description:
+      "地図上で震央・マグニチュード・深さを選ぶとP波とS波が広がり、選んだ街への到達秒数と予想される揺れの強さ（震度）をWebGL 2でリアルタイム表示します。",
+  },
+  zh: {
+    title: "地震波模拟器 — P波与S波到达时间及预计烈度地图",
+    description:
+      "在地图上设置震中、震级和震源深度，通过 WebGL 2 实时观看 P 波与 S 波传播、所选城市的到达秒数和预计震感烈度。",
+  },
+  fr: {
+    title: "Simulateur d’ondes sismiques — Ondes P/S, délai d’arrivée et intensité",
+    description:
+      "Placez un épicentre sur la carte de Corée, réglez magnitude et profondeur, et suivez en WebGL 2 les ondes P et S, le compte à rebours par ville et l’intensité MMI estimée.",
+  },
+  es: {
+    title: "Simulador de ondas sísmicas — Llegada de ondas P/S e intensidad",
+    description:
+      "Coloca un epicentro en el mapa de Corea, ajusta magnitud y profundidad, y observa en WebGL 2 la propagación de ondas P y S, tiempos de llegada por ciudad e intensidad MMI estimada.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={`${CATCH_COPY[locale].title} · ${m.title.split(" — ")[0]}`}>
+  <div class="py-4 sm:py-6">
+    <QuakeWavePage client:load locale={locale} />
+    <div class="mx-auto mt-8 max-w-3xl px-4">
+      <GameGuide slug="quake-wave-sim" locale={locale} name={m.title.split(" — ")[0]} />
+    </div>
+  </div>
+</BaseLayout>

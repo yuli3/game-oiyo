@@ -448,6 +448,8 @@ document.addEventListener('focusin',function(e){if(e.target&&e.target.closest&&e
 
     <!-- PWA: service worker, offline warm-up, install offer (home page only) -->
     <PwaInstall locale={locale} auto={Astro.url.pathname === `/${locale}/`} />
+    <!-- 의견 새: 쪽마다 좋아요·아쉬워요·한마디 (세운 12-29). 게임 중엔 숨고(data-tuck) 맨 위로 단추 위에 앉는다(data-bottom). -->
+    <script is:inline src="https://feedback.oiyo.net/widget.js" data-tuck data-bottom="56" defer></script>
   <script is:inline define:vars={{ gameSlugs }}>
 (function(){var set=new Set(gameSlugs);function mark(root){(root.querySelectorAll?root:document).querySelectorAll('a[href]').forEach(function(a){if(a.hasAttribute('data-google-vignette'))return;try{var u=new URL(a.href,location.href);if(u.origin!==location.origin)return;var seg=u.pathname.split('/').filter(Boolean);if(seg.length&&set.has(seg[seg.length-1]))a.setAttribute('data-google-vignette','false')}catch(e){}})}
 mark(document);new MutationObserver(function(m){m.forEach(function(r){r.addedNodes.forEach(function(n){if(n.nodeType===1)mark(n)})})}).observe(document.body,{childList:true,subtree:true})})();

@@ -45,7 +45,7 @@ describe("seed-challenge module", () => {
         score: 3500,
       });
 
-      expect(url).toContain("https://game.oiyo.net/ko/games/game-2048");
+      expect(url).toContain("https://game.oiyo.net/ko/game-2048/?");
       expect(url).toContain("seed=");
       expect(url).toContain("challenge=3500");
     });
@@ -58,7 +58,7 @@ describe("seed-challenge module", () => {
         seed: 1234,
       });
 
-      expect(url).toContain("/en/games/wordle");
+      expect(url).toContain("/en/wordle/?");
       expect(url).toContain("seed=");
       expect(url).not.toContain("challenge=");
     });

@@ -8515,3 +8515,99 @@ GAME_GUIDES["snowy-slide"] = {
     },
   ],
 };
+
+// 2026-12-29: 지진파 시뮬레이터(quake-wave-sim) 6개국 가이드.
+GAME_GUIDES["quake-wave-sim"] = {
+  origin: {
+    ko: "지진파 시뮬레이터는 한반도 지도 위에서 P파와 S파의 전파 속도 차이(S-P 시간)와 진원 깊이에 따른 흔들림 세기(진도)를 직접 눈으로 살펴보는 교육용 WebGL 2 시뮬레이터예요.",
+    en: "Quake Wave Simulator is an educational WebGL 2 simulator that visualizes how P-waves and S-waves race across the Korean Peninsula and how depth and distance shape shaking intensity.",
+    ja: "地震波シミュレーターは、朝鮮半島マップ上でP波とS波の速度差（S-P時間）や震源の深さによる揺れ（震度）の違いをWebGL 2で体感できる教育シミュレーターです。",
+    zh: "地震波模拟器是一款基于 WebGL 2 的科普模拟器，可在韩国地图上直观展示 P 波与 S 波的速度差（S-P 时间）以及震源深度对震感烈度的影响。",
+    fr: "Le Simulateur d’ondes sismiques est un outil pédagogique WebGL 2 qui montre la course entre ondes P et S sur la péninsule coréenne et l’effet de la profondeur sur l’intensité.",
+    es: "El Simulador de ondas sísmicas es una herramienta educativa en WebGL 2 que muestra la diferencia de llegada entre ondas P y S y cómo la profundidad influye en la intensidad.",
+  },
+  how: {
+    ko: "큰 흔들림(주황 고리, S파)이 컵에 닿기 직전에 뚜껑을 덮으세요. 뚜껑은 1초쯤만 버티니 너무 일찍 덮으면 열려 버려요. 지진이 잇따라 오니 그때마다 다시 덮어요. 「자유 실험」에서는 진앙과 규모, 깊이를 직접 바꿔 볼 수 있어요.",
+    en: "Put the lid on right before the big shake (the orange ring, the S-wave) reaches a cup. The lid only holds for about a second, so too early and it pops off. More quakes keep coming, so close it again each time. In the free lab you can set the epicenter, magnitude and depth yourself.",
+    ja: "大きな揺れ(オレンジの輪、S波)が街に届く直前にカップのふたを押してください。ふたは1秒ほどしかもたないので、早すぎると開いてしまいます。地震が続くので、そのたびに閉め直しましょう。「自由実験」では震央・規模・深さを自分で変えられます。",
+    zh: "在强烈晃动（橙圈，S波）到达城市前一刻点按泡面盖。盖子只能撑一秒左右，盖太早会被顶开。地震接连不断，每次都要重新盖上。在“自由实验”中可以自己调整震中、震级和深度。",
+    fr: "Touchez le bol juste avant que la grosse secousse (anneau orange, onde S) n’atteigne la ville. Le couvercle ne tient qu’une seconde environ : trop tôt, il se soulève. Les séismes s’enchaînent, recouvrez à chaque fois. Dans le labo libre, réglez vous-même l’épicentre, la magnitude et la profondeur.",
+    es: "Toca el vaso justo antes de que la sacudida fuerte (anillo naranja, onda S) llegue al vaso. La tapa aguanta solo un segundo: si es muy pronto, se abre. Los sismos no paran, así que vuelve a taparlo cada vez. En el laboratorio libre puedes cambiar el epicentro, la magnitud y la profundidad.",
+  },
+  rules: {
+    ko: [
+      "P파(약 6.0 km/s)는 먼저 닿아 약한 진동을 주고, S파(약 3.5 km/s)는 뒤따라 오며 큰 흔들림을 일으켜요.",
+      "P파와 S파의 도달 시간 차이(S-P 시간)가 멀리 떨어진 동네일수록 길어져요.",
+      "같은 규모라도 진원 깊이가 얕을수록 진앙 주변 흔들림이 더 커져요.",
+      "이 도구는 교육용 시뮬레이션이며 실제 지진 경보나 예측이 아니에요.",
+    ],
+    en: [
+      "P-waves (~6.0 km/s) arrive first with mild motion; S-waves (~3.5 km/s) follow with strong shaking.",
+      "The S-P warning gap grows longer at greater distances from the hypocenter.",
+      "Shallower focal depth produces stronger shaking near the epicenter even at smaller magnitudes.",
+      "This is an educational model only, not an official warning or earthquake forecast.",
+    ],
+    ja: [
+      "P波（約6.0 km/s）が先に届き、強い揺れを起こすS波（約3.5 km/s）が後から到達します。",
+      "震源から遠い街ほどP波とS波の到達時間差（S-P時間）が長くなります。",
+      "震源が浅いほど、規模がやや小さくても震央付近の揺れが強くなります。",
+      "本ツールは教育用シミュレーションであり、実際の地震警報・予知ではありません。",
+    ],
+    zh: [
+      "P 波（约 6.0 km/s）先到达且震动较弱，S 波（约 3.5 km/s）随后带来较强晃动。",
+      "距离震源越远的城市，P 波与 S 波之间的预警间隔（S-P 时间）越长。",
+      "震源越浅，即使震级略小，震中附近也可能出现更强震感。",
+      "本工具仅供科普演示，并非真实地震预警或预测。",
+    ],
+    fr: [
+      "L’onde P (~6,0 km/s) arrive d’abord ; l’onde S (~3,5 km/s) suit avec les fortes secousses.",
+      "L’écart S-P s’allonge à mesure que la ville est éloignée du foyer.",
+      "Une profondeur faible amplifie les secousses près de l’épicentre.",
+      "Simulation pédagogique uniquement : ne remplace jamais une alerte officielle.",
+    ],
+    es: [
+      "La onda P (~6,0 km/s) llega primero; la onda S (~3,5 km/s) llega después con sacudidas fuertes.",
+      "El margen S-P crece cuanto más lejos está la ciudad del hipocentro.",
+      "Una menor profundidad genera sacudidas más fuertes cerca del epicentro.",
+      "Es solo una simulación educativa, no una alerta ni predicción real.",
+    ],
+  },
+  faqs: [
+    {
+      q: {
+        ko: "실제 지진이 났을 때 이 화면을 경보로 써도 되나요?",
+        en: "Can this simulator be used as a real earthquake alert?",
+        ja: "実際の地震警報として使えますか？",
+        zh: "发生真实地震时可以把它当作预警吗？",
+        fr: "Peut-on l’utiliser comme alerte sismique réelle ?",
+        es: "¿Se puede usar como alerta sísmica real?",
+      },
+      a: {
+        ko: "아니요. 균질 지각 근사와 공개 감쇠식을 이용한 교육용 시뮬레이션이에요. 실제 지진 속보는 기상청, 행동요령은 국민재난안전포털을 확인해 주세요.",
+        en: "No. It uses simplified uniform-crust speeds and a published attenuation model for learning. Always follow official KMA alerts and SafeKorea safety instructions.",
+        ja: "いいえ。均質地殻近似と公開減衰式による教育モデルです。実際の情報は韓国気象庁や国民災難安全ポータルをご確認ください。",
+        zh: "不能。本页面仅基于均匀地壳近似与公开衰减公式进行科普模拟，真实预警请以气象厅及官方应急部门为准。",
+        fr: "Non. Il s’agit d’un modèle pédagogique simplifié. Suivez toujours les bulletins officiels de la KMA et les consignes SafeKorea.",
+        es: "No. Es un modelo educativo simplificado. Sigue siempre los avisos oficiales de la KMA y la guía de SafeKorea.",
+      },
+    },
+    {
+      q: {
+        ko: "2017 포항 지진이 2016 경주 지진보다 규모가 작은데도 진앙 근처 진도가 비슷하거나 크게 나오는 이유는 무엇인가요?",
+        en: "Why does the smaller 2017 Pohang quake show strong near-epicenter shaking compared to 2016 Gyeongju?",
+        ja: "2017年浦項地震は2016年慶州地震より規模が小さいのに、震央付近の揺れが強いのはなぜですか？",
+        zh: "为什么 2017 浦项地震震级比 2016 庆州小，但震中附近烈度依然很强？",
+        fr: "Pourquoi Pohang 2017 secoue-t-il autant près de l’épicentre malgré une magnitude plus faible que Gyeongju 2016 ?",
+        es: "¿Por qué Pohang 2017 sacude tan fuerte cerca del epicentro pese a tener menor magnitud que Gyeongju 2016?",
+      },
+      a: {
+        ko: "2017 포항 지진은 진원 깊이가 약 7 km로 2016 경주 지진(약 15 km)보다 훨씬 얕아 지표면까지의 3차원 진원거리가 짧았기 때문이에요.",
+        en: "Because 2017 Pohang was much shallower (~7 km vs ~15 km for 2016 Gyeongju), keeping the 3D hypocentral distance to the surface much shorter near the epicenter.",
+        ja: "2017年浦項地震は震源の深さが約7 kmと2016年慶州地震（約15 km）よりずっと浅く、地表までの震源距離が短かったためです。",
+        zh: "因为 2017 浦项地震震源深度仅约 7 km，远浅于 2016 庆州地震（约 15 km），地表到震源的三维距离更短。",
+        fr: "Parce que le foyer de Pohang 2017 était beaucoup plus superficiel (~7 km contre ~15 km à Gyeongju), réduisant la distance jusqu’à la surface.",
+        es: "Porque Pohang 2017 fue mucho más superficial (~7 km frente a ~15 km en Gyeongju), reduciendo la distancia a la superficie.",
+      },
+    },
+  ],
+};
