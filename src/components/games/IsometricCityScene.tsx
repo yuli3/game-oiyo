@@ -39,6 +39,7 @@ import type { Locale } from "../../lib/i18n";
 import { celebrate } from "../../lib/games/celebration";
 import { createHaptics, readHapticsEnabled, type HapticKind, type Haptics } from "../../lib/games/haptics";
 import {
+  GRID_SIZE,
   BUILD_COST,
   citySummary,
   createStarterCity,
@@ -82,6 +83,7 @@ import {
   emptyCampaignSave,
   loadCampaignSave,
   loadStageRun,
+  shelvedRunKey,
   recordStageClear,
   storeCampaignSave,
   storeLegacySandboxCity,
@@ -264,8 +266,8 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       setStageRun(same ? resumed : startStageRun(link.stage, seed));
       if (same) setNotice(t.resumedRun);
     } else {
-      const resumed = loadStageRun();
       const targetStage = unlockedStageNumber(campaign);
+      const resumed = loadStageRun() ?? loadStageRun(undefined, shelvedRunKey(targetStage));
       const seed = normalizeSeed();
       setMode(campaign.mode === "sandbox" && legacy.sandboxCity ? "sandbox" : "campaign");
       setStageRun(resumed ?? startStageRun(targetStage, seed));
@@ -399,6 +401,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
 
     if (prevPhaseRef.current === "playing" && stageRun.phase !== "playing") {
       setShowEndModal(true);
+      clearStageRun(undefined, shelvedRunKey(stageRun.spec.stage));
       if (stageRun.phase === "cleared") {
         getSfx().stageClear();
         const night = { ...jumpToTime(stageRun.city, 21 * 60), weather: "clear" as const };
@@ -435,11 +438,11 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
 
   // First-1-minute onboarding step calculation (Stage 1 campaign).
   const onboardingStep = useMemo(() => {
-    if (mode !== "campaign" || guideHidden || stageRun.phase !== "playing") return 0;
+    if (mode !== "campaign" || guideHidden || stageRun.spec.stage > 1 || stageRun.phase !== "playing") return 0;
     if (stageRun.builtCount === 0) return 1;
     if (stageRun.upgradedCount === 0 && stageRun.builtCount < 2) return 2;
     return 3;
-  }, [mode, guideHidden, stageRun.phase, stageRun.builtCount, stageRun.upgradedCount]);
+  }, [mode, guideHidden, stageRun.phase, stageRun.spec.stage, stageRun.builtCount, stageRun.upgradedCount]);
 
   // Active render ref so the WebGL2 requestAnimationFrame loop reads latest state cleanly without re-creating context.
   const renderInputRef = useRef({
@@ -836,23 +839,69 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     }
   };
 
-  const onCanvasWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    const renderer = rendererRef.current;
-    if (!renderer) return;
-    e.preventDefault();
-    const factor = e.deltaY > 0 ? 1.08 : 0.92;
-    renderer.camera.zoom = Math.max(9, Math.min(27, renderer.camera.zoom * factor));
+  // 지도 위에서 굴린 휠은 지도만 키우고 줄인다. React의 onWheel은 페이지 스크롤을 막지 못해 직접 단다.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const cam = rendererRef.current?.camera;
+      if (cam) cam.zoom = Math.max(9, Math.min(27, cam.zoom * (e.deltaY > 0 ? 1.08 : 0.92)));
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", onWheel);
+  }, [webglFailed]);
+
+  // 자판: 화살표는 화면에 보이는 방향대로 칸을 옮기고, Enter로 짓고, Esc로 거둔다. 1~7은 건물 고르기.
+  const onCanvasKeyDown = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const at = pending ?? hovered ?? selected;
+    const arrow = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+    if (arrow) {
+      e.preventDefault();
+      markPlayed();
+      const quarter = Math.round(((rendererRef.current?.camera.yaw ?? 0) - 0.01) / (Math.PI / 2)) * (Math.PI / 2);
+      const [right, down] = arrow as [number, number];
+      const dx = Math.round(right * Math.cos(quarter) + down * Math.sin(quarter));
+      const dz = Math.round(-right * Math.sin(quarter) + down * Math.cos(quarter));
+      const hint = stageRun.spec.hintCell;
+      const start = at ?? (mode === "campaign" && hint ? { x: hint.x - dx, z: hint.z - dz } : { x: GRID_SIZE >> 1, z: GRID_SIZE >> 1 });
+      const keep = (v: number) => Math.max(0, Math.min(GRID_SIZE - 1, v));
+      const next = { x: keep(start.x + dx), z: keep(start.z + dz) };
+      setPending(null);
+      setSelected(null);
+      setHovered(next);
+      const spot = gridToWorld(next.x, next.z);
+      glideRef.current = { x: spot.x * 0.6, z: spot.z * 0.6 };
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (at && !e.repeat) handleCellAction(at.x, at.z);
+    } else if (e.key === "Escape") {
+      setPending(null);
+      setHovered(null);
+      setSelected(null);
+    } else if (/^[1-7]$/.test(e.key)) {
+      markPlayed();
+      getSfx().select();
+      setTool(BUILD_TOOLS[Number(e.key) - 1]!);
+    }
   };
 
   // Stage & mode transitions.
   const launchStage = useCallback(
-    (stageNum: number, seed?: number) => {
+    (stageNum: number, seed?: number, resume = false) => {
       markPlayed();
-      const nextSeed = normalizeSeed(seed);
-      const fresh = startStageRun(stageNum, nextSeed);
-      completedObjectivesRef.current = 0;
+      // 짓던 도시는 버리지 않고 그 단계 자리에 맡겨 두었다가, 돌아오면 이어 한다.
+      const leaving = runRef.current;
+      if (leaving.phase === "playing" && leaving.actions > 0 && leaving.spec.stage !== stageNum) {
+        storeStageRun(leaving, undefined, shelvedRunKey(leaving.spec.stage));
+      }
+      const shelved = resume ? loadStageRun(undefined, shelvedRunKey(stageNum)) : null;
+      clearStageRun(undefined, shelvedRunKey(stageNum));
+      const fresh = shelved ?? startStageRun(stageNum, normalizeSeed(seed));
+      completedObjectivesRef.current = fresh.spec.objectives.filter((o) => isObjectiveMet(fresh.city, o)).length;
       prevPhaseRef.current = "playing";
-      prevFussRef.current = "waiting";
+      prevFussRef.current = fresh.fuss.state;
       fussShownRef.current = 0;
       glideRef.current = null;
       postcardCanvasRef.current = null;
@@ -864,7 +913,10 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       setSelected(null);
       setPending(null);
       setHovered(null);
-      clearStageRun();
+      if (shelved) {
+        storeStageRun(shelved);
+        setNotice(t.resumedRun);
+      } else clearStageRun();
       // 링크로 들어온 뒤 다른 판을 열면 주소의 옛 단계 번호를 지운다.
       if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
       setShowEndModal(false);
@@ -872,7 +924,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       setSave((cur) => ({ ...cur, mode: "campaign", lastStage: fresh.spec.stage, lastSeed: fresh.spec.seed }));
       getSfx().select();
     },
-    [getSfx, markPlayed],
+    [getSfx, markPlayed, t.resumedRun],
   );
 
   const switchToSandbox = useCallback(() => {
@@ -1017,6 +1069,29 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     run();
   };
 
+  // 결과 창이 뜨면 자판도 그 안에 머물고, Esc로 닫으면 지도로 돌아간다.
+  const endRef = useRef<HTMLDivElement>(null);
+  const endOpen = mode === "campaign" && showEndModal && stageRun.phase !== "playing";
+  useEffect(() => {
+    if (!endOpen) return;
+    const canvas = canvasRef.current;
+    endRef.current?.focus({ preventScroll: true });
+    return () => canvas?.focus({ preventScroll: true });
+  }, [endOpen]);
+  const onEndKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      setShowEndModal(false);
+    } else if (e.key === "Tab") {
+      const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+      const edge = e.shiftKey ? buttons[0] : buttons[buttons.length - 1];
+      if (buttons.length > 0 && (document.activeElement === edge || (e.shiftKey && document.activeElement === e.currentTarget))) {
+        e.preventDefault();
+        (e.shiftKey ? buttons[buttons.length - 1] : buttons[0])?.focus();
+      }
+    }
+  };
+
   return (
     <section
       ref={containerRef}
@@ -1032,7 +1107,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               type="button"
               aria-label={t.prevStage}
               disabled={stageRun.spec.stage <= 1}
-              onClick={() => launchStage(stageRun.spec.stage - 1)}
+              onClick={() => launchStage(stageRun.spec.stage - 1, undefined, true)}
               className={ICON_BTN}
             >
               <ChevronLeft className="size-4" aria-hidden="true" />
@@ -1051,7 +1126,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               type="button"
               aria-label={t.nextStage}
               disabled={stageRun.spec.stage >= Math.min(CITY_STAGE_COUNT, Math.max(unlocked, stageRun.spec.stage))}
-              onClick={() => launchStage(stageRun.spec.stage + 1)}
+              onClick={() => launchStage(stageRun.spec.stage + 1, undefined, true)}
               className={ICON_BTN}
             >
               <ChevronRight className="size-4" aria-hidden="true" />
@@ -1132,14 +1207,19 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
           ) : (
             <canvas
               ref={canvasRef}
-              aria-label={t.title}
-              className="absolute inset-0 block h-full w-full touch-none bg-city-night"
+              tabIndex={0}
+              role="application"
+              aria-label={`${t.title}. ${fussCopy.keyHint}`}
+              className="absolute inset-0 block h-full w-full touch-none bg-city-night outline-none focus-visible:outline-solid focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-city-amber"
+              onFocus={(e) => {
+                if (e.currentTarget.matches(":focus-visible")) setNotice(fussCopy.keyHint);
+              }}
+              onKeyDown={onCanvasKeyDown}
               onPointerDown={onCanvasPointerDown}
               onPointerMove={onCanvasPointerMove}
               onPointerUp={onCanvasPointerUp}
               onPointerCancel={onCanvasPointerUp}
               onPointerLeave={() => setHovered(null)}
-              onWheel={onCanvasWheel}
               onContextMenu={(e) => e.preventDefault()}
             />
           )}
@@ -1366,12 +1446,16 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       )}
 
           {/* End Screen Modal (Score, Rank Grade, Stars, Same-Board Challenge Link, Result Card) */}
-          {mode === "campaign" && showEndModal && stageRun.phase !== "playing" && (
+          {endOpen && (
             <div
               role="dialog"
               aria-modal="true"
               aria-label={stageRun.phase === "cleared" ? t.clearTitle(stageRun.spec.stage) : t.failTitle}
-              className="isocity-end absolute inset-0 z-40 flex items-center justify-center bg-city-night/80 p-2"
+              ref={endRef}
+              tabIndex={-1}
+              data-hold-result-tool
+              onKeyDown={onEndKeyDown}
+              className="isocity-end outline-none absolute inset-0 z-40 flex items-center justify-center bg-city-night/80 p-2"
             >
               <div
                 className={
@@ -1386,14 +1470,14 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                 <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-bold text-city-muted">
+                    <p className="isocity-end-kicker text-xs font-bold text-city-muted">
                       {t.stageLabel(stageRun.spec.stage, CITY_STAGE_COUNT)} · {t.seedTag(stageRun.spec.seed)}
                     </p>
                     <h3 className="mt-1 text-xl font-black text-city-ink">
                       {stageRun.phase === "cleared" ? t.clearTitle(stageRun.spec.stage) : t.failTitle}
                     </h3>
                   </div>
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-city-forest text-xl font-black text-city-night-ink">
+                  <div className="isocity-end-rank flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-city-forest text-xl font-black text-city-night-ink">
                     {stageRun.rank}
                   </div>
                 </div>
@@ -1415,8 +1499,39 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                 ) : (
                   <p className="mt-3 border-y border-city-line py-3 text-xs leading-5 text-city-muted">
                     {t.failReasonTime}
+                    <span className="mt-1 block font-black text-city-coral tabular-nums">
+                      {fussCopy.missing}:{" "}
+                      {stageRun.spec.objectives
+                        .filter((o) => !isObjectiveMet(stageRun.city, o))
+                        .map((o) => `${t.metrics[o.metric]} ${formatNumber(stageObjectiveValue(stageRun.city, o.metric))}/${formatNumber(o.target)}`)
+                        .join(" · ")}
+                    </span>
                   </p>
                 )}
+
+                <div className="isocity-end-go mt-3 bg-city-paper">
+                  {stageRun.phase === "cleared" ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        launchStage(stageRun.spec.stage >= CITY_STAGE_COUNT ? 1 : stageRun.spec.stage + 1, undefined, true)
+                      }
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-city-forest px-4 text-sm font-black text-city-night-ink transition-transform duration-75 active:scale-95"
+                    >
+                      <Trophy className="size-4" aria-hidden="true" />
+                      {stageRun.spec.stage >= CITY_STAGE_COUNT ? t.allClearBtn : t.nextStageBtn}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => launchStage(stageRun.spec.stage, stageRun.spec.seed)}
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-city-coral px-4 text-sm font-black text-city-night-ink transition-transform duration-75 active:scale-95"
+                    >
+                      <RotateCcw className="size-4" aria-hidden="true" />
+                      {t.retrySameMap}
+                    </button>
+                  )}
+                </div>
 
                 <div className="isocity-end-stats mt-3 grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
                   <div className="rounded-xl bg-city-panel p-2">
@@ -1434,28 +1549,6 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                 </div>
 
                 <div className="mt-4 flex flex-col gap-2">
-                  {stageRun.phase === "cleared" ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        launchStage(stageRun.spec.stage >= CITY_STAGE_COUNT ? 1 : stageRun.spec.stage + 1)
-                      }
-                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-city-forest px-4 text-sm font-black text-city-night-ink transition-transform duration-75 active:scale-95"
-                    >
-                      <Trophy className="size-4" aria-hidden="true" />
-                      {stageRun.spec.stage >= CITY_STAGE_COUNT ? t.allClearBtn : t.nextStageBtn}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => launchStage(stageRun.spec.stage, stageRun.spec.seed)}
-                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-city-coral px-4 text-sm font-black text-city-night-ink transition-transform duration-75 active:scale-95"
-                    >
-                      <RotateCcw className="size-4" aria-hidden="true" />
-                      {t.retrySameMap}
-                    </button>
-                  )}
-
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"

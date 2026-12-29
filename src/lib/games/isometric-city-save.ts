@@ -29,6 +29,8 @@ import { loadClearedStages, stageKey } from "./stage-progress";
 export const CITY_CAMPAIGN_SAVE_KEY = "oiyo:isometric-city:campaign:v2";
 /** 하던 판. 새로고침하거나 창을 닫아도 짓던 도시에서 이어 한다. */
 export const CITY_RUN_SAVE_KEY = "oiyo:isometric-city:run:v1";
+/** 다른 단계를 보러 갈 때 짓던 도시를 단계마다 따로 맡겨 두는 자리. */
+export const shelvedRunKey = (stage: number): string => `${CITY_RUN_SAVE_KEY}:stage-${stage}`;
 const VALID_RANKS: readonly StageRank[] = ["S", "A", "B", "C", "F"];
 const MAX_SCORE = 500_000;
 
@@ -239,10 +241,11 @@ export function storeCampaignSave(
 export function storeStageRun(
   run: CityStageRun,
   storage: Pick<Storage, "setItem"> | null = safeStorage(),
+  key: string = CITY_RUN_SAVE_KEY,
 ): void {
   try {
     storage?.setItem(
-      CITY_RUN_SAVE_KEY,
+      key,
       JSON.stringify({
         v: 1,
         stage: run.spec.stage,
@@ -262,17 +265,23 @@ export function storeStageRun(
   }
 }
 
-export function clearStageRun(storage: Pick<Storage, "removeItem"> | null = safeStorage()): void {
+export function clearStageRun(
+  storage: Pick<Storage, "removeItem"> | null = safeStorage(),
+  key: string = CITY_RUN_SAVE_KEY,
+): void {
   try {
-    storage?.removeItem(CITY_RUN_SAVE_KEY);
+    storage?.removeItem(key);
   } catch {
     // Private browsing.
   }
 }
 
-export function loadStageRun(storage: Pick<Storage, "getItem"> | null = safeStorage()): CityStageRun | null {
+export function loadStageRun(
+  storage: Pick<Storage, "getItem"> | null = safeStorage(),
+  key: string = CITY_RUN_SAVE_KEY,
+): CityStageRun | null {
   try {
-    const raw = storage?.getItem(CITY_RUN_SAVE_KEY);
+    const raw = storage?.getItem(key);
     if (!raw) return null;
     const obj = JSON.parse(raw) as Record<string, unknown>;
     if (!obj || typeof obj !== "object" || obj.v !== 1) return null;

@@ -1276,6 +1276,9 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
 @keyframes isocity-combo { 0% { opacity: 0; scale: 0.5; } 12% { opacity: 1; scale: 1.15; } 22% { scale: 1; } 75% { opacity: 1; translate: 0 -0.5rem; } 100% { opacity: 0; translate: 0 -1.5rem; } }
 @media (prefers-reduced-motion: reduce) { .isocity-say, .isocity-combo { animation: none; } }
 .isocity-postcard { aspect-ratio: 5 / 2; }
+/* 짧은 폰에서는 사진을 낮추고, 「다음 단계」는 언제나 보이게 카드 아래에 붙인다. */
+@media (max-width: 767px) and (max-height: 860px) { .isocity-postcard { aspect-ratio: auto; height: clamp(3.5rem, 11svh, 6rem); margin-bottom: 0.5rem; } }
+.isocity-end-go { position: sticky; bottom: 0; z-index: 1; }
 @media (min-width: 768px) { .isocity-postcard { aspect-ratio: auto; } }
 @media (orientation: landscape) and (max-height: 520px) { .isocity-end-card { display: grid; max-width: 44rem; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 0.75rem; } .isocity-postcard { aspect-ratio: auto; height: 100%; margin-bottom: 0; } }
 @media (max-width: 359px) {
@@ -1292,6 +1295,9 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
   .isocity-metrics { grid-column: 1; grid-row: 1 / -1; z-index: 10; align-self: end; border-top: 0; background: color-mix(in srgb, var(--color-city-paper) 92%, transparent); pointer-events: none; }
   .isocity-bar { bottom: 2.25rem; right: 3.75rem; }
   .isocity-end-stats { display: none; }
+  .isocity-end-kicker { display: none; }
+  .isocity-end h3 { margin: 0; font-size: 1rem; }
+  .isocity-end-rank { width: 2rem; height: 2rem; font-size: 1rem; }
   .isocity-end > div { padding: 0.5rem 0.75rem; }
   .isocity-end > div > div { margin-top: 0.375rem; padding-block: 0.25rem; }
   .isocity-toast { bottom: 5.75rem; }

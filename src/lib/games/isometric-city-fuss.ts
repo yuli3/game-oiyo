@@ -107,6 +107,10 @@ export interface CityFussCopy {
   readonly bonus: string;
   readonly combo: (n: number) => string;
   readonly postcard: string;
+  /** 자판으로 할 때 한 번 알려 주는 말. */
+  readonly keyHint: string;
+  /** 실패 화면에서 못 채운 목표 앞에 붙는 말. */
+  readonly missing: string;
   readonly chatter: Record<ChatterTopic, readonly string[]>;
 }
 
@@ -131,6 +135,8 @@ const ko: CityFussCopy = {
   bonus: "손님 보너스",
   combo: (n) => `좋은 이웃 ×${n}`,
   postcard: "밤이 된 내 도시",
+  keyHint: "화살표로 칸을 고르고 Enter로 지어요. 1~7은 건물 고르기.",
+  missing: "모자란 목표",
   chatter: {
     power: ["냉장고 속 아이스크림이 위험해요!", "촛불 켜고 라면 먹는 중이에요."],
     jam: ["걸어가는 게 더 빨라요.", "버스에서 한 살 더 먹었어요."],
@@ -170,6 +176,8 @@ const en: CityFussCopy = {
   bonus: "Visitor bonus",
   combo: (n) => `Good neighbours ×${n}`,
   postcard: "Your city at night",
+  keyHint: "Arrows pick a tile, Enter builds, 1–7 choose what to build.",
+  missing: "Still short",
   chatter: {
     power: ["My ice cream is in danger!", "Noodles by candlelight again."],
     jam: ["Walking is faster.", "I had a birthday on this bus."],
@@ -209,6 +217,8 @@ const ja: CityFussCopy = {
   bonus: "お客さんボーナス",
   combo: (n) => `いいご近所 ×${n}`,
   postcard: "夜のわたしの街",
+  keyHint: "矢印でマスを選び、Enterで建てます。1〜7で建物を選択。",
+  missing: "足りなかった目標",
   chatter: {
     power: ["冷凍庫のアイスがピンチ!", "ろうそくでラーメン中です。"],
     jam: ["歩いたほうが早いです。", "バスの中で年を越しました。"],
@@ -248,6 +258,8 @@ const zh: CityFussCopy = {
   bonus: "访客奖励",
   combo: (n) => `好邻居 ×${n}`,
   postcard: "我的城市夜景",
+  keyHint: "方向键选格子，回车建造，1–7 选择建筑。",
+  missing: "还差的目标",
   chatter: {
     power: ["冰箱里的冰淇淋要化了!", "点着蜡烛吃泡面。"],
     jam: ["走路都比这快。", "我在公交上过了个生日。"],
@@ -287,6 +299,8 @@ const fr: CityFussCopy = {
   bonus: "Bonus visiteur",
   combo: (n) => `Bons voisins ×${n}`,
   postcard: "Votre ville la nuit",
+  keyHint: "Flèches : choisir une case. Entrée : construire. 1–7 : bâtiment.",
+  missing: "Objectifs manqués",
   chatter: {
     power: ["Ma glace est en danger !", "Encore des pâtes à la bougie."],
     jam: ["À pied, c'est plus rapide.", "J'ai fêté mon anniversaire dans ce bus."],
@@ -326,6 +340,8 @@ const es: CityFussCopy = {
   bonus: "Extra por visita",
   combo: (n) => `Buenos vecinos ×${n}`,
   postcard: "Tu ciudad de noche",
+  keyHint: "Flechas: elegir casilla. Intro: construir. 1–7: edificio.",
+  missing: "Metas que faltaron",
   chatter: {
     power: ["¡Mi helado está en peligro!", "Otra cena a la luz de las velas."],
     jam: ["Andando se llega antes.", "Cumplí años en este autobús."],

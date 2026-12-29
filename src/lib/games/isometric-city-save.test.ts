@@ -18,6 +18,7 @@ import {
   parseCampaignSave,
   readLegacyCitySnapshot,
   recordStageClear,
+  shelvedRunKey,
   storeCampaignSave,
   storeLegacySandboxCity,
   storeStageRun,
@@ -160,6 +161,17 @@ describe("isometric city run in progress", () => {
       JSON.stringify({ ...raw, city: "{}" }),
     ];
     for (const value of broken) expect(loadStageRun(createMemoryStorage({ [CITY_RUN_SAVE_KEY]: value }))).toBeNull();
+  });
+
+  it("keeps a separate half-built city for every stage a player steps away from", () => {
+    const storage = createMemoryStorage();
+    const third = startStageRun(3, 11);
+    const fourth = startStageRun(4, 4_209);
+    storeStageRun(third, storage, shelvedRunKey(3));
+    storeStageRun(fourth, storage, shelvedRunKey(4));
+    expect(loadStageRun(storage)).toBeNull();
+    expect(loadStageRun(storage, shelvedRunKey(3))).toEqual(third);
+    expect(loadStageRun(storage, shelvedRunKey(4))).toEqual(fourth);
   });
 
   it("opens the old city first for people who only have a v1 save", () => {
