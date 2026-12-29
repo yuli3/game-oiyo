@@ -114,12 +114,22 @@ describe("quake-wave seismology engine", () => {
 
     // Shallower depth (7 km vs 15 km) produces higher near-field shaking intensity
     expect(phEpicenterMmi).toBeGreaterThan(gjEpicenterMmi);
-    expect(mmiToSpec(phEpicenterMmi).roman).toBe("VI");
+    // AWW12 hypocentral form, hand-computed: R = sqrt(5^2 + 7^2), I = 2.085 + 1.428*5.4 - 1.402*ln(sqrt(R^2 + (-0.209 + 2.042*e^0.4)^2)) ≈ 6.71
+    expect(phEpicenterMmi).toBeCloseTo(6.71, 1);
+    expect(mmiToSpec(phEpicenterMmi).roman).toBe("VII");
 
     // At far distance (250 km), higher magnitude (Gyeongju 5.8) dominates over shallow depth
     const gjFarMmi = predictContinuousMmi(gj.magnitude, 250, gj.depthKm);
     const phFarMmi = predictContinuousMmi(ph.magnitude, 250, ph.depthKm);
     expect(gjFarMmi).toBeGreaterThan(phFarMmi);
+  });
+
+  it("adds the AWW12 anelastic term only beyond 50 km hypocentral distance", () => {
+    // M 6.0, depth 10 km, epicentral 100 km → R = sqrt(100^2 + 10^2)
+    const r = Math.sqrt(100 * 100 + 10 * 10);
+    const rSat = -0.209 + 2.042 * Math.exp(1);
+    const expected = 2.085 + 1.428 * 6 - 1.402 * Math.log(Math.sqrt(r * r + rSat * rSat)) + 0.078 * Math.log(r / 50);
+    expect(predictContinuousMmi(6, 100, 10)).toBeCloseTo(expected, 6);
   });
 
   it("satisfies Allen-Wald-Worden (2012) monotonicity across magnitude, distance, and depth", () => {

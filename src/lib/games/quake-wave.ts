@@ -5,18 +5,20 @@
  * 1. Crustal wave speeds (Korean Peninsula uniform-crust approximation):
  *    - P-wave: v_P = 6.0 km/s (KMA EEW reference ~6–8 km/s)
  *    - S-wave: v_S = 3.5 km/s (KMA EEW reference ~3–4 km/s; v_P / v_S ≈ 1.714)
- *    Source: Korea Meteorological Administration (KMA) https://www.weather.go.kr/w/eqk-vol/search/korea.do
+ *    These are round textbook crustal values, not an official KMA figure.
  *
  * 2. Intensity Prediction Equation (IPE):
  *    - Allen, Wald, and Worden (2012), "Intensity attenuation for active crustal regions",
- *      Journal of Seismology, 16:409–433 (used in USGS ShakeMap & OpenQuake):
- *      I(M, R) = c0 + c1 * M + c2 * ln(sqrt(R^2 + (1 + c3 * exp(M - 5))^2))
- *      where c0 = 3.950, c1 = 0.913, c2 = -1.107, c3 = 0.813,
+ *      Journal of Seismology, 16:409–433, hypocentral-distance form
+ *      (same coefficients as OpenQuake `AllenEtAl2012Rhypo`):
+ *      I(M, R) = c0 + c1 * M + c2 * ln(sqrt(R^2 + (m1 + m2 * exp(M - 5))^2))  [+ c4 * ln(R / 50) when R > 50 km]
+ *      where c0 = 2.085, c1 = 1.428, c2 = -1.402, c4 = 0.078, m1 = -0.209, m2 = 2.042,
  *      and R = sqrt(D_epi^2 + h^2) is the 3D hypocentral distance in km.
+ *      (The paper's other coefficient set, 3.950 / 0.913 / -1.107 / 0.813, is for rupture distance.)
  *
  * 3. Instrumental Intensity (MMI I–XII) <-> Peak Ground Acceleration (%g):
  *    - Korea Meteorological Administration (KMA) official instrumental intensity scale table:
- *      https://www.weather.go.kr/w/eqk-vol/indo/indo-phenom.do
+ *      https://www.weather.go.kr/w/earthquake-volcano/phenomenon.do (no PGA given for XII)
  *
  * Explicit simplifications (disclosed in UI & report):
  * - Uniform isotropic crust (no 3D layered Moho refraction or mantle head waves).
@@ -36,19 +38,23 @@ export const P_WAVE_SPEED_KM_S = 6.0;
 /** Uniform Korean crustal S-wave velocity (km/s). */
 export const S_WAVE_SPEED_KM_S = 3.5;
 
-/** Allen, Wald & Worden (2012) Active Crustal IPE coefficients. */
+/** Allen, Wald & Worden (2012) Active Crustal IPE coefficients, hypocentral-distance form. */
 export const AWW12_COEFFS = {
-  c0: 3.95,
-  c1: 0.913,
-  c2: -1.107,
-  c3: 0.813,
+  c0: 2.085,
+  c1: 1.428,
+  c2: -1.402,
+  c4: 0.078,
+  m1: -0.209,
+  m2: 2.042,
 } as const;
 
 export const OFFICIAL_LINKS = {
-  kmaSearch: "https://www.weather.go.kr/w/eqk-vol/search/korea.do",
-  kmaGyeongju: "https://www.weather.go.kr/w/eqk-vol/historic/earthquake01.do",
-  kmaPohang: "https://www.weather.go.kr/w/eqk-vol/historic/earthquake02.do",
-  kmaIntensity: "https://www.weather.go.kr/w/eqk-vol/indo/indo-phenom.do",
+  kmaSearch: "https://www.weather.go.kr/w/earthquake-volcano/search/korea.do",
+  kmaGyeongju:
+    "https://www.weather.go.kr/w/earthquake-volcano/search/korea.do?startTm=2016-09-12&endTm=2016-09-12&startSize=5&dpType=m",
+  kmaPohang:
+    "https://www.weather.go.kr/w/earthquake-volcano/search/korea.do?startTm=2017-11-15&endTm=2017-11-15&startSize=5&dpType=m",
+  kmaIntensity: "https://www.weather.go.kr/w/earthquake-volcano/phenomenon.do",
   safeKorea: "https://www.safekorea.go.kr",
 } as const;
 
@@ -73,19 +79,20 @@ export interface HistoricalQuakePreset {
 }
 
 /**
- * Verified KMA official records for the 2016 Gyeongju and 2017 Pohang earthquakes.
- * - 2016 Gyeongju mainshock: 2016-09-12 20:32:54 KST, ML 5.8, depth ~15 km, 35.7610°N 129.1878°E.
- * - 2017 Pohang mainshock: 2017-11-15 14:29:31 KST, ML 5.4, depth ~7 km (initial 9 km, relocated 3–7 km), 36.109°N 129.366°E.
+ * Values as listed in the KMA domestic earthquake search (기상청 국내지진조회), checked 2026-12-29:
+ * - 2016 Gyeongju mainshock: 2016/09/12 20:32:54, magnitude 5.8, depth 15 km, 35.76 N 129.19 E, 경북 경주시 남남서쪽 8.7km.
+ * - 2017 Pohang mainshock: 2017/11/15 14:29:31, magnitude 5.4, depth 7 km, 36.11 N 129.37 E, 경북 포항시 북구 북쪽 8km.
+ * The table gives no magnitude scale and no maximum intensity for these events, so neither is shown.
  */
 export const QUAKE_PRESETS: Record<QuakePresetId, HistoricalQuakePreset> = {
   "gyeongju-2016": {
     id: "gyeongju-2016",
-    lat: 35.761,
-    lon: 129.1878,
+    lat: 35.76,
+    lon: 129.19,
     magnitude: 5.8,
     depthKm: 15,
     originTimeKst: "2016-09-12 20:32:54 KST",
-    observedMaxMmi: "VI",
+    observedMaxMmi: "",
     sourceUrl: OFFICIAL_LINKS.kmaGyeongju,
     defaultCityId: "busan",
     label: {
@@ -97,30 +104,30 @@ export const QUAKE_PRESETS: Record<QuakePresetId, HistoricalQuakePreset> = {
       es: "Gyeongju 2016 (M 5.8)",
     },
     locationNote: {
-      ko: "경북 경주시 남남서쪽 8.7 km (35.7610°N, 129.1878°E)",
-      en: "8.7 km SSW of Gyeongju (35.7610°N, 129.1878°E)",
-      ja: "慶州市の南南西 8.7 km（35.7610°N, 129.1878°E）",
-      zh: "庆州市南南西 8.7 km（35.7610°N, 129.1878°E）",
-      fr: "8,7 km SSO de Gyeongju (35,7610°N, 129,1878°E)",
-      es: "8,7 km al SSO de Gyeongju (35,7610°N, 129,1878°E)",
+      ko: "경북 경주시 남남서쪽 8.7 km (35.76°N, 129.19°E)",
+      en: "8.7 km SSW of Gyeongju (35.76°N, 129.19°E)",
+      ja: "慶州市の南南西 8.7 km（35.76°N, 129.19°E）",
+      zh: "庆州市南南西 8.7 km（35.76°N, 129.19°E）",
+      fr: "8,7 km SSO de Gyeongju (35,76°N, 129,19°E)",
+      es: "8,7 km al SSO de Gyeongju (35,76°N, 129,19°E)",
     },
     depthNote: {
-      ko: "기상청 공식 발표 약 15 km (정밀 분석 12~15 km)",
-      en: "KMA official ~15 km (relocated 12–15 km)",
-      ja: "気象庁公式 約15 km（精密解析 12〜15 km）",
-      zh: "韩国气象厅官方约 15 km（精定位 12~15 km）",
-      fr: "KMA officiel ~15 km (analyse fine 12–15 km)",
-      es: "Oficial KMA ~15 km (análisis detallado 12–15 km)",
+      ko: "15 km (기상청 국내지진조회 기준, 다른 분석에서는 값이 다를 수 있어요)",
+      en: "15 km (KMA domestic earthquake search; other analyses may differ)",
+      ja: "15 km（韓国気象庁の国内地震検索による。解析により異なる場合があります）",
+      zh: "15 km（依据韩国气象厅国内地震查询，其他分析结果可能不同）",
+      fr: "15 km (recherche de séismes de la KMA ; d’autres analyses peuvent différer)",
+      es: "15 km (búsqueda de sismos de la KMA; otros análisis pueden variar)",
     },
   },
   "pohang-2017": {
     id: "pohang-2017",
-    lat: 36.109,
-    lon: 129.366,
+    lat: 36.11,
+    lon: 129.37,
     magnitude: 5.4,
     depthKm: 7,
     originTimeKst: "2017-11-15 14:29:31 KST",
-    observedMaxMmi: "VI",
+    observedMaxMmi: "",
     sourceUrl: OFFICIAL_LINKS.kmaPohang,
     defaultCityId: "pohang",
     label: {
@@ -132,20 +139,20 @@ export const QUAKE_PRESETS: Record<QuakePresetId, HistoricalQuakePreset> = {
       es: "Pohang 2017 (M 5.4)",
     },
     locationNote: {
-      ko: "경북 포항시 북구 북쪽 8~9 km 흥해읍 일대 (36.109°N, 129.366°E)",
-      en: "8–9 km N of Buk-gu, Pohang (36.109°N, 129.366°E)",
-      ja: "浦項市北区の北 8〜9 km（36.109°N, 129.366°E）",
-      zh: "浦项市北区以北 8~9 km（36.109°N, 129.366°E）",
-      fr: "8–9 km N de Pohang (36,109°N, 129,366°E)",
-      es: "8–9 km al N de Pohang (36,109°N, 129,366°E)",
+      ko: "경북 포항시 북구 북쪽 8 km (36.11°N, 129.37°E)",
+      en: "8 km N of Buk-gu, Pohang (36.11°N, 129.37°E)",
+      ja: "浦項市北区の北 8 km（36.11°N, 129.37°E）",
+      zh: "浦项市北区以北 8 km（36.11°N, 129.37°E）",
+      fr: "8 km N de Buk-gu, Pohang (36,11°N, 129,37°E)",
+      es: "8 km al N de Buk-gu, Pohang (36,11°N, 129,37°E)",
     },
     depthNote: {
-      ko: "기상청 지진연보 약 7 km (초기 9 km, 정밀 분석 3~7 km)",
-      en: "KMA catalog ~7 km (initial 9 km, relocated 3–7 km)",
-      ja: "気象庁地震年報 約7 km（初期9 km、精密解析 3〜7 km）",
-      zh: "韩国气象厅年报约 7 km（初报 9 km，精定位 3~7 km）",
-      fr: "Catalogue KMA ~7 km (initial 9 km, affiné 3–7 km)",
-      es: "Catálogo KMA ~7 km (inicial 9 km, afinado 3–7 km)",
+      ko: "7 km (기상청 국내지진조회 기준, 다른 분석에서는 값이 다를 수 있어요)",
+      en: "7 km (KMA domestic earthquake search; other analyses may differ)",
+      ja: "7 km（韓国気象庁の国内地震検索による。解析により異なる場合があります）",
+      zh: "7 km（依据韩国气象厅国内地震查询，其他分析结果可能不同）",
+      fr: "7 km (recherche de séismes de la KMA ; d’autres analyses peuvent différer)",
+      es: "7 km (búsqueda de sismos de la KMA; otros análisis pueden variar)",
     },
   },
   custom: {
@@ -370,7 +377,8 @@ export const KMA_MMI_TABLE: readonly MmiLevelSpec[] = [
   {
     level: 12,
     roman: "XII",
-    pgaMinPctG: 500.0,
+    // KMA's table gives no acceleration for XII; these only keep the log interpolation monotonic.
+    pgaMinPctG: 314.0,
     pgaMaxPctG: Infinity,
     pgaMidPctG: 600.0,
     summary: {
@@ -430,9 +438,10 @@ export function predictContinuousMmi(
   depthKm: number,
 ): number {
   const rHyp = hypocentralDistanceKm(epicentralKm, depthKm);
-  const rSat = 1 + AWW12_COEFFS.c3 * Math.exp(magnitude - 5);
+  const rSat = AWW12_COEFFS.m1 + AWW12_COEFFS.m2 * Math.exp(magnitude - 5);
   const rEff = Math.sqrt(rHyp * rHyp + rSat * rSat);
-  const raw = AWW12_COEFFS.c0 + AWW12_COEFFS.c1 * magnitude + AWW12_COEFFS.c2 * Math.log(rEff);
+  let raw = AWW12_COEFFS.c0 + AWW12_COEFFS.c1 * magnitude + AWW12_COEFFS.c2 * Math.log(rEff);
+  if (rHyp > 50) raw += AWW12_COEFFS.c4 * Math.log(rHyp / 50);
   return Math.max(1.0, Math.min(12.0, raw));
 }
 
