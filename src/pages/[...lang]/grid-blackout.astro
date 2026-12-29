@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import GameGuide from "../../components/GameGuide.astro";
+import GridBlackout from "../../components/games/GridBlackout";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "블랙아웃 방어 — 국가 전력망 60.00Hz 주파수 & 대정전 방어 시뮬레이터",
+    description:
+      "태양광 덕 커브 일몰 급감, AI 데이터센터 전력 폭주, 원전 불시 정지 속에서 ESS·LNG·양수발전으로 60.00Hz 주파수를 사수하는 WebGL 2 전력계통 시뮬레이터입니다.",
+  },
+  en: {
+    title: "Grid Blackout — 60.00 Hz National Power Grid & Frequency Defense Simulator",
+    description:
+      "Defend the national 60.00 Hz grid against Solar Duck Curve sunsets, AI data-center power surges, and N-1 nuclear trips using ESS batteries, LNG peakers, and pumped hydro.",
+  },
+  ja: {
+    title: "ブラックアウト防衛 — 国家電力網60.00Hz周波数＆大停電シミュレーター",
+    description:
+      "太陽光ダックカーブやAIデータセンターの電力急増、発電所トリップの中でESS蓄電池・LNG火力・揚水発電を操り60.00Hzを守り抜くWebGL 2電力系統シミュレーターです。",
+  },
+  zh: {
+    title: "大停电防御 — 国家电网 60.00Hz 频率与黑启动调度模拟器",
+    description:
+      "在光伏鸭子曲线日落骤降、AI 数据中心负荷激增与核电机组跳闸危机中，调度储能 ESS、燃气与抽水蓄能守住 60.00Hz 电网。",
+  },
+  fr: {
+    title: "Grid Blackout — Simulateur de Réseau Électrique 60.00 Hz",
+    description:
+      "Défendez la fréquence nationale à 60.00 Hz face aux pics des data centers IA et à la courbe solaire grâce aux batteries ESS et turbines gaz.",
+  },
+  es: {
+    title: "Grid Blackout — Simulador de Red Eléctrica 60.00 Hz y Apagón",
+    description:
+      "Mantén la frecuencia nacional en 60.00 Hz ante el atardecer solar, picos de centros de IA y fallos de centrales usando baterías ESS y gas LNG.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <GridBlackout client:load locale={locale} />
+    <GameGuide slug="grid-blackout" locale={locale} name={m.title} />
+  </div>
+</BaseLayout>
