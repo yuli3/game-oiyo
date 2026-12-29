@@ -1251,3 +1251,22 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
 @keyframes mallow-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.09); } }
 .mallow-ready { animation: mallow-glow 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mallow-gain, .mallow-ready { animation: none; } }
+
+/* 아이소메트릭 시티: 목표·지도·건설 단추가 스크롤 없이 첫 화면에 들어온다. --city-top 은 게임 위에 놓인 글의 높이. */
+.isocity-root { height: max(28rem, calc(100svh - var(--city-top, 9rem) - 0.5rem)); max-height: 60rem; }
+.isocity-tool-name { font-size: 0.75rem; letter-spacing: -0.03em; }
+@media (max-width: 479px) { .isocity-tool-name { font-size: 0.6875rem; } }
+.arcade-shell .isocity-root { height: calc(100dvh - 1rem); max-height: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .isocity-root { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) 13.5rem; height: max(15rem, calc(100svh - var(--city-top, 6rem) - 0.5rem)); }
+  .isocity-map { grid-column: 1; grid-row: 1 / -1; }
+  .isocity-top, .isocity-goals, .isocity-dock { grid-column: 2; }
+  .isocity-dock { overflow-y: auto; }
+  .isocity-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .isocity-metrics, .isocity-tip, .isocity-cost, .isocity-top > button { display: none; }
+  .isocity-top { flex-direction: column; align-items: flex-start; gap: 0.125rem; padding: 0.375rem 4rem 0.375rem 0.625rem; }
+  .isocity-top > span { margin-left: 0; }
+  .isocity-tools > button { min-height: 2.75rem; padding-block: 0.25rem; }
+  #main-content > div:has(+ * .isocity-root) :is(nav, p) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #main-content > div:has(+ * .isocity-root) h1 { overflow: hidden; font-size: 1rem; line-height: 1.5rem; white-space: nowrap; text-overflow: ellipsis; }
+}

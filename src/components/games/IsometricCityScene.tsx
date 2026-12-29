@@ -10,6 +10,7 @@ import {
   CloudFog,
   CloudRain,
   Compass,
+  Ellipsis,
   FastForward,
   Home,
   Landmark,
@@ -33,7 +34,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Locale } from "../../lib/i18n";
 import { celebrate } from "../../lib/games/celebration";
 import { createHaptics, readHapticsEnabled, type HapticKind, type Haptics } from "../../lib/games/haptics";
@@ -125,8 +126,12 @@ const TOOL_ICONS = {
 
 const ICON_BTN =
   "grid min-h-11 min-w-11 place-items-center rounded-xl text-city-ink transition-transform duration-75 hover:bg-city-panel active:scale-95 disabled:opacity-40";
-const ICON_BTN_ACTIVE =
-  "grid min-h-11 min-w-11 place-items-center rounded-xl bg-city-forest text-city-night-ink transition-transform duration-75 active:scale-95 disabled:opacity-40";
+const MAP_BTN =
+  "grid min-h-11 w-11 place-items-center rounded-xl bg-city-paper/90 text-city-ink transition-transform duration-75 active:scale-95";
+const MAP_BTN_ACTIVE =
+  "grid min-h-11 w-11 place-items-center rounded-xl bg-city-forest text-city-night-ink transition-transform duration-75 active:scale-95";
+const MENU_BTN =
+  "flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-bold text-city-ink hover:bg-city-panel active:bg-city-panel";
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(Math.round(value));
@@ -161,6 +166,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   const [webglFailed, setWebglFailed] = useState(false);
   const [guideHidden, setGuideHidden] = useState(false);
   const [showEndModal, setShowEndModal] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [newBestRun, setNewBestRun] = useState(false);
   const [cardState, setCardState] = useState<null | "copied" | "downloaded">(null);
 
@@ -190,6 +196,21 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     if (playedRef.current) return;
     playedRef.current = true;
     recordAchievementEvent(SLUG, "played");
+  }, []);
+
+  // 게임 위 제목 높이를 재서 첫 화면 안에 지도와 건설 단추가 함께 들어오게 한다.
+  useLayoutEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+    const fit = () => {
+      if (root.closest(".arcade-shell")) return;
+      const top = root.getBoundingClientRect().top + window.scrollY;
+      root.style.setProperty("--city-top", `${Math.round(Math.min(top, 220))}px`);
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
   }, []);
 
   // Hydrate saves (both v2 campaign and legacy v1 sandbox) and optional ?stage=N&seed=S challenge URL.
@@ -565,6 +586,14 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
           renderer.camera.zoom = Math.max(9, Math.min(27, renderer.camera.zoom * (ps.pinchDist / dist)));
         }
         ps.pinchDist = dist;
+        // 두 손가락을 함께 밀면 지도가 따라온다. 확대한 채 가장자리까지 볼 수 있게.
+        const cam = renderer.camera;
+        const perPx = cam.zoom / Math.max(1, e.currentTarget.clientHeight);
+        const across = -dx * perPx;
+        const along = (-dy * perPx) / Math.sin(cam.pitch);
+        const limit = (v: number) => Math.max(-14, Math.min(14, v));
+        cam.panX = limit(cam.panX + across * Math.cos(cam.yaw) + along * Math.sin(cam.yaw));
+        cam.panZ = limit(cam.panZ - across * Math.sin(cam.yaw) + along * Math.cos(cam.yaw));
         return;
       }
 
@@ -735,220 +764,97 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     (stageDayLimitMinutes(stageRun.spec) - stageRun.elapsedMinutes) / 1_440,
   );
 
+  const paused = activeCity.speed === 0;
+  const fromMenu = (run: () => void) => () => {
+    setMenuOpen(false);
+    run();
+  };
+
   return (
     <section
       ref={containerRef}
-      className="flex flex-col overflow-hidden rounded-3xl border border-city-line bg-city-paper text-city-ink"
+      className="isocity-root flex flex-col overflow-hidden border-y border-city-line bg-city-paper text-city-ink sm:rounded-3xl sm:border-x"
       onPointerDownCapture={markPlayed}
     >
-      {/* Top Bar: flat hairline-divided strip (zero nested cards). Keep right corner tidy for fullscreen toggle. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-city-line bg-city-paper px-3 py-2 pr-14 sm:px-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex rounded-xl bg-city-panel p-0.5">
-            <button
-              type="button"
-              onClick={() => launchStage(stageRun.spec.stage, stageRun.spec.seed)}
-              className={
-                mode === "campaign"
-                  ? "min-h-11 rounded-lg bg-city-forest px-3 text-xs font-black text-city-night-ink transition-transform duration-75 active:scale-95"
-                  : "min-h-11 rounded-lg px-3 text-xs font-bold text-city-muted transition-transform duration-75 active:scale-95"
-              }
-            >
-              {t.modeCampaign}
-            </button>
-            <button
-              type="button"
-              onClick={switchToSandbox}
-              className={
-                mode === "sandbox"
-                  ? "min-h-11 rounded-lg bg-city-forest px-3 text-xs font-black text-city-night-ink transition-transform duration-75 active:scale-95"
-                  : "min-h-11 rounded-lg px-3 text-xs font-bold text-city-muted transition-transform duration-75 active:scale-95"
-              }
-            >
-              {t.modeSandbox}
-            </button>
-          </div>
-
-          {mode === "campaign" && (
-            <div className="flex items-center gap-0.5">
-              <button
-                type="button"
-                aria-label={t.prevStage}
-                disabled={stageRun.spec.stage <= 1}
-                onClick={() => launchStage(stageRun.spec.stage - 1)}
-                className={ICON_BTN}
-              >
-                <ChevronLeft className="size-4" aria-hidden="true" />
-              </button>
-              <div className="px-1 text-left">
-                <p className="text-xs font-black leading-tight text-city-ink">
-                  {t.stageLabel(stageRun.spec.stage, CITY_STAGE_COUNT)} · {t.chapters[stageRun.spec.chapter]}
-                </p>
-                <p className="text-xs font-semibold leading-tight text-city-muted tabular-nums">
-                  {t.seedTag(stageRun.spec.seed)} · ★ {totalStars}/{CITY_STAGE_COUNT * 3}
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label={t.nextStage}
-                disabled={stageRun.spec.stage >= Math.min(CITY_STAGE_COUNT, Math.max(unlocked, stageRun.spec.stage))}
-                onClick={() => launchStage(stageRun.spec.stage + 1)}
-                className={ICON_BTN}
-              >
-                <ChevronRight className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Simulation controls: weather, speed, day/night, rotate, sound, result card */}
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="hidden items-center gap-1 px-2 text-xs font-bold text-city-muted sm:inline-flex">
-            <WeatherIcon className="size-4" aria-hidden="true" />
-            {weatherLabel} · {t.dayClock(clock.day, clock.text)}
-          </span>
-          <button
-            type="button"
-            aria-label={t.pause}
-            title={t.pause}
-            onClick={() => changeSpeed(0)}
-            className={activeCity.speed === 0 ? ICON_BTN_ACTIVE : ICON_BTN}
-          >
-            <CirclePause className="size-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label={t.play}
-            title={t.play}
-            onClick={() => changeSpeed(1)}
-            className={activeCity.speed === 1 || activeCity.speed === 2 ? ICON_BTN_ACTIVE : ICON_BTN}
-          >
-            <CirclePlay className="size-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label={t.fast}
-            title={t.fast}
-            onClick={() => changeSpeed(4)}
-            className={activeCity.speed === 4 ? ICON_BTN_ACTIVE : ICON_BTN}
-          >
-            <FastForward className="size-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label={isNight ? t.toDay : t.toNight}
-            title={isNight ? t.toDay : t.toNight}
-            onClick={toggleDayNight}
-            className={ICON_BTN}
-          >
-            {isNight ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
-          </button>
-          <button
-            type="button"
-            aria-label={t.rotateCam}
-            title={t.rotateCam}
-            onClick={rotateCameraQuarter}
-            className={ICON_BTN}
-          >
-            <Compass className="size-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label={save.muted ? t.unmute : t.mute}
-            aria-pressed={save.muted}
-            title={save.muted ? t.unmute : t.mute}
-            onClick={toggleMute}
-            className={save.muted ? ICON_BTN : ICON_BTN_ACTIVE}
-          >
-            {save.muted ? <VolumeX className="size-4" aria-hidden="true" /> : <Volume2 className="size-4" aria-hidden="true" />}
-          </button>
-          <button
-            type="button"
-            aria-label={t.viewSummary}
-            title={t.viewSummary}
-            onClick={() => void handleShareCard()}
-            className={ICON_BTN}
-          >
-            {cardState ? <Check className="size-4 text-city-forest" aria-hidden="true" /> : <Share2 className="size-4" aria-hidden="true" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Key Urban Metrics + Live Mission Bar (flat divided row, zero nested cards). */}
-      <div className="grid grid-cols-5 divide-x divide-city-line border-b border-city-line bg-city-panel text-center tabular-nums">
-        <MetricCell icon={Banknote} label={t.funds} value={`$${formatNumber(activeCity.funds)}`} />
-        <MetricCell icon={Users} label={t.population} value={formatNumber(summary.population)} />
-        <MetricCell icon={BriefcaseBusiness} label={t.jobs} value={`${formatNumber(summary.filledJobs)}/${formatNumber(summary.jobs)}`} />
-        <MetricCell
-          icon={Zap}
-          label={t.power}
-          value={`${Math.round(summary.powerRatio * 100)}%`}
-          warn={summary.powerRatio < 0.99}
-        />
-        <MetricCell icon={Smile} label={t.happiness} value={`${summary.happiness}%`} warn={summary.happiness < 60} />
-      </div>
-
-      {/* Stage Objective Strip (or Legacy Sandbox Goal Strip) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-city-line bg-city-paper px-3 py-2 text-xs sm:px-4">
+      {/* 단계·남은 날 한 줄. 오른쪽 끝은 전체 화면 버튼 자리. */}
+      <div className="isocity-top flex items-center gap-1 border-b border-city-line py-1 pl-1 pr-16 sm:pl-3">
         {mode === "campaign" ? (
           <>
-            <div className="flex flex-wrap items-center gap-2">
-              {stageRun.spec.objectives.map((obj) => {
-                const val = stageObjectiveValue(stageRun.city, obj.metric);
-                const met = val >= obj.target;
-                return (
-                  <span
-                    key={obj.metric}
-                    className={
-                      met
-                        ? "inline-flex items-center gap-1 rounded-full bg-city-forest px-2.5 py-1 font-bold text-city-night-ink tabular-nums"
-                        : "inline-flex items-center gap-1 rounded-full bg-city-panel px-2.5 py-1 font-bold text-city-ink tabular-nums"
-                    }
-                  >
-                    {met && <Check className="size-3.5" aria-hidden="true" />}
-                    {t.metrics[obj.metric]} {formatNumber(Math.min(val, obj.target))}/{formatNumber(obj.target)}
-                  </span>
-                );
-              })}
-            </div>
-            <div className="flex items-center gap-2 tabular-nums">
-              <span className={daysLeft < 1 ? "font-black text-city-coral" : "font-black text-city-forest"}>
-                {t.daysLeft(daysLeft)}
-              </span>
-              <button
-                type="button"
-                onClick={() => launchStage(stageRun.spec.stage)}
-                aria-label={t.newRandomMap}
-                title={t.newRandomMap}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl bg-city-panel px-2.5 font-bold text-city-ink transition-transform duration-75 active:scale-95"
-              >
-                <Shuffle className="size-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">{t.newRandomMap}</span>
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="font-bold text-city-ink" data-city-goal>
-              {allLegacyGoalsDone
-                ? legacyGoalText.allDone
-                : `${legacyGoalText.goal} ${legacyGoalIndex + 1}/${CITY_GOAL_COUNT} · ${legacyGoalText.metric(legacyGoal.metric)} ${formatNumber(Math.min(legacyGoalVal, legacyGoal.target))}/${formatNumber(legacyGoal.target)}`}
-            </p>
             <button
               type="button"
-              onClick={resetSandbox}
-              className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-city-panel px-3 font-bold text-city-ink transition-transform duration-75 active:scale-95"
+              aria-label={t.prevStage}
+              disabled={stageRun.spec.stage <= 1}
+              onClick={() => launchStage(stageRun.spec.stage - 1)}
+              className={ICON_BTN}
             >
-              <RotateCcw className="size-3.5" aria-hidden="true" />
-              {t.resetSandbox}
+              <ChevronLeft className="size-4" aria-hidden="true" />
             </button>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-black leading-tight text-city-ink">
+                {t.stageLabel(stageRun.spec.stage, CITY_STAGE_COUNT)}
+                <span className="hidden sm:inline"> · {t.chapters[stageRun.spec.chapter]}</span>
+              </p>
+              <p className="truncate text-xs font-semibold leading-tight text-city-muted tabular-nums">
+                ★ {totalStars}/{CITY_STAGE_COUNT * 3}
+                <span className="hidden sm:inline"> · {t.seedTag(stageRun.spec.seed)}</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label={t.nextStage}
+              disabled={stageRun.spec.stage >= Math.min(CITY_STAGE_COUNT, Math.max(unlocked, stageRun.spec.stage))}
+              onClick={() => launchStage(stageRun.spec.stage + 1)}
+              className={ICON_BTN}
+            >
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </button>
+            <span
+              className={
+                daysLeft < 1
+                  ? "ml-auto whitespace-nowrap text-sm font-black tabular-nums text-city-coral"
+                  : "ml-auto whitespace-nowrap text-sm font-black tabular-nums text-city-forest"
+              }
+            >
+              {t.daysLeft(daysLeft)}
+            </span>
           </>
+        ) : (
+          <p className="min-h-11 min-w-0 flex-1 content-center pl-2 text-sm font-black text-city-ink">{t.modeSandbox}</p>
+        )}
+      </div>
+
+      {/* 목표: 무엇을 얼마나 더 지어야 하는지. */}
+      <div className="isocity-goals flex flex-wrap items-center gap-1.5 border-b border-city-line px-2 py-1.5 text-xs sm:px-4">
+        {mode === "campaign" ? (
+          stageRun.spec.objectives.map((obj) => {
+            const val = stageObjectiveValue(stageRun.city, obj.metric);
+            const met = val >= obj.target;
+            return (
+              <span
+                key={obj.metric}
+                className={
+                  met
+                    ? "inline-flex items-center gap-1 rounded-full bg-city-forest px-2.5 py-1 font-bold text-city-night-ink tabular-nums"
+                    : "inline-flex items-center gap-1 rounded-full bg-city-panel px-2.5 py-1 font-bold text-city-ink tabular-nums"
+                }
+              >
+                {met && <Check className="size-3.5" aria-hidden="true" />}
+                {t.metrics[obj.metric]} {formatNumber(Math.min(val, obj.target))}/{formatNumber(obj.target)}
+              </span>
+            );
+          })
+        ) : (
+          <p className="py-1 font-bold text-city-ink" data-city-goal>
+            {allLegacyGoalsDone
+              ? legacyGoalText.allDone
+              : `${legacyGoalText.goal} ${legacyGoalIndex + 1}/${CITY_GOAL_COUNT} · ${legacyGoalText.metric(legacyGoal.metric)} ${formatNumber(Math.min(legacyGoalVal, legacyGoal.target))}/${formatNumber(legacyGoal.target)}`}
+          </p>
         )}
       </div>
 
       {/* Main 3D WebGL2 Viewport + Desktop Side Inspector */}
-      <div className="grid lg:grid-cols-4">
-        <div className="relative h-96 sm:h-128 lg:col-span-3 lg:h-144">
+      <div className="isocity-map grid min-h-0 flex-1 lg:grid-cols-4">
+        <div className="relative min-h-0 lg:col-span-3">
           {webglFailed ? (
             <div className="flex h-full items-center justify-center bg-city-night p-6 text-center text-sm font-bold text-city-night-ink">
               {t.unavailable}
@@ -957,7 +863,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
             <canvas
               ref={canvasRef}
               aria-label={t.title}
-              className="block h-full w-full touch-none bg-city-night"
+              className="absolute inset-0 block h-full w-full touch-none bg-city-night"
               onPointerDown={onCanvasPointerDown}
               onPointerMove={onCanvasPointerMove}
               onPointerUp={onCanvasPointerUp}
@@ -969,7 +875,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
 
           {/* First-1-Minute Mobile Guide Strip (auto-advances 1 -> 2 -> 3) */}
           {onboardingStep > 0 && (
-            <div className="absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2 rounded-2xl bg-city-night px-3.5 py-2.5 text-xs font-bold text-city-night-ink shadow-md">
+            <div className="absolute left-2 right-16 top-2 z-20 flex items-center justify-between gap-2 rounded-2xl bg-city-night/90 py-1 pl-3 text-xs font-bold text-city-night-ink">
               <div className="flex items-center gap-2">
                 <Sparkles className="size-4 shrink-0 text-city-amber" aria-hidden="true" />
                 <span>
@@ -994,16 +900,118 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
             </div>
           )}
 
+          {/* 자주 쓰는 조작은 지도 위에, 나머지는 「더 보기」 안에. */}
+          <div className="absolute right-2 top-2 z-20 flex flex-col gap-1.5">
+            <button
+              type="button"
+              aria-label={paused ? t.play : t.pause}
+              title={paused ? t.play : t.pause}
+              onClick={() => changeSpeed(paused ? 1 : 0)}
+              className={paused ? MAP_BTN_ACTIVE : MAP_BTN}
+            >
+              {paused ? <CirclePlay className="size-5" aria-hidden="true" /> : <CirclePause className="size-5" aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              aria-label={t.fast}
+              aria-pressed={activeCity.speed === 4}
+              title={t.fast}
+              onClick={() => changeSpeed(activeCity.speed === 4 ? 1 : 4)}
+              className={activeCity.speed === 4 ? MAP_BTN_ACTIVE : MAP_BTN}
+            >
+              <FastForward className="size-5" aria-hidden="true" />
+            </button>
+            <button type="button" aria-label={t.rotateCam} title={t.rotateCam} onClick={rotateCameraQuarter} className={MAP_BTN}>
+              <Compass className="size-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label={t.more}
+              aria-expanded={menuOpen}
+              title={t.more}
+              onClick={() => setMenuOpen((v) => !v)}
+              className={menuOpen ? MAP_BTN_ACTIVE : MAP_BTN}
+            >
+              <Ellipsis className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          {menuOpen && (
+            <div className="absolute right-16 top-2 z-30 flex max-h-full w-56 flex-col overflow-y-auto rounded-2xl border border-city-line bg-city-paper p-1">
+              <p className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-city-muted">
+                <WeatherIcon className="size-4" aria-hidden="true" />
+                {weatherLabel} · {t.dayClock(clock.day, clock.text)}
+              </p>
+              {mode === "campaign" ? (
+                <>
+                  <button type="button" className={MENU_BTN} onClick={fromMenu(() => launchStage(stageRun.spec.stage))}>
+                    <Shuffle className="size-4" aria-hidden="true" />
+                    {t.newRandomMap}
+                  </button>
+                  <button type="button" className={MENU_BTN} onClick={fromMenu(switchToSandbox)}>
+                    <Trees className="size-4" aria-hidden="true" />
+                    {t.modeSandbox}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={MENU_BTN}
+                    onClick={fromMenu(() => launchStage(stageRun.spec.stage, stageRun.spec.seed))}
+                  >
+                    <Trophy className="size-4" aria-hidden="true" />
+                    {t.modeCampaign}
+                  </button>
+                  <button type="button" className={MENU_BTN} onClick={fromMenu(resetSandbox)}>
+                    <RotateCcw className="size-4" aria-hidden="true" />
+                    {t.resetSandbox}
+                  </button>
+                </>
+              )}
+              <button type="button" className={MENU_BTN} aria-pressed={save.muted} onClick={fromMenu(toggleMute)}>
+                {save.muted ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
+                {save.muted ? t.unmute : t.mute}
+              </button>
+              <button type="button" className={MENU_BTN} onClick={fromMenu(toggleDayNight)}>
+                {isNight ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
+                {isNight ? t.toDay : t.toNight}
+              </button>
+              <button type="button" className={MENU_BTN} onClick={fromMenu(() => void handleShareCard())}>
+                <Share2 className="size-4" aria-hidden="true" />
+                {t.viewSummary}
+              </button>
+            </div>
+          )}
+
           {/* Live Status Toast */}
           {notice && (
             <div
               role="status"
               aria-live="polite"
-              className="pointer-events-none absolute inset-x-0 bottom-3 z-20 mx-auto w-fit max-w-xs rounded-full bg-city-night px-4 py-2 text-center text-xs font-bold text-city-night-ink"
+              className="pointer-events-none absolute inset-x-0 bottom-16 z-20 mx-auto w-fit max-w-xs rounded-full bg-city-night px-4 py-2 text-center text-xs font-bold text-city-night-ink"
             >
               {notice}
             </div>
           )}
+
+      {/* Mobile Contextual Building Upgrade Bar */}
+      {selectedCell && isBuilding(selectedCell.kind) && (
+        <div className="absolute inset-x-2 bottom-2 z-20 flex items-center justify-between gap-2 rounded-2xl bg-city-paper py-1 pl-3 pr-1 lg:hidden">
+          <p className="min-w-0 truncate text-xs font-black text-city-ink">
+            {t.tools[selectedCell.kind]} · {t.level(selectedCell.level)}
+          </p>
+          <button
+            type="button"
+            disabled={selectedCell.level >= 3 || activeCity.funds < upgradeCost(selectedCell)}
+            onClick={handleUpgradeSelected}
+            className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-city-forest px-4 text-xs font-black text-city-night-ink transition-transform duration-75 active:scale-95 disabled:opacity-45"
+          >
+            <span>{selectedCell.level >= 3 ? t.maxLevel : t.upgrade}</span>
+            {selectedCell.level < 3 && <span>${formatNumber(upgradeCost(selectedCell))}</span>}
+          </button>
+        </div>
+      )}
 
           {/* End Screen Modal (Score, Rank Grade, Stars, Same-Board Challenge Link, Result Card) */}
           {mode === "campaign" && showEndModal && stageRun.phase !== "playing" && (
@@ -1011,9 +1019,9 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               role="dialog"
               aria-modal="true"
               aria-label={stageRun.phase === "cleared" ? t.clearTitle(stageRun.spec.stage) : t.failTitle}
-              className="absolute inset-0 z-30 flex items-center justify-center bg-city-night/80 p-3"
+              className="absolute inset-0 z-40 flex items-center justify-center bg-city-night/80 p-2"
             >
-              <div className="w-full max-w-md rounded-2xl border border-city-line bg-city-paper p-5 text-city-ink">
+              <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-city-line bg-city-paper p-3 text-city-ink sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold text-city-muted">
@@ -1129,7 +1137,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
         </div>
 
         {/* Desktop Side Inspector (flat panel separated by border, no card-in-card) */}
-        <aside className="hidden flex-col justify-between border-l border-city-line bg-city-paper p-4 lg:flex">
+        <aside className="hidden min-h-0 flex-col justify-between overflow-y-auto border-l border-city-line bg-city-paper p-4 lg:flex">
           <div>
             <p className="text-xs font-black uppercase tracking-wider text-city-muted">{t.selected}</p>
             {selectedCell && isBuilding(selectedCell.kind) ? (
@@ -1199,27 +1207,18 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
         </aside>
       </div>
 
-      {/* Mobile Contextual Building Upgrade Bar */}
-      {selectedCell && isBuilding(selectedCell.kind) && (
-        <div className="flex items-center justify-between gap-2 border-t border-city-line bg-city-panel px-3 py-2 lg:hidden">
-          <p className="min-w-0 truncate text-xs font-black text-city-ink">
-            {t.tools[selectedCell.kind]} · {t.level(selectedCell.level)}
-          </p>
-          <button
-            type="button"
-            disabled={selectedCell.level >= 3 || activeCity.funds < upgradeCost(selectedCell)}
-            onClick={handleUpgradeSelected}
-            className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-city-forest px-4 text-xs font-black text-city-night-ink transition-transform duration-75 active:scale-95 disabled:opacity-45"
-          >
-            <span>{selectedCell.level >= 3 ? t.maxLevel : t.upgrade}</span>
-            {selectedCell.level < 3 && <span>${formatNumber(upgradeCost(selectedCell))}</span>}
-          </button>
-        </div>
-      )}
+      {/* 도시 상태 한 줄. */}
+      <div className="isocity-metrics grid grid-cols-5 border-t border-city-line text-center tabular-nums">
+        <MetricCell icon={Banknote} label={t.funds} value={`$${formatNumber(activeCity.funds)}`} />
+        <MetricCell icon={Users} label={t.population} value={formatNumber(summary.population)} />
+        <MetricCell icon={BriefcaseBusiness} label={t.jobs} value={`${formatNumber(summary.filledJobs)}/${formatNumber(summary.jobs)}`} />
+        <MetricCell icon={Zap} label={t.power} value={`${Math.round(summary.powerRatio * 100)}%`} warn={summary.powerRatio < 0.99} />
+        <MetricCell icon={Smile} label={t.happiness} value={`${summary.happiness}%`} warn={summary.happiness < 60} />
+      </div>
 
       {/* Bottom 7-Tool Build Dock (44px+ touch targets, flat bar) */}
-      <div className="border-t border-city-line bg-city-paper p-2 sm:px-4">
-        <div className="grid grid-cols-7 gap-1">
+      <div className="isocity-dock border-t border-city-line p-1.5 sm:px-4">
+        <div className="isocity-tools grid grid-cols-7 gap-1">
           {BUILD_TOOLS.map((item) => {
             const Icon = TOOL_ICONS[item];
             const active = tool === item;
@@ -1242,9 +1241,9 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                 }
               >
                 <Icon className="size-4" aria-hidden="true" />
-                <span className="mt-1 truncate text-xs font-black leading-none">{t.tools[item]}</span>
+                <span className="isocity-tool-name mt-1 font-black leading-none">{t.tools[item]}</span>
                 {cost !== null && (
-                  <span className={active ? "mt-0.5 text-xs opacity-80 tabular-nums" : "mt-0.5 text-xs text-city-muted tabular-nums"}>
+                  <span className={active ? "isocity-cost mt-0.5 text-xs opacity-80 tabular-nums" : "isocity-cost mt-0.5 text-xs text-city-muted tabular-nums"}>
                     ${cost}
                   </span>
                 )}
@@ -1252,7 +1251,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
             );
           })}
         </div>
-        <div className="mt-1.5 flex items-center justify-between px-1 text-xs text-city-muted">
+        <div className="isocity-tip mt-1 flex items-center justify-between px-1 text-xs text-city-muted">
           <span className="truncate">{t.toolTips[tool]}</span>
           <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
             <Layers className="size-3.5" aria-hidden="true" />
@@ -1276,14 +1275,10 @@ function MetricCell({
   warn?: boolean;
 }) {
   return (
-    <div className="min-w-0 px-1 py-2">
-      <div className="flex items-center justify-center gap-1 text-city-muted">
-        <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-        <span className="truncate text-xs font-bold">{label}</span>
-      </div>
-      <p className={warn ? "truncate text-xs font-black text-city-coral sm:text-sm" : "truncate text-xs font-black text-city-ink sm:text-sm"}>
-        {value}
-      </p>
+    <div className="flex min-w-0 items-center justify-center gap-1 px-0.5 py-1.5 text-xs sm:text-sm" title={label}>
+      <Icon className={warn ? "size-3.5 shrink-0 text-city-coral" : "size-3.5 shrink-0 text-city-muted"} aria-hidden="true" />
+      <span className="sr-only sm:not-sr-only sm:text-city-muted">{label}</span>
+      <span className={warn ? "truncate font-black text-city-coral" : "truncate font-black text-city-ink"}>{value}</span>
     </div>
   );
 }

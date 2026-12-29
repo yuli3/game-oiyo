@@ -28,6 +28,7 @@ import {
   GRID_SIZE,
   createMobilityRoutes,
   getCell,
+  hasAdjacentRoad,
   isBuilding,
   placementReason,
   type BuildTool,
@@ -195,7 +196,7 @@ export function computeCityLighting(minuteOfDay: number, weather: Weather): City
   let ambientGround = mix3([0.28, 0.31, 0.24], [0.07, 0.08, 0.12], nightFactor);
 
   let wetness = 0;
-  let fogDensity = 0.0045;
+  let fogDensity = 0.0022;
   if (weather === "rain") {
     skyTop = mix3(skyTop, [0.22, 0.29, 0.36], 0.58);
     skyHorizon = mix3(skyHorizon, [0.42, 0.49, 0.54], 0.62);
@@ -459,7 +460,8 @@ void main() {
 
   vec3 N = normalize(vNormal);
   vec3 V = normalize(uCameraPos - vWorldPos);
-  vec3 base = uColor.rgb;
+  // 색표는 화면색 기준이라 빛 계산 전에 펴 준다. 그대로 쓰면 온통 허옇게 뜬다.
+  vec3 base = pow(uColor.rgb, vec3(1.75));
   float rough = clamp(uPbr.x, 0.08, 0.98);
   float metallic = clamp(uPbr.y, 0.0, 1.0);
   vec3 emissive = vec3(0.0);
@@ -582,7 +584,7 @@ void main() {
 
   // Atmospheric distance haze.
   float dist = length(vWorldPos - uCameraPos);
-  float fog = 1.0 - exp(-pow(max(0.0, dist - 28.0) * uFogDensity, 1.6));
+  float fog = 1.0 - exp(-pow(max(0.0, dist - 34.0) * uFogDensity, 1.6));
   hdr = mix(hdr, uSkyHorizon, clamp(fog, 0.0, 0.72));
 
   // Subtle editorial vignette.
@@ -701,7 +703,7 @@ export class IsometricCityRenderer {
   public camera: CityCameraState = {
     yaw: Math.PI * 0.25,
     pitch: 0.62,
-    zoom: 17.5,
+    zoom: 13.5,
     panX: 0,
     panZ: 0,
   };
@@ -722,7 +724,7 @@ export class IsometricCityRenderer {
     if (!gl) throw new Error("WebGL2 unavailable");
     this.gl = gl;
     this.shadowSize = coarse ? 512 : 1024;
-    if (coarse) this.camera.zoom = 19.5;
+    if (coarse) this.camera.zoom = 15.5;
 
     this.program = linkProgram(gl, CITY_VERT, CITY_FRAG);
     this.shadowProgram = linkProgram(gl, SHADOW_VERT, SHADOW_FRAG);
@@ -967,6 +969,7 @@ export class IsometricCityRenderer {
     const drawBuildingsAndTraffic = (shadowPass: boolean) => {
       const night = lighting.nightFactor;
       for (const cell of input.city.cells) {
+        if (cell.kind === "grass" && !hasAdjacentRoad(input.city, cell.x, cell.z)) this.drawWildTrees(cell, shadowPass, drawInstance);
         if (!isBuilding(cell.kind)) continue;
         const pos = gridToWorld(cell.x, cell.z);
         const key = `${cell.x}:${cell.z}:${cell.kind}:${cell.level}`;
@@ -1444,6 +1447,41 @@ export class IsometricCityRenderer {
           false,
         );
       }
+    }
+  }
+
+  /** 길에 닿지 않아 아직 지을 수 없는 땅에만 나무를 세운다. 나무가 없는 빈 땅 = 지을 수 있는 땅. */
+  private drawWildTrees(
+    cell: CityCell,
+    shadowPass: boolean,
+    draw: (
+      mesh: GpuMesh,
+      ox: number,
+      oy: number,
+      oz: number,
+      sx: number,
+      sy: number,
+      sz: number,
+      yaw: number,
+      color: readonly [number, number, number, number],
+      rough: number,
+      metal: number,
+      emissive: number,
+      seed: number,
+      matKind: number,
+      shadowPass: boolean,
+    ) => void,
+  ): void {
+    const h = (cell.x * 73 + cell.z * 151 + ((cell.x * cell.z) % 7) * 37) % 100;
+    if (h >= 80) return;
+    const p = gridToWorld(cell.x, cell.z);
+    const count = h < 45 ? 2 : 1;
+    for (let i = 0; i < count; i += 1) {
+      const tx = p.x + (((h * 13 + i * 47) % 100) / 100 - 0.5) * 1.1;
+      const tz = p.z + (((h * 29 + i * 61) % 100) / 100 - 0.5) * 1.1;
+      const sc = 0.62 + ((h + i * 11) % 10) * 0.03;
+      draw(this.meshes.cylinder, tx, 0.05, tz, 0.09, 0.36 * sc, 0.09, 0, [0.4, 0.29, 0.2, 1], 0.9, 0, 0, h, 7, shadowPass);
+      draw(this.meshes.treeCanopy, tx, 0.05 + 0.3 * sc, tz, 0.7 * sc, 0.85 * sc, 0.7 * sc, 0, [0.3 + (h % 5) * 0.03, 0.52, 0.27, 1], 0.88, 0, 0, h, 6, shadowPass);
     }
   }
 

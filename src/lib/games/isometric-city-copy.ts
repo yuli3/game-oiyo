@@ -76,6 +76,7 @@ export interface IsometricCityCopy {
   retrySameMap: string;
   closeResult: string;
   viewSummary: string;
+  more: string;
   challengeCopiedMsg: string;
   shareLine: (stage: number, rank: StageRank, stars: number, score: number) => string;
 }
@@ -142,7 +143,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
       hourlyBalance: "시간당 흑자",
       powerRatio: "전력률%",
     },
-    needsRoad: "건물은 도로 바로 옆 빈 땅에 지어 주세요.",
+    needsRoad: "나무가 선 땅은 길에서 멀어요. 도로 바로 옆에 지어 주세요.",
     occupied: "이미 건물이 있는 칸이에요. 한 번 더 누르면 업그레이드할 수 있어요.",
     empty: "철거할 건물이나 도로가 없어요.",
     insufficient: "예산이 조금 모자라요. 세금이 모일 때까지 기다려 보세요.",
@@ -173,6 +174,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
     retrySameMap: "같은 지도로 다시 도전해요",
     closeResult: "도시 계속 둘러보기",
     viewSummary: "결과 카드",
+    more: "더 보기",
     challengeCopiedMsg: "같은 지도 도전 링크를 복사했어요!",
     shareLine: (stage, rank, stars, score) =>
       `아이소메트릭 시티 ${stage}단계 · ${rank}등급 ${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${score.toLocaleString()}점`,
@@ -238,7 +240,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
       hourlyBalance: "Net/hr",
       powerRatio: "Power %",
     },
-    needsRoad: "Place buildings on grass directly beside a road.",
+    needsRoad: "Trees mark land with no road. Build right beside a road.",
     occupied: "Tile already built. Tap it again to upgrade.",
     empty: "Nothing to clear on this tile.",
     insufficient: "Not enough funds yet. Let taxes accumulate.",
@@ -269,6 +271,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
     retrySameMap: "Retry same map",
     closeResult: "Inspect city",
     viewSummary: "Result card",
+    more: "More",
     challengeCopiedMsg: "Challenge link copied!",
     shareLine: (stage, rank, stars, score) =>
       `Isometric City Stage ${stage} · Rank ${rank} ${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${score.toLocaleString()} pts`,
@@ -334,7 +337,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
       hourlyBalance: "時間黒字",
       powerRatio: "電力%",
     },
-    needsRoad: "建物は道路のすぐ隣に建ててください。",
+    needsRoad: "木のある土地は道から離れています。道路のすぐ隣に建ててください。",
     occupied: "すでに建物があります。もう一度タップすると強化できます。",
     empty: "撤去できるものがありません。",
     insufficient: "予算が足りません。税収が貯まるまで待ちましょう。",
@@ -365,6 +368,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
     retrySameMap: "同じ地図で再挑戦",
     closeResult: "街を見て回る",
     viewSummary: "結果カード",
+    more: "その他",
     challengeCopiedMsg: "同じ地図の挑戦リンクをコピーしました！",
     shareLine: (stage, rank, stars, score) =>
       `アイソメトリック・シティ ステージ${stage} · ${rank}ランク ${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${score.toLocaleString()}点`,
@@ -430,7 +434,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
       hourlyBalance: "小时盈余",
       powerRatio: "供电%",
     },
-    needsRoad: "建筑必须建在紧邻道路的空地上。",
+    needsRoad: "长树的地离道路太远，请建在道路旁边。",
     occupied: "该地块已有建筑，再点一次可以升级。",
     empty: "这里没有可拆除的内容。",
     insufficient: "资金不足，请等待税收累积。",
@@ -461,6 +465,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
     retrySameMap: "重玩同一张地图",
     closeResult: "继续查看城市",
     viewSummary: "结果卡片",
+    more: "更多",
     challengeCopiedMsg: "已复制同图挑战链接！",
     shareLine: (stage, rank, stars, score) =>
       `等距城市 第${stage}关 · ${rank}级 ${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${score.toLocaleString()}分`,
@@ -505,7 +510,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
     newRandomMap: "Nouvelle carte aléatoire",
     resetSandbox: "Réinitialiser la ville libre",
     resetSandboxConfirm: "Effacer votre ville libre et recommencer ?",
-    tools: { road: "Route", residential: "Logements", commercial: "Commerce", park: "Parc", civic: "Public", power: "Énergie", bulldoze: "Démolir" },
+    tools: { road: "Route", residential: "Maisons", commercial: "Magasin", park: "Parc", civic: "Public", power: "Énergie", bulldoze: "Démolir" },
     toolTips: {
       road: "Relie les îlots et porte la circulation.",
       residential: "Augmente la capacité d'habitants.",
@@ -526,7 +531,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
       hourlyBalance: "Solde/h",
       powerRatio: "Énergie %",
     },
-    needsRoad: "Placez les bâtiments juste au bord d'une route.",
+    needsRoad: "Les arbres marquent les terrains sans accès. Construisez au bord d'une route.",
     occupied: "Case déjà occupée. Touchez-la encore pour améliorer.",
     empty: "Rien à démolir sur cette case.",
     insufficient: "Budget insuffisant. Attendez les recettes.",
@@ -557,6 +562,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
     retrySameMap: "Rejouer la même carte",
     closeResult: "Observer la ville",
     viewSummary: "Carte résultat",
+    more: "Plus",
     challengeCopiedMsg: "Lien de défi copié !",
     shareLine: (stage, rank, stars, score) =>
       `Ville Isométrique Niveau ${stage} · Rang ${rank} ${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${score.toLocaleString()} pts`,
@@ -622,7 +628,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
       hourlyBalance: "Saldo/h",
       powerRatio: "Energía %",
     },
-    needsRoad: "Coloca los edificios justo al lado de una carretera.",
+    needsRoad: "Donde hay árboles no llega la calle. Construye al lado de una carretera.",
     occupied: "Casilla ocupada. Tócala de nuevo para mejorarla.",
     empty: "No hay nada que demoler aquí.",
     insufficient: "Fondos insuficientes. Espera a recaudar impuestos.",
@@ -653,6 +659,7 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
     retrySameMap: "Reintentar mismo mapa",
     closeResult: "Seguir viendo la ciudad",
     viewSummary: "Tarjeta resultado",
+    more: "Más",
     challengeCopiedMsg: "¡Enlace de reto copiado!",
     shareLine: (stage, rank, stars, score) =>
       `Ciudad Isométrica Nivel ${stage} · Rango ${rank} ${"★".repeat(stars)}${"☆".repeat(3 - stars)} · ${score.toLocaleString()} pts`,
