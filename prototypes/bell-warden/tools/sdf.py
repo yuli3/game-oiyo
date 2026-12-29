@@ -76,7 +76,7 @@ class Part:
         m=S(s.m.astype(np.float32),v-n*.6,0).astype(int)
         w=v*s.vox+s.lo; Q=w.T.reshape(3,-1,1,1).astype(np.float32)
         n1=fbm(Q,9/ s.scale,4,seed).ravel(); n2=fbm(Q,40/s.scale,3,seed+9).ravel()
-        col=np.zeros((len(v),3)); rg=np.zeros(len(v)); mt=np.zeros(len(v)); em=np.zeros(len(v))
+        fin=np.zeros(len(v)); col=np.zeros((len(v),3)); rg=np.zeros(len(v)); mt=np.zeros(len(v)); em=np.zeros(len(v))
         for k,M in mats.items():
             i=m==k
             if not i.any(): continue
@@ -86,8 +86,8 @@ class Part:
             c=c*(1-t[:,None])+np.array(M.get('ec',M['c']))[None]*t[:,None]; r=r-.18*t
             g=np.clip((-curv[i]+n1[i]*2.2+.1)/1.6,0,1)*M.get('dw',.6)               # dirt / rust in creases
             c=c*(1-g[:,None])+np.array(M.get('dc',(.05,.04,.03)))[None]*g[:,None]; r=r*(1-g)+.92*g; e=e*(1-g*.85)
-            col[i]=c; rg[i]=r; mt[i]=e; em[i]=M.get('e',0)
-        return dict(name=s.name,v=w,n=n,f=f,c=np.clip(col,0,1),mat=np.clip(np.stack([rg,mt,ao**1.15,em],1),0,1))
+            col[i]=c; rg[i]=r; mt[i]=e; em[i]=M.get('e',0); fin[i]=M.get('fin',0)*(1-g*.6)
+        return dict(fin=fin,name=s.name,v=w,n=n,f=f,c=np.clip(col,0,1),mat=np.clip(np.stack([rg,mt,ao**1.15,em],1),0,1))
     scale=1.
 def pack(path,parts):
     """[u32 header length][json][buffers]"""
@@ -97,7 +97,7 @@ def pack(path,parts):
         lo=p['v'].min(0);hi=p['v'].max(0);sz=(hi-lo).max()
         P=np.round((p['v']-lo)/sz*65535).astype('<u2'); N=np.round(p['n']*127).astype('i1')
         C=np.round(np.sqrt(p['c'])*255).astype('u1'); M=np.round(p['mat']*255).astype('u1')
-        P4=np.zeros((len(P),4),'<u2');P4[:,:3]=P; N4=np.zeros((len(P),4),'i1');N4[:,:3]=N; C4=np.full((len(P),4),255,'u1');C4[:,:3]=C
+        P4=np.zeros((len(P),4),'<u2');P4[:,:3]=P; N4=np.zeros((len(P),4),'i1');N4[:,:3]=N; C4=np.full((len(P),4),255,'u1');C4[:,:3]=C; C4[:,3]=255-np.round(np.clip(p['fin'],0,1)*255).astype('u1')
         F=p['f'].astype('<u2' if len(P)<65536 else '<u4').ravel(); fb=F.tobytes(); fb+=b'\0'*(-len(fb)%4)
         hdr.append(dict(name=p['name'],nv=len(P),ni=len(F),i32=len(P)>=65536,lo=lo.tolist(),s=float(sz),o=len(buf)))
         buf+=P4.tobytes()+N4.tobytes()+C4.tobytes()+M.tobytes()+fb

@@ -1,0 +1,19 @@
+import * as T from 'three'
+import {unpack,sculptMaterial,buildRig} from '../../../src/components/games/bell-warden/model.ts'
+const q=new URLSearchParams(location.search),w=q.get('w'),ry=+(q.get('ry')||.5)
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.3;r.shadowMap.enabled=true
+const s=new T.Scene();s.background=new T.Color(.05,.053,.063);const c=new T.PerspectiveCamera(28,innerWidth/innerHeight,.1,100)
+s.add(new T.HemisphereLight(0x6a7ca0,0x201810,1.5));const k=new T.SpotLight(0xffb070,700,60,.7,.6);k.position.set(5,8,8);k.castShadow=true;s.add(k);const b=new T.DirectionalLight(0x6f8fd0,2.2);b.position.set(-5,6,-6);s.add(b)
+const env=new T.Scene();env.background=new T.Color(.1,.12,.16);const em=new T.Mesh(new T.PlaneGeometry(6,3),new T.MeshBasicMaterial({color:new T.Color(4,3,2),side:2}));em.position.set(5,6,5);em.lookAt(0,0,0);env.add(em);s.environment=new T.PMREMGenerator(r).fromScene(env,.05).texture
+const L=async n=>unpack(await(await fetch('/assets/'+n+'.bin')).arrayBuffer())
+const FIN={iron:[[1,1,1],.4,1,0],bronze:[[.95,.6,.24],.4,1,0],bone:[[.95,.85,.64],.75,.05,0],obsidian:[[.05,.045,.07],.27,.55,0],moon:[[.62,.78,1.05],.3,1,0],ember:[[.13,.09,.08],.6,.7,1]}
+const fin=(m,n)=>{const f=FIN[n];m.userData.u.uTint.value.setRGB(...f[0]);m.userData.u.uFin.value.set(n==='iron'?0:1,f[1],f[2],f[3])}
+if(w==='arms'){const A=await L('arms');let x=-6;const F=['sword','great','dagger','spear','axe','mace','scythe','flailh'];F.forEach((f,j)=>{for(let i=0;i<3;i++){const m=sculptMaterial({scale:2.2});fin(m,Object.keys(FIN)[(j+i*2)%6]);const o=new T.Mesh(A[f+i],m);o.position.set((j%8-3.5)*1.5+(i-1)*.45,f==='scythe'?-.3:f==='spear'?-.4:f==='flailh'?.6:-.1,0);o.rotation.y=Math.PI/2-.35;s.add(o)}})
+ const h=new T.Mesh(A.flail0,sculptMaterial({}));h.position.set(5.2,-.6,0);s.add(h);c.position.set(0,.6,+(q.get('d')||14));c.lookAt(0,.45,0)}
+else{const f=new T.Mesh(new T.PlaneGeometry(40,40),new T.MeshStandardMaterial({color:0x26262a,roughness:.9}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;s.add(f)
+ if(w==='unlit'){const K={...await L('knight'),...await L('unlit')};const m=sculptMaterial({scale:2.2,emis:[.35,.9,2.2],rim:[.12,.2,.4]});const R=buildRig('unlit',K,m);R.root.scale.setScalar(1.5);R.root.rotation.y=ry;s.add(R.root);for(const x of['uL','uR']){const p=new T.Mesh(K.npaul,m);if(x==='uR')p.scale.x=-1;R.J[x].add(p)}const g=new T.Mesh((await L('arms')).great2,m);g.rotation.x=1.35;R.J.hR.add(g);R.J.uR.rotation.set(-.3,0,-.3);R.J.uL.rotation.set(-.2,0,.3)}
+ if(w==='saint'){const R=buildRig('saint',await L('saint'),sculptMaterial({scale:1.1}));R.root.rotation.y=ry;s.add(R.root);R.J.uL.rotation.set(-.6,0,.5);R.J.uR.rotation.set(-.6,0,-.5);R.J.fL.rotation.x=R.J.fR.rotation.x=-.8}
+ if(w==='hound'){const R=buildRig('hound',await L('hound'),sculptMaterial({scale:1}));R.root.rotation.y=ry;s.add(R.root);R.J.jaw.rotation.x=.35;R.J.uL.rotation.x=.2;R.J.fL.rotation.x=-.25;R.J.tL.rotation.x=.25;R.J.sL.rotation.x=.2}
+ if(w==='folk'){const H=await L('husk'),F=await L('folk');['husk','snuf','cast','run'].forEach((k,i)=>{const m=sculptMaterial({scale:2.4});const R=buildRig('husk',H,m);R.root.position.x=(i-1.5)*1.5;R.root.rotation.y=ry;s.add(R.root);R.J.uR.rotation.set(-.6,0,-.2);R.J.uL.rotation.set(-.5,0,.2);const ad=(g,j,y=0,rx=0)=>{const o=new T.Mesh(F[g],m);o.position.y=y;o.rotation.x=rx;R.J[j].add(o)};if(k==='snuf'){ad('snufcap','head',.06);ad('snufpole','hR',0,1)}if(k==='cast'){ad('casthood','head');ad('collar','chest',.42)}if(k==='run'){ad('runblade','fR',-.3);ad('runblade','fL',-.3)}})}
+ const H={unlit:[1.5,6.6],saint:[1.9,8.5],hound:[1.1,8],folk:[.95,6.4]}[w];c.position.set(0,H[0]+.25*H[1],H[1]);c.lookAt(0,H[0],0)}
+r.render(s,c);window.done=1
