@@ -295,6 +295,9 @@ export interface QuakeRenderParams {
   readonly elapsedSec: number;
   readonly showHeatmap: boolean;
   readonly clockSec: number;
+  /** 맞히기 판에서 답이 되는 고리를 숨길 때 false. */
+  readonly showP?: boolean;
+  readonly showS?: boolean;
 }
 
 export class QuakeWaveWebGlRenderer {
@@ -458,8 +461,8 @@ export class QuakeWaveWebGlRenderer {
     gl.uniform1f(this.uniforms.uMagnitude, params.magnitude);
     gl.uniform1f(this.uniforms.uDepthKm, params.depthKm);
     gl.uniform1f(this.uniforms.uElapsedSec, params.elapsedSec);
-    gl.uniform1f(this.uniforms.uPRadiusKm, pRadiusKm);
-    gl.uniform1f(this.uniforms.uSRadiusKm, sRadiusKm);
+    gl.uniform1f(this.uniforms.uPRadiusKm, params.showP === false ? 0 : pRadiusKm);
+    gl.uniform1f(this.uniforms.uSRadiusKm, params.showS === false ? 0 : sRadiusKm);
     gl.uniform1f(this.uniforms.uShowHeatmap, params.showHeatmap ? 1 : 0);
     gl.uniform1f(this.uniforms.uClockSec, params.clockSec);
 
