@@ -172,22 +172,57 @@ function buildDetailedBattleshipMesh(): { verts: Float32Array; indices: Uint16Ar
     }
   };
 
-  // Main armored hull spine
-  pushBox(0, 0, 0.2, 0.72, 0.42, 3.6, 0.9);
-  // Tapered forward prow
-  pushBox(0, 0.04, 2.25, 0.44, 0.28, 1.15, 1.0);
-  // Dorsal command superstructure & bridge deck
-  pushBox(0, 0.46, -0.55, 0.46, 0.52, 1.25, 1.15);
-  pushBox(0, 0.78, -0.65, 0.62, 0.16, 0.34, 1.35);
-  // Twin armored side nacelles + sensor fins
+  /** 단면을 이어 만든 선체. 단면은 `[z, 반폭, 위, 아래]`이고 위아래를 깎은 육각이다. */
+  const pushLoft = (cx: number, cy: number, sections: readonly [number, number, number, number][], tint: number) => {
+    const loop = ([z, w, top, low]: readonly [number, number, number, number]): Vec3[] => [
+      [cx + w * 0.42, cy + top, z], [cx + w, cy + (top - low) * 0.12, z], [cx + w * 0.5, cy - low, z],
+      [cx - w * 0.5, cy - low, z], [cx - w, cy + (top - low) * 0.12, z], [cx - w * 0.42, cy + top, z],
+    ];
+    const tri = (a: Vec3, b: Vec3, c: Vec3) => {
+      const u: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      const v: Vec3 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const n: Vec3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const l = Math.hypot(n[0], n[1], n[2]);
+      if (l < 1e-7) return;
+      for (const p of [a, b, c]) verts.push(p[0], p[1], p[2], n[0] / l, n[1] / l, n[2] / l, tint);
+      indices.push(baseVert, baseVert + 1, baseVert + 2);
+      baseVert += 3;
+    };
+    const loops = sections.map(loop);
+    for (let k = 0; k + 1 < loops.length; k += 1) {
+      const p = loops[k]!;
+      const q = loops[k + 1]!;
+      for (let e = 0; e < 6; e += 1) {
+        const f = (e + 1) % 6;
+        tri(p[e]!, p[f]!, q[f]!);
+        tri(p[e]!, q[f]!, q[e]!);
+      }
+    }
+    for (const [ring, flip] of [[loops[0]!, false], [loops[loops.length - 1]!, true]] as const) {
+      for (let e = 1; e < 5; e += 1) flip ? tri(ring[0]!, ring[e]!, ring[e + 1]!) : tri(ring[0]!, ring[e + 1]!, ring[e]!);
+    }
+  };
+
+  // 뱃머리로 갈수록 좁아지는 긴 선체
+  pushLoft(0, 0, [[-1.75, 0.34, 0.2, 0.18], [-1.4, 0.5, 0.3, 0.26], [-0.2, 0.46, 0.27, 0.24], [1.3, 0.3, 0.2, 0.17], [2.5, 0.13, 0.11, 0.09], [3.05, 0.02, 0.02, 0.02]], 0.9);
+  // 등에 얹힌 갑판과 함교 탑
+  pushLoft(0, 0.24, [[-1.35, 0.2, 0.1, 0.06], [-1.2, 0.27, 0.2, 0.06], [0.1, 0.2, 0.13, 0.06], [0.95, 0.08, 0.03, 0.06]], 1.1);
+  pushLoft(0, 0.44, [[-1.05, 0.1, 0.2, 0.04], [-0.95, 0.15, 0.34, 0.04], [-0.55, 0.12, 0.26, 0.04], [-0.35, 0.05, 0.04, 0.04]], 1.3);
+  pushBox(0, 0.72, -0.8, 0.42, 0.05, 0.1, 1.3);
+  // 배 밑 용골
+  pushLoft(0, -0.22, [[-1.1, 0.12, 0.05, 0.16], [0.5, 0.09, 0.05, 0.2], [1.5, 0.03, 0.03, 0.03]], 0.75);
   for (const side of [-1, 1]) {
-    pushBox(side * 0.68, -0.04, -0.15, 0.36, 0.3, 2.35, 0.78);
-    pushBox(side * 0.72, 0.18, -0.1, 0.28, 0.08, 1.85, 1.25);
-    // Glowing ion thruster nozzle block (tint >= 1.9 triggers emissive glow in shader)
-    pushBox(side * 0.64, -0.04, -1.48, 0.26, 0.22, 0.34, 2.2);
+    // 양옆 엔진통과 그것을 잇는 날개
+    pushBox(side * 0.6, 0.0, -0.85, 0.5, 0.06, 0.7, 0.85);
+    pushLoft(side * 0.88, 0, [[-1.6, 0.13, 0.12, 0.12], [-1.35, 0.18, 0.16, 0.16], [0.1, 0.15, 0.13, 0.13], [0.7, 0.04, 0.04, 0.04]], 0.82);
+    // 갑판 포탑 줄
+    for (const z of [-0.1, 0.45, 0.95]) pushBox(side * (0.27 - z * 0.05), 0.25 - z * 0.03, z, 0.1, 0.07, 0.16, 1.25);
+    // 분사구와 뒤로 뻗는 불꽃 (tint >= 1.9는 스스로 빛난다)
+    pushLoft(side * 0.88, 0, [[-1.72, 0.1, 0.09, 0.09], [-1.6, 0.11, 0.1, 0.1]], 2.2);
+    pushLoft(side * 0.88, 0, [[-2.5, 0.01, 0.01, 0.01], [-1.72, 0.07, 0.06, 0.06]], 3);
   }
-  // Central main drive thruster
-  pushBox(0, -0.02, -1.72, 0.42, 0.26, 0.36, 2.4);
+  pushLoft(0, 0, [[-1.95, 0.24, 0.13, 0.12], [-1.75, 0.27, 0.15, 0.14]], 2.4);
+  pushLoft(0, 0, [[-3.2, 0.01, 0.01, 0.01], [-1.95, 0.17, 0.09, 0.09]], 3);
 
   return { verts: new Float32Array(verts), indices: new Uint16Array(indices) };
 }
@@ -369,10 +404,12 @@ layout(location=3) in vec4 iPosScale;
 layout(location=4) in vec4 iDirForm;
 uniform mat4 uViewProj;
 out vec3 vNormal;
+out vec3 vLocal;
 out float vTint;
 out float vFormId;
 out float vHighlight;
 void main() {
+  vLocal = aPos;
   vec2 fwd2 = normalize(iDirForm.xy + vec2(0.0001, 0.0));
   vec3 fwd = vec3(fwd2.x, 0.0, fwd2.y);
   vec3 up = vec3(0.0, 1.0, 0.0);
@@ -387,29 +424,52 @@ void main() {
 }`;
 
 const SHIP_INSTANCED_FS = `#version 300 es
-precision mediump float;
+precision highp float;
 in vec3 vNormal;
+in vec3 vLocal;
 in float vTint;
 in float vFormId;
 in float vHighlight;
 uniform vec3 uSunDir;
 out vec4 outColor;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 void main() {
   vec3 n = normalize(vNormal);
   float ndl = max(0.0, dot(n, normalize(uSunDir)));
-  vec3 baseHull = vec3(0.68, 0.78, 0.88);
   vec3 accent = vFormId < 0.5
     ? vec3(0.32, 0.88, 1.0)
-    : (vFormId < 1.5 ? vec3(1.0, 0.78, 0.36) : vec3(0.56, 0.95, 0.74));
+    : (vFormId < 1.5 ? vec3(1.0, 0.72, 0.3) : vec3(0.5, 0.95, 0.7));
 
-  // Thruster glow faces (aTint > 1.8)
-  if (vTint > 1.8) {
-    outColor = vec4(accent * 1.45, 1.0);
+  // Drive plume, then the nozzle itself
+  if (vTint > 2.7) {
+    float k = smoothstep(-3.2, -1.7, vLocal.z);
+    outColor = vec4(mix(accent * 0.5, vec3(1.0), k * k), 1.0);
     return;
   }
-  vec3 hull = mix(baseHull * vTint, accent, 0.24 + vHighlight * 0.25);
-  vec3 lit = hull * (0.28 + 0.95 * ndl) + accent * 0.14;
-  outColor = vec4(lit, 1.0);
+  if (vTint > 1.8) {
+    outColor = vec4(mix(accent, vec3(1.0), 0.45) * 1.2, 1.0);
+    return;
+  }
+  // Panel seams, plate tone and lit windows; they fade out before they turn into noise.
+  vec2 uv = vec2(vLocal.z, abs(n.y) > 0.6 ? vLocal.x : vLocal.y);
+  float px = max(length(fwidth(vLocal)), 0.0001);
+  float seen = 1.0 - smoothstep(0.03, 0.09, px);
+  vec2 cell = uv * vec2(4.2, 7.0);
+  vec2 q = abs(fract(cell) - 0.5);
+  float seam = smoothstep(0.44, 0.49, max(q.x, q.y));
+  float plate = hash(floor(cell));
+  vec2 wc = uv * vec2(16.0, 13.0);
+  vec2 w = abs(fract(wc) - 0.5);
+  float win = step(0.8, hash(floor(wc))) * step(w.x, 0.3) * step(w.y, 0.18) * step(abs(n.y), 0.75);
+
+  vec3 hull = vec3(0.4, 0.47, 0.56) * vTint * (1.0 + (plate - 0.5) * 0.35 * seen);
+  float stripe = smoothstep(0.03, 0.0, abs(abs(vLocal.x) - 0.2) - 0.03) * step(0.5, n.y);
+  hull = mix(hull, accent, max(stripe * 0.7, 0.16 + vHighlight * 0.05));
+  hull *= 1.0 - seam * 0.5 * seen;
+  vec3 lit = hull * (0.16 + 1.25 * ndl) + accent * 0.07 + accent * 0.16 * max(0.0, -n.z) ;
+  lit += vec3(1.0, 0.86, 0.6) * win * seen * (1.0 - 0.6 * ndl);
+  // Far away the hull must still read as the colour of its formation.
+  outColor = vec4(mix(mix(hull, accent, 0.35) * (0.4 + 0.9 * ndl) + accent * 0.14, lit, seen), 1.0);
 }`;
 
 const CLUSTER_VS = `#version 300 es
@@ -548,11 +608,19 @@ export class OrbitFleetRenderer {
   private onLayout?: OrbitFleetRendererOptions['onLayout'];
   private onSettled?: () => void;
   private view3d: FleetView = 'ring';
-  private flight: { fromTurn: number; toTurn: number; route: FleetRoute | null; at: number; secs: number; before: StarFleetRun } | null = null;
+  private flight: { fromTurn: number; toTurn: number; route: FleetRoute | null; at: number; secs: number; before: StarFleetRun; follow: boolean } | null = null;
   private shake = 0;
+  /** 기함 곁에서 시작해 고리 전체로 물러나는 장면(초). 새 판마다 한 번. */
+  private introLeft = 0;
+  /** 0 고리 전체, 1 기함 바로 곁. */
+  private chase = 0;
+  private chaseDir = 1;
+  /** 방금 이은 칸에서 고리를 따라 번지는 빛. */
+  private surge: { angle: number; at: number } | null = null;
 
   private zoom = 0.5;
   private targetZoom = 0.5;
+  private shownZoom = 0.5;
   private yaw = 0;
   private pitch = 1.02;
   private targetPitch = 1.02;
@@ -846,14 +914,27 @@ export class OrbitFleetRenderer {
       this.flight = null;
       this.yaw = Math.PI / 2 - spec.sectors[spec.startSector]!.angleRad;
       this.setView('ring');
+      this.surge = null;
+      this.introLeft = this.reducedMotion || run.pulse > 0 ? 0 : 1.9;
+      this.chase = this.introLeft > 0 ? 1 : 0;
+      this.chaseDir = 1;
     } else if (before && run.pulse > before.pulse) {
       const turns = run.pulse - before.pulse;
-      const secs = this.reducedMotion ? 0.12 : Math.min(2.2, 0.25 + turns * 0.27);
-      this.flight = { fromTurn: before.pulse, toTurn: run.pulse, route: run.lastRoute, at: 0, secs, before };
+      // 첫 비행과 고리를 닫는 마지막 비행은 기함을 따라간다. 나머지는 판을 읽기 쉽게 멀리서 본다.
+      const follow = !this.reducedMotion && this.view3d === 'ring' && run.lastRoute !== null && (before.pulse === 0 || run.beltFormed);
+      const secs = this.reducedMotion ? 0.12 : follow ? Math.min(2.9, 1.7 + turns * 0.2) : Math.min(2.2, 0.25 + turns * 0.27);
+      this.introLeft = 0;
+      if (run.lastRoute) this.chaseDir = run.lastRoute.dir;
+      this.flight = { fromTurn: before.pulse, toTurn: run.pulse, route: run.lastRoute, at: 0, secs, before, follow };
     } else if (run.pulse === 0) {
       this.flight = null;
       this.fractureProgress = 0;
     }
+  }
+
+  /** 화면을 만지면 시작 장면을 건너뛴다. */
+  skipCinema(): void {
+    this.introLeft = 0;
   }
 
   isFlying(): boolean {
@@ -933,7 +1014,7 @@ export class OrbitFleetRenderer {
       const cw = m[3]! * x + m[7]! * y + m[11]! * z + m[15]!;
       const cx = (m[0]! * x + m[4]! * y + m[8]! * z + m[12]!) / cw;
       const cy = (m[1]! * x + m[5]! * y + m[9]! * z + m[13]!) / cw;
-      const shown = cw > 0 && Math.abs(cx) < 1 && Math.abs(cy) < 1 && this.zoom > 0.3 && this.zoom < 0.8;
+      const shown = cw > 0 && Math.abs(cx) < 1 && Math.abs(cy) < 1 && this.shownZoom > 0.3 && this.shownZoom < 0.8;
       this.onLayout(s.index, ((cx + 1) / 2) * w, ((1 - cy) / 2) * h, shown);
     }
   }
@@ -990,6 +1071,7 @@ export class OrbitFleetRenderer {
       this.flight.at += dt;
       if (this.flight.at >= this.flight.secs) {
         if (run.damageTaken > this.flight.before.damageTaken) this.shake = this.reducedMotion ? 0 : 1;
+        if (this.flight.route) this.surge = { angle: spec.sectors[this.flight.route.to]!.angleRad, at: 0 };
         this.flight = null;
         this.onSettled?.();
       }
@@ -1001,7 +1083,15 @@ export class OrbitFleetRenderer {
 
     // Smooth continuous exponential zoom interpolation
     this.zoom += (this.targetZoom - this.zoom) * Math.min(1, dt * 8.5);
-    const camDist = cameraDistanceForZoom(this.zoom);
+    this.introLeft = Math.max(0, this.introLeft - dt);
+    if (this.surge && (this.surge.at += dt) > 1.3) this.surge = null;
+    const near = this.introLeft > 0.9 || (this.flight !== null && this.flight.follow && this.flight.at < this.flight.secs * 0.72);
+    this.chase += ((near ? 1 : 0) - this.chase) * Math.min(1, dt * (near ? 4.5 : 3.4));
+    if (this.chase < 0.002) this.chase = 0;
+    const chase = this.chase * this.chase * (3 - 2 * this.chase);
+    const zoom = this.zoom + (0.05 - this.zoom) * chase;
+    this.shownZoom = zoom;
+    const camDist = cameraDistanceForZoom(zoom) * (1 - 0.42 * chase);
 
     // Planetary breakup -> satellite debris belt progression on ring closure
     if (landed && run.beltFormed && this.fractureProgress < 1) {
@@ -1019,16 +1109,21 @@ export class OrbitFleetRenderer {
     // Seamless camera target blend:
     // At zoom=0 (flagship close-up) focus glides toward the lead flagship at the orbital ring;
     // as zoom pulls back toward 0.3..1.0 it smoothly centers on the planet & star system.
-    const closeupFocus = Math.max(0, 1 - this.zoom / 0.28);
+    const closeupFocus = Math.max(0, Math.max(1 - zoom / 0.28, chase));
     const leadX = shipCount > 0 ? this.shipKinematics[0]! : spec.ringRadius;
     const leadY = shipCount > 0 ? this.shipKinematics[1]! : 0;
     const leadZ = shipCount > 0 ? this.shipKinematics[2]! : 0;
     const target: Vec3 = [leadX * closeupFocus, leadY * closeupFocus, leadZ * closeupFocus];
-    const cosP = Math.cos(this.pitch);
+    // 기함을 볼 때는 고리 바깥 뒤쪽에 서서 함선 너머로 행성이 차오르게 한다.
+    const outward = Math.PI / 2 - (pose.angle - this.chaseDir * 1.05);
+    const turnBy = Math.atan2(Math.sin(outward - this.yaw), Math.cos(outward - this.yaw));
+    const yaw = this.yaw + turnBy * chase;
+    const pitch = this.pitch + (0.2 - this.pitch) * chase;
+    const cosP = Math.cos(pitch);
     const eye: Vec3 = [
-      target[0] + Math.sin(this.yaw) * cosP * camDist + Math.sin(this.elapsed * 61) * this.shake * 0.7,
-      target[1] + Math.sin(this.pitch) * camDist,
-      target[2] + Math.cos(this.yaw) * cosP * camDist,
+      target[0] + Math.sin(yaw) * cosP * camDist + Math.sin(this.elapsed * 61) * this.shake * 0.7,
+      target[1] + Math.sin(pitch) * camDist,
+      target[2] + Math.cos(yaw) * cosP * camDist,
     ];
 
     perspectiveMat4(this.proj, this.fovYRad, this.lastAspect, 0.4, 1600);
@@ -1037,8 +1132,8 @@ export class OrbitFleetRenderer {
     this.publishLayout(spec);
 
     // 해는 늘 카메라 왼쪽 위에서 비춘다: 어느 칸에서 시작해도 행성이 어둡지 않다.
-    const sy = Math.sin(this.yaw);
-    const cy = Math.cos(this.yaw);
+    const sy = Math.sin(yaw);
+    const cy = Math.cos(yaw);
     const sunDir: Vec3 = [-0.55 * cy + 0.5 * sy, 0.62, 0.55 * sy + 0.5 * cy];
     let drawCalls = 0;
 
@@ -1154,14 +1249,20 @@ export class OrbitFleetRenderer {
       gl.uniform3fv(gl.getUniformLocation(this.progShips, 'uSunDir'), sunDir);
 
       // Pack all active ships once
+      const closeness = 1 - Math.max(0, Math.min(1, (zoom - 0.08) / 0.2));
       const detailCount = lodBatch.detailCount;
       for (let i = 0; i < shipCount; i += 1) {
         const s = i * 6;
         const isFlagship = i === 0;
-        const scale = i < detailCount ? (isFlagship ? (lodBatch.tier === 1 ? 1.5 : 1.15) : 0.68) : 0.5;
-        this.shipPosScale[i * 4] = this.shipKinematics[s]!;
-        this.shipPosScale[i * 4 + 1] = this.shipKinematics[s + 1]!;
-        this.shipPosScale[i * 4 + 2] = this.shipKinematics[s + 2]!;
+        const far = i < detailCount ? (isFlagship ? (lodBatch.tier === 1 ? 1.5 : 1.15) : 0.68) : 0.5;
+        // 가까이서 보면 호위함은 작고 넓게 흩어져 기함이 얼마나 큰지 드러난다. 멀리서는 잘 보이게 키운다.
+        const escort = i > 0 && i < 72;
+        const scale = far + ((isFlagship ? 0.95 : escort ? 0.15 : 0.13) - far) * closeness;
+        const spread = escort ? 1 + 1.5 * closeness : 1;
+        const lift = escort ? ((i * 7) % 11 - 5) * 0.2 * closeness : 0;
+        this.shipPosScale[i * 4] = leadX + (this.shipKinematics[s]! - leadX) * spread;
+        this.shipPosScale[i * 4 + 1] = leadY + (this.shipKinematics[s + 1]! - leadY) * spread + lift + (i < 72 ? 0.7 * closeness : 0);
+        this.shipPosScale[i * 4 + 2] = leadZ + (this.shipKinematics[s + 2]! - leadZ) * spread;
         this.shipPosScale[i * 4 + 3] = scale;
         this.shipDirForm[i * 4] = this.shipKinematics[s + 3]!;
         this.shipDirForm[i * 4 + 1] = this.shipKinematics[s + 4]!;
@@ -1326,6 +1427,20 @@ export class OrbitFleetRenderer {
         if (!locked && s.deadline !== null && !run.burst[s.index]) {
           const left = s.deadline - turn;
           band(a0, a1, R + 1.95, R + 2.25, [1, 0.45, 0.25], (left <= 2 ? 0.4 + 0.6 * beat : 0.75) * fade, 8);
+        }
+      }
+    }
+
+    // 이은 칸에서 양쪽으로 번지는 빛의 앞머리.
+    if (this.surge) {
+      const k = this.surge.at / 1.3;
+      const glow = (1 - k) ** 1.4;
+      const reach = (1 - (1 - k) ** 2.2) * Math.PI;
+      for (const d of [-1, 1]) {
+        for (let i = 0; i < 6; i += 1) {
+          const head = Math.max(0, reach - i * 0.07);
+          const tail = Math.max(0, reach - (i + 1) * 0.07);
+          band(this.surge.angle + d * tail, this.surge.angle + d * head, R - 1.7, R + 1.7, [1, 0.95, 0.8], glow * (1 - i / 6) * 0.95, 2);
         }
       }
     }

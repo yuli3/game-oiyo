@@ -16,7 +16,8 @@ export interface StarFleetSfx {
   select(): void;
   formation(index?: number): void;
   deploy(): void;
-  ringLock(): void;
+  /** `step`은 이번 판에서 몇 번째로 이은 칸인지. 이을수록 음이 올라간다. */
+  ringLock(step?: number): void;
   overcharge(): void;
   ringComplete(): void;
   fracture(): void;
@@ -228,9 +229,12 @@ export function createStarFleetSfx(resolveCtor: () => Ctor | undefined = default
       tone('triangle', 330, 520, 0.02, 0.28, 0.09, 0.012);
       burst(0, 0.42, 0.22, 900, 0.9, 'bandpass', 2400);
     },
-    ringLock() {
-      chime(0, 659.25, 0.1, 0.28);
-      chime(0.08, 987.77, 0.11, 0.38);
+    ringLock(step = 0) {
+      // 장조 5음계를 한 칸씩 올라간다.
+      const k = Math.max(0, Math.min(9, Math.floor(step)));
+      const up = 2 ** (([0, 2, 4, 7, 9][k % 5]! + 12 * Math.floor(k / 5)) / 12);
+      chime(0, 659.25 * up, 0.1, 0.28);
+      chime(0.08, 987.77 * up, 0.11, 0.38);
     },
     overcharge() {
       chime(0, 783.99, 0.09, 0.24);

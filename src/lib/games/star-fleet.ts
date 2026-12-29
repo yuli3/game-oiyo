@@ -77,6 +77,8 @@ export interface FleetRoute {
   readonly hits: readonly number[];
   /** 이 비행이 끝나기 전에 기한이 지나 터지는 칸. */
   readonly bursts: readonly number[];
+  /** 간발: 지나온 칸을 바로 다음 턴에 폭풍이 덮거나, 기한 마지막 턴에 도착한 횟수. */
+  readonly close: number;
 }
 
 export interface StarFleetRun {
@@ -93,6 +95,7 @@ export interface StarFleetRun {
   readonly lockedFormation: readonly (FormationKind | null)[];
   readonly ships: number;
   readonly damageTaken: number;
+  readonly closeCalls: number;
   readonly phase: FleetPhase;
   readonly failReason: FleetFailReason | null;
   readonly beltFormed: boolean;
@@ -372,6 +375,7 @@ export function startStarFleetRun(spec: StarFleetStageSpec): StarFleetRun {
     lockedFormation: spec.sectors.map((s) => (s.index === spec.startSector ? s.preferredFormation : null)),
     ships: spec.initialShips ?? 0,
     damageTaken: 0,
+    closeCalls: 0,
     phase: 'active',
     failReason: null,
     beltFormed: false,
@@ -414,15 +418,18 @@ export function previewRoute(board: RuleBoard, run: StarFleetRun, sector: number
   const steps = (((sector - run.position) * dir) % n + n) % n;
   const depart = run.pulse + (refit ? 1 : 0);
   const hits: number[] = [];
+  let close = 0;
   for (let k = 1, at = run.position; k <= steps; k += 1) {
     at = (at + dir + n) % n;
     if (!run.locked[at] && hazardsAtPulse(board, depart + k).includes(at)) hits.push(at);
+    else if (!run.locked[at] && hazardsAtPulse(board, depart + k + 1).includes(at)) close += 1;
   }
   const turns = steps + (refit ? 1 : 0);
   // 가는 칸도 기한을 넘겨 도착하면 터진 뒤에 잠근다.
   const late = target.deadline !== null && !run.burst[sector] && run.pulse + turns > target.deadline;
+  if (target.deadline !== null && !run.burst[sector] && run.pulse + turns === target.deadline) close += 1;
   return {
-    from: run.position, to: sector, dir, steps, refit, turns, hits,
+    from: run.position, to: sector, dir, steps, refit, turns, hits, close,
     bursts: [...burstsBy(board, run, run.pulse + turns, sector), ...(late ? [sector] : [])],
   };
 }
@@ -464,6 +471,8 @@ function stepFleet(board: RuleBoard, run: StarFleetRun, action: FleetAction): St
     pulsesLeft: run.pulsesLeft - route.turns,
     hull: run.hull - damage,
     damageTaken: run.damageTaken + damage,
+    // 다친 비행은 간발로 치지 않는다.
+    closeCalls: run.closeCalls + (damage === 0 ? route.close : 0),
     position: action.sector,
     formation: kind,
     locked: run.locked.map((l, i) => l || i === action.sector),
@@ -475,6 +484,9 @@ function stepFleet(board: RuleBoard, run: StarFleetRun, action: FleetAction): St
   };
 }
 
+/** 간발 한 번의 점수. 한 턴(150점)보다 작아서 일부러 기다려 모으는 쪽이 이득이 되지 않는다. */
+export const CLOSE_CALL_SCORE = 120;
+
 /** 별 3개는 피해 없이 최단 턴 +1 안, S는 피해 없이 최단 턴 그대로. */
 function gradeRun(spec: StarFleetStageSpec, run: StarFleetRun): { score: number; rank: FleetRank; stars: 0 | 1 | 2 | 3 } {
   const done = lockedSectorCount(run) - 1;
@@ -483,7 +495,7 @@ function gradeRun(spec: StarFleetStageSpec, run: StarFleetRun): { score: number;
   const clean = run.damageTaken === 0;
   const stars = clean && over <= 1 ? 3 : clean || over <= 1 ? 2 : 1;
   const rank: FleetRank = clean && over <= 0 ? 'S' : stars === 3 ? 'A' : stars === 2 ? 'B' : 'C';
-  const score = 500 + spec.stage * 150 + Math.max(0, run.pulsesLeft) * 150 + Math.max(0, run.hull) * 100 + (clean ? 300 : 0) + (rank === 'S' ? 400 : 0);
+  const score = 500 + spec.stage * 150 + Math.max(0, run.pulsesLeft) * 150 + Math.max(0, run.hull) * 100 + (clean ? 300 : 0) + (rank === 'S' ? 400 : 0) + run.closeCalls * CLOSE_CALL_SCORE;
   return { score, rank, stars };
 }
 

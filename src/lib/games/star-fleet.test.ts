@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CAMERA_MAX_DIST,
   CAMERA_MIN_DIST,
+  CLOSE_CALL_SCORE,
   STAR_FLEET_CLUSTER_CAP,
   STAR_FLEET_MAX_SHIPS,
   STAR_FLEET_STAGE_COUNT,
@@ -152,5 +153,28 @@ describe('star-fleet core rules, camera, and LOD', () => {
     meanBeltR /= shards.length;
     expect(meanStartR).toBeCloseTo(spec.planetRadius * 0.96, 1);
     expect(meanBeltR).toBeGreaterThan(spec.planetRadius * 1.45);
+  });
+
+  it('scores a close call only when the storm covers the arc right behind an unharmed flight', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const spec = generateStarFleetStage(5, seed);
+      const run = startStarFleetRun(spec);
+      for (const s of spec.sectors) {
+        for (const dir of [1, -1] as const) {
+          const route = previewRoute(spec, run, s.index, dir);
+          if (!route) continue;
+          const next = applyFleetAction(spec, run, { type: 'deploy', sector: s.index, dir });
+          const harmed = route.hits.length + route.bursts.length > 0;
+          expect(next.closeCalls).toBe(harmed ? 0 : route.close);
+          if (next.closeCalls > 0) seen += 1;
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+
+  it('never makes waiting for a close call worth more than the turn it costs', () => {
+    expect(CLOSE_CALL_SCORE).toBeLessThan(150);
   });
 });

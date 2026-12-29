@@ -4,12 +4,13 @@ import { auditCues, renderCue, type CueSpec } from './sfx-audit';
 
 // Offline studio sound audit (sfx-audit.ts): checks peak headroom, loudness band,
 // phone-speaker spectral energy (>200 Hz), zero onset/cut clicks, DC offset,
-// cue distinctiveness across all 12 one-shot cues + continuous bridge ambience.
+// cue distinctiveness across all 13 one-shot cues + continuous bridge ambience.
 const CUES: CueSpec<StarFleetSfx>[] = [
   { name: 'select', maxDuration: 0.25, play: (s) => s.select() },
   { name: 'formation', maxDuration: 0.4, play: (s) => s.formation(1) },
   { name: 'deploy', maxDuration: 0.65, play: (s) => s.deploy() },
   { name: 'ringLock', maxDuration: 0.6, play: (s) => s.ringLock() },
+  { name: 'ringLockHigh', maxDuration: 0.6, play: (s) => s.ringLock(9) },
   { name: 'overcharge', maxDuration: 0.75, play: (s) => s.overcharge() },
   { name: 'ringComplete', maxDuration: 1.1, play: (s) => s.ringComplete() },
   { name: 'fracture', maxDuration: 1.2, play: (s) => s.fracture() },
@@ -35,7 +36,7 @@ describe('star-fleet sound audit', () => {
     report: renderCue((ctor) => createStarFleetSfx(ctor), spec),
   }));
 
-  it('renders all 12 one-shot cues plus bridge ambience cleanly', () => {
+  it('renders all 13 one-shot cues plus bridge ambience cleanly', () => {
     expect(CUES.length).toBeGreaterThanOrEqual(7);
     for (const { report } of reports) {
       expect(Number.isFinite(report.peakDb), report.name).toBe(true);

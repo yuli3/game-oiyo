@@ -16,6 +16,9 @@ export interface StarFleetCopy {
   homeAria: string;
   pickFirst: string;
   launch: (turns: number) => string;
+  hintClose: (points: number) => string;
+  routeClose: (points: number) => string;
+  closeLabel: string;
   routeSafe: string;
   routeRefit: (formation: string) => string;
   routeStorm: (n: number) => string;
@@ -96,6 +99,9 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     homeAria: '함대가 있는 칸',
     pickFirst: '칸 고르기',
     launch: (t) => `출발 · ${t}턴`,
+    hintClose: (p) => `간발! 폭풍이 바로 뒤를 덮쳤어요. +${p}`,
+    routeClose: (p) => `간발로 스쳐요 +${p}`,
+    closeLabel: '간발',
     routeSafe: '폭풍 없이 도착해요',
     routeRefit: (f) => `${f}로 바꾸는 1턴 포함`,
     routeStorm: (n) => `가는 길에 폭풍 ${n}번 · 내구 -${n}`,
@@ -170,6 +176,9 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     homeAria: 'Fleet is here',
     pickFirst: 'Pick an arc',
     launch: (t) => `Launch · ${t} ${t === 1 ? 'turn' : 'turns'}`,
+    hintClose: (p) => `Close call! The storm swept in right behind you. +${p}`,
+    routeClose: (p) => `Close call +${p}`,
+    closeLabel: 'Close calls',
     routeSafe: 'No storm on the way',
     routeRefit: (f) => `Includes 1 turn to form ${f}`,
     routeStorm: (n) => `${n} storm ${n === 1 ? 'hit' : 'hits'} on the way · hull -${n}`,
@@ -244,6 +253,9 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     homeAria: '艦隊のいる区画',
     pickFirst: '行き先を選ぶ',
     launch: (t) => `出発・${t}ターン`,
+    hintClose: (p) => `間一髪！嵐がすぐ後ろを通りました。+${p}`,
+    routeClose: (p) => `間一髪 +${p}`,
+    closeLabel: '間一髪',
     routeSafe: '嵐に当たらず着きます',
     routeRefit: (f) => `${f}に組み替える1ターン込み`,
     routeStorm: (n) => `途中で嵐に${n}回・耐久 -${n}`,
@@ -318,6 +330,9 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     homeAria: '舰队所在的格子',
     pickFirst: '选择目的地',
     launch: (t) => `出发 · ${t}回合`,
+    hintClose: (p) => `好险！风暴紧跟着扫过身后。+${p}`,
+    routeClose: (p) => `擦身而过 +${p}`,
+    closeLabel: '擦身而过',
     routeSafe: '途中没有风暴',
     routeRefit: (f) => `含换成${f}的1回合`,
     routeStorm: (n) => `途中遇风暴${n}次 · 耐久 -${n}`,
@@ -392,6 +407,9 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     homeAria: 'La flotte est ici',
     pickFirst: 'Choisissez un arc',
     launch: (t) => `Partir · ${t} ${t === 1 ? 'tour' : 'tours'}`,
+    hintClose: (p) => `Moins une ! La tempête est passée juste derrière vous. +${p}`,
+    routeClose: (p) => `De justesse +${p}`,
+    closeLabel: 'De justesse',
     routeSafe: 'Aucune tempête en route',
     routeRefit: (f) => `Dont 1 tour pour la formation ${f}`,
     routeStorm: (n) => `Tempête en route · coque -${n}`,
@@ -466,6 +484,9 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     homeAria: 'La flota está aquí',
     pickFirst: 'Elige un arco',
     launch: (t) => `Despegar · ${t} ${t === 1 ? 'turno' : 'turnos'}`,
+    hintClose: (p) => `¡Por los pelos! La tormenta pasó justo detrás. +${p}`,
+    routeClose: (p) => `Por los pelos +${p}`,
+    closeLabel: 'Por los pelos',
     routeSafe: 'Sin tormentas en el camino',
     routeRefit: (f) => `Incluye 1 turno para formar ${f}`,
     routeStorm: (n) => `Tormenta en el camino · casco -${n}`,

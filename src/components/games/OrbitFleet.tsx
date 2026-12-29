@@ -28,6 +28,7 @@ import { recordAchievementEvent, recordBest, recordResult } from '../../lib/game
 import { usePrefersReducedMotion } from '../../lib/games/reduced-motion';
 import { useClipboardShare } from '../../lib/games/use-clipboard-share';
 import {
+  CLOSE_CALL_SCORE,
   FORMATIONS,
   STAR_FLEET_STAGE_COUNT,
   applyFleetAction,
@@ -102,6 +103,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
   const [cameraView, setCameraView] = useState<FleetView>('ring');
   const [webglFailed, setWebglFailed] = useState(false);
   const [isNewBest, setIsNewBest] = useState(false);
+  const [closeCall, setCloseCall] = useState(0);
   const [hintText, setHintText] = useState<string>(c.stageIntro[0]);
 
   const labelRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -156,7 +158,8 @@ export default function OrbitFleet({ locale }: { locale: string }) {
       sfxRef.current?.select();
       sfxRef.current?.setAmbience(true);
       recordAchievementEvent(SLUG, 'played');
-      persistSave(withStarFleetRun(saveRef.current, { stage: nextSpec.stage, seed: nextSpec.seed, actions: nextRun.actions }));
+      // 두던 판은 새 판에서 첫 수를 둘 때까지 지우지 않는다. 잘못 눌러도 첫 화면에서 이어 할 수 있다.
+      if (nextRun.actions.length > 0) persistSave(withStarFleetRun(saveRef.current, { stage: nextSpec.stage, seed: nextSpec.seed, actions: nextRun.actions }));
       // 도전 링크로 들어온 뒤 다른 판을 시작하면 주소의 옛 판 번호를 지운다.
       if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
       requestAnimationFrame(() => containerRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' }));
@@ -306,9 +309,14 @@ export default function OrbitFleet({ locale }: { locale: string }) {
       sfx?.select();
       setHintText(repairedRef.current ? c.hintWait : c.hintWaited);
     } else {
-      sfx?.ringLock();
-      hap?.fire('place');
-      setHintText(r.pulsesLeft <= open + 1 ? c.hintFewTurns : lockedSectorCount(r) <= 2 ? c.hintLocked : c.hintPick);
+      const near = r.lastRoute?.close ?? 0;
+      sfx?.ringLock(lockedSectorCount(r) - 2);
+      hap?.fire(near > 0 ? 'win' : 'place');
+      if (near > 0) {
+        sfx?.overcharge();
+        setCloseCall((n) => n + 1);
+      }
+      setHintText(near > 0 ? c.hintClose(near * CLOSE_CALL_SCORE) : r.pulsesLeft <= open + 1 ? c.hintFewTurns : lockedSectorCount(r) <= 2 ? c.hintLocked : c.hintPick);
     }
   };
 
@@ -372,6 +380,8 @@ export default function OrbitFleet({ locale }: { locale: string }) {
       }
       const r = bestRoute(specRef.current, runRef.current, sector);
       if (!r) return;
+      // 도전 링크로 바로 들어온 판도 첫 손길부터 함교 소리가 난다.
+      sfxRef.current?.setAmbience(true);
       setRoute(r);
       sfxRef.current?.select();
     },
@@ -393,6 +403,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
   // 끌면 카메라가 돌고, 두 손가락이나 휠로 가까이·멀리 본다.
   const onCanvasPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
+    rendererRef.current?.skipCinema();
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     pinchDistRef.current = 0;
     dragMovedRef.current = false;
@@ -470,12 +481,17 @@ export default function OrbitFleet({ locale }: { locale: string }) {
   const otherRoute = route ? previewRoute(spec, run, route.to, route.dir === 1 ? -1 : 1) : null;
   const lockedCount = lockedSectorCount(run);
   const storms = useMemo(() => new Set(hazardsAtPulse(spec, run.pulse)), [spec, run.pulse]);
+  // 평면 판에는 3D 화살표가 없어서 폭풍이 도는 방향을 칸에 적는다.
+  const stormDir = useMemo(
+    () => new Map(spec.storms.map((s) => [hazardsAtPulse({ sectorCount: spec.sectorCount, storms: [s] }, run.pulse)[0] ?? -1, s.dir])),
+    [spec, run.pulse],
+  );
   const routeNote = !route
     ? null
     : [
         route.hits.length > 0 ? c.routeStorm(route.hits.length) : null,
         route.bursts.length > 0 ? c.routeBurst(route.bursts.length) : null,
-        route.hits.length + route.bursts.length === 0 ? c.routeSafe : null,
+        route.hits.length + route.bursts.length === 0 ? (route.close > 0 ? c.routeClose(route.close * CLOSE_CALL_SCORE) : c.routeSafe) : null,
         route.refit ? c.routeRefit(c.formations[spec.sectors[route.to]!.preferredFormation]) : null,
       ]
         .filter(Boolean)
@@ -510,7 +526,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
   };
 
   return (
-    <div ref={containerRef} className={isImmersive ? 'arcade-shell flex h-dvh flex-col bg-fleet-void text-fleet-ink' : 'orbit-fleet-root flex flex-col gap-2'}>
+    <div ref={containerRef} data-result={view === 'play' && run.phase !== 'active' ? '' : undefined} className={isImmersive ? 'arcade-shell flex h-dvh flex-col bg-fleet-void text-fleet-ink' : 'orbit-fleet-root flex flex-col gap-2'}>
       {/* 3D WebGL2 Stage + Overlays */}
       <div
         className={`orbit-fleet-stage relative overflow-hidden rounded-2xl border border-fleet-rim bg-fleet-void text-fleet-ink ${isImmersive ? 'orbit-fleet-stage-full flex-1 rounded-none border-0' : ''}`}
@@ -571,10 +587,10 @@ export default function OrbitFleet({ locale }: { locale: string }) {
                   }`}
                 >
                   {locked ? (
-                    home ? null : <span className="text-xs opacity-70">{kind.glyph}</span>
+                    home ? (webglFailed ? <span className="text-lg">▲</span> : null) : <span className="text-xs opacity-70">{kind.glyph}</span>
                   ) : (
                     <>
-                      <span className="text-xs">{kind.glyph}</span>
+                      <span className="text-xs">{webglFailed && storms.has(i) ? (stormDir.get(i) === 1 ? '↻' : '↺') : kind.glyph}</span>
                       <span className={`mt-0.5 ${!picked && harm > 0 ? 'text-fleet-ember' : ''}`}>{flying ? '·' : (r?.turns ?? '·')}</span>
                       {left !== null && (
                         <span className="absolute -top-3.5 left-1/2 inline-flex -translate-x-1/2 items-center gap-0.5 rounded-full bg-fleet-ember px-1.5 py-0.5 text-xs text-fleet-void">
@@ -588,6 +604,12 @@ export default function OrbitFleet({ locale }: { locale: string }) {
               );
             })}
           </div>
+        )}
+
+        {closeCall > 0 && view === 'play' && !showResult && (
+          <p key={closeCall} aria-hidden="true" className="orbit-fleet-close pointer-events-none absolute inset-x-0 top-1/3 text-center text-3xl font-black text-fleet-gold">
+            {c.closeLabel}
+          </p>
         )}
 
         {/* Top Bar (shared across Title & Play; flat single-layer chips) */}
@@ -658,7 +680,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
 
         {/* TITLE & 12-STAGE SECTOR MAP OVERLAY (Single flat panel, zero card-in-card) */}
         {view === 'title' && (
-          <div className="absolute inset-0 flex items-end justify-center p-3 sm:items-center sm:p-6">
+          <div className="absolute inset-0 flex items-end justify-center p-3 pt-16 sm:items-center sm:p-6">
             <div className={`${panelSurface} max-h-full w-full max-w-xl overflow-y-auto p-4 sm:p-6`}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h1 className="text-xl font-black tracking-tight text-fleet-ink sm:text-2xl">{c.title}</h1>
@@ -741,7 +763,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
                   </h2>
                   <p className="mt-1 text-xs text-fleet-dim">
                     {run.phase === 'belt_formed'
-                      ? `${c.rankDesc[run.rank]} · ${c.turnsResult(run.pulse, spec.par)}`
+                      ? `${c.rankDesc[run.rank]} · ${c.turnsResult(run.pulse, spec.par)}${run.closeCalls > 0 ? ` · ${c.closeLabel} ${run.closeCalls}` : ''}`
                       : run.failReason
                         ? c.failReasons[run.failReason]
                         : ''}
@@ -767,7 +789,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
                 <div>
                   <div className="text-xs font-semibold text-fleet-dim">{c.bestLabel}</div>
                   <div className="mt-0.5 text-lg font-black text-fleet-gold">
-                    {(save.bestScore[spec.stage - 1] ?? run.score).toLocaleString(lang)}
+                    {save.bestScore[spec.stage - 1] ? save.bestScore[spec.stage - 1]!.toLocaleString(lang) : '–'}
                   </div>
                   <div className="flex justify-center gap-0.5 text-fleet-gold">
                     {[1, 2, 3].map((k) => (
@@ -832,7 +854,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
               {c.hullLabel} {run.hull}/{run.maxHull}
             </span>
             <span className="orbit-fleet-stage-tag ml-auto min-w-0 truncate text-xs text-fleet-dim sm:hidden">
-              {c.stageLabel(spec.stage)} · {lockedCount}/{spec.sectorCount}
+              {lockedCount}/{spec.sectorCount} · {c.stageLabel(spec.stage)}
             </span>
             <span className={`ml-auto hidden text-xs sm:inline ${KIND[run.formation].text}`}>
               {KIND[run.formation].glyph} {c.formations[run.formation]}
