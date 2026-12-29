@@ -9,6 +9,7 @@ describe("gameDisplayName", () => {
     expect(gameDisplayName("living-maze", "ko")).toBe("살아 있는 미로");
     expect(gameDisplayName("whale-city", "en")).toBe("City on a Whale");
     expect(gameDisplayName("steel-dock", "fr")).toBe("Opération Quai d'acier");
+    expect(gameDisplayName("seodang-nap", "ja")).toBe("書堂でこっそり居眠り");
   });
 
   it("localizes difficulty, puzzle size and aim-trainer dimensions", () => {
