@@ -439,7 +439,7 @@ export default function PaperFlight3D({ locale: pageLocale }: { locale?: string 
       </Canvas>
 
       {/* Top HUD */}
-      <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
+      <div className="absolute top-4 left-4 right-4 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-1 rounded-full bg-card/90 border border-border text-xs font-semibold text-primary">
@@ -462,7 +462,7 @@ export default function PaperFlight3D({ locale: pageLocale }: { locale?: string 
         </div>
 
         {/* Counters & Action Buttons */}
-        <div className="flex items-center gap-2 pointer-events-auto">
+        <div className="flex flex-wrap items-center gap-2 pointer-events-auto">
           <div className="px-3 py-1.5 rounded-xl bg-card/90 border border-border flex items-center gap-3 text-xs font-medium text-foreground">
             <div className="flex items-center gap-1.5">
               <img src={PAPER_FLIGHT_UI_SPRITES.ring} alt="" className="size-4 object-contain" />
@@ -482,7 +482,7 @@ export default function PaperFlight3D({ locale: pageLocale }: { locale?: string 
           </div>
 
           <TiltFlightButton
-            className="p-2 rounded-xl bg-card/90 border border-border text-foreground hover:bg-muted transition-colors"
+            className="min-h-11 min-w-11 p-2 rounded-xl bg-card/90 border border-border text-foreground hover:bg-muted transition-colors"
             onClick={() => {
               MobileHapticsPro.selection();
               setSoundEnabled(!soundEnabled);
@@ -493,7 +493,7 @@ export default function PaperFlight3D({ locale: pageLocale }: { locale?: string 
           </TiltFlightButton>
 
           <TiltFlightButton
-            className="p-2 rounded-xl bg-card/90 border border-border text-foreground hover:bg-muted transition-colors"
+            className="min-h-11 min-w-11 p-2 rounded-xl bg-card/90 border border-border text-foreground hover:bg-muted transition-colors"
             onClick={handleShare}
             ariaLabel={t("비행 기록 공유")}
           >
@@ -501,7 +501,7 @@ export default function PaperFlight3D({ locale: pageLocale }: { locale?: string 
           </TiltFlightButton>
 
           <TiltFlightButton
-            className="p-2 rounded-xl bg-card/90 border border-border text-foreground hover:bg-muted transition-colors"
+            className="min-h-11 min-w-11 p-2 rounded-xl bg-card/90 border border-border text-foreground hover:bg-muted transition-colors"
             onClick={togglePortal}
             ariaLabel={isImmersive ? 'Exit Fullscreen' : 'Enter Fullscreen'}
           >
@@ -543,12 +543,12 @@ export default function PaperFlight3D({ locale: pageLocale }: { locale?: string 
       </div>
 
       {/* On-screen Touch Controls (Mobile Friendly) */}
-      <div className="absolute right-4 bottom-8 flex flex-col items-end gap-2 md:hidden">
+      <div className="absolute right-4 bottom-8 flex flex-col items-end gap-2 md:pointer-fine:hidden">
         <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-card/90 border border-border">
           <div />
           <button
             type="button"
-            className="w-10 h-10 rounded-xl flex items-center justify-center active:bg-primary/20 text-foreground"
+            className="size-11 rounded-xl flex items-center justify-center active:bg-primary/20 text-foreground"
             onTouchStart={() => {
               MobileHapticsPro.light();
               handleTouchControl('pitchDown', true);
@@ -562,7 +562,7 @@ export default function PaperFlight3D({ locale: pageLocale }: { locale?: string 
 
           <button
             type="button"
-            className="w-10 h-10 rounded-xl flex items-center justify-center active:bg-primary/20 text-foreground"
+            className="size-11 rounded-xl flex items-center justify-center active:bg-primary/20 text-foreground"
             onTouchStart={() => {
               MobileHapticsPro.light();
               handleTouchControl('rollLeft', true);
@@ -575,7 +575,7 @@ export default function PaperFlight3D({ locale: pageLocale }: { locale?: string 
 
           <button
             type="button"
-            className="w-10 h-10 rounded-xl flex items-center justify-center active:bg-primary/20 text-foreground"
+            className="size-11 rounded-xl flex items-center justify-center active:bg-primary/20 text-foreground"
             onTouchStart={() => {
               MobileHapticsPro.light();
               handleTouchControl('pitchUp', true);
@@ -588,7 +588,7 @@ export default function PaperFlight3D({ locale: pageLocale }: { locale?: string 
 
           <button
             type="button"
-            className="w-10 h-10 rounded-xl flex items-center justify-center active:bg-primary/20 text-foreground"
+            className="size-11 rounded-xl flex items-center justify-center active:bg-primary/20 text-foreground"
             onTouchStart={() => {
               MobileHapticsPro.light();
               handleTouchControl('rollRight', true);

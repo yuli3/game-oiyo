@@ -422,9 +422,9 @@ export default function CyberTrack3D({ locale = "ko" }: CyberTrack3DProps) {
       </div>
 
       {/* Mobile Touch Controls & Controls Guide */}
-      <div className="mt-4 flex w-full flex-col items-center justify-between gap-3 sm:flex-row">
+      <div className="mt-4 flex w-full flex-wrap items-center justify-between gap-3">
         {/* On-screen Controls for Mobile */}
-        <div className="flex w-full items-center justify-between gap-2 sm:hidden">
+        <div className="flex w-full items-center justify-between gap-2 sm:pointer-fine:hidden">
           <div className="flex gap-2">
             <Button
               type="button"
@@ -489,7 +489,7 @@ export default function CyberTrack3D({ locale = "ko" }: CyberTrack3DProps) {
         </div>
 
         {/* Desktop Controls Legend */}
-        <div className="hidden sm:flex items-center gap-4 text-xs font-medium text-muted-foreground">
+        <div className="hidden flex-wrap items-center gap-4 text-xs font-medium sm:pointer-fine:flex text-muted-foreground">
           <span>{pickLocaleText(locale, { ko: "가속/브레이크", en: "Gas / brake", ja: "アクセル/ブレーキ", zh: "油门/刹车", fr: "Gaz / frein", es: "Gas / freno" })}: <kbd className="rounded-md border bg-muted px-1.5 py-0.5 font-bold">W / S</kbd></span>
           <span>{pickLocaleText(locale, { ko: "조향", en: "Steer", ja: "ハンドル", zh: "转向", fr: "Direction", es: "Dirección" })}: <kbd className="rounded-md border bg-muted px-1.5 py-0.5 font-bold">A / D</kbd></span>
           <span>{pickLocaleText(locale, { ko: "드리프트", en: "Drift", ja: "ドリフト", zh: "漂移", fr: "Drift", es: "Derrape" })}: <kbd className="rounded-md border bg-muted px-1.5 py-0.5 font-bold">Space</kbd></span>
@@ -497,7 +497,7 @@ export default function CyberTrack3D({ locale = "ko" }: CyberTrack3DProps) {
 
         {/* Actions */}
         <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={handleRestart}>
+          <Button type="button" variant="outline" size="sm" className="min-h-11 min-w-11" onClick={handleRestart}>
             {pickText(locale, { ko: "트랙 리셋", en: "Reset Track", ja: "コースをリセット", zh: "重置赛道", fr: "Réinitialiser le circuit", es: "Reiniciar circuito" })}
           </Button>
         </div>

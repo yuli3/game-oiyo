@@ -541,7 +541,7 @@ export default function DotFarm({ locale = "en" }: { locale?: string }) {
       }`}
     >
       {/* Top Header & HUD */}
-      <div className="flex w-full items-center justify-between border-b border-border/80 pb-3">
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
         <div className="flex items-center gap-2">
           <div className="flex size-9 items-center justify-center rounded-lg bg-secondary font-mono text-base font-bold text-primary ring-1 ring-primary/40">
             🌾
@@ -556,7 +556,7 @@ export default function DotFarm({ locale = "en" }: { locale?: string }) {
           <button
             type="button"
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className="flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label="Toggle Sound"
           >
             {soundEnabled ? <Volume2 className="size-4 text-primary" /> : <VolumeX className="size-4 text-muted-foreground" />}
@@ -564,7 +564,7 @@ export default function DotFarm({ locale = "en" }: { locale?: string }) {
           <button
             type="button"
             onClick={togglePortal}
-            className="flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label="Toggle Fullscreen"
           >
             {isImmersive ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -669,164 +669,8 @@ export default function DotFarm({ locale = "en" }: { locale?: string }) {
         )}
       </div>
 
-      {/* Notification Message Bar */}
-      <div className="mt-2.5 flex w-full items-center justify-between rounded-lg border border-border/80 bg-muted/30 p-2 font-mono text-xs">
-        <span className="text-foreground">{gameState.message}</span>
-        <span className="text-xs text-muted-foreground hidden sm:inline">{t.hint}</span>
-      </div>
-
-      {/* Tools & Seed Hotbar */}
-      <div className="mt-2.5 flex w-full flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-foreground">{t.tools}</span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => handleAction({ type: "sleep" })}
-              className="flex items-center gap-1.5 rounded-lg bg-secondary px-3 py-1.5 text-xs font-bold text-foreground border border-border hover:bg-secondary/80"
-            >
-              <Moon className="size-3.5 text-primary" />
-              {t.sleep}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMarketOpen(!marketOpen)}
-              className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary/90"
-            >
-              <ShoppingBag className="size-3.5" />
-              {t.market}
-            </button>
-          </div>
-        </div>
-
-        {/* Hotbar Slots */}
-        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
-          <button
-            type="button"
-            onClick={() => handleAction({ type: "select_tool", tool: "hoe" })}
-            className={`flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-medium transition ${
-              gameState.selectedTool === "hoe"
-                ? "border-primary bg-secondary text-primary font-bold shadow-xs"
-                : "border-border bg-card text-foreground hover:bg-muted"
-            }`}
-          >
-            <Shovel className="size-4" />
-            <span>{t.hoe}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleAction({ type: "select_tool", tool: "can" })}
-            className={`flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-medium transition ${
-              gameState.selectedTool === "can"
-                ? "border-primary bg-secondary text-primary font-bold shadow-xs"
-                : "border-border bg-card text-foreground hover:bg-muted"
-            }`}
-          >
-            <span>💧</span>
-            <span>{t.can}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleAction({ type: "select_tool", tool: "scythe" })}
-            className={`flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-medium transition ${
-              gameState.selectedTool === "scythe"
-                ? "border-primary bg-secondary text-primary font-bold shadow-xs"
-                : "border-border bg-card text-foreground hover:bg-muted"
-            }`}
-          >
-            <span>🌾</span>
-            <span>{t.scythe}</span>
-          </button>
-
-          {/* Seeds */}
-          {(["turnip", "carrot", "tomato", "strawberry"] as CropId[]).map((cropId) => {
-            const def = CROP_DEFINITIONS[cropId];
-            const count = gameState.inventory[cropId].seeds;
-            const isSelected = gameState.selectedTool === "seed" && gameState.selectedSeed === cropId;
-
-            return (
-              <button
-                key={cropId}
-                type="button"
-                onClick={() => handleAction({ type: "select_seed", seed: cropId })}
-                className={`flex items-center justify-center gap-1 rounded-lg border p-2 text-xs font-medium transition ${
-                  isSelected
-                    ? "border-primary bg-secondary text-primary font-bold shadow-xs"
-                    : "border-border bg-card text-foreground hover:bg-muted"
-                }`}
-              >
-                <span>{def.symbol}</span>
-                <span>{def.name}</span>
-                <span className="font-mono text-xs opacity-70">({count})</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Market Modal / Drawer */}
-      {marketOpen && (
-        <div className="mt-3 flex w-full flex-col gap-2 rounded-xl border border-border bg-muted/30 p-3">
-          <div className="flex items-center justify-between border-b border-border/80 pb-2 text-xs font-bold text-foreground">
-            <span className="flex items-center gap-1.5">
-              <ShoppingBag className="size-4 text-primary" />
-              {t.market} (Balance: ${gameState.money})
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => handleAction({ type: "sell_all" })}
-                className="flex items-center gap-1 rounded-md bg-warning px-2.5 py-1 text-xs font-bold text-card hover:bg-warning/90"
-              >
-                <Coins className="size-3.5" />
-                {t.sellAll}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAction({ type: "buy_sprinkler" })}
-                className="flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground hover:bg-primary/90"
-              >
-                {t.sprinkler}
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {(Object.keys(CROP_DEFINITIONS) as CropId[]).map((cropId) => {
-              const def = CROP_DEFINITIONS[cropId];
-              return (
-                <div
-                  key={cropId}
-                  className="flex items-center justify-between rounded-lg border border-border bg-card p-2 text-xs"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>{def.symbol}</span>
-                    <div>
-                      <div className="font-bold text-foreground">{def.name}</div>
-                      <div className="text-muted-foreground font-mono text-xs">
-                        Buy: ${def.seedCost} | Sell: ${def.sellPrice}
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={gameState.money < def.seedCost}
-                    onClick={() => handleAction({ type: "buy_seed", cropId, count: 1 })}
-                    className="rounded-md bg-secondary px-2 py-1 font-bold text-primary hover:bg-secondary/70 disabled:opacity-40"
-                  >
-                    +1
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Mobile Touch D-Pad */}
-      <div className="mt-4 flex w-full items-center justify-center gap-6 sm:hidden">
+      {/* Keep movement next to the board so shops and logs cannot push it farther down. */}
+      <div className="mt-4 flex w-full items-center justify-center gap-6 sm:pointer-fine:hidden">
         <div className="grid grid-cols-3 gap-1.5">
           <div />
           <button
@@ -871,6 +715,164 @@ export default function DotFarm({ locale = "en" }: { locale?: string }) {
           <div />
         </div>
       </div>
+
+      {/* Notification Message Bar */}
+      <div className="mt-2.5 flex w-full items-center justify-between rounded-lg border border-border/80 bg-muted/30 p-2 font-mono text-xs">
+        <span className="text-foreground">{gameState.message}</span>
+        <span className="text-xs text-muted-foreground hidden sm:inline">{t.hint}</span>
+      </div>
+
+      {/* Tools & Seed Hotbar */}
+      <div className="mt-2.5 flex w-full flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-foreground">{t.tools}</span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => handleAction({ type: "sleep" })}
+              className="min-h-11 min-w-11 flex items-center gap-1.5 rounded-lg bg-secondary px-3 py-1.5 text-xs font-bold text-foreground border border-border hover:bg-secondary/80"
+            >
+              <Moon className="size-3.5 text-primary" />
+              {t.sleep}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMarketOpen(!marketOpen)}
+              className="min-h-11 min-w-11 flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+            >
+              <ShoppingBag className="size-3.5" />
+              {t.market}
+            </button>
+          </div>
+        </div>
+
+        {/* Hotbar Slots */}
+        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+          <button
+            type="button"
+            onClick={() => handleAction({ type: "select_tool", tool: "hoe" })}
+            className={`min-h-11 min-w-11 flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-medium transition ${
+              gameState.selectedTool === "hoe"
+                ? "border-primary bg-secondary text-primary font-bold shadow-xs"
+                : "border-border bg-card text-foreground hover:bg-muted"
+            }`}
+          >
+            <Shovel className="size-4" />
+            <span>{t.hoe}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleAction({ type: "select_tool", tool: "can" })}
+            className={`min-h-11 min-w-11 flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-medium transition ${
+              gameState.selectedTool === "can"
+                ? "border-primary bg-secondary text-primary font-bold shadow-xs"
+                : "border-border bg-card text-foreground hover:bg-muted"
+            }`}
+          >
+            <span>💧</span>
+            <span>{t.can}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleAction({ type: "select_tool", tool: "scythe" })}
+            className={`min-h-11 min-w-11 flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-medium transition ${
+              gameState.selectedTool === "scythe"
+                ? "border-primary bg-secondary text-primary font-bold shadow-xs"
+                : "border-border bg-card text-foreground hover:bg-muted"
+            }`}
+          >
+            <span>🌾</span>
+            <span>{t.scythe}</span>
+          </button>
+
+          {/* Seeds */}
+          {(["turnip", "carrot", "tomato", "strawberry"] as CropId[]).map((cropId) => {
+            const def = CROP_DEFINITIONS[cropId];
+            const count = gameState.inventory[cropId].seeds;
+            const isSelected = gameState.selectedTool === "seed" && gameState.selectedSeed === cropId;
+
+            return (
+              <button
+                key={cropId}
+                type="button"
+                onClick={() => handleAction({ type: "select_seed", seed: cropId })}
+                className={`min-h-11 min-w-11 flex items-center justify-center gap-1 rounded-lg border p-2 text-xs font-medium transition ${
+                  isSelected
+                    ? "border-primary bg-secondary text-primary font-bold shadow-xs"
+                    : "border-border bg-card text-foreground hover:bg-muted"
+                }`}
+              >
+                <span>{def.symbol}</span>
+                <span>{def.name}</span>
+                <span className="font-mono text-xs opacity-70">({count})</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Market Modal / Drawer */}
+      {marketOpen && (
+        <div className="mt-3 flex w-full flex-col gap-2 rounded-xl border border-border bg-muted/30 p-3">
+          <div className="flex items-center justify-between border-b border-border/80 pb-2 text-xs font-bold text-foreground">
+            <span className="flex items-center gap-1.5">
+              <ShoppingBag className="size-4 text-primary" />
+              {t.market} (Balance: ${gameState.money})
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => handleAction({ type: "sell_all" })}
+                className="min-h-11 min-w-11 flex items-center gap-1 rounded-md bg-warning px-2.5 py-1 text-xs font-bold text-card hover:bg-warning/90"
+              >
+                <Coins className="size-3.5" />
+                {t.sellAll}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAction({ type: "buy_sprinkler" })}
+                className="min-h-11 min-w-11 flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+              >
+                {t.sprinkler}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {(Object.keys(CROP_DEFINITIONS) as CropId[]).map((cropId) => {
+              const def = CROP_DEFINITIONS[cropId];
+              return (
+                <div
+                  key={cropId}
+                  className="flex items-center justify-between rounded-lg border border-border bg-card p-2 text-xs"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span>{def.symbol}</span>
+                    <div>
+                      <div className="font-bold text-foreground">{def.name}</div>
+                      <div className="text-muted-foreground font-mono text-xs">
+                        Buy: ${def.seedCost} | Sell: ${def.sellPrice}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={gameState.money < def.seedCost}
+                    onClick={() => handleAction({ type: "buy_seed", cropId, count: 1 })}
+                    className="min-h-11 min-w-11 rounded-md bg-secondary px-2 py-1 font-bold text-primary hover:bg-secondary/70 disabled:opacity-40"
+                  >
+                    +1
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+
     </div>
   );
 }

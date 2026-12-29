@@ -546,7 +546,7 @@ export default function DotMiner({ locale = "en" }: { locale?: string }) {
       }`}
     >
       {/* Top Header & HUD */}
-      <div className="flex w-full items-center justify-between border-b border-border/80 pb-3">
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
         <div className="flex items-center gap-2">
           <div className="flex size-9 items-center justify-center rounded-lg bg-secondary font-mono text-base font-bold text-primary ring-1 ring-primary/40">
             ⛏
@@ -561,7 +561,7 @@ export default function DotMiner({ locale = "en" }: { locale?: string }) {
           <button
             type="button"
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className="flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label="Toggle Sound"
           >
             {soundEnabled ? <Volume2 className="size-4 text-primary" /> : <VolumeX className="size-4 text-muted-foreground" />}
@@ -569,7 +569,7 @@ export default function DotMiner({ locale = "en" }: { locale?: string }) {
           <button
             type="button"
             onClick={togglePortal}
-            className="flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label="Toggle Fullscreen"
           >
             {isImmersive ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -691,7 +691,7 @@ export default function DotMiner({ locale = "en" }: { locale?: string }) {
             <button
               type="button"
               onClick={restartGame}
-              className="mt-2 flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-lg transition hover:bg-primary/90 sm:text-sm"
+              className="min-h-11 min-w-11 mt-2 flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-lg transition hover:bg-primary/90 sm:text-sm"
             >
               <RotateCcw className="size-4" />
               {t.playAgain}
@@ -700,130 +700,8 @@ export default function DotMiner({ locale = "en" }: { locale?: string }) {
         )}
       </div>
 
-      {/* Surface / Underground Status Notification */}
-      <div className="mt-2.5 flex w-full items-center justify-between rounded-lg border border-border/80 bg-muted/30 p-2 font-mono text-xs">
-        <span className="text-foreground">{gameState.message}</span>
-        <span className="text-xs text-muted-foreground hidden sm:inline">{t.hint}</span>
-      </div>
-
-      {/* Surface Upgrades Workshop */}
-      <div className="mt-2.5 flex w-full flex-col gap-1.5">
-        <div className="flex items-center justify-between text-xs font-semibold text-foreground">
-          <span className="flex items-center gap-1">
-            <Pickaxe className="size-3.5 text-primary" />
-            {t.upgrades}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {gameState.y <= SURFACE_Y ? t.surfaceTown : t.deepWarning}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {/* Drill */}
-          <button
-            type="button"
-            disabled={
-              gameState.cash < getUpgradeCost("drill", gameState.upgrades.drill) ||
-              gameState.upgrades.drill >= getMaxUpgradeLevel("drill")
-            }
-            onClick={() => handleAction({ type: "upgrade", upgradeType: "drill" })}
-            className="flex flex-col items-center justify-center rounded-lg border border-border bg-card p-2 text-xs transition hover:border-primary hover:bg-muted disabled:opacity-40"
-          >
-            <span className="font-bold text-primary">
-              {t.drill} Lv.{gameState.upgrades.drill}
-            </span>
-            <span className="text-muted-foreground font-mono">
-              {gameState.upgrades.drill >= getMaxUpgradeLevel("drill")
-                ? t.maxLevel
-                : `$${getUpgradeCost("drill", gameState.upgrades.drill)}`}
-            </span>
-          </button>
-
-          {/* Fuel Tank */}
-          <button
-            type="button"
-            disabled={
-              gameState.cash < getUpgradeCost("fuel", gameState.upgrades.fuel) ||
-              gameState.upgrades.fuel >= getMaxUpgradeLevel("fuel")
-            }
-            onClick={() => handleAction({ type: "upgrade", upgradeType: "fuel" })}
-            className="flex flex-col items-center justify-center rounded-lg border border-border bg-card p-2 text-xs transition hover:border-primary hover:bg-muted disabled:opacity-40"
-          >
-            <span className="font-bold text-warning">
-              {t.fuel} Lv.{gameState.upgrades.fuel}
-            </span>
-            <span className="text-muted-foreground font-mono">
-              {gameState.upgrades.fuel >= getMaxUpgradeLevel("fuel")
-                ? t.maxLevel
-                : `$${getUpgradeCost("fuel", gameState.upgrades.fuel)}`}
-            </span>
-          </button>
-
-          {/* Cargo */}
-          <button
-            type="button"
-            disabled={
-              gameState.cash < getUpgradeCost("cargo", gameState.upgrades.cargo) ||
-              gameState.upgrades.cargo >= getMaxUpgradeLevel("cargo")
-            }
-            onClick={() => handleAction({ type: "upgrade", upgradeType: "cargo" })}
-            className="flex flex-col items-center justify-center rounded-lg border border-border bg-card p-2 text-xs transition hover:border-primary hover:bg-muted disabled:opacity-40"
-          >
-            <span className="font-bold text-primary">
-              {t.cargo} Lv.{gameState.upgrades.cargo}
-            </span>
-            <span className="text-muted-foreground font-mono">
-              {gameState.upgrades.cargo >= getMaxUpgradeLevel("cargo")
-                ? t.maxLevel
-                : `$${getUpgradeCost("cargo", gameState.upgrades.cargo)}`}
-            </span>
-          </button>
-
-          {/* Hull */}
-          <button
-            type="button"
-            disabled={
-              gameState.cash < getUpgradeCost("hull", gameState.upgrades.hull) ||
-              gameState.upgrades.hull >= getMaxUpgradeLevel("hull")
-            }
-            onClick={() => handleAction({ type: "upgrade", upgradeType: "hull" })}
-            className="flex flex-col items-center justify-center rounded-lg border border-border bg-card p-2 text-xs transition hover:border-primary hover:bg-muted disabled:opacity-40"
-          >
-            <span className="font-bold text-destructive">
-              {t.hull} Lv.{gameState.upgrades.hull}
-            </span>
-            <span className="text-muted-foreground font-mono">
-              {gameState.upgrades.hull >= getMaxUpgradeLevel("hull")
-                ? t.maxLevel
-                : `$${getUpgradeCost("hull", gameState.upgrades.hull)}`}
-            </span>
-          </button>
-
-          {/* Radar */}
-          <button
-            type="button"
-            disabled={
-              gameState.cash < getUpgradeCost("radar", gameState.upgrades.radar) ||
-              gameState.upgrades.radar >= getMaxUpgradeLevel("radar")
-            }
-            onClick={() => handleAction({ type: "upgrade", upgradeType: "radar" })}
-            className="flex flex-col items-center justify-center rounded-lg border border-border bg-card p-2 text-xs transition hover:border-primary hover:bg-muted disabled:opacity-40"
-          >
-            <span className="flex items-center gap-1 font-bold text-primary">
-              <Radio className="size-3" />
-              {t.radar} Lv.{gameState.upgrades.radar}
-            </span>
-            <span className="text-muted-foreground font-mono">
-              {gameState.upgrades.radar >= getMaxUpgradeLevel("radar")
-                ? t.maxLevel
-                : `$${getUpgradeCost("radar", gameState.upgrades.radar)}`}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Touch D-Pad */}
-      <div className="mt-4 flex w-full items-center justify-center gap-6 sm:hidden">
+      {/* Keep movement next to the board so shops and logs cannot push it farther down. */}
+      <div className="mt-4 flex w-full items-center justify-center gap-6 sm:pointer-fine:hidden">
         <div className="grid grid-cols-3 gap-1.5">
           <div />
           <button
@@ -864,6 +742,130 @@ export default function DotMiner({ locale = "en" }: { locale?: string }) {
           <div />
         </div>
       </div>
+
+      {/* Surface / Underground Status Notification */}
+      <div className="mt-2.5 flex w-full items-center justify-between rounded-lg border border-border/80 bg-muted/30 p-2 font-mono text-xs">
+        <span className="text-foreground">{gameState.message}</span>
+        <span className="text-xs text-muted-foreground hidden sm:inline">{t.hint}</span>
+      </div>
+
+      {/* Surface Upgrades Workshop */}
+      <div className="mt-2.5 flex w-full flex-col gap-1.5">
+        <div className="flex items-center justify-between text-xs font-semibold text-foreground">
+          <span className="flex items-center gap-1">
+            <Pickaxe className="size-3.5 text-primary" />
+            {t.upgrades}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {gameState.y <= SURFACE_Y ? t.surfaceTown : t.deepWarning}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {/* Drill */}
+          <button
+            type="button"
+            disabled={
+              gameState.cash < getUpgradeCost("drill", gameState.upgrades.drill) ||
+              gameState.upgrades.drill >= getMaxUpgradeLevel("drill")
+            }
+            onClick={() => handleAction({ type: "upgrade", upgradeType: "drill" })}
+            className="min-h-11 min-w-11 flex flex-col items-center justify-center rounded-lg border border-border bg-card p-2 text-xs transition hover:border-primary hover:bg-muted disabled:opacity-40"
+          >
+            <span className="font-bold text-primary">
+              {t.drill} Lv.{gameState.upgrades.drill}
+            </span>
+            <span className="text-muted-foreground font-mono">
+              {gameState.upgrades.drill >= getMaxUpgradeLevel("drill")
+                ? t.maxLevel
+                : `$${getUpgradeCost("drill", gameState.upgrades.drill)}`}
+            </span>
+          </button>
+
+          {/* Fuel Tank */}
+          <button
+            type="button"
+            disabled={
+              gameState.cash < getUpgradeCost("fuel", gameState.upgrades.fuel) ||
+              gameState.upgrades.fuel >= getMaxUpgradeLevel("fuel")
+            }
+            onClick={() => handleAction({ type: "upgrade", upgradeType: "fuel" })}
+            className="min-h-11 min-w-11 flex flex-col items-center justify-center rounded-lg border border-border bg-card p-2 text-xs transition hover:border-primary hover:bg-muted disabled:opacity-40"
+          >
+            <span className="font-bold text-warning">
+              {t.fuel} Lv.{gameState.upgrades.fuel}
+            </span>
+            <span className="text-muted-foreground font-mono">
+              {gameState.upgrades.fuel >= getMaxUpgradeLevel("fuel")
+                ? t.maxLevel
+                : `$${getUpgradeCost("fuel", gameState.upgrades.fuel)}`}
+            </span>
+          </button>
+
+          {/* Cargo */}
+          <button
+            type="button"
+            disabled={
+              gameState.cash < getUpgradeCost("cargo", gameState.upgrades.cargo) ||
+              gameState.upgrades.cargo >= getMaxUpgradeLevel("cargo")
+            }
+            onClick={() => handleAction({ type: "upgrade", upgradeType: "cargo" })}
+            className="min-h-11 min-w-11 flex flex-col items-center justify-center rounded-lg border border-border bg-card p-2 text-xs transition hover:border-primary hover:bg-muted disabled:opacity-40"
+          >
+            <span className="font-bold text-primary">
+              {t.cargo} Lv.{gameState.upgrades.cargo}
+            </span>
+            <span className="text-muted-foreground font-mono">
+              {gameState.upgrades.cargo >= getMaxUpgradeLevel("cargo")
+                ? t.maxLevel
+                : `$${getUpgradeCost("cargo", gameState.upgrades.cargo)}`}
+            </span>
+          </button>
+
+          {/* Hull */}
+          <button
+            type="button"
+            disabled={
+              gameState.cash < getUpgradeCost("hull", gameState.upgrades.hull) ||
+              gameState.upgrades.hull >= getMaxUpgradeLevel("hull")
+            }
+            onClick={() => handleAction({ type: "upgrade", upgradeType: "hull" })}
+            className="min-h-11 min-w-11 flex flex-col items-center justify-center rounded-lg border border-border bg-card p-2 text-xs transition hover:border-primary hover:bg-muted disabled:opacity-40"
+          >
+            <span className="font-bold text-destructive">
+              {t.hull} Lv.{gameState.upgrades.hull}
+            </span>
+            <span className="text-muted-foreground font-mono">
+              {gameState.upgrades.hull >= getMaxUpgradeLevel("hull")
+                ? t.maxLevel
+                : `$${getUpgradeCost("hull", gameState.upgrades.hull)}`}
+            </span>
+          </button>
+
+          {/* Radar */}
+          <button
+            type="button"
+            disabled={
+              gameState.cash < getUpgradeCost("radar", gameState.upgrades.radar) ||
+              gameState.upgrades.radar >= getMaxUpgradeLevel("radar")
+            }
+            onClick={() => handleAction({ type: "upgrade", upgradeType: "radar" })}
+            className="min-h-11 min-w-11 flex flex-col items-center justify-center rounded-lg border border-border bg-card p-2 text-xs transition hover:border-primary hover:bg-muted disabled:opacity-40"
+          >
+            <span className="flex items-center gap-1 font-bold text-primary">
+              <Radio className="size-3" />
+              {t.radar} Lv.{gameState.upgrades.radar}
+            </span>
+            <span className="text-muted-foreground font-mono">
+              {gameState.upgrades.radar >= getMaxUpgradeLevel("radar")
+                ? t.maxLevel
+                : `$${getUpgradeCost("radar", gameState.upgrades.radar)}`}
+            </span>
+          </button>
+        </div>
+      </div>
+
+
     </div>
   );
 }

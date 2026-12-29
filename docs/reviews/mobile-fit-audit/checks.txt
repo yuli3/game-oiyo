@@ -1,0 +1,34 @@
+2026-12-30 큐 #17 검증
+기준 HEAD: cece77ad4a6f34f1c626f0869ec543b03a743bc3
+
+heavy-slot.sh npm run lint
+exit 0
+Result (2968 files):
+- 0 errors
+- 0 warnings
+- 6489 hints
+lint:shadcn: eslint --pass-on-unpruned-suppressions src (exit 0)
+
+heavy-slot.sh node node_modules/vitest/vitest.mjs run src/lib/games/mobile-contract.test.ts src/lib/games/dot-dungeon-rogue.test.ts src/lib/games/dot-farm.test.ts src/lib/games/dot-miner.test.ts src/lib/games/cyber-track.test.ts src/lib/games/paper-flight-3d.test.ts
+exit 0
+Test Files 6 passed (6)
+Tests 67 passed (67)
+
+node --test scripts/audit-mobile-fit.test.mjs
+exit 0: 4 passed / 0 failed / 0 skipped
+
+5개 컴포넌트의 HEAD 대조:
+className 제외 JSX 속성(이벤트 포함) 정렬 목록 동일
+컴포넌트 return 전 statements 동일
+
+정적 검사: 334개 / 1336 크기 조합, 누락 route 0
+isometric-city·quake-wave-sim 정적 결과 수정 전후 동일
+실제 수정한 src 파일 5개, 전부 게임 컴포넌트
+
+git diff --check: exit 0
+
+못 돌림:
+Astro dev: listen EPERM: operation not permitted 127.0.0.1:4321
+Chromium 검사기 DOM 시험: 실행 SIGABRT
+게임 브라우저 전수 검사·375px/1280px PNG·6개 언어 화면·끝까지 플레이
+전체 Vitest·build·i18n/SEO 감사는 지시에 따라 실행하지 않음
