@@ -224,7 +224,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     nextStageBtn: 'Next stage',
     retrySameBtn: 'Retry same board',
     allClearedNote: 'All 12 System Armada stages cleared!',
-    beltsFormedCount: (n) => `${n} belts formed`,
+    beltsFormedCount: (n) => `${n} ${n === 1 ? 'belt' : 'belts'} formed`,
     shareCardText: ({ stage, seed, rank, stars, score, ships, url }) =>
       `[Orbit Fleet] Stage ${stage} (#${seed}) · Rank ${rank} (${stars})\nScore ${score.toLocaleString('en')} · ${ships.toLocaleString('en')} ships · Satellite belt formed\nChallenge same board: ${url}`,
     webglFallbackTitle: 'WebGL 2 viewport unavailable',
@@ -520,7 +520,7 @@ export const STAR_FLEET_COPY: Record<Locale, StarFleetCopy> = {
     nextStageBtn: 'Siguiente etapa',
     retrySameBtn: 'Repetir tablero',
     allClearedNote: '¡Superaste las 12 etapas de la Armada estelar!',
-    beltsFormedCount: (n) => `${n} cinturones formados`,
+    beltsFormedCount: (n) => `${n} ${n === 1 ? 'cinturón formado' : 'cinturones formados'}`,
     shareCardText: ({ stage, seed, rank, stars, score, ships, url }) =>
       `[Flota orbital] Etapa ${stage} (#${seed}) · Rango ${rank} (${stars})\nPuntos ${score.toLocaleString('es')} · ${ships.toLocaleString('es')} naves · Cinturón formado\nReto en el mismo tablero: ${url}`,
     webglFallbackTitle: 'Vista WebGL 2 no disponible',

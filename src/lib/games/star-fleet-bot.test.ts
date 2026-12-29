@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   STAR_FLEET_STAGE_COUNT,
+  applyFleetAction,
   createSeededRng,
   generateStarFleetStage,
   playGreedyFleetRun,
   playRandomFleetRun,
   replayFleetActions,
   solveStarFleetStage,
+  startStarFleetRun,
 } from './star-fleet';
 
 // 봇 증명: 화면에 보이는 정보만으로 짠 최단 계획을 플레이어와 같은 규칙 함수로 둔다.
@@ -41,5 +43,23 @@ describe('star-fleet bot proof', () => {
     const late = [9, 10, 11, 12];
     expect(late.reduce((sum, s) => sum + rate(s, 'greedy'), 0) / late.length).toBeLessThan(0.5);
     expect(late.reduce((sum, s) => sum + rate(s, 'random'), 0) / late.length).toBeLessThan(0.05);
+  });
+
+  it('폭풍을 무시하고 한 방향으로 옆 칸만 누르면 중반부터 절반도 깨지 못한다', () => {
+    const rate = (stage: number) =>
+      SEEDS.filter((seed) => {
+        const spec = generateStarFleetStage(stage, seed);
+        let run = startStarFleetRun(spec);
+        while (run.phase === 'active') {
+          let to = run.position;
+          do to = (to + 1) % spec.sectorCount;
+          while (run.locked[to]);
+          run = applyFleetAction(spec, run, { type: 'deploy', sector: to, dir: 1 });
+        }
+        return run.phase === 'belt_formed';
+      }).length / SEEDS.length;
+    const mean = (stages: number[]) => stages.reduce((sum, s) => sum + rate(s), 0) / stages.length;
+    expect(mean([5, 6, 7, 8])).toBeLessThan(0.5);
+    expect(mean([9, 10, 11, 12])).toBeLessThan(0.3);
   });
 });

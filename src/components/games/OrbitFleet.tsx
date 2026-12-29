@@ -238,11 +238,24 @@ export default function OrbitFleet({ locale }: { locale: string }) {
       })();
     }
 
+    // 그래픽 연결이 끊기면(폰에서 앱을 오래 내려 둔 때) 평면 판으로 바꿔 두던 판을 이어 한다.
+    const onContextLost = () => {
+      if (dead) return;
+      const instance = rendererRef.current;
+      rendererRef.current = null;
+      instance?.dispose();
+      for (const el of labelRefs.current) el?.removeAttribute('style');
+      setWebglFailed(true);
+      settleRef.current();
+    };
+    canvas?.addEventListener('webglcontextlost', onContextLost);
+
     const onResize = () => rendererRef.current?.resize();
     window.addEventListener('resize', onResize);
     return () => {
       dead = true;
       window.removeEventListener('resize', onResize);
+      canvas?.removeEventListener('webglcontextlost', onContextLost);
       rendererRef.current?.dispose();
       rendererRef.current = null;
       window.clearTimeout(resultTimerRef.current);
@@ -504,7 +517,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
       >
         <canvas
           ref={canvasRef}
-          className="h-full w-full touch-none block"
+          className={`h-full w-full touch-none block ${webglFailed ? 'opacity-0' : ''}`}
           onPointerDown={onCanvasPointerDown}
           onPointerMove={onCanvasPointerMove}
           onPointerUp={onCanvasPointerUp}
@@ -512,7 +525,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
         />
 
         {webglFailed && (
-          <p className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-center text-sm font-semibold text-fleet-dim">
+          <p className="pointer-events-none absolute left-1/2 top-1/2 w-44 -translate-x-1/2 -translate-y-1/2 text-center text-xs font-semibold text-fleet-dim">
             {c.webglFallbackBody}
           </p>
         )}
@@ -790,14 +803,16 @@ export default function OrbitFleet({ locale }: { locale: string }) {
                   <Shuffle className="size-4 shrink-0" />
                   {c.newBoard}
                 </button>
-                <button type="button" className={`${secondaryBtn} ${resultBtn}`} onClick={handleCopyChallenge}>
+                <button type="button" className={`${secondaryBtn} ${resultBtn} ${run.phase === 'belt_formed' ? '' : 'col-span-2'}`} onClick={handleCopyChallenge}>
                   <Link2 className="size-4 shrink-0 text-fleet-cyan" />
                   {challengeCopied ? c.challengeCopied : c.challengeLinkBtn}
                 </button>
-                <button type="button" className={`${secondaryBtn} ${resultBtn}`} onClick={handleCopyResultCard}>
-                  <Share2 className="size-4 shrink-0 text-fleet-gold" />
-                  {cardCopied ? c.resultCardCopied : c.resultCardBtn}
-                </button>
+                {run.phase === 'belt_formed' && (
+                  <button type="button" className={`${secondaryBtn} ${resultBtn}`} onClick={handleCopyResultCard}>
+                    <Share2 className="size-4 shrink-0 text-fleet-gold" />
+                    {cardCopied ? c.resultCardCopied : c.resultCardBtn}
+                  </button>
+                )}
               </div>
             </div>
           </div>
