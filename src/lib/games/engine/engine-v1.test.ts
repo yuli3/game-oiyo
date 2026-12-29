@@ -46,6 +46,20 @@ function makeMockAudioContext(): AudioContextLike {
 }
 
 describe('OIYO Engine v1.0 — WasmMemoryViews', () => {
+  it('reinterprets the same memory when a key changes element type', () => {
+    const views = new WasmMemoryViews(new WebAssembly.Memory({ initial: 1 }));
+    const floats = views.float32('state', 8, 2);
+    floats[0] = 1;
+    const bits = views.int32('state', 8, 2);
+    expect(bits).toBeInstanceOf(Int32Array);
+    expect(bits[0]).toBe(0x3f800000);
+    expect(views.int32('state', 8, 2)).toBe(bits);
+    expect(views.uint8('state', 8, 2).byteLength).toBe(2);
+    expect(views.float64('state', 8, 2).byteLength).toBe(16);
+    expect(views.float32('state', 8, 2)[0]).toBe(1);
+    expect(views.cachedViewCount).toBe(1);
+  });
+
   it('caches zero-copy typed views and auto-refreshes when memory grows', () => {
     const mem = new WebAssembly.Memory({ initial: 1, maximum: 2 });
     const views = new WasmMemoryViews(mem);
