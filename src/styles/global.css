@@ -163,6 +163,7 @@
   --color-fleet-gold: #ffd466;
   --color-fleet-ember: #ff6a4d;
   --color-fleet-mint: #78f0b8;
+  --color-fleet-storm: #7a2417;
   /* 실측 우주(true-orbit): 임무 기록지 — 검은 필름, 크림색 종이, 계획선의 청록·호박 */
   --color-orbit-void: #05070a;
   --color-orbit-panel: #10151b;
@@ -545,48 +546,67 @@ canvas, [data-game-surface], .game-canvas, .game-viewport {
   will-change: transform;
 }
 
-/* 초거대 우주전함 함대(orbit-fleet · 새 판): WebGL 2 3D 무대 + 궤도 진행률 + 연속 카메라 줌. */
+/* 초거대 우주전함 함대(orbit-fleet): 고리 판과 아래 조작줄이 한 화면에 들어오게 높이를 화면에 맞춘다. */
+.orbit-fleet-root {
+  scroll-margin-top: 4.5rem;
+}
 .orbit-fleet-stage {
-  aspect-ratio: 4 / 5;
-  min-height: 22rem;
-  max-height: 74dvh;
+  height: clamp(20rem, calc(100dvh - 15.75rem), 46rem);
 }
 @media (min-width: 640px) {
   .orbit-fleet-stage {
-    aspect-ratio: 16 / 9;
-    min-height: 26rem;
-    max-height: 76dvh;
+    height: clamp(20rem, calc(100dvh - 13.5rem), 46rem);
   }
 }
+/* 휴대폰 가로: 판 옆에 조작줄을 세워 스크롤 없이 한 화면에 둔다. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .orbit-fleet-root {
+    flex-direction: row;
+  }
+  .orbit-fleet-stage {
+    flex: 1 1 0;
+    height: calc(100dvh - 5rem);
+    min-height: 16rem;
+  }
+  .orbit-fleet-deck {
+    width: 14rem;
+    align-self: stretch;
+  }
+  .orbit-fleet-keys {
+    flex-direction: column;
+  }
+  .orbit-fleet-keys > button {
+    flex: none;
+    width: 100%;
+  }
+  .orbit-fleet-deck > div:first-child {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+  .orbit-fleet-deck > div:first-child > span {
+    margin-left: 0;
+  }
+}
+/* 칸 버튼: 3D 화면이 transform·opacity를 직접 옮긴다. 3D가 없으면 납작한 고리로 놓는다. */
+.orbit-fleet-arc {
+  left: 0;
+  top: 0;
+  opacity: 0;
+}
+.orbit-fleet-arc-due {
+  outline: 2px solid var(--color-fleet-ember);
+  outline-offset: 2px;
+}
+.orbit-fleet-arc-flat {
+  left: var(--arc-x);
+  top: var(--arc-y);
+  transform: translate(-50%, -50%);
+}
 .orbit-fleet-stage.orbit-fleet-stage-full {
-  aspect-ratio: auto;
+  height: auto;
   min-height: 0;
-  max-height: none;
   flex: 1 1 0;
-}
-.orbit-fleet-progress {
-  appearance: none;
-  height: 0.45rem;
-  border: 0;
-  border-radius: 9999px;
-  overflow: hidden;
-  background: color-mix(in oklab, var(--color-fleet-rim) 55%, transparent);
-}
-.orbit-fleet-progress::-webkit-progress-bar {
-  background: transparent;
-}
-.orbit-fleet-progress::-webkit-progress-value {
-  border-radius: 9999px;
-  background: linear-gradient(90deg, var(--color-fleet-cyan), var(--color-fleet-gold));
-}
-.orbit-fleet-progress::-moz-progress-bar {
-  border-radius: 9999px;
-  background: linear-gradient(90deg, var(--color-fleet-cyan), var(--color-fleet-gold));
-}
-.orbit-fleet-zoom {
-  accent-color: var(--color-fleet-cyan);
-  height: 0.4rem;
-  cursor: pointer;
 }
 
 /* 실측 우주(true-orbit): 3D 무대와 슬라이더, 화면 위 이름표. */

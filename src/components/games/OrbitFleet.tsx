@@ -1,22 +1,22 @@
-// 초거대 우주전함 함대 / Orbit Fleet (2026-12-29 · 새 판).
-// 기존 public/prototypes/orbit-fleet.html 의 Three.js 1차 프로토타입을 자체 WebGL 2 렌더러 +
-// 거리별 LOD 군집 + 12단계 무작위 전술 + 행성 파편 위성 띠 재편 + 감사 통과 12종 효과음·배경음 +
-// 끝 화면(점수·등급·같은 판 도전 링크·결과 카드) + 영구 저장으로 새로 만든 판.
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+// 초거대 우주전함 함대 / Orbit Fleet. 고리 위의 칸이 곧 버튼이다: 칸을 고르면 길·턴·폭풍이 미리 보이고,
+// 출발하면 함대가 그대로 날아간다. 규칙은 lib/games/star-fleet.ts, 그림은 orbit-fleet/renderer.ts.
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   ChevronLeft,
-  Compass,
+  Camera,
+  Clock,
+  Hourglass,
+  Repeat,
   Link2,
   Lock,
   Maximize2,
   Minimize2,
-  Orbit,
   Play,
   RotateCcw,
   Share2,
   Shield,
   Shuffle,
-  Sparkles,
+  Rocket,
   Star,
   Volume2,
   VolumeX,
@@ -28,19 +28,19 @@ import { recordAchievementEvent, recordBest, recordResult } from '../../lib/game
 import { usePrefersReducedMotion } from '../../lib/games/reduced-motion';
 import { useClipboardShare } from '../../lib/games/use-clipboard-share';
 import {
-  CAMERA_PRESETS,
   FORMATIONS,
   STAR_FLEET_STAGE_COUNT,
   applyFleetAction,
-  bonusSectorAtPulse,
+  bestRoute,
   freshFleetSeed,
   generateStarFleetStage,
   hazardsAtPulse,
   lockedSectorCount,
+  previewRoute,
   replayFleetActions,
-  ringCompletionRatio,
   startStarFleetRun,
   type FleetAction,
+  type FleetRoute,
   type FormationKind,
   type StarFleetRun,
   type StarFleetStageSpec,
@@ -62,7 +62,7 @@ import {
 } from '../../lib/games/star-fleet-save';
 import { createStarFleetSfx, type StarFleetSfx } from '../../lib/games/star-fleet-sfx';
 import type { Locale } from '../../lib/i18n';
-import type { OrbitFleetRenderer, RendererTelemetry } from './orbit-fleet/renderer';
+import type { FleetView, OrbitFleetRenderer } from './orbit-fleet/renderer';
 
 const SLUG = 'orbit-fleet';
 type View = 'title' | 'play';
@@ -74,21 +74,15 @@ const primaryBtn =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-fleet-cyan px-5 text-sm font-black text-fleet-void shadow transition-transform active:scale-95 disabled:opacity-40';
 const secondaryBtn =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-fleet-rim bg-fleet-glass/90 px-4 text-sm font-bold text-fleet-ink transition-transform active:scale-95 disabled:opacity-40';
-const pillOff =
-  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-fleet-rim bg-fleet-void/75 px-3 text-xs font-bold text-fleet-dim transition-colors active:scale-95';
-const pillOn =
-  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-fleet-cyan bg-fleet-cyan px-3 text-xs font-black text-fleet-void transition-colors active:scale-95';
+const resultBtn = 'min-w-0 px-2 text-xs leading-tight';
 
-function pickFirstSafeSector(spec: StarFleetStageSpec, run: StarFleetRun): number {
-  const hazards = new Set(hazardsAtPulse(spec, run.pulse));
-  for (let i = 0; i < spec.sectorCount; i += 1) {
-    if (!run.locked[i] && !hazards.has(i)) return i;
-  }
-  for (let i = 0; i < spec.sectorCount; i += 1) {
-    if (!run.locked[i]) return i;
-  }
-  return 0;
-}
+/** 대형은 색과 모양 둘 다로 구분한다. */
+const KIND: Record<FormationKind, { glyph: string; open: string; held: string; text: string }> = {
+  equatorial: { glyph: '●', open: 'border-fleet-cyan text-fleet-cyan', held: 'text-fleet-cyan', text: 'text-fleet-cyan' },
+  polar: { glyph: '▲', open: 'border-fleet-gold text-fleet-gold', held: 'text-fleet-gold', text: 'text-fleet-gold' },
+  cross: { glyph: '✚', open: 'border-fleet-mint text-fleet-mint', held: 'text-fleet-mint', text: 'text-fleet-mint' },
+};
+const VIEW_ORDER: readonly FleetView[] = ['ring', 'close', 'system'];
 
 export default function OrbitFleet({ locale }: { locale: string }) {
   const lang = normalizeGameLocale(locale) as Locale;
@@ -102,13 +96,17 @@ export default function OrbitFleet({ locale }: { locale: string }) {
   const [view, setView] = useState<View>('title');
   const [spec, setSpec] = useState<StarFleetStageSpec>(() => generateStarFleetStage(1, 137042));
   const [run, setRun] = useState<StarFleetRun>(() => startStarFleetRun(generateStarFleetStage(1, 137042)));
-  const [selectedSector, setSelectedSector] = useState(0);
-  const [zoom, setZoom] = useState<number>(CAMERA_PRESETS.ring);
-  const [telemetry, setTelemetry] = useState<RendererTelemetry | null>(null);
+  const [route, setRoute] = useState<FleetRoute | null>(null);
+  const [flying, setFlying] = useState(false);
+  const [showResult, setShowResult] = useState(false);
+  const [cameraView, setCameraView] = useState<FleetView>('ring');
   const [webglFailed, setWebglFailed] = useState(false);
   const [isNewBest, setIsNewBest] = useState(false);
-  const [hintText, setHintText] = useState<string>(c.hintReady);
+  const [hintText, setHintText] = useState<string>(c.stageIntro[0]);
 
+  const labelRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const settleRef = useRef<() => void>(() => {});
+  const resultTimerRef = useRef(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<OrbitFleetRenderer | null>(null);
   const sfxRef = useRef<StarFleetSfx | null>(null);
@@ -117,7 +115,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
   const specRef = useRef<StarFleetStageSpec>(spec);
   const runRef = useRef<StarFleetRun>(run);
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
-  const pinchStartRef = useRef<{ dist: number; zoom: number } | null>(null);
+  const pinchDistRef = useRef(0);
   const dragMovedRef = useRef(false);
 
   saveRef.current = save;
@@ -130,27 +128,38 @@ export default function OrbitFleet({ locale }: { locale: string }) {
     storeStarFleetSave(next);
   }, []);
 
+  const introFor = useCallback(
+    (stage: number) => (stage <= 4 ? c.stageIntro[(stage - 1) as 0 | 1 | 2 | 3] : c.hintPick),
+    [c],
+  );
+
+  const chooseView = useCallback((next: FleetView) => {
+    setCameraView(next);
+    rendererRef.current?.setView(next);
+  }, []);
+
   const launchStage = useCallback(
     (stageNum: number, seedNum: number, resumeActions?: readonly FleetAction[]) => {
       const nextSpec = generateStarFleetStage(stageNum, seedNum);
       const replayed = resumeActions ? replayFleetActions(nextSpec, resumeActions) : null;
       const nextRun = replayed && replayed.phase === 'active' ? replayed : startStarFleetRun(nextSpec);
+      window.clearTimeout(resultTimerRef.current);
       setSpec(nextSpec);
       setRun(nextRun);
-      setSelectedSector(pickFirstSafeSector(nextSpec, nextRun));
+      setRoute(null);
+      setFlying(false);
+      setShowResult(false);
       setIsNewBest(false);
-      setHintText(c.hintReady);
+      setHintText(introFor(nextSpec.stage));
       setView('play');
-      setZoom(CAMERA_PRESETS.ring);
-      rendererRef.current?.setZoom(CAMERA_PRESETS.ring);
+      chooseView('ring');
       sfxRef.current?.select();
       sfxRef.current?.setAmbience(true);
       recordAchievementEvent(SLUG, 'played');
-      if (!resumeActions) {
-        persistSave(withStarFleetRun(saveRef.current, { stage: nextSpec.stage, seed: nextSpec.seed, actions: [] }));
-      }
+      persistSave(withStarFleetRun(saveRef.current, { stage: nextSpec.stage, seed: nextSpec.seed, actions: nextRun.actions }));
+      requestAnimationFrame(() => containerRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' }));
     },
-    [c.hintReady, persistSave],
+    [chooseView, containerRef, introFor, persistSave],
   );
 
   // Boot: load persistent save, parse ?stage=&seed= challenge link, mount WebGL2 engine.
@@ -170,8 +179,9 @@ export default function OrbitFleet({ locale }: { locale: string }) {
       const r = startStarFleetRun(s);
       setSpec(s);
       setRun(r);
-      setSelectedSector(pickFirstSafeSector(s, r));
+      setHintText(introFor(s.stage));
       setView('play');
+      requestAnimationFrame(() => containerRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' }));
     } else {
       const startStage = unlockedStarFleetStage(loaded);
       const previewSpec = generateStarFleetStage(startStage, freshFleetSeed());
@@ -193,11 +203,18 @@ export default function OrbitFleet({ locale }: { locale: string }) {
             canvas,
             isMobile,
             reducedMotion,
-            onTelemetry: (t) => {
-              if (!dead) setTelemetry(t);
-            },
             onLodChange: () => {
               if (!dead) sfxRef.current?.zoomTick();
+            },
+            onLayout: (i, x, y, visible) => {
+              const el = labelRefs.current[i];
+              if (!el) return;
+              el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+              el.style.opacity = visible ? '1' : '0';
+              el.style.pointerEvents = visible ? 'auto' : 'none';
+            },
+            onSettled: () => {
+              if (!dead) settleRef.current();
             },
           });
           if (dead) {
@@ -209,8 +226,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
             return;
           }
           rendererRef.current = instance;
-          instance.syncState(specRef.current, runRef.current, 0);
-          instance.setZoom(CAMERA_PRESETS.ring);
+          instance.syncState(specRef.current, runRef.current, null);
           instance.start();
         } catch {
           if (!dead) setWebglFailed(true);
@@ -225,81 +241,83 @@ export default function OrbitFleet({ locale }: { locale: string }) {
       window.removeEventListener('resize', onResize);
       rendererRef.current?.dispose();
       rendererRef.current = null;
+      window.clearTimeout(resultTimerRef.current);
       sfxRef.current?.close();
     };
-  }, [reducedMotion]);
+  }, [containerRef, introFor, reducedMotion]);
 
-  // Keep WebGL2 renderer synced whenever stage, run, or selected sector changes.
+  // 규칙 상태가 바뀔 때마다 3D 화면에 넘긴다. 비행이 끝나면 화면이 onSettled로 알려 준다.
   useEffect(() => {
-    rendererRef.current?.syncState(spec, run, selectedSector);
-  }, [spec, run, selectedSector]);
+    rendererRef.current?.syncState(spec, run, route);
+  }, [spec, run, route]);
 
   useEffect(() => {
     requestAnimationFrame(() => rendererRef.current?.resize());
   }, [isImmersive, view]);
 
+  const repairedRef = useRef(false);
+  /** 함대가 도착한 순간: 소리·진동·안내·저장된 결과를 화면과 함께 보여 준다. */
+  settleRef.current = () => {
+    const sfx = sfxRef.current;
+    const hap = hapticsRef.current;
+    const r = runRef.current;
+    setFlying(false);
+    if (r.phase === 'belt_formed') {
+      sfx?.ringComplete();
+      window.setTimeout(() => sfxRef.current?.fracture(), 260);
+      window.setTimeout(() => sfxRef.current?.clear(), 1500);
+      hap?.fire('win');
+      setHintText(c.hintRingComplete);
+      chooseView('finale');
+      resultTimerRef.current = window.setTimeout(() => setShowResult(true), reducedMotion ? 600 : 3000);
+      return;
+    }
+    if (r.phase === 'failed') {
+      sfx?.shearHit();
+      sfx?.fail();
+      hap?.fire('fail');
+      setHintText(r.failReason ? c.failReasons[r.failReason] : '');
+      resultTimerRef.current = window.setTimeout(() => setShowResult(true), 900);
+      return;
+    }
+    const open = r.locked.length - lockedSectorCount(r);
+    if (r.lastEvent === 'storm_hit' || r.lastEvent === 'sector_burst') {
+      sfx?.shearHit();
+      hap?.fire('fail');
+      setHintText(r.lastEvent === 'storm_hit' ? c.hintStorm : c.hintBurst);
+    } else if (r.lastEvent === 'stabilized') {
+      sfx?.select();
+      setHintText(repairedRef.current ? c.hintWait : c.hintWaited);
+    } else {
+      sfx?.ringLock();
+      hap?.fire('place');
+      setHintText(r.pulsesLeft <= open + 1 ? c.hintFewTurns : lockedSectorCount(r) <= 2 ? c.hintLocked : c.hintPick);
+    }
+  };
+
   const executeAction = useCallback(
     (action: FleetAction) => {
+      if (flying) return;
       const curSpec = specRef.current;
       const curRun = runRef.current;
       const next = applyFleetAction(curSpec, curRun, action);
       if (next === curRun) {
         sfxRef.current?.deny();
-        hapticsRef.current?.fire('fail');
         return;
       }
-
+      repairedRef.current = next.hull > curRun.hull;
+      runRef.current = next;
       setRun(next);
-      setSelectedSector(pickFirstSafeSector(curSpec, next));
+      setRoute(null);
+      setFlying(true);
+      hapticsRef.current?.fire('tap');
+      if (action.type === 'deploy') {
+        if (next.formation !== curRun.formation) sfxRef.current?.formation(FORMATIONS.indexOf(next.formation));
+        sfxRef.current?.deploy();
+      }
 
-      const sfx = sfxRef.current;
-      const hap = hapticsRef.current;
-
-      if (next.lastEvent === 'formation_shift') {
-        sfx?.formation(FORMATIONS.indexOf(next.formation));
-        hap?.fire('tap');
-      } else if (next.lastEvent === 'sector_locked') {
-        sfx?.deploy();
-        sfx?.ringLock();
-        hap?.fire('place');
-        setHintText(c.hintReady);
-      } else if (next.lastEvent === 'harmonic_lock') {
-        sfx?.deploy();
-        sfx?.ringLock();
-        hap?.fire('success');
-        setHintText(c.hintHarmonic);
-      } else if (next.lastEvent === 'overcharge_lock') {
-        sfx?.deploy();
-        sfx?.overcharge();
-        hap?.fire('combo');
-        setHintText(c.hintOvercharge);
-      } else if (next.lastEvent === 'hazard_hit') {
-        sfx?.shearHit();
-        hap?.fire('fail');
-        setHintText(c.hintHazard);
-      } else if (next.lastEvent === 'mismatch_bounce') {
-        sfx?.deny();
-        sfx?.shearHit();
-        hap?.fire('fail');
-        setHintText(c.hintMismatch);
-      } else if (next.lastEvent === 'stabilized') {
-        sfx?.select();
-        hap?.fire('tap');
-        setHintText(c.hintStabilized);
-      } else if (next.lastEvent === 'ring_complete') {
-        sfx?.ringComplete();
-        window.setTimeout(() => sfxRef.current?.fracture(), 260);
-        window.setTimeout(() => sfxRef.current?.clear(), 850);
-        hap?.fire('win');
-        setHintText(c.hintRingComplete);
-        // Pull camera smoothly to ring-to-system vantage so player watches the satellite belt form!
-        setZoom(0.62);
-        rendererRef.current?.setZoom(0.62);
-
-        const prevBest = saveRef.current.bestScore[curSpec.stage - 1] ?? 0;
-        const beatBest = next.score > prevBest;
-        setIsNewBest(beatBest);
-
+      if (next.phase === 'belt_formed') {
+        setIsNewBest(next.score > (saveRef.current.bestScore[curSpec.stage - 1] ?? 0));
         const updated = recordStarFleetClear(
           saveRef.current,
           curSpec.stage,
@@ -310,33 +328,44 @@ export default function OrbitFleet({ locale }: { locale: string }) {
         persistSave(updated);
         recordResult(SLUG, 'w');
         recordAchievementEvent(SLUG, 'cleared');
-        recordBest(
-          SLUG,
-          totalStarFleetStars(updated),
-          'score',
-          `${clearedStarFleetStages(updated)}/${STAR_FLEET_STAGE_COUNT}`,
-        );
-        return;
-      } else if (next.lastEvent === 'failed') {
-        sfx?.fail();
-        hap?.fire('fail');
+        recordBest(SLUG, totalStarFleetStars(updated), 'score', `${clearedStarFleetStages(updated)}/${STAR_FLEET_STAGE_COUNT}`);
+      } else if (next.phase === 'failed') {
         persistSave(withStarFleetRun(saveRef.current, null));
         recordResult(SLUG, 'l');
-        return;
-      }
-
-      if (next.phase === 'active') {
+      } else {
         persistSave(withStarFleetRun(saveRef.current, { stage: curSpec.stage, seed: curSpec.seed, actions: next.actions }));
       }
+      if (!rendererRef.current) settleRef.current();
     },
-    [c, persistSave],
+    [flying, persistSave],
   );
 
-  const handleZoomChange = useCallback((nextZoom: number) => {
-    const clamped = Math.max(0, Math.min(1, nextZoom));
-    setZoom(clamped);
-    rendererRef.current?.setZoom(clamped);
-  }, []);
+  const goRoute = useCallback(
+    (r: FleetRoute) => executeAction({ type: 'deploy', sector: r.to, dir: r.dir }),
+    [executeAction],
+  );
+
+  /** 첫 번째 누름은 미리보기, 같은 칸을 다시 누르면 출발. */
+  const pressSector = useCallback(
+    (sector: number) => {
+      if (flying || runRef.current.phase !== 'active') return;
+      if (route?.to === sector) {
+        goRoute(route);
+        return;
+      }
+      const r = bestRoute(specRef.current, runRef.current, sector);
+      if (!r) return;
+      setRoute(r);
+      sfxRef.current?.select();
+    },
+    [flying, goRoute, route],
+  );
+
+  const flipRoute = useCallback(() => {
+    if (!route || flying) return;
+    setRoute(previewRoute(specRef.current, runRef.current, route.to, route.dir === 1 ? -1 : 1));
+    sfxRef.current?.select();
+  }, [flying, route]);
 
   const toggleMute = useCallback(() => {
     const nextMuted = !saveRef.current.muted;
@@ -344,15 +373,12 @@ export default function OrbitFleet({ locale }: { locale: string }) {
     persistSave(withStarFleetMuted(saveRef.current, nextMuted));
   }, [persistSave]);
 
-  // Pointer orbit, 2-finger pinch zoom, and tap-to-pick ring sector directly on 3D canvas
+  // 끌면 카메라가 돌고, 두 손가락이나 휠로 가까이·멀리 본다.
   const onCanvasPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pinchDistRef.current = 0;
     dragMovedRef.current = false;
-    if (pointersRef.current.size === 2) {
-      const [a, b] = [...pointersRef.current.values()];
-      pinchStartRef.current = { dist: Math.hypot(a!.x - b!.x, a!.y - b!.y), zoom };
-    }
   };
 
   const onCanvasPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -361,33 +387,35 @@ export default function OrbitFleet({ locale }: { locale: string }) {
     const dx = e.clientX - prev.x;
     const dy = e.clientY - prev.y;
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-    if (pointersRef.current.size === 2 && pinchStartRef.current) {
+    if (Math.abs(dx) + Math.abs(dy) > 3) dragMovedRef.current = true;
+    if (pointersRef.current.size === 2) {
       const [a, b] = [...pointersRef.current.values()];
-      const curDist = Math.hypot(a!.x - b!.x, a!.y - b!.y);
-      const delta = (pinchStartRef.current.dist - curDist) / 280;
-      handleZoomChange(pinchStartRef.current.zoom + delta);
-      dragMovedRef.current = true;
+      const dist = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+      if (pinchDistRef.current > 0) rendererRef.current?.nudgeZoom((pinchDistRef.current - dist) / 280);
+      pinchDistRef.current = dist;
       return;
     }
-
-    if (Math.abs(dx) + Math.abs(dy) > 3) dragMovedRef.current = true;
     rendererRef.current?.orbitCamera(-dx * 0.0065, dy * 0.0055);
   };
 
   const onCanvasPointerUp = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     pointersRef.current.delete(e.pointerId);
-    if (pointersRef.current.size < 2) pinchStartRef.current = null;
-    if (!dragMovedRef.current && view === 'play' && runRef.current.phase === 'active') {
-      const picked = rendererRef.current?.pickSector(e.clientX, e.clientY);
-      if (picked !== null && picked !== undefined && !runRef.current.locked[picked]) {
-        setSelectedSector(picked);
-        sfxRef.current?.select();
-      }
-    }
+    pinchDistRef.current = 0;
+    if (!dragMovedRef.current && !flying && runRef.current.phase !== 'active') setShowResult(true);
   };
 
-  // Keyboard shortcuts for desktop accessibility
+  // 휠은 페이지가 함께 밀리지 않게 직접 붙인다(React의 onWheel은 막을 수 없다).
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || view !== 'play') return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      rendererRef.current?.nudgeZoom(e.deltaY * 0.0006);
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', onWheel);
+  }, [view]);
+
   useEffect(() => {
     if (view !== 'play') return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -395,35 +423,46 @@ export default function OrbitFleet({ locale }: { locale: string }) {
       const el = e.target as HTMLElement | null;
       if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
       const k = e.key.toLowerCase();
-      if (k === '1') executeAction({ type: 'formation', formation: 'equatorial' });
-      else if (k === '2') executeAction({ type: 'formation', formation: 'polar' });
-      else if (k === '3') executeAction({ type: 'formation', formation: 'cross' });
-      else if (k === 'arrowright' || k === 'd') {
-        setSelectedSector((s) => (s + 1) % specRef.current.sectorCount);
-        sfxRef.current?.select();
-      } else if (k === 'arrowleft' || k === 'a') {
-        setSelectedSector((s) => (s - 1 + specRef.current.sectorCount) % specRef.current.sectorCount);
-        sfxRef.current?.select();
+      if (k === 'arrowright' || k === 'arrowleft') {
+        const step = k === 'arrowright' ? 1 : -1;
+        const n = specRef.current.sectorCount;
+        let at = route?.to ?? runRef.current.position;
+        for (let i = 0; i < n; i += 1) {
+          at = (at + step + n) % n;
+          if (!runRef.current.locked[at]) break;
+        }
+        if (at !== route?.to) pressSector(at);
       } else if (k === ' ' || k === 'enter') {
-        if (el?.tagName === 'BUTTON') return;
-        executeAction({ type: 'deploy', sector: selectedSector });
-      } else if (k === 'h') executeAction({ type: 'stabilize' });
+        if (el?.tagName === 'BUTTON' || !route) return;
+        goRoute(route);
+      } else if (k === 'f') flipRoute();
+      else if (k === 'w') executeAction({ type: 'stabilize' });
       else if (k === 'm') toggleMute();
       else if (k === 'r') launchStage(specRef.current.stage, specRef.current.seed);
-      else if (k === '-') handleZoomChange(zoom + 0.14);
-      else if (k === '=' || k === '+') handleZoomChange(zoom - 0.14);
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [executeAction, handleZoomChange, launchStage, selectedSector, toggleMute, view, zoom]);
+  }, [executeAction, flipRoute, goRoute, launchStage, pressSector, route, toggleMute, view]);
 
-  const nowHazards = useMemo(() => new Set(hazardsAtPulse(spec, run.pulse)), [spec, run.pulse]);
-  const nextHazards = useMemo(() => new Set(hazardsAtPulse(spec, run.pulse + 1)), [spec, run.pulse]);
-  const bonusIdx = useMemo(() => bonusSectorAtPulse(spec, run.pulse), [spec, run.pulse]);
+  const best = useMemo(
+    () => spec.sectors.map((s) => (view === 'play' ? bestRoute(spec, run, s.index) : null)),
+    [spec, run, view],
+  );
+  const otherRoute = route ? previewRoute(spec, run, route.to, route.dir === 1 ? -1 : 1) : null;
   const lockedCount = lockedSectorCount(run);
-  const pct = Math.round(ringCompletionRatio(run) * 100);
+  const storms = useMemo(() => new Set(hazardsAtPulse(spec, run.pulse)), [spec, run.pulse]);
+  const routeNote = !route
+    ? null
+    : [
+        route.hits.length > 0 ? c.routeStorm(route.hits.length) : null,
+        route.bursts.length > 0 ? c.routeBurst(route.bursts.length) : null,
+        route.hits.length + route.bursts.length === 0 ? c.routeSafe : null,
+        route.refit ? c.routeRefit(c.formations[spec.sectors[route.to]!.preferredFormation]) : null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
   const unlockedMax = unlockedStarFleetStage(save);
   const canResumeSaved = save.run !== null && save.run.actions.length > 0;
 
@@ -453,12 +492,8 @@ export default function OrbitFleet({ locale }: { locale: string }) {
     );
   };
 
-  const selectedSpec = spec.sectors[selectedSector];
-  const selectedIsLocked = run.locked[selectedSector] === true;
-  const selectedIsHazard = nowHazards.has(selectedSector);
-
   return (
-    <div ref={containerRef} className={isImmersive ? 'arcade-shell flex h-dvh flex-col bg-fleet-void text-fleet-ink' : 'flex flex-col gap-3'}>
+    <div ref={containerRef} className={isImmersive ? 'arcade-shell flex h-dvh flex-col bg-fleet-void text-fleet-ink' : 'orbit-fleet-root flex flex-col gap-2'}>
       {/* 3D WebGL2 Stage + Overlays */}
       <div
         className={`orbit-fleet-stage relative overflow-hidden rounded-2xl border border-fleet-rim bg-fleet-void text-fleet-ink ${isImmersive ? 'orbit-fleet-stage-full flex-1 rounded-none border-0' : ''}`}
@@ -470,17 +505,71 @@ export default function OrbitFleet({ locale }: { locale: string }) {
           onPointerMove={onCanvasPointerMove}
           onPointerUp={onCanvasPointerUp}
           onPointerCancel={onCanvasPointerUp}
-          onWheel={(e) => {
-            e.preventDefault();
-            handleZoomChange(zoom + e.deltaY * 0.0008);
-          }}
         />
 
         {webglFailed && (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-fleet-void/90 p-6 text-center">
-            <Orbit className="mb-2 size-10 text-fleet-cyan" />
-            <p className="text-base font-black text-fleet-ink">{c.webglFallbackTitle}</p>
-            <p className="mt-1 max-w-sm text-xs text-fleet-dim">{c.webglFallbackBody}</p>
+          <p className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-center text-sm font-semibold text-fleet-dim">
+            {c.webglFallbackBody}
+          </p>
+        )}
+
+        {/* 고리 위 칸 버튼: 위치는 3D 화면이 프레임마다 옮겨 준다. */}
+        {view === 'play' && !showResult && (
+          <div className="pointer-events-none absolute inset-0">
+            {spec.sectors.map((s, i) => {
+              const kind = KIND[s.preferredFormation];
+              const locked = run.locked[i] === true && !(flying && run.lastRoute?.to === i);
+              const home = run.position === i && !flying;
+              const r = best[i];
+              const picked = route?.to === i;
+              const harm = r ? r.hits.length + r.bursts.length : 0;
+              const left = s.deadline !== null && !run.burst[i] ? s.deadline - run.pulse : null;
+              return (
+                <button
+                  key={`${spec.seed}-${spec.stage}-${i}`}
+                  ref={(el) => {
+                    labelRefs.current[i] = el;
+                  }}
+                  type="button"
+                  disabled={locked || flying || run.phase !== 'active'}
+                  aria-pressed={picked}
+                  aria-label={
+                    home
+                      ? c.homeAria
+                      : c.sectorAria(i + 1, c.formations[s.preferredFormation], r?.turns ?? 0, r?.hits.length ?? 0) +
+                        (left !== null && !locked ? `, ${c.deadlineAria(left)}` : '')
+                  }
+                  onClick={() => pressSector(i)}
+                  style={
+                    webglFailed
+                      ? ({ '--arc-x': `${50 + 38 * Math.cos(s.angleRad)}%`, '--arc-y': `${54 + 34 * Math.sin(s.angleRad)}%` } as CSSProperties)
+                      : undefined
+                  }
+                  className={`${webglFailed ? 'orbit-fleet-arc-flat' : 'orbit-fleet-arc'} absolute flex size-12 flex-col items-center justify-center rounded-full text-sm font-black leading-none tabular-nums ${
+                    locked
+                      ? `pointer-events-none ${kind.held}`
+                      : picked
+                        ? `pointer-events-auto border-2 ${harm > 0 ? 'border-fleet-ember bg-fleet-ember' : 'border-fleet-ink bg-fleet-ink'} text-fleet-void`
+                        : `pointer-events-auto border-2 ${storms.has(i) && !flying ? 'bg-fleet-storm' : 'bg-fleet-void/85'} ${kind.open} ${left !== null ? 'orbit-fleet-arc-due' : ''}`
+                  }`}
+                >
+                  {locked ? (
+                    home ? null : <span className="text-xs opacity-70">{kind.glyph}</span>
+                  ) : (
+                    <>
+                      <span className="text-xs">{kind.glyph}</span>
+                      <span className={`mt-0.5 ${!picked && harm > 0 ? 'text-fleet-ember' : ''}`}>{flying ? '·' : (r?.turns ?? '·')}</span>
+                      {left !== null && (
+                        <span className="absolute -right-3 -top-3.5 inline-flex items-center gap-0.5 rounded-full bg-fleet-ember px-1.5 py-0.5 text-xs text-fleet-void">
+                          <Clock className="size-3" />
+                          {Math.max(0, left)}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -500,30 +589,35 @@ export default function OrbitFleet({ locale }: { locale: string }) {
                 <ChevronLeft className="size-5" />
               </button>
             )}
-            <div className="rounded-xl border border-fleet-rim bg-fleet-glass/85 px-3 py-2 backdrop-blur">
+            <div className={`flex min-h-11 flex-col justify-center rounded-xl border border-fleet-rim bg-fleet-glass/85 px-3 py-1 backdrop-blur ${view === 'play' && !showResult ? '' : 'hidden'}`}>
               <div className="flex items-center gap-2 text-xs font-black tracking-wide text-fleet-ink">
-                <span>{view === 'play' ? `${c.stageLabel(spec.stage)} · ${c.chapters[spec.chapter]}` : c.title}</span>
-                {view === 'play' && <span className="text-fleet-dim">{c.seedLabel(spec.seed)}</span>}
+                <span>
+                  {c.stageLabel(spec.stage)}
+                  <span className="hidden sm:inline"> · {c.chapters[spec.chapter]}</span>
+                </span>
+                {view === 'play' && <span className="hidden text-fleet-dim sm:inline">{c.seedLabel(spec.seed)}</span>}
               </div>
               {view === 'play' && (
-                <div className="mt-1 flex items-center gap-2 text-xs font-semibold tabular-nums text-fleet-dim">
-                  <span className="text-fleet-cyan">{c.shipsUnit(run.ships.toLocaleString(lang))}</span>
-                  <span>·</span>
-                  <span>{c.ringProgress(pct, lockedCount, spec.sectorCount)}</span>
+                <div className="flex items-center gap-2 text-xs font-semibold tabular-nums text-fleet-dim">
+                  <span className="text-fleet-cyan">
+                    {lockedCount}/{spec.sectorCount}
+                  </span>
+                  <span className="hidden sm:inline">{c.shipsUnit(run.ships.toLocaleString(lang))}</span>
                 </div>
               )}
             </div>
           </div>
 
           <div className="pointer-events-auto flex items-center gap-1.5">
-            {telemetry && (
-              <div className="hidden rounded-xl border border-fleet-rim bg-fleet-glass/85 px-2.5 py-2 text-xs font-semibold tabular-nums text-fleet-dim backdrop-blur sm:block">
-                <span className="text-fleet-ink">{c.lodLabels[telemetry.lodLabel]}</span>
-                {' · '}
-                {telemetry.lodTier === 2
-                  ? c.lodInstances(telemetry.renderedInstances, telemetry.logicalShips)
-                  : `${telemetry.fps} FPS`}
-              </div>
+            {view === 'play' && run.phase === 'active' && (
+              <button
+                type="button"
+                className={iconBtn}
+                onClick={() => chooseView(VIEW_ORDER[(VIEW_ORDER.indexOf(cameraView) + 1) % VIEW_ORDER.length]!)}
+                aria-label={`${cameraView === 'close' ? c.cameraClose : cameraView === 'system' ? c.cameraSystem : c.cameraRing}`}
+              >
+                <Camera className="size-5" />
+              </button>
             )}
             <button
               type="button"
@@ -545,60 +639,10 @@ export default function OrbitFleet({ locale }: { locale: string }) {
           </div>
         </div>
 
-        {/* Continuous Close-to-Star-System Camera Control (always accessible during play) */}
-        {view === 'play' && (
-          <div className="pointer-events-auto absolute right-3 top-18 flex flex-col items-end gap-1.5 sm:top-20">
-            <div className="rounded-xl border border-fleet-rim bg-fleet-glass/85 px-3 py-2 backdrop-blur">
-              <div className="flex items-center justify-between gap-2 text-xs font-bold text-fleet-dim">
-                <span className="inline-flex items-center gap-1">
-                  <Compass className="size-3.5 text-fleet-cyan" />
-                  {c.cameraTitle}
-                </span>
-                <span className="tabular-nums text-fleet-ink">
-                  {telemetry ? `${telemetry.cameraDistance}u` : `${Math.round(zoom * 100)}%`}
-                </span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={Math.round(zoom * 100)}
-                aria-label={c.cameraTitle}
-                onChange={(e) => handleZoomChange(Number(e.target.value) / 100)}
-                className="orbit-fleet-zoom mt-1.5 w-36 sm:w-44"
-              />
-              <div className="mt-1.5 flex items-center gap-1">
-                <button
-                  type="button"
-                  className={zoom < 0.25 ? 'rounded-lg bg-fleet-cyan px-2 py-1 text-xs font-black text-fleet-void' : 'rounded-lg bg-fleet-void/70 px-2 py-1 text-xs font-semibold text-fleet-dim'}
-                  onClick={() => handleZoomChange(CAMERA_PRESETS.closeup)}
-                >
-                  {c.cameraClose}
-                </button>
-                <button
-                  type="button"
-                  className={zoom >= 0.25 && zoom < 0.72 ? 'rounded-lg bg-fleet-cyan px-2 py-1 text-xs font-black text-fleet-void' : 'rounded-lg bg-fleet-void/70 px-2 py-1 text-xs font-semibold text-fleet-dim'}
-                  onClick={() => handleZoomChange(CAMERA_PRESETS.ring)}
-                >
-                  {c.cameraRing}
-                </button>
-                <button
-                  type="button"
-                  className={zoom >= 0.72 ? 'rounded-lg bg-fleet-cyan px-2 py-1 text-xs font-black text-fleet-void' : 'rounded-lg bg-fleet-void/70 px-2 py-1 text-xs font-semibold text-fleet-dim'}
-                  onClick={() => handleZoomChange(CAMERA_PRESETS.system)}
-                >
-                  {c.cameraSystem}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* TITLE & 12-STAGE SECTOR MAP OVERLAY (Single flat panel, zero card-in-card) */}
         {view === 'title' && (
           <div className="absolute inset-0 flex items-end justify-center p-3 sm:items-center sm:p-6">
-            <div className={`${panelSurface} w-full max-w-xl p-4 sm:p-6`}>
+            <div className={`${panelSurface} max-h-full w-full max-w-xl overflow-y-auto p-4 sm:p-6`}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h1 className="text-xl font-black tracking-tight text-fleet-ink sm:text-2xl">{c.title}</h1>
                 <span className="text-xs font-bold text-fleet-gold">
@@ -667,20 +711,20 @@ export default function OrbitFleet({ locale }: { locale: string }) {
         )}
 
         {/* END SCREEN / RESULT CARD (Clear & Fail; single flat panel, zero card-in-card) */}
-        {view === 'play' && run.phase !== 'active' && (
-          <div className="absolute inset-0 flex items-end justify-center p-3 sm:items-center sm:p-6">
-            <div className={`${panelSurface} w-full max-w-md p-4 sm:p-6`}>
+        {view === 'play' && showResult && run.phase !== 'active' && (
+          <div className="absolute inset-0 flex items-end justify-center p-2 sm:items-center sm:p-6">
+            <div className={`${panelSurface} max-h-full w-full max-w-md overflow-y-auto p-3 sm:p-5`}>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold text-fleet-cyan">
                     {c.stageLabel(spec.stage)} · {c.seedLabel(spec.seed)}
                   </p>
-                  <h2 className="mt-0.5 text-xl font-black text-fleet-ink">
+                  <h2 className="mt-0.5 text-lg font-black leading-snug text-fleet-ink sm:text-xl">
                     {run.phase === 'belt_formed' ? c.clearTitle : c.failTitle}
                   </h2>
                   <p className="mt-1 text-xs text-fleet-dim">
                     {run.phase === 'belt_formed'
-                      ? c.rankDesc[run.rank]
+                      ? `${c.rankDesc[run.rank]} · ${c.turnsResult(run.pulse, spec.par)}`
                       : run.failReason
                         ? c.failReasons[run.failReason]
                         : ''}
@@ -688,14 +732,14 @@ export default function OrbitFleet({ locale }: { locale: string }) {
                 </div>
                 {run.phase === 'belt_formed' && (
                   <div className="flex flex-col items-center rounded-xl bg-fleet-gold px-3.5 py-2 text-fleet-void">
-                    <span className="text-xs font-bold">{c.rankLabel}</span>
+                    <span className="whitespace-nowrap text-xs font-bold">{c.rankLabel}</span>
                     <span className="text-2xl font-black leading-none">{run.rank}</span>
                   </div>
                 )}
               </div>
 
               {/* Clean flat stat row (no nested bordered cards) */}
-              <div className="mt-4 grid grid-cols-3 gap-2 border-y border-fleet-rim py-3 text-center tabular-nums">
+              <div className="mt-3 grid grid-cols-2 gap-2 border-y border-fleet-rim py-2.5 text-center tabular-nums">
                 <div>
                   <div className="text-xs font-semibold text-fleet-dim">{c.scoreLabel}</div>
                   <div className="mt-0.5 text-lg font-black text-fleet-ink">
@@ -717,57 +761,38 @@ export default function OrbitFleet({ locale }: { locale: string }) {
                     ))}
                   </div>
                 </div>
-                <div>
-                  <div className="text-xs font-semibold text-fleet-dim">{c.shipsUnit(run.ships.toLocaleString(lang))}</div>
-                  <div className="mt-0.5 text-xs font-bold text-fleet-mint">
-                    {run.beltFormed ? c.beltStatusFormed : c.beltStatusFailed}
-                  </div>
-                </div>
               </div>
 
               {run.phase === 'belt_formed' && spec.stage === STAR_FLEET_STAGE_COUNT && (
-                <p className="mt-3 text-center text-xs font-bold text-fleet-gold">{c.allClearedNote}</p>
+                <p className="mt-2 text-center text-xs font-bold text-fleet-gold">{c.allClearedNote}</p>
               )}
 
-              {/* Challenge Link + Result Card Share Actions */}
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <button type="button" className={secondaryBtn} onClick={handleCopyChallenge}>
-                  <Link2 className="size-4 text-fleet-cyan" />
-                  <span>{challengeCopied ? c.challengeCopied : c.challengeLinkBtn}</span>
+              {run.phase === 'belt_formed' && spec.stage < STAR_FLEET_STAGE_COUNT && (
+                <button type="button" className={`${primaryBtn} mt-3 w-full`} onClick={() => launchStage(spec.stage + 1, freshFleetSeed())}>
+                  <Play className="size-4" />
+                  {c.nextStageBtn} ({c.stageLabel(spec.stage + 1)})
                 </button>
-                <button type="button" className={secondaryBtn} onClick={handleCopyResultCard}>
-                  <Share2 className="size-4 text-fleet-gold" />
-                  <span>{cardCopied ? c.resultCardCopied : c.resultCardBtn}</span>
-                </button>
-              </div>
-
-              {/* Progression Actions */}
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {run.phase === 'belt_formed' && spec.stage < STAR_FLEET_STAGE_COUNT && (
-                  <button
-                    type="button"
-                    className={`${primaryBtn} flex-1`}
-                    onClick={() => launchStage(spec.stage + 1, freshFleetSeed())}
-                  >
-                    <Play className="size-4" />
-                    {c.nextStageBtn} ({c.stageLabel(spec.stage + 1)})
-                  </button>
-                )}
+              )}
+              <div className="mt-2 grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  className={run.phase === 'failed' ? `${primaryBtn} flex-1` : secondaryBtn}
+                  className={`${run.phase === 'failed' ? primaryBtn : secondaryBtn} ${resultBtn}`}
                   onClick={() => launchStage(spec.stage, spec.seed)}
                 >
-                  <RotateCcw className="size-4" />
+                  <RotateCcw className="size-4 shrink-0" />
                   {c.retrySameBtn}
                 </button>
-                <button
-                  type="button"
-                  className={secondaryBtn}
-                  onClick={() => launchStage(spec.stage, freshFleetSeed())}
-                >
-                  <Shuffle className="size-4" />
+                <button type="button" className={`${secondaryBtn} ${resultBtn}`} onClick={() => launchStage(spec.stage, freshFleetSeed())}>
+                  <Shuffle className="size-4 shrink-0" />
                   {c.newBoard}
+                </button>
+                <button type="button" className={`${secondaryBtn} ${resultBtn}`} onClick={handleCopyChallenge}>
+                  <Link2 className="size-4 shrink-0 text-fleet-cyan" />
+                  {challengeCopied ? c.challengeCopied : c.challengeLinkBtn}
+                </button>
+                <button type="button" className={`${secondaryBtn} ${resultBtn}`} onClick={handleCopyResultCard}>
+                  <Share2 className="size-4 shrink-0 text-fleet-gold" />
+                  {cardCopied ? c.resultCardCopied : c.resultCardBtn}
                 </button>
               </div>
             </div>
@@ -775,134 +800,58 @@ export default function OrbitFleet({ locale }: { locale: string }) {
         )}
       </div>
 
-      {/* Tactical Command Deck below 3D Stage (clean single-layer bar, zero card-in-card) */}
       {view === 'play' && (
-        <div className={`${panelSurface} p-3 sm:p-4`}>
-          {/* Status Strip: Ring Progress + Hull + Remaining Pulses + Hint */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-3 font-bold tabular-nums">
-              <span className="inline-flex items-center gap-1 text-fleet-mint">
-                <Shield className="size-4" />
-                {c.hullLabel} {run.hull}/{run.maxHull}
-              </span>
-              <span className="inline-flex items-center gap-1 text-fleet-gold">
-                <Sparkles className="size-4" />
-                {c.pulsesLabel} {run.pulsesLeft}
-              </span>
-            </div>
-            <p className="text-xs font-medium text-fleet-dim" aria-live="polite">
-              {run.phase === 'belt_formed' ? c.hintBeltIntro : hintText}
-            </p>
+        <div className={`orbit-fleet-deck ${panelSurface} px-3 py-2.5 sm:px-4 ${isImmersive ? 'rounded-none border-x-0 border-b-0' : ''}`}>
+          <div className="flex items-center gap-4 text-sm font-black tabular-nums">
+            <span className="inline-flex items-center gap-1 text-fleet-gold">
+              <Hourglass className="size-4" />
+              {c.turnsLabel} {run.pulsesLeft}
+              {route && <span className="text-fleet-dim">→ {Math.max(0, run.pulsesLeft - route.turns)}</span>}
+            </span>
+            <span className="inline-flex items-center gap-1 text-fleet-mint">
+              <Shield className="size-4" />
+              {c.hullLabel} {run.hull}/{run.maxHull}
+            </span>
+            <span className={`ml-auto hidden text-xs sm:inline ${KIND[run.formation].text}`}>
+              {KIND[run.formation].glyph} {c.formations[run.formation]}
+            </span>
           </div>
-
-          <progress className="orbit-fleet-progress mt-2 w-full" max={100} value={pct} />
-
-          {/* Orbital Ring Sector Picker (all sectors readable at a glance on 375px & 1280px) */}
-          <div className="mt-3 grid grid-cols-4 gap-1.5 sm:grid-cols-6">
-            {spec.sectors.map((s) => {
-              const locked = run.locked[s.index] === true;
-              const hazard = !run.beltFormed && nowHazards.has(s.index);
-              const nextHaz = !run.beltFormed && !hazard && nextHazards.has(s.index);
-              const bonus = !run.beltFormed && !locked && !hazard && bonusIdx === s.index;
-              const active = !locked && selectedSector === s.index && run.phase === 'active';
-
-              let cls =
-                'flex min-h-11 flex-col items-center justify-center rounded-xl border px-2 py-1 text-xs font-bold transition-colors';
-              if (locked) cls += ' border-fleet-gold/70 bg-fleet-gold/20 text-fleet-gold';
-              else if (hazard) cls += ' border-fleet-ember bg-fleet-ember/20 text-fleet-ember';
-              else if (active) cls += ' border-fleet-cyan bg-fleet-cyan text-fleet-void';
-              else if (bonus) cls += ' border-fleet-mint bg-fleet-mint/15 text-fleet-mint';
-              else cls += ' border-fleet-rim bg-fleet-void/80 text-fleet-ink';
-
-              return (
-                <button
-                  key={s.index}
-                  type="button"
-                  disabled={locked || run.phase !== 'active'}
-                  onClick={() => {
-                    setSelectedSector(s.index);
-                    sfxRef.current?.select();
-                  }}
-                  className={cls}
-                >
-                  <span className="tabular-nums">
-                    #{s.index + 1} · {c.formationShort[s.preferredFormation]}
-                  </span>
-                  <span className="text-xs opacity-90">
-                    {locked
-                      ? c.sectorLocked
-                      : hazard
-                        ? c.sectorHazard
-                        : bonus
-                          ? c.sectorBonus
-                          : nextHaz
-                            ? c.sectorNextHazard
-                            : s.strictFormation
-                              ? c.sectorStrict
-                              : c.sectorLabel(s.index + 1)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Formation Stance + Primary Command Actions */}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-fleet-rim pt-3">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={c.formationTitle}>
-              {FORMATIONS.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  disabled={run.phase !== 'active'}
-                  onClick={() => executeAction({ type: 'formation', formation: f })}
-                  className={run.formation === f ? pillOn : pillOff}
-                >
-                  {c.formations[f]}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={run.phase !== 'active' || selectedIsLocked}
-                onClick={() => executeAction({ type: 'deploy', sector: selectedSector })}
-                className={primaryBtn}
-              >
-                <Orbit className="size-4" />
-                {c.deployBtn(selectedSector + 1)}
-                {selectedSpec?.strictFormation && run.formation !== selectedSpec.preferredFormation
-                  ? ` (${c.formationShort[selectedSpec.preferredFormation]})`
-                  : selectedIsHazard
-                    ? ` · ${c.sectorHazard}`
-                    : ''}
+          <p
+            className={`mt-1 flex min-h-9 items-center text-xs font-semibold leading-snug sm:min-h-6 ${route && route.hits.length + route.bursts.length > 0 ? 'text-fleet-ember' : 'text-fleet-ink'}`}
+            aria-live="polite"
+          >
+            {routeNote ?? hintText}
+          </p>
+          <div className={`orbit-fleet-keys mt-1.5 flex items-stretch gap-2 ${run.phase !== 'active' && !flying ? 'invisible' : ''}`}>
+            <button
+              type="button"
+              disabled={!route || flying || run.phase !== 'active'}
+              onClick={() => route && goRoute(route)}
+              className={`${primaryBtn} min-w-0 flex-1 whitespace-nowrap px-2`}
+            >
+              <Rocket className="size-4 shrink-0" />
+              {route ? c.launch(route.turns) : c.pickFirst}
+            </button>
+            {otherRoute && (
+              <button type="button" disabled={flying} onClick={flipRoute} className={`${secondaryBtn} shrink-0 whitespace-nowrap px-3 text-xs`}>
+                <Repeat className="hidden size-4 shrink-0 sm:block" />
+                {c.otherWay(otherRoute.turns)}
               </button>
+            )}
+            {!route && (
               <button
                 type="button"
-                disabled={run.phase !== 'active'}
+                disabled={flying || run.phase !== 'active'}
                 onClick={() => executeAction({ type: 'stabilize' })}
-                className={secondaryBtn}
+                className={`${secondaryBtn} shrink-0 whitespace-nowrap px-3 text-xs`}
               >
-                <Shield className="size-4 text-fleet-mint" />
-                {c.stabilizeBtn}
+                <Hourglass className="hidden size-4 shrink-0 text-fleet-mint sm:block" />
+                {c.wait}
               </button>
-              <button
-                type="button"
-                className={iconBtn}
-                onClick={() => launchStage(spec.stage, spec.seed)}
-                aria-label={c.restart}
-              >
-                <RotateCcw className="size-4" />
-              </button>
-              <button
-                type="button"
-                className={iconBtn}
-                onClick={() => launchStage(spec.stage, freshFleetSeed())}
-                aria-label={c.newBoard}
-              >
-                <Shuffle className="size-4" />
-              </button>
-            </div>
+            )}
+            <button type="button" className={iconBtn} onClick={() => launchStage(spec.stage, spec.seed)} aria-label={c.restart}>
+              <RotateCcw className="size-4" />
+            </button>
           </div>
         </div>
       )}

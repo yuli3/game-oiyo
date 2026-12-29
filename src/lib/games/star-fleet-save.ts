@@ -66,8 +66,7 @@ function parseSavedRun(raw: unknown): StarFleetSavedRun | null {
   if (stage === null || seed === null) return null;
   if (!Array.isArray(r.actions) || r.actions.length > MAX_ACTIONS || !r.actions.every(isFleetAction)) return null;
   const actions: FleetAction[] = r.actions.map((a) => {
-    if (a.type === 'formation') return { type: 'formation', formation: a.formation };
-    if (a.type === 'deploy') return { type: 'deploy', sector: a.sector };
+    if (a.type === 'deploy') return { type: 'deploy', sector: a.sector, dir: a.dir };
     return { type: 'stabilize' };
   });
   return { stage, seed: normalizeSeed(seed), actions };

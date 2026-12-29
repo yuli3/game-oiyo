@@ -12,7 +12,8 @@ import {
   evaluateDebrisPosition,
   generateDebrisField,
   generateStarFleetStage,
-  hazardsAtPulse,
+  createSeededRng,
+  previewRoute,
   replayFleetActions,
   ringCompletionRatio,
   selectFleetLod,
@@ -29,12 +30,12 @@ describe('star-fleet core rules, camera, and LOD', () => {
     const s12 = generateStarFleetStage(12, 100101);
 
     expect(s1a).toEqual(s1b);
-    expect(s1a.sectors.map((s) => s.preferredFormation)).not.toEqual(s1c.sectors.map((s) => s.preferredFormation));
+    expect({ ...s1a, seed: 0 }).not.toEqual({ ...s1c, seed: 0 });
 
     expect(s1a.sectorCount).toBeLessThan(s12.sectorCount);
     expect(s1a.targetShips).toBeLessThan(s12.targetShips);
     expect(s12.targetShips).toBe(STAR_FLEET_MAX_SHIPS);
-    expect(s1a.hazardCount).toBeLessThan(s12.hazardCount);
+    expect(s1a.storms.length).toBeLessThan(s12.storms.length);
     expect(STAR_FLEET_STAGE_COUNT).toBeGreaterThanOrEqual(10);
   });
 
@@ -54,15 +55,43 @@ describe('star-fleet core rules, camera, and LOD', () => {
     expect(replayed).toEqual(run);
   });
 
-  it('penalizes deploying directly into a telegraphed hazard arc', () => {
-    const spec = generateStarFleetStage(3, 555111);
-    const run0 = startStarFleetRun(spec);
-    const hazardSector = hazardsAtPulse(spec, 0)[0]!;
-    const after = applyFleetAction(spec, run0, { type: 'deploy', sector: hazardSector });
+  it('미리보기가 실제 결과와 언제나 같다: 턴, 폭풍 피해, 기한을 넘긴 칸', () => {
+    for (let k = 0; k < 40; k += 1) {
+      const spec = generateStarFleetStage(4 + (k % 9), 5000 + k * 311);
+      const rng = createSeededRng(k);
+      let run = startStarFleetRun(spec);
+      while (run.phase === 'active') {
+        const open = spec.sectors.filter((s) => !run.locked[s.index]);
+        const sector = open[Math.floor(rng() * open.length)]!.index;
+        const dir = rng() < 0.5 ? 1 : -1;
+        const route = previewRoute(spec, run, sector, dir)!;
+        const next = applyFleetAction(spec, run, { type: 'deploy', sector, dir });
+        expect(next.pulse - run.pulse).toBe(route.turns);
+        expect(next.damageTaken - run.damageTaken).toBe(route.hits.length + route.bursts.length);
+        expect(next.locked[sector]).toBe(true);
+        run = next;
+      }
+    }
+  });
 
-    expect(after.hull).toBeLessThan(run0.hull);
-    expect(after.locked[hazardSector]).toBe(false);
-    expect(after.lastEvent).toBe('hazard_hit');
+  it('대형이 다르면 1턴이 더 들고, 잠근 칸 위에서는 폭풍을 맞지 않는다', () => {
+    const spec = generateStarFleetStage(6, 90210);
+    const run = startStarFleetRun(spec);
+    for (const s of spec.sectors) {
+      const r = previewRoute(spec, run, s.index, 1);
+      if (!r) continue;
+      expect(r.turns).toBe(r.steps + (s.preferredFormation === run.formation ? 0 : 1));
+    }
+    const sheltered = { ...run, locked: run.locked.map((_, i) => i !== (spec.startSector + spec.sectorCount - 1) % spec.sectorCount) };
+    const last = (spec.startSector + spec.sectorCount - 1) % spec.sectorCount;
+    expect(previewRoute(spec, sheltered, last, 1)!.hits.every((h) => h === last)).toBe(true);
+  });
+
+  it('기다리면 1턴을 쓰고 내구를 1 고치며 최대치를 넘지 않는다', () => {
+    const spec = generateStarFleetStage(3, 1234);
+    const run = applyFleetAction(spec, { ...startStarFleetRun(spec), hull: 1 }, { type: 'stabilize' });
+    expect([run.hull, run.pulse]).toEqual([2, 1]);
+    expect(applyFleetAction(spec, startStarFleetRun(spec), { type: 'stabilize' }).hull).toBe(spec.maxHull);
   });
 
   it('provides a continuous monotonic camera from flagship close-up to full star system', () => {
@@ -94,7 +123,8 @@ describe('star-fleet core rules, camera, and LOD', () => {
 
     const midBatch = buildFleetLodBatch(shipBuf, count, cameraDistanceForZoom(0.45), true, clusterBuf);
     expect(midBatch.tier).toBe(1);
-    expect(midBatch.hullCount).toBe(count);
+    expect(midBatch.detailCount).toBe(1);
+    expect(midBatch.hullCount).toBe(count - 1);
     expect(midBatch.clusterCount).toBe(0);
 
     const farBatch = buildFleetLodBatch(shipBuf, count, cameraDistanceForZoom(0.95), true, clusterBuf);

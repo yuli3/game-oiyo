@@ -4,13 +4,8 @@
  * fracture -> satellite belt transition, continuous close-to-star-system camera
  * math, and distance-based LOD fleet clustering.
  *
- * Scope (per astra-sandboxes.md + N3 brief):
- * - Fleet formation movement (equatorial / polar / cross)
- * - Orbital ring completion across 12 escalating randomized stages
- * - Planetary breakup into a reorganized satellite debris belt on ring closure
- * - Continuous seamless zoom from flagship close-up to full star-system overview
- * - Far-distance cluster batching so mobile stays smooth with 3,000+ ships
- * - Out of scope: star collapse and nebula formation.
+ * 규칙 한 줄: 함대를 고리의 빈 칸으로 보내 모두 잠그면 행성이 갈라져 위성 띠가 된다.
+ * 한 칸에 1턴, 대형이 다르면 1턴 더. 폭풍은 정해진 방향으로 돌고, 잠근 칸 위는 안전하다.
  */
 
 export const STAR_FLEET_STAGE_COUNT = 12;
@@ -30,9 +25,17 @@ export type FleetFailReason = 'hull_breach' | 'out_of_pulses';
 export interface RingSectorSpec {
   readonly index: number;
   readonly angleRad: number;
+  /** 이 칸을 잠그려면 함대가 갖춰야 하는 대형. 다르면 떠나기 전에 1턴을 들여 바꾼다. */
   readonly preferredFormation: FormationKind;
-  /** When true (Chapter 2+), wrong formation bounces off the resonance gate. */
-  readonly strictFormation: boolean;
+  /** 이 턴까지 잠그지 못하면 칸이 터져 내구가 1 준다. null이면 기한이 없다. */
+  readonly deadline: number | null;
+}
+
+/** 고리를 따라 도는 폭풍. `every`턴마다 `dir` 방향으로 한 칸 움직인다. */
+export interface StormSpec {
+  readonly start: number;
+  readonly dir: 1 | -1;
+  readonly every: 1 | 2;
 }
 
 export interface StarFleetStageSpec {
@@ -44,37 +47,37 @@ export interface StarFleetStageSpec {
   readonly planetPalette: 0 | 1 | 2 | 3; // oceanic, desert-terracotta, ice-slate, volcanic-amber
   readonly ringRadius: number;
   readonly sectorCount: number;
+  /** 처음부터 잠겨 있는 모항 칸. 함대는 여기서 출발한다. */
+  readonly startSector: number;
   readonly initialShips: number;
   readonly targetShips: number;
   readonly maxHull: number;
+  /** 폭풍을 한 번도 맞지 않고 고리를 닫는 가장 적은 턴 수(전수 탐색으로 구한 값). */
+  readonly par: number;
   readonly maxPulses: number;
-  readonly hazardCount: number;
+  readonly storms: readonly StormSpec[];
   readonly sectors: readonly RingSectorSpec[];
-  /**
-   * Precomputed hazard sector indices for each pulse `p` (`0..maxPulses+8`).
-   * Guaranteed to leave at least one safe sector every pulse so every seed is fair.
-   */
-  readonly hazardSchedule: readonly (readonly number[])[];
-  /** Optional overcharge sector per pulse that grants +1 pulse refund on harmonic lock. */
-  readonly bonusSchedule: readonly number[];
 }
 
 export type FleetAction =
-  | { readonly type: 'formation'; readonly formation: FormationKind }
-  | { readonly type: 'deploy'; readonly sector: number }
+  | { readonly type: 'deploy'; readonly sector: number; readonly dir: 1 | -1 }
   | { readonly type: 'stabilize' };
 
-export type FleetLastEvent =
-  | 'ready'
-  | 'formation_shift'
-  | 'sector_locked'
-  | 'harmonic_lock'
-  | 'overcharge_lock'
-  | 'hazard_hit'
-  | 'mismatch_bounce'
-  | 'stabilized'
-  | 'ring_complete'
-  | 'failed';
+export type FleetLastEvent = 'ready' | 'sector_locked' | 'storm_hit' | 'sector_burst' | 'stabilized' | 'ring_complete' | 'failed';
+
+/** 한 번의 비행: 화면이 그대로 따라 움직이고, 출발 전 미리보기로도 쓴다. */
+export interface FleetRoute {
+  readonly from: number;
+  readonly to: number;
+  readonly dir: 1 | -1;
+  readonly steps: number;
+  readonly refit: boolean;
+  readonly turns: number;
+  /** 지나가다 폭풍을 만나는 칸 번호. */
+  readonly hits: readonly number[];
+  /** 이 비행이 끝나기 전에 기한이 지나 터지는 칸. */
+  readonly bursts: readonly number[];
+}
 
 export interface StarFleetRun {
   readonly stage: number;
@@ -83,13 +86,13 @@ export interface StarFleetRun {
   readonly pulsesLeft: number;
   readonly hull: number;
   readonly maxHull: number;
+  readonly position: number;
   readonly formation: FormationKind;
   readonly locked: readonly boolean[];
+  readonly burst: readonly boolean[];
   readonly lockedFormation: readonly (FormationKind | null)[];
   readonly ships: number;
-  readonly harmonicLocks: number;
   readonly damageTaken: number;
-  readonly stabilizedCount: number;
   readonly phase: FleetPhase;
   readonly failReason: FleetFailReason | null;
   readonly beltFormed: boolean;
@@ -97,7 +100,7 @@ export interface StarFleetRun {
   readonly rank: FleetRank;
   readonly stars: 0 | 1 | 2 | 3;
   readonly lastEvent: FleetLastEvent;
-  readonly lastSector: number | null;
+  readonly lastRoute: FleetRoute | null;
   readonly actions: readonly FleetAction[];
 }
 
@@ -123,34 +126,31 @@ export function freshFleetSeed(now = Date.now(), random = Math.random): number {
   return normalizeSeed(mixed + 100001);
 }
 
-/** Stage difficulty table: escalates smoothly across 3 chapters (12 stages). */
 interface StageCurve {
-  readonly chapter: 0 | 1 | 2;
-  readonly sectorCount: number;
-  readonly initialShips: number;
-  readonly targetShips: number;
-  readonly maxHull: number;
-  readonly pulseMargin: number;
-  readonly hazardCount: number;
-  readonly strictRatio: number;
+  readonly sectors: number;
+  readonly kinds: 1 | 2 | 3;
+  readonly slowStorms: number;
+  readonly fastStorms: number;
+  readonly deadlines: number;
+  readonly slack: number;
+  readonly hull: number;
+  readonly ships: number;
 }
 
+/** 단계마다 요소가 하나씩 늘어난다: 폭풍 → 대형 두 가지 → 빠른 폭풍 → 대형 세 가지와 기한 칸 → 여유 턴 축소. */
 const STAGE_CURVE: readonly StageCurve[] = [
-  // Chapter 1: Vanguard Orbit (전초 궤도)
-  { chapter: 0, sectorCount: 4, initialShips: 120, targetShips: 320, maxHull: 4, pulseMargin: 4, hazardCount: 1, strictRatio: 0 },
-  { chapter: 0, sectorCount: 5, initialShips: 180, targetShips: 480, maxHull: 4, pulseMargin: 4, hazardCount: 1, strictRatio: 0 },
-  { chapter: 0, sectorCount: 6, initialShips: 240, targetShips: 680, maxHull: 4, pulseMargin: 4, hazardCount: 2, strictRatio: 0 },
-  { chapter: 0, sectorCount: 6, initialShips: 320, targetShips: 900, maxHull: 4, pulseMargin: 4, hazardCount: 2, strictRatio: 0.34 },
-  // Chapter 2: Resonance Ring (공명 포위망)
-  { chapter: 1, sectorCount: 7, initialShips: 420, targetShips: 1180, maxHull: 4, pulseMargin: 4, hazardCount: 2, strictRatio: 0.5 },
-  { chapter: 1, sectorCount: 8, initialShips: 540, targetShips: 1480, maxHull: 3, pulseMargin: 4, hazardCount: 3, strictRatio: 0.65 },
-  { chapter: 1, sectorCount: 8, initialShips: 680, targetShips: 1760, maxHull: 3, pulseMargin: 4, hazardCount: 3, strictRatio: 0.75 },
-  { chapter: 1, sectorCount: 9, initialShips: 820, targetShips: 2040, maxHull: 3, pulseMargin: 4, hazardCount: 4, strictRatio: 0.8 },
-  // Chapter 3: System Armada (성계 대함대)
-  { chapter: 2, sectorCount: 10, initialShips: 960, targetShips: 2360, maxHull: 3, pulseMargin: 4, hazardCount: 4, strictRatio: 0.9 },
-  { chapter: 2, sectorCount: 10, initialShips: 1120, targetShips: 2680, maxHull: 3, pulseMargin: 3, hazardCount: 5, strictRatio: 1.0 },
-  { chapter: 2, sectorCount: 11, initialShips: 1280, targetShips: 2940, maxHull: 3, pulseMargin: 3, hazardCount: 5, strictRatio: 1.0 },
-  { chapter: 2, sectorCount: 12, initialShips: 1440, targetShips: 3200, maxHull: 3, pulseMargin: 3, hazardCount: 6, strictRatio: 1.0 },
+  { sectors: 5, kinds: 1, slowStorms: 1, fastStorms: 0, deadlines: 0, slack: 4, hull: 3, ships: 320 },
+  { sectors: 6, kinds: 2, slowStorms: 1, fastStorms: 0, deadlines: 0, slack: 4, hull: 3, ships: 480 },
+  { sectors: 7, kinds: 2, slowStorms: 1, fastStorms: 1, deadlines: 0, slack: 4, hull: 3, ships: 680 },
+  { sectors: 7, kinds: 2, slowStorms: 1, fastStorms: 1, deadlines: 1, slack: 3, hull: 3, ships: 900 },
+  { sectors: 8, kinds: 3, slowStorms: 2, fastStorms: 0, deadlines: 1, slack: 3, hull: 3, ships: 1180 },
+  { sectors: 8, kinds: 3, slowStorms: 1, fastStorms: 1, deadlines: 1, slack: 3, hull: 3, ships: 1480 },
+  { sectors: 9, kinds: 3, slowStorms: 1, fastStorms: 2, deadlines: 1, slack: 3, hull: 3, ships: 1760 },
+  { sectors: 9, kinds: 3, slowStorms: 1, fastStorms: 2, deadlines: 2, slack: 3, hull: 3, ships: 2040 },
+  { sectors: 10, kinds: 3, slowStorms: 2, fastStorms: 1, deadlines: 2, slack: 3, hull: 3, ships: 2360 },
+  { sectors: 10, kinds: 3, slowStorms: 1, fastStorms: 2, deadlines: 2, slack: 3, hull: 2, ships: 2680 },
+  { sectors: 11, kinds: 3, slowStorms: 2, fastStorms: 2, deadlines: 2, slack: 2, hull: 2, ships: 2940 },
+  { sectors: 12, kinds: 3, slowStorms: 2, fastStorms: 2, deadlines: 3, slack: 2, hull: 2, ships: 3200 },
 ];
 
 export function clampStage(stage: number): number {
@@ -158,123 +158,220 @@ export function clampStage(stage: number): number {
   return Math.max(1, Math.min(STAR_FLEET_STAGE_COUNT, Math.round(stage)));
 }
 
+type RuleBoard = Pick<StarFleetStageSpec, 'sectorCount' | 'startSector' | 'storms' | 'sectors'>;
+
+function stormSectorAt(storm: StormSpec, turn: number, n: number): number {
+  const moved = storm.start + storm.dir * Math.floor(turn / storm.every);
+  return ((moved % n) + n) % n;
+}
+
+/** `turn`번째 턴에 폭풍이 덮고 있는 칸들(중복 없음, 오름차순). */
+export function hazardsAtPulse(spec: Pick<StarFleetStageSpec, 'sectorCount' | 'storms'>, turn: number): readonly number[] {
+  return [...new Set(spec.storms.map((s) => stormSectorAt(s, turn, spec.sectorCount)))].sort((a, b) => a - b);
+}
+
+function chapterOf(stage: number): 0 | 1 | 2 {
+  return stage <= 4 ? 0 : stage <= 8 ? 1 : 2;
+}
+
+interface BestPlan {
+  readonly turns: number;
+  readonly actions: readonly FleetAction[];
+}
+
 /**
- * Generates a deterministic, guaranteed-solvable orbital encirclement stage
- * from `(stage, seed)`. Every new seed randomizes formation patterns, planet
- * characteristics, hazard sweep phases, and overcharge resonance windows.
+ * 폭풍을 맞지 않고 기한도 지키면서 고리를 닫는 가장 빠른 순서를 전수 탐색으로 구한다.
+ * 함대는 늘 잠긴(안전한) 칸에서 쉬므로, 같은 상태라면 먼저 도착한 쪽이 항상 낫다.
  */
+function findBestPlan(board: RuleBoard): BestPlan | null {
+  const n = board.sectorCount;
+  const full = (1 << n) - 1;
+  const size = (full + 1) * n;
+  const time = new Int16Array(size).fill(-1);
+  const prev = new Int32Array(size).fill(-1);
+  const via = new Int8Array(size); // dir * (기다린 턴 + 1)
+  const horizon = 96;
+  const storm = new Uint8Array((horizon + 1) * n);
+  for (let t = 0; t <= horizon; t += 1) for (const s of hazardsAtPulse(board, t)) storm[t * n + s] = 1;
+  const kinds = board.sectors.map((s) => FORMATIONS.indexOf(s.preferredFormation));
+  const limits = board.sectors.map((s) => s.deadline ?? 999);
+
+  time[(1 << board.startSector) * n + board.startSector] = 0;
+  for (let mask = 1; mask < full; mask += 1) {
+    for (let pos = 0; pos < n; pos += 1) {
+      const id = mask * n + pos;
+      const t0 = time[id]!;
+      if (t0 < 0) continue;
+      let limit = 999;
+      for (let s = 0; s < n; s += 1) if (!(mask & (1 << s))) limit = Math.min(limit, limits[s]!);
+      for (let to = 0; to < n; to += 1) {
+        if (mask & (1 << to)) continue;
+        const refit = kinds[pos] === kinds[to] ? 0 : 1;
+        for (const dir of [1, -1] as const) {
+          const steps = (((to - pos) * dir) % n + n) % n;
+          for (let wait = 0; wait < 9; wait += 1) {
+            const depart = t0 + wait + refit;
+            const arrive = depart + steps;
+            if (arrive > horizon || arrive > limit) break;
+            let clear = true;
+            for (let k = 1, at = pos; k <= steps; k += 1) {
+              at = (at + dir + n) % n;
+              if (!(mask & (1 << at)) && storm[(depart + k) * n + at]) { clear = false; break; }
+            }
+            if (!clear) continue;
+            const nid = (mask | (1 << to)) * n + to;
+            if (time[nid]! < 0 || arrive < time[nid]!) {
+              time[nid] = arrive;
+              prev[nid] = id;
+              via[nid] = dir * (wait + 1);
+            }
+            break;
+          }
+        }
+      }
+    }
+  }
+  let bestId = -1;
+  for (let pos = 0; pos < n; pos += 1) {
+    const id = full * n + pos;
+    if (time[id]! >= 0 && (bestId < 0 || time[id]! < time[bestId]!)) bestId = id;
+  }
+  if (bestId < 0) return null;
+  const actions: FleetAction[] = [];
+  for (let id = bestId; prev[id]! >= 0; id = prev[id]!) {
+    const v = via[id]!;
+    actions.push({ type: 'deploy', sector: id % n, dir: v > 0 ? 1 : -1 });
+    for (let w = 1; w < Math.abs(v); w += 1) actions.push({ type: 'stabilize' });
+  }
+  return { turns: time[bestId]!, actions: actions.reverse() };
+}
+
+/** 눈앞의 가장 싼 칸만 고르는 사람이 쓰는 턴 수. 판이 너무 뻔한지 재는 데만 쓴다. */
+function greedyTurns(board: RuleBoard): number {
+  const n = board.sectorCount;
+  let mask = 1 << board.startSector;
+  let pos = board.startSector;
+  let t = 0;
+  while (mask !== (1 << n) - 1 && t < 90) {
+    let pick: { to: number; cost: number } | null = null;
+    for (let to = 0; to < n; to += 1) {
+      if (mask & (1 << to)) continue;
+      const refit = board.sectors[pos]!.preferredFormation === board.sectors[to]!.preferredFormation ? 0 : 1;
+      for (const dir of [1, -1]) {
+        const steps = (((to - pos) * dir) % n + n) % n;
+        let clear = true;
+        for (let k = 1, at = pos; k <= steps; k += 1) {
+          at = (at + dir + n) % n;
+          if (!(mask & (1 << at)) && hazardsAtPulse(board, t + refit + k).includes(at)) clear = false;
+        }
+        if (clear && (!pick || steps + refit < pick.cost)) pick = { to, cost: steps + refit };
+      }
+    }
+    if (!pick) { t += 1; continue; }
+    t += pick.cost;
+    pos = pick.to;
+    mask |= 1 << pos;
+  }
+  return t;
+}
+
+/** `(stage, seed)`마다 같은 판을 만든다. 풀 수 있고, 뒤로 갈수록 뻔하지 않은 판만 고른다. */
 export function generateStarFleetStage(stageInput: number, seedInput: number): StarFleetStageSpec {
   const stage = clampStage(stageInput);
   const seed = normalizeSeed(seedInput);
   const curve = STAGE_CURVE[stage - 1]!;
+  const n = curve.sectors;
   const rng = createSeededRng((seed * 2654435761) ^ (stage * 40503));
+  const pick = (k: number) => Math.floor(rng() * k);
 
-  const sectors: RingSectorSpec[] = [];
-  const strictCount = Math.round(curve.sectorCount * curve.strictRatio);
-  const strictIndices = new Set<number>();
-  const pool = Array.from({ length: curve.sectorCount }, (_, i) => i);
-  for (let i = pool.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1));
-    [pool[i], pool[j]] = [pool[j]!, pool[i]!];
-  }
-  for (let i = 0; i < strictCount; i += 1) strictIndices.add(pool[i]!);
-
-  for (let i = 0; i < curve.sectorCount; i += 1) {
-    const angleRad = (i / curve.sectorCount) * Math.PI * 2;
-    const preferredFormation = FORMATIONS[Math.floor(rng() * FORMATIONS.length)]!;
-    sectors.push({
-      index: i,
-      angleRad,
-      preferredFormation,
-      strictFormation: strictIndices.has(i),
-    });
-  }
-
-  const maxPulses = curve.sectorCount + curve.pulseMargin;
-  const scheduleLen = maxPulses + 12;
-  const hazardSchedule: number[][] = [];
-  const bonusSchedule: number[] = [];
-
-  // Two drifting shear fronts ensure hazards rotate predictably (readable!) while
-  // changing every run based on seed and leaving safe windows every pulse.
-  let frontA = Math.floor(rng() * curve.sectorCount);
-  let frontB = (frontA + Math.floor(curve.sectorCount / 2)) % curve.sectorCount;
-  const stepA = rng() < 0.5 ? 1 : curve.sectorCount - 1;
-  const stepB = rng() < 0.5 ? 2 : curve.sectorCount - 2;
-
-  for (let p = 0; p < scheduleLen; p += 1) {
-    const hazards = new Set<number>();
-    const cappedHazards = Math.min(curve.hazardCount, curve.sectorCount - 2);
-    for (let h = 0; h < cappedHazards; h += 1) {
-      const origin = h % 2 === 0 ? frontA : frontB;
-      const offset = Math.floor(h / 2);
-      hazards.add((origin + offset) % curve.sectorCount);
+  let chosen: { board: RuleBoard; par: number } | null = null;
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const kindShift = pick(3);
+    const kinds = Array.from({ length: n }, (_, i) => FORMATIONS[(kindShift + (i % curve.kinds)) % 3]!);
+    for (let i = n - 1; i > 0; i -= 1) {
+      const j = pick(i + 1);
+      [kinds[i], kinds[j]] = [kinds[j]!, kinds[i]!];
     }
-    const sorted = [...hazards].sort((a, b) => a - b);
-    hazardSchedule.push(sorted);
-
-    // Pick a bonus resonance sector among the non-hazard sectors for this pulse.
-    const safe = [];
-    for (let s = 0; s < curve.sectorCount; s += 1) {
-      if (!hazards.has(s)) safe.push(s);
+    const startSector = pick(n);
+    const storms: StormSpec[] = [];
+    for (let i = 0; i < curve.slowStorms + curve.fastStorms; i += 1) {
+      storms.push({
+        start: (startSector + 2 + pick(n - 3)) % n,
+        dir: rng() < 0.5 ? 1 : -1,
+        every: i < curve.slowStorms ? 2 : 1,
+      });
     }
-    const bonusSector = safe[Math.floor(rng() * safe.length)] ?? 0;
-    bonusSchedule.push(bonusSector);
+    const makeSectors = (deadlines: ReadonlyMap<number, number>): RingSectorSpec[] =>
+      kinds.map((preferredFormation, index) => ({
+        index,
+        angleRad: (index / n) * Math.PI * 2,
+        preferredFormation,
+        deadline: deadlines.get(index) ?? null,
+      }));
 
-    frontA = (frontA + stepA) % curve.sectorCount;
-    frontB = (frontB + stepB + (p % 3 === 0 ? 1 : 0)) % curve.sectorCount;
+    let board: RuleBoard = { sectorCount: n, startSector, storms, sectors: makeSectors(new Map()) };
+    let plan = findBestPlan(board);
+    if (!plan) continue;
+    if (curve.deadlines > 0) {
+      // 기한은 실제로 풀리는 순서에서 뽑아, 언제나 지킬 수 있으면서 순서를 고민하게 만든다.
+      const arrivals: { sector: number; at: number }[] = [];
+      let run = startStarFleetRun({ ...board, stage, seed } as StarFleetStageSpec);
+      for (const action of plan.actions) {
+        run = stepFleet(board, run, action);
+        if (action.type === 'deploy') arrivals.push({ sector: action.sector, at: run.pulse });
+      }
+      const limits = new Map<number, number>();
+      const usable = arrivals.slice(1, Math.max(2, Math.ceil(arrivals.length * 0.75)));
+      while (limits.size < curve.deadlines && usable.length > 0) {
+        const [a] = usable.splice(pick(usable.length), 1);
+        limits.set(a!.sector, a!.at + 1);
+      }
+      board = { ...board, sectors: makeSectors(limits) };
+      plan = findBestPlan(board);
+      if (!plan) continue;
+    }
+    const gap = greedyTurns(board) - plan.turns;
+    const wanted = stage <= 2 ? 0 : stage <= 6 ? 1 : 2;
+    if (!chosen || gap >= wanted) chosen = { board, par: plan.turns };
+    if (gap >= wanted) break;
   }
+  const { board, par } = chosen!;
 
-  const planetPalette = ((stage - 1 + Math.floor(rng() * 4)) % 4) as 0 | 1 | 2 | 3;
+  const planetPalette = ((stage - 1 + pick(4)) % 4) as 0 | 1 | 2 | 3;
   const planetRadius = 11 + (stage % 3) * 0.8 + rng() * 0.9;
-  const planetTiltRad = 0.14 + rng() * 0.34;
-  const ringRadius = planetRadius * (2.15 + rng() * 0.25);
-
   return {
+    ...board,
     stage,
-    chapter: curve.chapter,
+    chapter: chapterOf(stage),
     seed,
     planetRadius,
-    planetTiltRad,
+    planetTiltRad: 0.06 + rng() * 0.16,
     planetPalette,
-    ringRadius,
-    sectorCount: curve.sectorCount,
-    initialShips: curve.initialShips,
-    targetShips: curve.targetShips,
-    maxHull: curve.maxHull,
-    maxPulses,
-    hazardCount: curve.hazardCount,
-    sectors,
-    hazardSchedule,
-    bonusSchedule,
+    ringRadius: planetRadius * (2.15 + rng() * 0.2),
+    initialShips: Math.round(curve.ships * 0.4),
+    targetShips: curve.ships,
+    maxHull: curve.hull,
+    par,
+    maxPulses: par + curve.slack,
   };
 }
 
-export function hazardsAtPulse(spec: StarFleetStageSpec, pulse: number): readonly number[] {
-  const idx = Math.max(0, Math.min(spec.hazardSchedule.length - 1, pulse));
-  return spec.hazardSchedule[idx]!;
-}
-
-export function bonusSectorAtPulse(spec: StarFleetStageSpec, pulse: number): number {
-  const idx = Math.max(0, Math.min(spec.bonusSchedule.length - 1, pulse));
-  return spec.bonusSchedule[idx]!;
-}
-
 export function startStarFleetRun(spec: StarFleetStageSpec): StarFleetRun {
+  const home = spec.sectors[spec.startSector]!;
   return {
     stage: spec.stage,
     seed: spec.seed,
     pulse: 0,
-    pulsesLeft: spec.maxPulses,
-    hull: spec.maxHull,
-    maxHull: spec.maxHull,
-    formation: spec.sectors[0]?.preferredFormation ?? 'equatorial',
-    locked: Array(spec.sectorCount).fill(false),
-    lockedFormation: Array(spec.sectorCount).fill(null),
-    ships: spec.initialShips,
-    harmonicLocks: 0,
+    pulsesLeft: spec.maxPulses ?? 99,
+    hull: spec.maxHull ?? 9,
+    maxHull: spec.maxHull ?? 9,
+    position: spec.startSector,
+    formation: home.preferredFormation,
+    locked: spec.sectors.map((s) => s.index === spec.startSector),
+    burst: Array(spec.sectorCount).fill(false),
+    lockedFormation: spec.sectors.map((s) => (s.index === spec.startSector ? s.preferredFormation : null)),
+    ships: spec.initialShips ?? 0,
     damageTaken: 0,
-    stabilizedCount: 0,
     phase: 'active',
     failReason: null,
     beltFormed: false,
@@ -282,7 +379,7 @@ export function startStarFleetRun(spec: StarFleetStageSpec): StarFleetRun {
     rank: 'C',
     stars: 0,
     lastEvent: 'ready',
-    lastSector: null,
+    lastRoute: null,
     actions: [],
   };
 }
@@ -291,244 +388,128 @@ export function isFleetAction(v: unknown): v is FleetAction {
   if (!v || typeof v !== 'object') return false;
   const a = v as Record<string, unknown>;
   if (a.type === 'stabilize') return true;
-  if (a.type === 'formation') return FORMATIONS.includes(a.formation as FormationKind);
-  if (a.type === 'deploy') return Number.isInteger(a.sector) && (a.sector as number) >= 0 && (a.sector as number) < 16;
-  return false;
+  return a.type === 'deploy' && (a.dir === 1 || a.dir === -1) && Number.isInteger(a.sector) && (a.sector as number) >= 0 && (a.sector as number) < 16;
 }
 
 export function lockedSectorCount(run: StarFleetRun): number {
-  let c = 0;
-  for (let i = 0; i < run.locked.length; i += 1) if (run.locked[i]) c += 1;
-  return c;
+  return run.locked.filter(Boolean).length;
 }
 
 export function ringCompletionRatio(run: StarFleetRun): number {
-  if (run.locked.length === 0) return 0;
-  return lockedSectorCount(run) / run.locked.length;
+  return run.locked.length === 0 ? 0 : lockedSectorCount(run) / run.locked.length;
 }
 
-export function computeFleetScoreAndRank(
-  spec: StarFleetStageSpec,
-  hull: number,
-  pulsesLeft: number,
-  harmonicLocks: number,
-  damageTaken: number,
-  ships: number,
-  cleared: boolean,
-): { score: number; rank: FleetRank; stars: 0 | 1 | 2 | 3 } {
-  if (!cleared) {
-    const partial = Math.round(harmonicLocks * 90 + ships * 0.12);
-    return { score: Math.max(0, partial), rank: 'C', stars: 0 };
+function burstsBy(board: RuleBoard, run: StarFleetRun, turn: number, arriving: number | null): number[] {
+  return board.sectors
+    .filter((s) => s.index !== arriving && !run.locked[s.index] && !run.burst[s.index] && s.deadline !== null && turn > s.deadline)
+    .map((s) => s.index);
+}
+
+/** 출발하기 전에 이 비행이 몇 턴 걸리고 무엇을 만나는지 그대로 계산한다. */
+export function previewRoute(board: RuleBoard, run: StarFleetRun, sector: number, dir: 1 | -1): FleetRoute | null {
+  const n = board.sectorCount;
+  const target = board.sectors[sector];
+  if (run.phase !== 'active' || !target || run.locked[sector]) return null;
+  const refit = run.formation !== target.preferredFormation;
+  const steps = (((sector - run.position) * dir) % n + n) % n;
+  const depart = run.pulse + (refit ? 1 : 0);
+  const hits: number[] = [];
+  for (let k = 1, at = run.position; k <= steps; k += 1) {
+    at = (at + dir + n) % n;
+    if (!run.locked[at] && hazardsAtPulse(board, depart + k).includes(at)) hits.push(at);
   }
-  const stageBase = 600 + spec.stage * 110;
-  const hullBonus = hull * 180;
-  const harmonicRatio = spec.sectorCount > 0 ? harmonicLocks / spec.sectorCount : 0;
-  const harmonicBonus = Math.round(harmonicRatio * 650);
-  const pulseBonus = pulsesLeft * 120;
-  const armadaBonus = Math.round(ships * 0.25);
-  const cleanBonus = damageTaken === 0 ? 300 : 0;
-  const score = stageBase + hullBonus + harmonicBonus + pulseBonus + armadaBonus + cleanBonus;
+  const turns = steps + (refit ? 1 : 0);
+  // 가는 칸도 기한을 넘겨 도착하면 터진 뒤에 잠근다.
+  const late = target.deadline !== null && !run.burst[sector] && run.pulse + turns > target.deadline;
+  return {
+    from: run.position, to: sector, dir, steps, refit, turns, hits,
+    bursts: [...burstsBy(board, run, run.pulse + turns, sector), ...(late ? [sector] : [])],
+  };
+}
 
-  const noDamage = damageTaken === 0;
-  const highHarmony = harmonicRatio >= 0.8;
-  const goodPace = pulsesLeft >= 2;
+/** 두 방향 중 피해가 적은 쪽, 같으면 빠른 쪽. */
+export function bestRoute(board: RuleBoard, run: StarFleetRun, sector: number): FleetRoute | null {
+  const a = previewRoute(board, run, sector, 1);
+  const b = previewRoute(board, run, sector, -1);
+  if (!a || !b) return null;
+  const harm = (r: FleetRoute) => (r.hits.length + r.bursts.length) * 100 + r.turns;
+  return harm(b) < harm(a) ? b : a;
+}
 
-  let stars: 1 | 2 | 3 = 1;
-  if (noDamage && highHarmony && goodPace) stars = 3;
-  else if (noDamage || (highHarmony && pulsesLeft >= 1)) stars = 2;
+/** 점수와 등급 없이 판만 한 수 진행한다(생성기와 실제 규칙이 같은 함수를 쓴다). */
+function stepFleet(board: RuleBoard, run: StarFleetRun, action: FleetAction): StarFleetRun {
+  if (action.type === 'stabilize') {
+    const pulse = run.pulse + 1;
+    const bursts = burstsBy(board, run, pulse, null);
+    const healed = Math.min(run.maxHull, run.hull + 1);
+    return {
+      ...run,
+      pulse,
+      pulsesLeft: run.pulsesLeft - 1,
+      hull: healed - bursts.length,
+      damageTaken: run.damageTaken + bursts.length,
+      burst: run.burst.map((b, i) => b || bursts.includes(i)),
+      lastEvent: bursts.length > 0 ? 'sector_burst' : 'stabilized',
+      lastRoute: null,
+      actions: [...run.actions, action],
+    };
+  }
+  const route = previewRoute(board, run, action.sector, action.dir);
+  if (!route) return run;
+  const damage = route.hits.length + route.bursts.length;
+  const kind = board.sectors[action.sector]!.preferredFormation;
+  return {
+    ...run,
+    pulse: run.pulse + route.turns,
+    pulsesLeft: run.pulsesLeft - route.turns,
+    hull: run.hull - damage,
+    damageTaken: run.damageTaken + damage,
+    position: action.sector,
+    formation: kind,
+    locked: run.locked.map((l, i) => l || i === action.sector),
+    lockedFormation: run.lockedFormation.map((f, i) => (i === action.sector ? kind : f)),
+    burst: run.burst.map((b, i) => b || route.bursts.includes(i)),
+    lastEvent: route.hits.length > 0 ? 'storm_hit' : route.bursts.length > 0 ? 'sector_burst' : 'sector_locked',
+    lastRoute: route,
+    actions: [...run.actions, action],
+  };
+}
 
-  let rank: FleetRank = 'C';
-  if (stars === 3 && harmonicRatio >= 0.9) rank = 'S';
-  else if (stars >= 2) rank = 'A';
-  else if (damageTaken <= 1) rank = 'B';
-
+/** 별 3개는 피해 없이 최단 턴 +1 안, S는 피해 없이 최단 턴 그대로. */
+function gradeRun(spec: StarFleetStageSpec, run: StarFleetRun): { score: number; rank: FleetRank; stars: 0 | 1 | 2 | 3 } {
+  const done = lockedSectorCount(run) - 1;
+  if (run.phase !== 'belt_formed') return { score: done * 60, rank: 'C', stars: 0 };
+  const over = run.pulse - spec.par;
+  const clean = run.damageTaken === 0;
+  const stars = clean && over <= 1 ? 3 : clean || over <= 1 ? 2 : 1;
+  const rank: FleetRank = clean && over <= 0 ? 'S' : stars === 3 ? 'A' : stars === 2 ? 'B' : 'C';
+  const score = 500 + spec.stage * 150 + Math.max(0, run.pulsesLeft) * 150 + Math.max(0, run.hull) * 100 + (clean ? 300 : 0) + (rank === 'S' ? 400 : 0);
   return { score, rank, stars };
 }
 
-/**
- * Applies a player or bot command to the current orbital fleet state.
- * Returns the exact same object reference if the action is illegal in the current state.
- */
+/** 플레이어와 봇이 함께 쓰는 유일한 진행 함수. 둘 수 없는 수면 같은 객체를 그대로 돌려준다. */
 export function applyFleetAction(spec: StarFleetStageSpec, run: StarFleetRun, action: FleetAction): StarFleetRun {
   if (run.phase !== 'active') return run;
-
-  if (action.type === 'formation') {
-    if (run.formation === action.formation) return run;
-    return {
-      ...run,
-      formation: action.formation,
-      lastEvent: 'formation_shift',
-      actions: [...run.actions, action],
-    };
-  }
-
-  if (action.type === 'stabilize') {
-    if (run.pulsesLeft <= 0) return run;
-    const nextPulses = run.pulsesLeft - 1;
-    const nextHull = Math.min(run.maxHull, run.hull + 1);
-    const remainingUnlocked = spec.sectorCount - lockedSectorCount(run);
-    const outOfPulses = nextPulses < remainingUnlocked;
-    const nextPhase: FleetPhase = outOfPulses ? 'failed' : 'active';
-    const nextFail: FleetFailReason | null = outOfPulses ? 'out_of_pulses' : null;
-    const evalRes = computeFleetScoreAndRank(spec, nextHull, nextPulses, run.harmonicLocks, run.damageTaken, run.ships, false);
-    return {
-      ...run,
-      pulse: run.pulse + 1,
-      pulsesLeft: nextPulses,
-      hull: nextHull,
-      stabilizedCount: run.stabilizedCount + 1,
-      phase: nextPhase,
-      failReason: nextFail,
-      score: evalRes.score,
-      rank: evalRes.rank,
-      stars: evalRes.stars,
-      lastEvent: outOfPulses ? 'failed' : 'stabilized',
-      lastSector: null,
-      actions: [...run.actions, action],
-    };
-  }
-
-  // Deploy squadron into an orbital ring sector.
-  const sectorIdx = action.sector;
-  if (!Number.isInteger(sectorIdx) || sectorIdx < 0 || sectorIdx >= spec.sectorCount) return run;
-  if (run.locked[sectorIdx]) return run;
-  if (run.pulsesLeft <= 0) return run;
-
-  const sector = spec.sectors[sectorIdx]!;
-  const hazards = hazardsAtPulse(spec, run.pulse);
-  const inHazard = hazards.includes(sectorIdx);
-  const matchesFormation = run.formation === sector.preferredFormation;
-  const isBonus = bonusSectorAtPulse(spec, run.pulse) === sectorIdx;
-
-  // Case 1: Deployed directly into a telegraphed gravity shear / solar flare.
-  if (inHazard) {
-    const damage = spec.chapter >= 2 && !matchesFormation ? 2 : 1;
-    const nextHull = Math.max(0, run.hull - damage);
-    const nextPulses = run.pulsesLeft - 1;
-    const remainingUnlocked = spec.sectorCount - lockedSectorCount(run);
-    const breached = nextHull <= 0;
-    const outOfPulses = !breached && nextPulses < remainingUnlocked;
-    const failed = breached || outOfPulses;
-    const evalRes = computeFleetScoreAndRank(
-      spec,
-      nextHull,
-      nextPulses,
-      run.harmonicLocks,
-      run.damageTaken + damage,
-      run.ships,
-      false,
-    );
-    return {
-      ...run,
-      pulse: run.pulse + 1,
-      pulsesLeft: nextPulses,
-      hull: nextHull,
-      damageTaken: run.damageTaken + damage,
-      phase: failed ? 'failed' : 'active',
-      failReason: breached ? 'hull_breach' : outOfPulses ? 'out_of_pulses' : null,
-      score: evalRes.score,
-      rank: evalRes.rank,
-      stars: evalRes.stars,
-      lastEvent: failed ? 'failed' : 'hazard_hit',
-      lastSector: sectorIdx,
-      actions: [...run.actions, action],
-    };
-  }
-
-  // Case 2: Resonance-strict sector deployed with wrong formation -> bounce + hull shock.
-  if (sector.strictFormation && !matchesFormation) {
-    const nextHull = Math.max(0, run.hull - 1);
-    const nextPulses = run.pulsesLeft - 1;
-    const remainingUnlocked = spec.sectorCount - lockedSectorCount(run);
-    const breached = nextHull <= 0;
-    const outOfPulses = !breached && nextPulses < remainingUnlocked;
-    const failed = breached || outOfPulses;
-    const evalRes = computeFleetScoreAndRank(
-      spec,
-      nextHull,
-      nextPulses,
-      run.harmonicLocks,
-      run.damageTaken + 1,
-      run.ships,
-      false,
-    );
-    return {
-      ...run,
-      pulse: run.pulse + 1,
-      pulsesLeft: nextPulses,
-      hull: nextHull,
-      damageTaken: run.damageTaken + 1,
-      phase: failed ? 'failed' : 'active',
-      failReason: breached ? 'hull_breach' : outOfPulses ? 'out_of_pulses' : null,
-      score: evalRes.score,
-      rank: evalRes.rank,
-      stars: evalRes.stars,
-      lastEvent: failed ? 'failed' : 'mismatch_bounce',
-      lastSector: sectorIdx,
-      actions: [...run.actions, action],
-    };
-  }
-
-  // Case 3: Safe orbital lock!
-  const nextLocked = [...run.locked];
-  nextLocked[sectorIdx] = true;
-  const nextLockedFormation = [...run.lockedFormation];
-  nextLockedFormation[sectorIdx] = run.formation;
-
-  const nextLockedCount = lockedSectorCount(run) + 1;
-  const nextHarmonic = run.harmonicLocks + (matchesFormation ? 1 : 0);
-  const pulseRefund = matchesFormation && isBonus ? 1 : 0;
-  const nextPulses = Math.min(spec.maxPulses, run.pulsesLeft - 1 + pulseRefund);
-
-  // Ships grow smoothly from initialShips toward targetShips (+ harmonic surge).
-  const progress = nextLockedCount / spec.sectorCount;
-  const baseShips = Math.round(spec.initialShips + (spec.targetShips - spec.initialShips) * progress);
-  const harmonicSurge = Math.round(nextHarmonic * (spec.chapter === 2 ? 28 : 16));
-  const nextShips = Math.min(STAR_FLEET_MAX_SHIPS, Math.max(run.ships, baseShips + harmonicSurge));
-
-  const ringComplete = nextLockedCount >= spec.sectorCount;
-  const remainingUnlocked = spec.sectorCount - nextLockedCount;
-  const outOfPulses = !ringComplete && nextPulses < remainingUnlocked;
-
-  const nextPhase: FleetPhase = ringComplete ? 'belt_formed' : outOfPulses ? 'failed' : 'active';
-  const evalRes = computeFleetScoreAndRank(
-    spec,
-    run.hull,
-    nextPulses,
-    nextHarmonic,
-    run.damageTaken,
-    nextShips,
-    ringComplete,
-  );
-
-  const lastEvent: FleetLastEvent = ringComplete
-    ? 'ring_complete'
-    : outOfPulses
-      ? 'failed'
-      : pulseRefund > 0
-        ? 'overcharge_lock'
-        : matchesFormation
-          ? 'harmonic_lock'
-          : 'sector_locked';
-
-  return {
-    ...run,
-    pulse: run.pulse + 1,
-    pulsesLeft: nextPulses,
-    locked: nextLocked,
-    lockedFormation: nextLockedFormation,
-    ships: nextShips,
-    harmonicLocks: nextHarmonic,
-    phase: nextPhase,
-    failReason: outOfPulses ? 'out_of_pulses' : null,
-    beltFormed: ringComplete,
-    score: evalRes.score,
-    rank: evalRes.rank,
-    stars: evalRes.stars,
-    lastEvent,
-    lastSector: sectorIdx,
-    actions: [...run.actions, action],
+  const next = stepFleet(spec, run, action);
+  if (next === run) return run;
+  const done = lockedSectorCount(next);
+  const open = spec.sectorCount - done;
+  const breached = next.hull <= 0;
+  const complete = !breached && open === 0 && next.pulsesLeft >= 0;
+  const stuck = !breached && !complete && next.pulsesLeft < Math.max(1, open);
+  const failed = breached || stuck;
+  const progress = (done - 1) / (spec.sectorCount - 1);
+  const settled: StarFleetRun = {
+    ...next,
+    hull: Math.max(0, next.hull),
+    pulsesLeft: Math.max(0, next.pulsesLeft),
+    ships: Math.round(spec.initialShips + (spec.targetShips - spec.initialShips) * progress),
+    phase: complete ? 'belt_formed' : failed ? 'failed' : 'active',
+    failReason: breached ? 'hull_breach' : stuck ? 'out_of_pulses' : null,
+    beltFormed: complete,
+    lastEvent: complete ? 'ring_complete' : failed ? 'failed' : next.lastEvent,
   };
+  return { ...settled, ...gradeRun(spec, settled) };
 }
 
 /** Replays a saved action sequence through the exact rules; returns null if invalid. */
@@ -542,89 +523,39 @@ export function replayFleetActions(spec: StarFleetStageSpec, actions: readonly F
   return run;
 }
 
-/* ── Tactical Solver Bot (uses only player-visible state) ───────────────── */
+/* ── 봇: 화면에 보이는 정보(칸 대형, 폭풍 위치·방향, 기한)만 쓴다 ───────── */
 
-/**
- * Picks the next legal move using only player-visible sector & hazard telemetry:
- * 1. Find all unlocked sectors not in `hazardsAtPulse(spec, run.pulse)`.
- * 2. Prefer an overcharge resonance sector (`bonusSectorAtPulse`), then sectors
- *    that will fall into hazard on the NEXT pulse (so we capture them before shear arrives),
- *    then strict resonance sectors.
- * 3. Switch formation first if not already matching the chosen sector's `preferredFormation`.
- * 4. If every remaining unlocked sector is currently inside a hazard, stabilize to let hazards sweep past.
- */
-export function chooseBotFleetAction(spec: StarFleetStageSpec, run: StarFleetRun): FleetAction | null {
-  if (run.phase !== 'active') return null;
-  const nowHazards = new Set(hazardsAtPulse(spec, run.pulse));
-  const nextHazards = new Set(hazardsAtPulse(spec, run.pulse + 1));
-  const bonus = bonusSectorAtPulse(spec, run.pulse);
-
-  const safeUnlocked: number[] = [];
-  for (let i = 0; i < spec.sectorCount; i += 1) {
-    if (!run.locked[i] && !nowHazards.has(i)) safeUnlocked.push(i);
-  }
-
-  if (safeUnlocked.length === 0) {
-    return { type: 'stabilize' };
-  }
-
-  // Score each safe candidate strictly from visible telemetry.
-  let bestSector = safeUnlocked[0]!;
-  let bestWeight = -Infinity;
-  for (const idx of safeUnlocked) {
-    const s = spec.sectors[idx]!;
-    let w = 0;
-    if (idx === bonus) w += 40;
-    if (nextHazards.has(idx)) w += 20;
-    if (s.strictFormation) w += 10;
-    if (s.preferredFormation === run.formation) w += 5;
-    if (w > bestWeight) {
-      bestWeight = w;
-      bestSector = idx;
-    }
-  }
-
-  const target = spec.sectors[bestSector]!;
-  if (run.formation !== target.preferredFormation) {
-    return { type: 'formation', formation: target.preferredFormation };
-  }
-  return { type: 'deploy', sector: bestSector };
-}
-
-export function solveStarFleetStage(spec: StarFleetStageSpec): { run: StarFleetRun; actions: FleetAction[] } {
+/** 가장 짧은 계획을 실제 규칙으로 끝까지 둔다. */
+export function solveStarFleetStage(spec: StarFleetStageSpec): { run: StarFleetRun; actions: readonly FleetAction[] } {
+  const plan = findBestPlan(spec);
   let run = startStarFleetRun(spec);
-  const actions: FleetAction[] = [];
-  let guard = 0;
-  while (run.phase === 'active' && guard < spec.maxPulses * 3 + 12) {
-    guard += 1;
-    const action = chooseBotFleetAction(spec, run);
-    if (!action) break;
-    const next = applyFleetAction(spec, run, action);
-    if (next === run) break;
-    actions.push(action);
-    run = next;
-  }
-  return { run, actions };
+  for (const action of plan?.actions ?? []) run = applyFleetAction(spec, run, action);
+  return { run, actions: plan?.actions ?? [] };
 }
 
+/** 미리보기만 보고 눈앞의 가장 싼 안전한 칸을 고르는 평범한 사람. */
+export function playGreedyFleetRun(spec: StarFleetStageSpec): StarFleetRun {
+  let run = startStarFleetRun(spec);
+  while (run.phase === 'active') {
+    let best: FleetRoute | null = null;
+    for (let i = 0; i < spec.sectorCount; i += 1) {
+      const r = bestRoute(spec, run, i);
+      if (r && r.hits.length === 0 && (!best || r.turns < best.turns)) best = r;
+    }
+    run = applyFleetAction(spec, run, best ? { type: 'deploy', sector: best.to, dir: best.dir } : { type: 'stabilize' });
+  }
+  return run;
+}
+
+/** 아무 칸이나 짧은 쪽으로 누르는 사람. */
 export function playRandomFleetRun(spec: StarFleetStageSpec, rng: () => number): StarFleetRun {
   let run = startStarFleetRun(spec);
-  let guard = 0;
-  while (run.phase === 'active' && guard < spec.maxPulses * 2 + 8) {
-    guard += 1;
-    const unlocked: number[] = [];
-    for (let i = 0; i < spec.sectorCount; i += 1) if (!run.locked[i]) unlocked.push(i);
-    if (unlocked.length === 0) break;
-    // Careless player occasionally switches formation randomly, otherwise taps a random unlocked sector.
-    if (rng() < 0.2) {
-      const f = FORMATIONS[Math.floor(rng() * FORMATIONS.length)]!;
-      if (f !== run.formation) {
-        run = applyFleetAction(spec, run, { type: 'formation', formation: f });
-        continue;
-      }
-    }
-    const pick = unlocked[Math.floor(rng() * unlocked.length)]!;
-    run = applyFleetAction(spec, run, { type: 'deploy', sector: pick });
+  while (run.phase === 'active') {
+    const open = spec.sectors.filter((s) => !run.locked[s.index]);
+    const s = open[Math.floor(rng() * open.length)]!.index;
+    const a = previewRoute(spec, run, s, 1)!;
+    const b = previewRoute(spec, run, s, -1)!;
+    run = applyFleetAction(spec, run, { type: 'deploy', sector: s, dir: a.steps <= b.steps ? 1 : -1 });
   }
   return run;
 }
@@ -633,11 +564,6 @@ export function playRandomFleetRun(spec: StarFleetStageSpec, rng: () => number):
 
 export const CAMERA_MIN_DIST = 14;
 export const CAMERA_MAX_DIST = 340;
-export const CAMERA_PRESETS = {
-  closeup: 0.06,
-  ring: 0.44,
-  system: 0.96,
-} as const;
 
 /**
  * Exponential continuous camera distance from normalized zoom `t` in `[0, 1]`.
@@ -646,7 +572,7 @@ export const CAMERA_PRESETS = {
  * - `t = 1`: `340` units (entire star system + companion orbits)
  */
 export function cameraDistanceForZoom(zoom: number): number {
-  const t = Math.max(0, Math.min(1, Number.isFinite(zoom) ? zoom : 0.44));
+  const t = Math.max(0, Math.min(1, Number.isFinite(zoom) ? zoom : 0.5));
   return CAMERA_MIN_DIST * Math.pow(CAMERA_MAX_DIST / CAMERA_MIN_DIST, t);
 }
 
@@ -663,7 +589,7 @@ export function zoomForCameraDistance(distance: number): number {
  */
 export function selectFleetLod(distance: number, isMobile = false): { tier: FleetLodTier; label: FleetLodLabel } {
   const nearCut = isMobile ? 36 : 44;
-  const farCut = isMobile ? 112 : 138;
+  const farCut = 150;
   if (distance < nearCut) return { tier: 0, label: 'closeup' };
   if (distance < farCut) return { tier: 1, label: 'formation' };
   return { tier: 2, label: 'cluster' };
@@ -687,73 +613,93 @@ export interface FleetClusterBatch {
   readonly clusters: Float32Array;
 }
 
+/** 화면에서 지금 보여 줄 함대 상태. 비행 중에는 규칙 상태보다 조금 늦게 따라간다. */
+export interface FleetPose {
+  /** 기함이 떠 있는 고리 위 각도(라디안). */
+  readonly angle: number;
+  readonly dir: 1 | -1;
+  readonly formation: number;
+  /** 아직 도착하지 않아 잠기지 않은 것으로 그릴 칸. */
+  readonly pending: number | null;
+}
+
+export function restingPose(spec: StarFleetStageSpec, run: StarFleetRun): FleetPose {
+  return {
+    angle: spec.sectors[run.position]!.angleRad,
+    dir: run.lastRoute?.dir ?? 1,
+    formation: FORMATIONS.indexOf(run.formation),
+    pending: null,
+  };
+}
+
+/** 편대 모양: 원형, 쐐기, 십자. `(앞뒤, 좌우)` 좌표를 돌려준다. */
+function formationSlot(kind: number, i: number): [number, number] {
+  if (kind === 1) {
+    const row = Math.floor((Math.sqrt(8 * i + 1) - 1) / 2);
+    const col = i - (row * (row + 1)) / 2;
+    return [2.2 - row * 0.62, (col - row / 2) * 0.72];
+  }
+  if (kind === 2) {
+    const arm = i % 4;
+    const reach = 0.5 + Math.floor(i / 8) * 0.55;
+    const side = (Math.floor(i / 4) % 2 === 0 ? 1 : -1) * 0.24;
+    return arm === 0 ? [reach, side] : arm === 1 ? [-reach, side] : arm === 2 ? [side, reach] : [side, -reach];
+  }
+  const ring = Math.floor(i / 16);
+  const a = (i / 16) * Math.PI * 2 + ring * 0.2;
+  return [Math.cos(a) * (2.4 - ring * 0.5), Math.sin(a) * (2.4 - ring * 0.5)];
+}
+
 /**
- * Computes orbital ship coordinates for `shipCount` ships across locked & active
- * squadrons, writing into caller-provided `out` (zero per-frame GC allocations).
+ * 잠긴 칸을 채운 전함과 기함을 따라 나는 편대의 위치를 `out`에 쓴다(프레임마다 새 메모리를 만들지 않는다).
+ * 0번이 기함이고, 앞쪽 번호가 기함 편대다.
  */
 export function computeFleetPositions(
   spec: StarFleetStageSpec,
   run: StarFleetRun,
   timeSec: number,
   out: Float32Array,
+  pose: FleetPose = restingPose(spec, run),
 ): number {
   const count = Math.min(run.ships, Math.floor(out.length / 6));
-  const lockedIndices: number[] = [];
-  for (let i = 0; i < spec.sectorCount; i += 1) if (run.locked[i]) lockedIndices.push(i);
-  const sectorSpan = (Math.PI * 2) / spec.sectorCount;
-  const activeFormId = FORMATIONS.indexOf(run.formation);
+  const held = spec.sectors.filter((s) => run.locked[s.index] && s.index !== pose.pending);
+  const wing = Math.min(count, held.length === 0 ? count : 72);
+  const span = (Math.PI * 2) / spec.sectorCount;
+  const cosT = Math.cos(spec.planetTiltRad);
+  const sinT = Math.sin(spec.planetTiltRad);
 
   for (let i = 0; i < count; i += 1) {
-    // 72% of ships occupy locked ring sectors (once any are locked); remaining
-    // ships fly as the mobile vanguard/reserve squadron around the lead sector.
-    const inLockedRing = lockedIndices.length > 0 && (i % 100) < Math.min(92, 42 + lockedIndices.length * 7);
     let angle: number;
     let radius: number;
     let height: number;
-    let formId: number;
-
-    if (inLockedRing) {
-      const slot = lockedIndices[i % lockedIndices.length]!;
-      const f = run.lockedFormation[slot] ?? run.formation;
-      formId = FORMATIONS.indexOf(f);
-      const localFrac = (((i * 2654435761) >>> 0) % 1000) / 1000;
-      const baseAngle = spec.sectors[slot]!.angleRad + (localFrac - 0.5) * sectorSpan * 0.92;
-      const speed = 0.16 + (i % 5) * 0.015;
-      angle = baseAngle + timeSec * speed;
-      const band = (i % 7) - 3;
-      radius = spec.ringRadius + band * 0.62;
-      height = Math.sin(angle * (formId === 2 ? 2 : 1) + slot) * (formId === 1 ? radius * 0.52 : formId === 2 ? radius * 0.3 : 1.4) + (((i * 17) % 11) - 5) * 0.16;
+    let kind: number;
+    let dir = 1;
+    if (i < wing) {
+      kind = pose.formation;
+      dir = pose.dir;
+      const [ahead, side] = i === 0 ? [0, 0] : formationSlot(kind, i - 1);
+      radius = spec.ringRadius + side;
+      angle = pose.angle + (ahead * dir) / spec.ringRadius;
+      height = 1.5 + Math.sin(timeSec * 1.3 + i * 0.4) * 0.1;
     } else {
-      formId = activeFormId;
-      const wedgeIdx = i % 64;
-      const row = Math.floor(wedgeIdx / 8);
-      const col = (wedgeIdx % 8) - 3.5;
-      const leadAngle = timeSec * 0.28 + (run.lastSector ?? 0) * sectorSpan;
-      angle = leadAngle - row * 0.055 + col * 0.018;
-      radius = spec.ringRadius * 1.18 + Math.abs(col) * 1.05 + (i % 9) * 0.25;
-      height = (col * 0.55) + Math.sin(timeSec * 0.8 + i * 0.07) * 0.55;
+      const slot = held[i % held.length]!;
+      kind = FORMATIONS.indexOf(run.lockedFormation[slot.index] ?? slot.preferredFormation);
+      const n = i - wing;
+      const along = ((n * 0.618034 + timeSec * 0.02) % 1) - 0.5;
+      const lane = (n % 7) - 3;
+      angle = slot.angleRad + along * span * 0.86;
+      radius = spec.ringRadius + lane * 0.42;
+      height = ((n % 5) - 2) * 0.24;
     }
-
-    const tilt = formId === 1 ? 1.12 : formId === 2 ? (i % 2 === 0 ? 0.58 : -0.58) : spec.planetTiltRad;
     const cx = Math.cos(angle) * radius;
     const cz = Math.sin(angle) * radius;
-    const cosT = Math.cos(tilt);
-    const sinT = Math.sin(tilt);
-    const x = cx;
-    const y = height * cosT - cz * sinT;
-    const z = height * sinT + cz * cosT;
-
-    // Orbital tangent direction in XZ for hull heading alignment.
-    const dirX = -Math.sin(angle);
-    const dirZ = Math.cos(angle) * cosT;
-
     const base = i * 6;
-    out[base] = x;
-    out[base + 1] = y;
-    out[base + 2] = z;
-    out[base + 3] = dirX;
-    out[base + 4] = dirZ;
-    out[base + 5] = formId;
+    out[base] = cx;
+    out[base + 1] = height * cosT - cz * sinT;
+    out[base + 2] = height * sinT + cz * cosT;
+    out[base + 3] = -Math.sin(angle) * dir;
+    out[base + 4] = Math.cos(angle) * cosT * dir;
+    out[base + 5] = kind;
   }
   return count;
 }
@@ -784,8 +730,8 @@ export function buildFleetLodBatch(
   }
 
   if (tier === 1) {
-    // Mid-range orbital command: all ships via single instanced hull draw call.
-    return { tier, label, logicalShips: shipCount, detailCount: 0, hullCount: shipCount, clusterCount: 0, clusters: clusterOut };
+    // Mid-range orbital command: 기함만 자세히, 나머지는 한 번에 그린다.
+    return { tier, label, logicalShips: shipCount, detailCount: 1, hullCount: shipCount - 1, clusterCount: 0, clusters: clusterOut };
   }
 
   // Far star-system scale (LOD 2): cluster thousands of ships into <= 64 orbital wing nodes.

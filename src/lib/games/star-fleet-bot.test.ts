@@ -1,80 +1,45 @@
 import { describe, expect, it } from 'vitest';
 import {
   STAR_FLEET_STAGE_COUNT,
-  applyFleetAction,
   createSeededRng,
   generateStarFleetStage,
+  playGreedyFleetRun,
   playRandomFleetRun,
-  ringCompletionRatio,
+  replayFleetActions,
   solveStarFleetStage,
-  startStarFleetRun,
-  type FleetAction,
-  type StarFleetRun,
-  type StarFleetStageSpec,
 } from './star-fleet';
 
-// Bot proof (indie bar "Bot clear" CI gate, also auto-discovered by bot-coverage.test.ts):
-// - The tactical solver bot reads only player-visible sector & hazard telemetry and clears
-//   every stage (1..12) across multiple random seeds through the exact same rule functions.
-// - Every clear completes the orbital ring (100%) and reorganizes the planet into a satellite belt.
-// - Random/careless play fails reliably on mid-to-late stages so tactics genuinely matter.
-
-function playActionsThroughRules(spec: StarFleetStageSpec, actions: readonly FleetAction[]): StarFleetRun {
-  let run = startStarFleetRun(spec);
-  for (const action of actions) {
-    const next = applyFleetAction(spec, run, action);
-    expect(next, `stage ${spec.stage} seed ${spec.seed} legal ${JSON.stringify(action)}`).not.toBe(run);
-    run = next;
-  }
-  return run;
-}
+// 봇 증명: 화면에 보이는 정보만으로 짠 최단 계획을 플레이어와 같은 규칙 함수로 둔다.
+const SEEDS = Array.from({ length: 12 }, (_, i) => 104729 + i * 65537);
 
 describe('star-fleet bot proof', () => {
-  const sampleSeeds = [104729, 265443, 518273, 731907, 884219];
-
-  it('a tactical bot clears all 12 randomized stages through the same rule functions', () => {
+  it('어떤 판이든 최단 턴, 무피해, S등급으로 깰 수 있다', () => {
     for (let stage = 1; stage <= STAR_FLEET_STAGE_COUNT; stage += 1) {
-      for (const seed of sampleSeeds) {
+      for (const seed of SEEDS) {
         const spec = generateStarFleetStage(stage, seed);
-        const { actions } = solveStarFleetStage(spec);
-        expect(actions.length, `stage ${stage} seed ${seed} produced plan`).toBeGreaterThan(0);
-        const finalRun = playActionsThroughRules(spec, actions);
-        expect(finalRun.phase, `stage ${stage} seed ${seed}`).toBe('belt_formed');
-        expect(finalRun.beltFormed, `stage ${stage} seed ${seed}`).toBe(true);
-        expect(ringCompletionRatio(finalRun), `stage ${stage} seed ${seed}`).toBe(1);
-        expect(finalRun.stars, `stage ${stage} seed ${seed}`).toBeGreaterThanOrEqual(2);
-        expect(finalRun.score, `stage ${stage} seed ${seed}`).toBeGreaterThan(800);
+        const { run, actions } = solveStarFleetStage(spec);
+        const at = `stage ${stage} seed ${seed}`;
+        expect(run.phase, at).toBe('belt_formed');
+        expect(run.pulse, at).toBe(spec.par);
+        expect(run.damageTaken, at).toBe(0);
+        expect([run.rank, run.stars], at).toEqual(['S', 3]);
+        expect(replayFleetActions(spec, actions), at).toEqual(run);
       }
     }
   });
 
-  it('random careless play fails regularly and clears under 15% from stage 6 onward', () => {
+  it('뒤로 갈수록 눈앞의 가까운 칸만 고르거나 아무 칸이나 눌러서는 깨지 못한다', () => {
     const rng = createSeededRng(20261229);
-    let lateClears = 0;
-    let lateRuns = 0;
-    let totalFails = 0;
-    const trialsPerStage = 80;
-
-    for (let stage = 1; stage <= STAR_FLEET_STAGE_COUNT; stage += 1) {
-      let stageClears = 0;
-      for (let t = 0; t < trialsPerStage; t += 1) {
-        const seed = 100000 + stage * 997 + t * 37;
+    const rate = (stage: number, play: 'greedy' | 'random') =>
+      SEEDS.filter((seed) => {
         const spec = generateStarFleetStage(stage, seed);
-        const run = playRandomFleetRun(spec, rng);
-        if (run.phase === 'belt_formed') stageClears += 1;
-        else totalFails += 1;
-      }
-      if (stage >= 2) {
-        expect(stageClears, `stage ${stage} random play must fail at least sometimes`).toBeLessThan(trialsPerStage);
-      }
-      if (stage >= 6) {
-        lateClears += stageClears;
-        lateRuns += trialsPerStage;
-        expect(stageClears / trialsPerStage, `stage ${stage} late random clear rate`).toBeLessThan(0.15);
-      }
-    }
+        return (play === 'greedy' ? playGreedyFleetRun(spec) : playRandomFleetRun(spec, rng)).phase === 'belt_formed';
+      }).length / SEEDS.length;
 
-    expect(lateClears / lateRuns).toBeLessThan(0.05);
-    expect(totalFails / (trialsPerStage * STAR_FLEET_STAGE_COUNT)).toBeGreaterThan(0.7);
+    expect(rate(1, 'greedy')).toBe(1);
+    expect(rate(1, 'random')).toBeGreaterThan(0.8);
+    const late = [9, 10, 11, 12];
+    expect(late.reduce((sum, s) => sum + rate(s, 'greedy'), 0) / late.length).toBeLessThan(0.5);
+    expect(late.reduce((sum, s) => sum + rate(s, 'random'), 0) / late.length).toBeLessThan(0.05);
   });
 });

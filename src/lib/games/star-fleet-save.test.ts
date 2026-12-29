@@ -54,7 +54,7 @@ describe('star-fleet persistent save & challenge links', () => {
     save = withStarFleetRun(save, {
       stage: 2,
       seed: 424242,
-      actions: [{ type: 'formation', formation: 'polar' }, { type: 'deploy', sector: 0 }],
+      actions: [{ type: 'stabilize' }, { type: 'deploy', sector: 0, dir: -1 }],
     });
 
     storeStarFleetSave(save, storage);

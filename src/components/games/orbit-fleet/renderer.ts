@@ -15,21 +15,24 @@ import { FrameBudgetGovernor, type FrameBudgetMetrics } from '../../../lib/games
 import {
   STAR_FLEET_CLUSTER_CAP,
   STAR_FLEET_MAX_SHIPS,
-  bonusSectorAtPulse,
   buildFleetLodBatch,
   cameraDistanceForZoom,
   computeFleetPositions,
   evaluateDebrisPosition,
   generateDebrisField,
-  hazardsAtPulse,
+  restingPose,
   ringCompletionRatio,
+  zoomForCameraDistance,
   type DebrisShardSeed,
+  type FleetPose,
+  type FleetRoute,
+  type StormSpec,
   type FleetLodLabel,
   type FleetLodTier,
   type StarFleetRun,
   type StarFleetStageSpec,
 } from '../../../lib/games/star-fleet';
-import { lookAtMat4, multiplyMat4, perspectiveMat4, pickRingSectorFromNdc, type Vec3 } from './math3d';
+import { lookAtMat4, multiplyMat4, perspectiveMat4, type Vec3 } from './math3d';
 
 export interface RendererTelemetry {
   backend: GraphicsBackend;
@@ -50,7 +53,17 @@ export interface OrbitFleetRendererOptions {
   reducedMotion: boolean;
   onTelemetry?: (t: RendererTelemetry) => void;
   onLodChange?: (tier: FleetLodTier) => void;
+  /** 칸마다 화면 위치(무대 기준 px)를 프레임마다 알려 준다. 글자표가 고리를 따라다닌다. */
+  onLayout?: (sector: number, x: number, y: number, visible: boolean) => void;
+  /** 비행(또는 대기)이 끝나 규칙 상태와 화면이 같아졌을 때. */
+  onSettled?: () => void;
 }
+
+export type FleetView = 'close' | 'ring' | 'system' | 'finale';
+const VIEW_PITCH: Record<FleetView, number> = { close: 0.42, ring: 1.02, system: 0.62, finale: 0.5 };
+const FORMATION_RGB: readonly Vec3[] = [[0.36, 0.88, 1.0], [1.0, 0.8, 0.36], [0.5, 0.96, 0.66]];
+const STORM_POINTS = 44;
+const MAX_STORMS = 4;
 
 interface MeshBuffers {
   vao: WebGLVertexArrayObject;
@@ -301,7 +314,7 @@ void main() {
   vec3 n = normalize(vWorldNormal);
   vec3 viewDir = normalize(uCameraPos - vWorldPos);
   float ndl = dot(n, normalize(uSunDir));
-  float light = 0.12 + 1.05 * smoothstep(-0.18, 0.85, ndl);
+  float light = 0.2 + 1.05 * smoothstep(-0.18, 0.85, ndl);
   float rim = pow(1.0 - max(0.0, dot(viewDir, n)), 3.0);
 
   vec3 p = normalize(vLocal);
@@ -411,7 +424,7 @@ void main() {
   vec4 clip = uViewProj * vec4(aClusterPosRad.xyz, 1.0);
   gl_Position = clip;
   float px = (aClusterPosRad.w * uViewportH * 1.15) / max(1.0, clip.w);
-  gl_PointSize = clamp(px, 6.0, 42.0);
+  gl_PointSize = clamp(px, 6.0, 72.0);
   vFormId = aClusterMeta.x;
   vDensity = aClusterMeta.y;
 }`;
@@ -427,10 +440,10 @@ void main() {
   if (r > 1.0) discard;
   vec3 accent = vFormId < 0.5
     ? vec3(0.34, 0.90, 1.0)
-    : (vFormId < 1.5 ? vec3(1.0, 0.80, 0.38) : vec3(0.56, 0.95, 0.74));
+    : (vFormId < 1.5 ? vec3(1.0, 0.80, 0.38) : (vFormId < 2.5 ? vec3(0.56, 0.95, 0.74) : vec3(1.0, 0.34, 0.16)));
   float core = exp(-r * r * 5.2);
   float halo = smoothstep(1.0, 0.15, r) * 0.45;
-  vec3 col = mix(accent, vec3(0.96, 0.99, 1.0), core * 0.65) * (0.8 + vDensity * 0.6);
+  vec3 col = mix(accent, vFormId > 2.5 ? vec3(1.0, 0.82, 0.5) : vec3(0.96, 0.99, 1.0), core * 0.65) * (0.8 + vDensity * 0.6);
   outColor = vec4(col, clamp((core + halo) * 0.9, 0.0, 1.0));
 }`;
 
@@ -531,12 +544,18 @@ export class OrbitFleetRenderer {
   private backend: GraphicsBackend = 'webgl2';
   private spec: StarFleetStageSpec | null = null;
   private run: StarFleetRun | null = null;
-  private selectedSector = 0;
+  private route: FleetRoute | null = null;
+  private onLayout?: OrbitFleetRendererOptions['onLayout'];
+  private onSettled?: () => void;
+  private view3d: FleetView = 'ring';
+  private flight: { fromTurn: number; toTurn: number; route: FleetRoute | null; at: number; secs: number; before: StarFleetRun } | null = null;
+  private shake = 0;
 
-  private zoom = 0.44;
-  private targetZoom = 0.44;
-  private yaw = 0.42;
-  private pitch = 0.36;
+  private zoom = 0.5;
+  private targetZoom = 0.5;
+  private yaw = 0;
+  private pitch = 1.02;
+  private targetPitch = 1.02;
   private fractureProgress = 0;
   private lastLodTier: FleetLodTier = 1;
 
@@ -551,8 +570,8 @@ export class OrbitFleetRenderer {
   private readonly shipPosScale = new Float32Array(STAR_FLEET_MAX_SHIPS * 4);
   private readonly shipDirForm = new Float32Array(STAR_FLEET_MAX_SHIPS * 4);
   private readonly clusterRaw = new Float32Array(STAR_FLEET_CLUSTER_CAP * 6);
-  private readonly clusterPosRad = new Float32Array(STAR_FLEET_CLUSTER_CAP * 4);
-  private readonly clusterMeta = new Float32Array(STAR_FLEET_CLUSTER_CAP * 2);
+  private readonly clusterPosRad = new Float32Array((STAR_FLEET_CLUSTER_CAP + STORM_POINTS * MAX_STORMS) * 4);
+  private readonly clusterMeta = new Float32Array((STAR_FLEET_CLUSTER_CAP + STORM_POINTS * MAX_STORMS) * 2);
 
   private debrisSeeds: DebrisShardSeed[] = [];
   private readonly debrisMax: number;
@@ -562,8 +581,6 @@ export class OrbitFleetRenderer {
   private readonly proj = new Float32Array(16);
   private readonly view = new Float32Array(16);
   private readonly viewProj = new Float32Array(16);
-  private lastEye: Vec3 = [0, 20, 60];
-  private lastTarget: Vec3 = [0, 0, 0];
   private lastAspect = 1.6;
   private readonly fovYRad = (48 * Math.PI) / 180;
 
@@ -590,7 +607,7 @@ export class OrbitFleetRenderer {
   private debrisInstSpinBuf!: WebGLBuffer;
   private lineVao!: WebGLVertexArrayObject;
   private lineBuf!: WebGLBuffer;
-  private lineData = new Float32Array(16000);
+  private lineData = new Float32Array(7 * 6 * 900);
 
   private constructor(gl: WebGL2RenderingContext, opts: OrbitFleetRendererOptions) {
     this.canvas = opts.canvas;
@@ -599,6 +616,8 @@ export class OrbitFleetRenderer {
     this.reducedMotion = opts.reducedMotion;
     this.onTelemetry = opts.onTelemetry;
     this.onLodChange = opts.onLodChange;
+    this.onLayout = opts.onLayout;
+    this.onSettled = opts.onSettled;
     this.debrisMax = opts.isMobile ? DEBRIS_COUNT_MOBILE : DEBRIS_COUNT_DESKTOP;
     this.debrisPosScale = new Float32Array(this.debrisMax * 4);
     this.debrisSpinHot = new Float32Array(this.debrisMax * 2);
@@ -611,7 +630,7 @@ export class OrbitFleetRenderer {
     const cap = await probeGraphicsBackend();
     const gl = opts.canvas.getContext('webgl2', {
       alpha: false,
-      antialias: !opts.isMobile,
+      antialias: true,
       depth: true,
       powerPreference: 'high-performance',
     });
@@ -814,49 +833,109 @@ export class OrbitFleetRenderer {
     return { vao, vbo, ibo, indexCount: indices.length };
   }
 
-  syncState(spec: StarFleetStageSpec, run: StarFleetRun, selectedSector: number): void {
-    const stageChanged = !this.spec || this.spec.stage !== spec.stage || this.spec.seed !== spec.seed;
+  /** `route`는 출발 전 미리보기로 고리 위에 그릴 길이다. */
+  syncState(spec: StarFleetStageSpec, run: StarFleetRun, route: FleetRoute | null): void {
+    const before = this.run;
+    const sameBoard = this.spec !== null && this.spec.stage === spec.stage && this.spec.seed === spec.seed;
     this.spec = spec;
     this.run = run;
-    this.selectedSector = selectedSector;
-    if (stageChanged) {
+    this.route = route;
+    if (!sameBoard) {
       this.debrisSeeds = generateDebrisField(spec, this.debrisMax);
       this.fractureProgress = run.beltFormed ? 1 : 0;
-    } else if (!run.beltFormed) {
+      this.flight = null;
+      this.yaw = Math.PI / 2 - spec.sectors[spec.startSector]!.angleRad;
+      this.setView('ring');
+    } else if (before && run.pulse > before.pulse) {
+      const turns = run.pulse - before.pulse;
+      const secs = this.reducedMotion ? 0.12 : Math.min(2.2, 0.25 + turns * 0.27);
+      this.flight = { fromTurn: before.pulse, toTurn: run.pulse, route: run.lastRoute, at: 0, secs, before };
+    } else if (run.pulse === 0) {
+      this.flight = null;
       this.fractureProgress = 0;
     }
   }
 
-  setZoom(nextZoom: number): void {
-    this.targetZoom = Math.max(0, Math.min(1, nextZoom));
+  isFlying(): boolean {
+    return this.flight !== null;
   }
 
-  getZoom(): number {
-    return this.targetZoom;
+  setView(view: FleetView): void {
+    this.view3d = view;
+    this.targetPitch = VIEW_PITCH[view];
+    if (view === 'close') this.targetZoom = 0.1;
+    else if (view === 'system') this.targetZoom = 0.94;
+    else {
+      const fit = this.ringFitDistance();
+      this.targetZoom = zoomForCameraDistance(view === 'finale' ? fit * 1.12 : fit);
+    }
+  }
+
+  /** 고리 전체와 그 위 글자표가 화면 안에 들어오는 거리. */
+  private ringFitDistance(): number {
+    const r = this.spec?.ringRadius ?? 27;
+    const tan = Math.tan(this.fovYRad / 2);
+    const wide = (r * 1.2) / (tan * this.lastAspect);
+    const tall = (r * 1.32) / tan;
+    return Math.max(wide, tall) + r * 0.18;
+  }
+
+  nudgeZoom(delta: number): void {
+    this.targetZoom = Math.max(0, Math.min(1, this.targetZoom + delta));
   }
 
   orbitCamera(deltaYaw: number, deltaPitch: number): void {
     this.yaw += deltaYaw;
-    this.pitch = Math.max(-1.15, Math.min(1.15, this.pitch + deltaPitch));
+    this.targetPitch = Math.max(0.15, Math.min(1.4, this.targetPitch + deltaPitch));
   }
 
-  pickSector(clientX: number, clientY: number): number | null {
-    if (!this.spec) return null;
-    const rect = this.canvas.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return null;
-    const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
-    const ndcY = 1 - ((clientY - rect.top) / rect.height) * 2;
-    return pickRingSectorFromNdc(
-      ndcX,
-      ndcY,
-      this.lastEye,
-      this.lastTarget,
-      this.fovYRad,
-      this.lastAspect,
-      this.spec.planetTiltRad,
-      this.spec.ringRadius,
-      this.spec.sectorCount,
-    );
+  private flightTurn(): number {
+    if (!this.flight) return this.run?.pulse ?? 0;
+    const f = Math.min(1, this.flight.at / this.flight.secs);
+    return this.flight.fromTurn + (this.flight.toTurn - this.flight.fromTurn) * f;
+  }
+
+  private pose(spec: StarFleetStageSpec, run: StarFleetRun): FleetPose {
+    const f = this.flight;
+    if (!f || !f.route) return restingPose(spec, run);
+    const moved = Math.max(0, this.flightTurn() - f.fromTurn - (f.route.refit ? 1 : 0));
+    const span = (Math.PI * 2) / spec.sectorCount;
+    return {
+      angle: spec.sectors[f.route.from]!.angleRad + f.route.dir * span * Math.min(f.route.steps, moved),
+      dir: f.route.dir,
+      formation: restingPose(spec, run).formation,
+      pending: f.route.to,
+    };
+  }
+
+  /** 폭풍의 고리 위 각도. 턴 사이에는 다음 칸으로 부드럽게 넘어간다. */
+  private stormAngle(spec: StarFleetStageSpec, storm: StormSpec, turn: number): number {
+    const t0 = Math.floor(turn);
+    const a = Math.floor(t0 / storm.every);
+    const b = Math.floor((t0 + 1) / storm.every);
+    const cell = storm.start + storm.dir * (a + (b - a) * (turn - t0));
+    return (cell / spec.sectorCount) * Math.PI * 2;
+  }
+
+  /** 칸이 화면 어디에 있는지 알려 준다. */
+  private publishLayout(spec: StarFleetStageSpec): void {
+    if (!this.onLayout) return;
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    const m = this.viewProj;
+    const cosT = Math.cos(spec.planetTiltRad);
+    const sinT = Math.sin(spec.planetTiltRad);
+    for (const s of spec.sectors) {
+      const x = Math.cos(s.angleRad) * spec.ringRadius;
+      const lz = Math.sin(s.angleRad) * spec.ringRadius;
+      const y = -lz * sinT;
+      const z = lz * cosT;
+      const cw = m[3]! * x + m[7]! * y + m[11]! * z + m[15]!;
+      const cx = (m[0]! * x + m[4]! * y + m[8]! * z + m[12]!) / cw;
+      const cy = (m[1]! * x + m[5]! * y + m[9]! * z + m[13]!) / cw;
+      const shown = cw > 0 && Math.abs(cx) < 1 && Math.abs(cy) < 1 && this.zoom > 0.3 && this.zoom < 0.8;
+      this.onLayout(s.index, ((cx + 1) / 2) * w, ((1 - cy) / 2) * h, shown);
+    }
   }
 
   resize(): void {
@@ -869,7 +948,11 @@ export class OrbitFleetRenderer {
       this.canvas.height = h;
     }
     this.gl.viewport(0, 0, w, h);
-    this.lastAspect = w / Math.max(1, h);
+    const aspect = w / Math.max(1, h);
+    if (Math.abs(aspect - this.lastAspect) > 0.01) {
+      this.lastAspect = aspect;
+      if (this.view3d === 'ring' || this.view3d === 'finale') this.setView(this.view3d);
+    }
   }
 
   start(): void {
@@ -903,17 +986,30 @@ export class OrbitFleetRenderer {
     const motionScale = this.reducedMotion ? 0.25 : 1.0;
     this.elapsed += dt * motionScale;
 
+    if (this.flight) {
+      this.flight.at += dt;
+      if (this.flight.at >= this.flight.secs) {
+        if (run.damageTaken > this.flight.before.damageTaken) this.shake = this.reducedMotion ? 0 : 1;
+        this.flight = null;
+        this.onSettled?.();
+      }
+    }
+    this.shake = Math.max(0, this.shake - dt * 2.4);
+    this.pitch += (this.targetPitch - this.pitch) * Math.min(1, dt * 5);
+    const pose = this.pose(spec, run);
+    const landed = this.flight === null;
+
     // Smooth continuous exponential zoom interpolation
     this.zoom += (this.targetZoom - this.zoom) * Math.min(1, dt * 8.5);
     const camDist = cameraDistanceForZoom(this.zoom);
 
     // Planetary breakup -> satellite debris belt progression on ring closure
-    if (run.beltFormed && this.fractureProgress < 1) {
+    if (landed && run.beltFormed && this.fractureProgress < 1) {
       this.fractureProgress = Math.min(1, this.fractureProgress + dt * (this.reducedMotion ? 0.8 : 0.34));
     }
 
     // Compute orbital ship kinematics & distance-based LOD batch
-    const shipCount = computeFleetPositions(spec, run, this.elapsed, this.shipKinematics);
+    const shipCount = computeFleetPositions(spec, run, this.elapsed, this.shipKinematics, pose);
     const lodBatch = buildFleetLodBatch(this.shipKinematics, shipCount, camDist, this.isMobile, this.clusterRaw);
     if (lodBatch.tier !== this.lastLodTier) {
       this.lastLodTier = lodBatch.tier;
@@ -930,18 +1026,20 @@ export class OrbitFleetRenderer {
     const target: Vec3 = [leadX * closeupFocus, leadY * closeupFocus, leadZ * closeupFocus];
     const cosP = Math.cos(this.pitch);
     const eye: Vec3 = [
-      target[0] + Math.sin(this.yaw) * cosP * camDist,
+      target[0] + Math.sin(this.yaw) * cosP * camDist + Math.sin(this.elapsed * 61) * this.shake * 0.7,
       target[1] + Math.sin(this.pitch) * camDist,
       target[2] + Math.cos(this.yaw) * cosP * camDist,
     ];
-    this.lastEye = eye;
-    this.lastTarget = target;
 
     perspectiveMat4(this.proj, this.fovYRad, this.lastAspect, 0.4, 1600);
     lookAtMat4(this.view, eye, target, [0, 1, 0]);
     multiplyMat4(this.viewProj, this.proj, this.view);
+    this.publishLayout(spec);
 
-    const sunDir: Vec3 = [-0.74, 0.36, -0.56];
+    // 해는 늘 카메라 왼쪽 위에서 비춘다: 어느 칸에서 시작해도 행성이 어둡지 않다.
+    const sy = Math.sin(this.yaw);
+    const cy = Math.cos(this.yaw);
+    const sunDir: Vec3 = [-0.55 * cy + 0.5 * sy, 0.62, 0.55 * sy + 0.5 * cy];
     let drawCalls = 0;
 
     gl.clearColor(0.015, 0.025, 0.055, 1);
@@ -962,7 +1060,7 @@ export class OrbitFleetRenderer {
     drawCalls += 1;
 
     // 2. Orbital Ring Sector Guides + Star-System Companion Orbits (lines)
-    const lineVerts = this.buildRingAndSystemLines(spec, run, camDist);
+    const lineVerts = this.buildRingRibbons(spec, run, camDist, pose);
     if (lineVerts > 0) {
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.useProgram(this.progLines);
@@ -970,7 +1068,7 @@ export class OrbitFleetRenderer {
       gl.bindVertexArray(this.lineVao);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuf);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.lineData.subarray(0, lineVerts * 7));
-      gl.drawArrays(gl.LINES, 0, lineVerts);
+      gl.drawArrays(gl.TRIANGLES, 0, lineVerts);
       drawCalls += 1;
     }
 
@@ -1060,7 +1158,7 @@ export class OrbitFleetRenderer {
       for (let i = 0; i < shipCount; i += 1) {
         const s = i * 6;
         const isFlagship = i === 0;
-        const scale = i < detailCount ? (isFlagship ? 1.15 : 0.68) : 0.42;
+        const scale = i < detailCount ? (isFlagship ? (lodBatch.tier === 1 ? 1.5 : 1.15) : 0.68) : 0.5;
         this.shipPosScale[i * 4] = this.shipKinematics[s]!;
         this.shipPosScale[i * 4 + 1] = this.shipKinematics[s + 1]!;
         this.shipPosScale[i * 4 + 2] = this.shipKinematics[s + 2]!;
@@ -1104,6 +1202,11 @@ export class OrbitFleetRenderer {
       }
     }
 
+    if (!run.beltFormed || !landed) {
+      this.drawStorms(spec, this.flightTurn());
+      drawCalls += 1;
+    }
+
     gl.bindVertexArray(null);
 
     // Emit throttled telemetry (~4 Hz) so React HUD stays silky smooth
@@ -1127,81 +1230,134 @@ export class OrbitFleetRenderer {
     }
   }
 
-  /** Builds 3D orbital ring sector arcs + star-system outer orbit lines. */
-  private buildRingAndSystemLines(spec: StarFleetStageSpec, run: StarFleetRun, camDist: number): number {
-    let cursor = 0;
-    const pushSeg = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number, g: number, b: number, a: number) => {
-      if (cursor + 14 > this.lineData.length) return;
-      this.lineData[cursor++] = ax;
-      this.lineData[cursor++] = ay;
-      this.lineData[cursor++] = az;
-      this.lineData[cursor++] = r;
-      this.lineData[cursor++] = g;
-      this.lineData[cursor++] = b;
-      this.lineData[cursor++] = a;
-      this.lineData[cursor++] = bx;
-      this.lineData[cursor++] = by;
-      this.lineData[cursor++] = bz;
-      this.lineData[cursor++] = r;
-      this.lineData[cursor++] = g;
-      this.lineData[cursor++] = b;
-      this.lineData[cursor++] = a;
-    };
-
+  /** 붉은 폭풍 구름: 칸 하나를 덮는 소용돌이 점들. */
+  private drawStorms(spec: StarFleetStageSpec, turn: number): void {
+    const gl = this.gl;
     const cosT = Math.cos(spec.planetTiltRad);
     const sinT = Math.sin(spec.planetTiltRad);
-    const toWorld = (x: number, z: number): Vec3 => [x, -z * sinT, z * cosT];
+    const reach = Math.min(8.5, ((Math.PI * spec.ringRadius) / spec.sectorCount) * 0.95);
+    let c = 0;
+    for (const storm of spec.storms.slice(0, MAX_STORMS)) {
+      const ang = this.stormAngle(spec, storm, turn);
+      const ox = Math.cos(ang) * spec.ringRadius;
+      const oz = Math.sin(ang) * spec.ringRadius;
+      for (let i = 0; i < STORM_POINTS; i += 1) {
+        const f = (i + 0.5) / STORM_POINTS;
+        const spin = i * 2.399963 - this.elapsed * (storm.every === 1 ? 3.2 : 1.7) * storm.dir * (1.3 - f);
+        const r = Math.sqrt(f) * reach;
+        const x = ox + Math.cos(spin) * r;
+        const z = oz + Math.sin(spin) * r;
+        const h = 0.6 + Math.sin(i * 1.7 + this.elapsed * 2) * 0.8 * (1 - f);
+        this.clusterPosRad[c * 4] = x;
+        this.clusterPosRad[c * 4 + 1] = h * cosT - z * sinT;
+        this.clusterPosRad[c * 4 + 2] = h * sinT + z * cosT;
+        this.clusterPosRad[c * 4 + 3] = 3.4 + (1 - f) * 2.2;
+        this.clusterMeta[c * 2] = 3;
+        this.clusterMeta[c * 2 + 1] = 0;
+        c += 1;
+      }
+    }
+    if (c === 0) return;
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.useProgram(this.progClusters);
+    gl.uniformMatrix4fv(gl.getUniformLocation(this.progClusters, 'uViewProj'), false, this.viewProj);
+    gl.uniform1f(gl.getUniformLocation(this.progClusters, 'uViewportH'), this.canvas.height);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.clusterPosBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.clusterPosRad.subarray(0, c * 4));
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.clusterMetaBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.clusterMeta.subarray(0, c * 2));
+    gl.bindVertexArray(this.clusterVao);
+    gl.drawArrays(gl.POINTS, 0, c);
+    gl.depthMask(true);
+  }
 
-    const nowHazards = new Set(hazardsAtPulse(spec, run.pulse));
-    const bonusIdx = bonusSectorAtPulse(spec, run.pulse);
+  /** 고리 칸, 미리보기 길, 폭풍 화살표, 바깥 궤도를 굵은 띠(삼각형)로 만든다. */
+  private buildRingRibbons(spec: StarFleetStageSpec, run: StarFleetRun, camDist: number, pose: FleetPose): number {
+    let cursor = 0;
+    const data = this.lineData;
+    const cosT = Math.cos(spec.planetTiltRad);
+    const sinT = Math.sin(spec.planetTiltRad);
+    const vert = (ang: number, rad: number, flat: boolean, c: Vec3, a: number) => {
+      const x = Math.cos(ang) * rad;
+      const z = Math.sin(ang) * rad;
+      data[cursor++] = x;
+      data[cursor++] = flat ? 0 : -z * sinT;
+      data[cursor++] = flat ? z : z * cosT;
+      data[cursor++] = c[0];
+      data[cursor++] = c[1];
+      data[cursor++] = c[2];
+      data[cursor++] = a;
+    };
+    const band = (a0: number, a1: number, r0: number, r1: number, c: Vec3, alpha: number, steps: number, flat = false) => {
+      if (cursor + steps * 42 > data.length) return;
+      for (let i = 0; i < steps; i += 1) {
+        const p = a0 + ((a1 - a0) * i) / steps;
+        const q = a0 + ((a1 - a0) * (i + 1)) / steps;
+        vert(p, r0, flat, c, alpha); vert(p, r1, flat, c, alpha); vert(q, r1, flat, c, alpha);
+        vert(p, r0, flat, c, alpha); vert(q, r1, flat, c, alpha); vert(q, r0, flat, c, alpha);
+      }
+    };
+    /** 고리 방향을 가리키는 화살촉 하나. */
+    const arrow = (ang: number, dir: number, rad: number, size: number, c: Vec3, alpha: number) => {
+      if (cursor + 21 > data.length) return;
+      const d = (size * dir) / rad;
+      vert(ang + d, rad, false, c, alpha);
+      vert(ang - d * 0.5, rad + size * 0.8, false, c, alpha);
+      vert(ang - d * 0.5, rad - size * 0.8, false, c, alpha);
+    };
+
+    const R = spec.ringRadius;
     const span = (Math.PI * 2) / spec.sectorCount;
-    const subSteps = 10;
+    const turn = this.flightTurn();
+    const beat = 0.5 + 0.5 * Math.sin(this.elapsed * 5);
 
-    for (let i = 0; i < spec.sectorCount; i += 1) {
-      const locked = run.locked[i] === true;
-      const hazard = !run.beltFormed && nowHazards.has(i);
-      const isSelected = !run.beltFormed && i === this.selectedSector;
-      const isBonus = !run.beltFormed && !locked && !hazard && i === bonusIdx;
-
-      let r = 0.35, g = 0.62, b = 0.85, a = 0.42;
-      if (locked) { r = 0.98; g = 0.82; b = 0.38; a = 0.92; }
-      else if (hazard) { r = 1.0; g = 0.38; b = 0.24; a = 0.92; }
-      else if (isBonus) { r = 0.45; g = 0.96; b = 0.72; a = 0.92; }
-      else if (isSelected) { r = 0.42; g = 0.92; b = 1.0; a = 0.95; }
-
-      const startAng = spec.sectors[i]!.angleRad - span * 0.44;
-      const endAng = spec.sectors[i]!.angleRad + span * 0.44;
-      const radii = isSelected || hazard || locked ? [spec.ringRadius - 0.85, spec.ringRadius + 0.85] : [spec.ringRadius];
-
-      for (const rad of radii) {
-        for (let s = 0; s < subSteps; s += 1) {
-          const a0 = startAng + ((endAng - startAng) * s) / subSteps;
-          const a1 = startAng + ((endAng - startAng) * (s + 1)) / subSteps;
-          const p0 = toWorld(Math.cos(a0) * rad, Math.sin(a0) * rad);
-          const p1 = toWorld(Math.cos(a1) * rad, Math.sin(a1) * rad);
-          pushSeg(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], r, g, b, a);
+    if (this.fractureProgress < 0.6) {
+      const fade = 1 - this.fractureProgress / 0.6;
+      for (const s of spec.sectors) {
+        const locked = run.locked[s.index] === true && pose.pending !== s.index;
+        const c = FORMATION_RGB[['equatorial', 'polar', 'cross'].indexOf(s.preferredFormation)]!;
+        const a0 = s.angleRad - span * 0.46;
+        const a1 = s.angleRad + span * 0.46;
+        band(a0, a1, R - 1.5, R + 1.5, c, (locked ? 0.3 : 0.1) * fade, 8);
+        band(a0, a1, R - 1.72, R - 1.5, c, (locked ? 0.95 : 0.45) * fade, 8);
+        band(a0, a1, R + 1.5, R + 1.72, c, (locked ? 0.95 : 0.45) * fade, 8);
+        if (!locked && s.deadline !== null && !run.burst[s.index]) {
+          const left = s.deadline - turn;
+          band(a0, a1, R + 1.95, R + 2.25, [1, 0.45, 0.25], (left <= 2 ? 0.4 + 0.6 * beat : 0.75) * fade, 8);
         }
       }
     }
 
-    // Outer star-system ecliptic orbits fade in smoothly as camera zooms out beyond 70 units
-    const sysAlpha = Math.max(0, Math.min(0.42, (camDist - 68) / 140));
+    const danger: Vec3 = [1, 0.42, 0.24];
+    if (!run.beltFormed) {
+      for (const storm of spec.storms) {
+        const ang = this.stormAngle(spec, storm, turn);
+        for (let i = 0; i < (storm.every === 1 ? 2 : 1); i += 1) {
+          arrow(ang + storm.dir * (span * 0.5 + (i * 2.4) / R), storm.dir, R - 3.6, 1.7, danger, 0.95);
+        }
+      }
+    }
+
+    const route = this.flight ? null : this.route;
+    if (route && run.phase === 'active') {
+      const from = spec.sectors[route.from]!.angleRad;
+      const c: Vec3 = route.hits.length + route.bursts.length > 0 ? danger : [0.92, 0.98, 1];
+      const total = route.steps * span;
+      band(from, from + route.dir * total, R + 2.75, R + 3.05, c, 0.6, Math.max(4, route.steps * 6));
+      const marks = Math.max(2, route.steps * 2);
+      for (let i = 0; i < marks; i += 1) {
+        const f = ((i + (this.reducedMotion ? 0.5 : this.elapsed * 0.9)) % marks) / marks;
+        arrow(from + route.dir * total * f, route.dir, R + 2.9, 1.15, c, 0.95);
+      }
+    }
+
+    // Outer star-system ecliptic orbits fade in smoothly as camera zooms out.
+    const sysAlpha = Math.max(0, Math.min(0.42, (camDist - 110) / 140));
     if (sysAlpha > 0.01) {
-      const orbitRadii = [82, 138, 210];
-      const segs = 48;
-      for (const rad of orbitRadii) {
-        for (let s = 0; s < segs; s += 1) {
-          const a0 = (s / segs) * Math.PI * 2;
-          const a1 = ((s + 1) / segs) * Math.PI * 2;
-          pushSeg(
-            Math.cos(a0) * rad, 0, Math.sin(a0) * rad,
-            Math.cos(a1) * rad, 0, Math.sin(a1) * rad,
-            0.38, 0.56, 0.78, sysAlpha,
-          );
-        }
-      }
+      for (const rad of [82, 138, 210]) band(0, Math.PI * 2, rad, rad + 0.5, [0.38, 0.56, 0.78], sysAlpha, 64, true);
     }
-
     return cursor / 7;
   }
 
