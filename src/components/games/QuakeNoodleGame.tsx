@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, Clapperboard, ImageDown, Link2, Play, RotateCcw, Soup, Volume2, VolumeX } from "lucide-react";
+import { CalendarDays, ChevronDown, Clapperboard, ImageDown, Link2, Play, RotateCcw, Soup, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
 import type { Locale } from "../../lib/i18n";
 import {
-  CATCH_LIVES, CATCH_SPEED, CATCH_STAGE_COUNT, applyCup, catchRank, finishRound, isSafe, makeCatchRound,
-  startRun, visibleWaves, type CatchGrade, type CatchRound, type CatchRun,
+  CATCH_LIVES, CATCH_SPEED, CATCH_STAGE_COUNT, GREAT_SEC, advanceShift, applyHappening, catchRank, closeLid, finishStage,
+  makeCatchRound, parseSavedRun, sRingAlpha, startRun, startShift, type CatchGrade, type CatchRound, type CatchRun, type Shift,
 } from "../../lib/games/quake-catch";
 import { CATCH_COPY } from "../../lib/games/quake-catch-copy";
 import { createQuakeCatchSfx, type QuakeCatchSfx } from "../../lib/games/quake-wave-sim-sfx";
-import { QuakeWaveWebGlRenderer } from "../../lib/games/quake-wave-renderer";
+import { QuakeWaveWebGlRenderer, overlayInsets } from "../../lib/games/quake-wave-renderer";
 import { OFFICIAL_LINKS, P_WAVE_SPEED_KM_S, S_WAVE_SPEED_KM_S, surfaceWaveRadiusKm } from "../../lib/games/quake-wave";
 import { KOREA_BOUNDS, computeViewportTransform, geoToCanvas, type ViewportTransform } from "../../lib/games/korea-map-data";
 import { createHaptics, readHapticsEnabled, type Haptics } from "../../lib/games/haptics";
@@ -17,42 +17,60 @@ import { copyOrDownloadShareCard } from "../../lib/games/share-card";
 import { drawNoodleCard } from "../../lib/games/quake-catch-card";
 import { createBurstField, type BurstPreset } from "../../lib/games/juice";
 import { useClipboardShare } from "../../lib/games/use-clipboard-share";
-import { loadClearedStages, markStageCleared, nextOpenStage } from "../../lib/games/stage-progress";
+import { loadClearedStages, markStageCleared } from "../../lib/games/stage-progress";
 import { getBest, recordAchievementEvent, recordBest } from "../../lib/games/records";
 import { coachSeenKey } from "./FirstPlayCoach";
 import { celebrate } from "../../lib/games/celebration";
+import { dayIndex } from "../../lib/games/daily";
 
 const SLUG = "quake-wave-sim";
 const ART = ["open", "lid", "wobble", "spill"] as const;
 type Art = (typeof ART)[number];
 type Phase = "intro" | "ready" | "play" | "judged" | "end" | "replay";
-/** 육지와 제주가 화면을 채우는 범위. */
-const GAME_BOUNDS = { ...KOREA_BOUNDS, minLon: 125.7, maxLon: 130.1, minLat: 33.35, maxLat: 38.45 };
-const CUP_PX = 56;
-const READY_SEC = 1.6;
-const TAIL_SEC = 1.1;
-/** 잘 지켰으면 이만큼 뒤에 다음 단계가 저절로 이어진다. */
-const AUTO_NEXT_SEC = 1.7;
+/** 육지와 제주가 화면을 채우는 범위. 맨 위 컵과 글자가 잘리지 않게 북쪽을 넉넉히 둔다. */
+const GAME_BOUNDS = { ...KOREA_BOUNDS, minLon: 125.7, maxLon: 130.1, minLat: 33.35, maxLat: 38.75 };
+const CUP_PX = 88;
+const READY_SEC = 0.7;
+/** 고리가 보이는 방식이 바뀌는 단계는 안내를 읽을 틈을 더 준다. */
+const READ_SEC = 2.4;
+/** 단계가 끝나고 다음 단계가 저절로 이어지기까지. */
+const AUTO_NEXT_SEC = 1.1;
+const FLASH_SEC = 0.9;
+const MUTE_KEY = "oiyo:quake-noodles:muted";
+/** 오늘의 지진은 누구에게나 같은 판이다. */
+const DAILY_BASE = 910_000;
+const RUN_KEY = "oiyo:quake-noodles:run";
+/** 명장면 영상은 가장 잘 막은 순간의 이만큼 앞에서 시작한다. */
+const CLIP_LEAD_SEC = 2;
 const STEAM: BurstPreset = { shapes: ["star"], count: 16, speed: [60, 170], gravity: -130, drag: 0.5, lifeMs: [500, 950], size: [7, 15], spin: 1, angle: -Math.PI / 2, spread: Math.PI * 1.1, rings: 0 };
+const WISP: BurstPreset = { shapes: ["star"], count: 1, speed: [18, 40], gravity: -40, drag: 0.6, lifeMs: [700, 1300], size: [6, 12], spin: 1, angle: -Math.PI / 2, spread: 0.7, rings: 0 };
 const SPARKLE: BurstPreset = { shapes: ["spark"], count: 34, speed: [180, 430], gravity: 160, drag: 0.4, lifeMs: [420, 850], size: [3, 7], spin: 3, angle: -Math.PI / 2, spread: Math.PI * 2, rings: 0 };
 const BROTH: BurstPreset = { shapes: ["coin"], count: 40, speed: [170, 480], gravity: 950, drag: 0.4, lifeMs: [600, 1100], size: [4, 11], spin: 2, angle: -Math.PI / 2, spread: Math.PI * 1.1, rings: 0 };
 const VIDEO_TYPES = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
 
-interface CupState { tapSec: number | null; grade: CatchGrade | null; pDone: boolean; sDone: boolean; line: string; shutAt: number }
-interface Moment { round: CatchRound; taps: (number | null)[]; points: number }
+interface CupLook { shutAt: number; popAt: number; hitAt: number; grade: CatchGrade | null; line: string }
+interface Tap { cup: number; at: number }
+interface Clip { round: CatchRound; taps: Tap[]; from: number; to: number; points: number }
 interface Live {
-  phase: Phase; round: CatchRound; run: CatchRun; cups: CupState[]; t: number; hold: number; shake: number;
-  points: number; auto: number; fx: { i: number; kind: "lid" | "perfect" | "spill" }[]; best: Moment | null; seed: number; practice: boolean; recorder: MediaRecorder | null;
+  phase: Phase; round: CatchRound; shift: Shift; run: CatchRun; cups: CupLook[]; t: number; hold: number; shake: number;
+  points: number; auto: number; rattleAt: number; rattleCup: number; taps: Tap[]; hits: { at: number; points: number }[];
+  fx: { i: number; kind: "lid" | "perfect" | "spill" }[]; best: Clip | null; seed: number; practice: boolean; won: boolean; recorder: MediaRecorder | null;
 }
 
 const freshSeed = () => (crypto.getRandomValues(new Uint32Array(1))[0] % 0x7fffffff) + 1;
-const freshCups = (round: CatchRound): CupState[] => round.cups.map(() => ({ tapSec: null, grade: null, pDone: false, sDone: false, line: "", shutAt: -9 }));
+const freshCups = (round: CatchRound): CupLook[] => round.cups.map(() => ({ shutAt: -9, popAt: -9, hitAt: -9, grade: null, line: "" }));
 const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
-const artFor = (cup: CupState | undefined, playing: boolean): Art => {
-  if (!cup) return "open";
-  if (cup.sDone) return cup.grade && cup.grade !== "spill" ? "lid" : "spill";
-  if (cup.tapSec !== null) return "lid";
-  return cup.pDone && playing ? "wobble" : "open";
+const store = {
+  get: (k: string) => { try { return window.localStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string | null) => { try { if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); } catch { /* 저장이 막힌 창 */ } },
+};
+/** 이 컵에 P파는 닿았고 S파는 아직인 지진이 있는지. */
+const rattling = (shift: Shift, cup: number, t: number) => shift.round.events.some((e) => e.cup === cup && t >= e.pSec && t < e.sSec);
+const artFor = (l: Pick<Live, "shift" | "cups" | "t">, i: number): Art => {
+  if (l.shift.lids[i] !== null) return "lid";
+  const look = l.cups[i];
+  if (l.t - look.hitAt < FLASH_SEC && look.grade) return look.grade === "spill" ? "spill" : "lid";
+  return rattling(l.shift, i, l.t) ? "wobble" : "open";
 };
 
 export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
@@ -72,8 +90,8 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
   const [best, setBest] = useState(0);
   const [newBest, setNewBest] = useState(false);
   const [rival, setRival] = useState<number | null>(null);
-  const [note, setNote] = useState("");
-  const [cardDone, setCardDone] = useState(false);
+  const [saved, setSaved] = useState<{ seed: number; run: CatchRun } | null>(null);
+  const [cardDone, setCardDone] = useState("");
   const [picking, setPicking] = useState(false);
   const [recording, setRecording] = useState(false);
   const [artOk, setArtOk] = useState(true);
@@ -82,13 +100,15 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
 
   if (!live.current) {
     const round = makeCatchRound(7, 0);
-    live.current = { phase: "intro", round, run: startRun(), cups: freshCups(round), t: 0, hold: 0, shake: 0, points: 0, auto: 0, fx: [], best: null, seed: 7, practice: false, recorder: null };
+    live.current = { phase: "intro", round, shift: startShift(round), run: startRun(), cups: freshCups(round), t: 0, hold: 0, shake: 0, points: 0, auto: 0, rattleAt: -9, rattleCup: 0, taps: [], hits: [], fx: [], best: null, seed: 7, practice: false, won: false, recorder: null };
   }
 
   useEffect(() => {
     sfx.current = createQuakeCatchSfx();
     // 시작 화면이 방법을 알려 준다. 첫 안내 카드는 뚜껑 단추를 가리므로 띄우지 않는다.
-    try { window.localStorage.setItem(coachSeenKey(SLUG), "1"); } catch { /* 저장이 막힌 창 */ }
+    store.set(coachSeenKey(SLUG), "1");
+    if (store.get(MUTE_KEY) === "1") { setMuted(true); sfx.current.setMuted(true); }
+    setSaved(parseSavedRun(store.get(RUN_KEY)));
     haptics.current = createHaptics({ enabled: readHapticsEnabled() });
     setCleared(loadClearedStages(SLUG, CATCH_STAGE_COUNT));
     setBest(getBest(SLUG)?.value ?? 0);
@@ -97,87 +117,86 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
       shared.current = link.seed;
       setRival(link.challengerScore ?? null);
     }
-    return () => sfx.current?.close();
+    const onHide = () => sfx.current?.setPaused(document.hidden);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      const rec = (live.current as Live).recorder;
+      if (rec) { rec.onstop = null; rec.stop(); rec.stream.getTracks().forEach((t) => t.stop()); }
+      sfx.current?.close();
+    };
   }, []);
 
-  const beginRound = useCallback((run: CatchRun) => {
+  const beginStage = useCallback((run: CatchRun) => {
     const l = live.current as Live;
     l.run = run;
-    l.round = makeCatchRound(l.seed, run.stage, run.attempt);
+    const lastView = l.phase === "judged" ? l.round.view : null;
+    l.round = makeCatchRound(l.seed, run.stage);
+    l.shift = startShift(l.round);
     l.cups = freshCups(l.round);
-    l.t = -READY_SEC;
-    l.hold = 0;
-    l.points = 0;
-    l.phase = "ready";
-    setNote("");
+    Object.assign(l, { t: lastView === l.round.view ? -READY_SEC : -READ_SEC, hold: 0, points: 0, rattleAt: -9, taps: [], hits: [], phase: "ready" });
+    if (!l.practice && run.stage > 0) store.set(RUN_KEY, JSON.stringify({ seed: l.seed, run }));
     sfx.current?.setAmbience(true, run.stage / (CATCH_STAGE_COUNT - 1));
     refresh();
   }, [refresh]);
 
-  const start = useCallback((stage: number) => {
+  const start = useCallback((how: { seed?: number; run?: CatchRun; practice?: number } = {}) => {
     const l = live.current as Live;
-    l.seed = shared.current ?? freshSeed();
-    l.practice = stage > 0;
+    l.seed = how.seed ?? shared.current ?? freshSeed();
+    l.practice = how.practice !== undefined;
+    l.won = false;
     l.best = null;
     setNewBest(false);
-    setCardDone(false);
+    setCardDone("");
     sfx.current?.pick();
     recordAchievementEvent(SLUG, "played");
-    beginRound(startRun(stage));
-  }, [beginRound]);
-
-  const settleCup = useCallback((i: number, tapSec: number | null) => {
-    const l = live.current as Live;
-    const cup = l.cups[i];
-    const target = l.round.cups[i];
-    if (cup.grade) return;
-    const lead = tapSec === null ? 0 : target.sSec - tapSec;
-    const res = applyCup(l.run, lead, l.round.windowSec);
-    if (l.phase !== "replay") {
-      l.run = res.run;
-      l.points += res.points;
-    }
-    cup.tapSec = tapSec;
-    cup.grade = res.grade;
-    cup.shutAt = tapSec ?? -9;
-    if (tapSec !== null) l.fx.push({ i, kind: res.grade === "perfect" ? "perfect" : "lid" });
-    const said = new Set(l.cups.map((x) => x.line));
-    cup.line = pick(c.grades[res.grade].filter((x) => !said.has(x)));
-    if (isSafe(res.grade)) sfx.current?.lid(res.grade === "perfect" ? 1 : res.grade === "great" ? 0.6 : 0.2, res.run.combo);
-    else if (res.grade === "early") sfx.current?.soggy();
-    haptics.current?.fire(res.grade === "perfect" ? "combo" : isSafe(res.grade) ? "success" : "fail");
-    refresh();
-  }, [c, refresh]);
+    beginStage(how.run ?? startRun(how.practice ?? 0));
+  }, [beginStage]);
 
   const tapCup = useCallback((i: number) => {
     const l = live.current as Live;
-    if (l.phase !== "play" || !l.cups[i] || l.cups[i].grade || l.t <= 0) return;
-    settleCup(i, l.t);
-  }, [settleCup]);
+    if (l.phase !== "play" || !l.cups[i] || !closeLid(l.shift, i, l.t)) return;
+    l.taps.push({ cup: i, at: l.t });
+    l.cups[i].shutAt = l.t;
+    l.fx.push({ i, kind: "lid" });
+    sfx.current?.lid(0.2, 0);
+    haptics.current?.fire("success");
+    refresh();
+  }, [refresh]);
 
-  const endRound = useCallback(() => {
+  const endStage = useCallback(() => {
     const l = live.current as Live;
-    const grades = l.cups.map((x) => x.grade ?? "spill");
-    const ok = grades.every(isSafe);
-    if (ok && (!l.best || l.points > l.best.points)) l.best = { round: l.round, taps: l.cups.map((x) => x.tapSec), points: l.points };
-    if (ok) setCleared(markStageCleared(SLUG, l.run.stage, CATCH_STAGE_COUNT));
-    const next = finishRound(l.run, grades);
-    l.run = next;
-    if (next.outcome === "playing") {
+    const clean = l.run.clean, livesBefore = l.run.lives;
+    // 가장 점수가 높은 연속 세 번을 명장면으로 남긴다.
+    l.hits.forEach((h, k) => {
+      const points = l.hits.slice(Math.max(0, k - 2), k + 1).reduce((a, x) => a + x.points, 0);
+      if (points > (l.best?.points ?? 0)) l.best = { round: l.round, taps: l.taps, from: l.hits[Math.max(0, k - 2)].at - CLIP_LEAD_SEC, to: h.at + 1, points };
+    });
+    if (l.run.outcome === "playing") setCleared(markStageCleared(SLUG, l.run.stage, CATCH_STAGE_COUNT));
+    const next = finishStage(l.run);
+    if (next.outcome === "playing" && !l.practice) {
+      l.run = next;
       l.phase = "judged";
-      l.auto = ok ? AUTO_NEXT_SEC : 0;
-      if (ok) sfx.current?.clear();
+      l.auto = AUTO_NEXT_SEC + (clean && next.lives > livesBefore ? 0.6 : 0);
+      l.won = next.lives > livesBefore;
+      sfx.current?.clear();
     } else {
+      l.won = next.outcome !== "lost";
+      l.run = { ...next, stage: l.run.stage };
       l.phase = "end";
       sfx.current?.setAmbience(false);
-      sfx.current?.finish(next.outcome === "won");
-      if (next.outcome === "won") {
-        recordAchievementEvent(SLUG, "cleared");
-        celebrate(stageRef.current, { preset: "sparks" });
-      }
-      if (!l.practice && next.score > 0) {
-        setNewBest(next.score > (getBest(SLUG)?.value ?? 0));
-        setBest(recordBest(SLUG, next.score, "score").value);
+      sfx.current?.finish(l.won);
+      if (!l.practice) {
+        store.set(RUN_KEY, null);
+        setSaved(null);
+        if (l.won) {
+          recordAchievementEvent(SLUG, "cleared");
+          celebrate(stageRef.current, { preset: "sparks" });
+        }
+        if (next.score > 0) {
+          setNewBest(next.score > (getBest(SLUG)?.value ?? 0));
+          setBest(recordBest(SLUG, next.score, "score").value);
+        }
       }
     }
     refresh();
@@ -208,44 +227,64 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
     const step = (dt: number) => {
       const l = live.current as Live;
       l.shake = Math.max(0, l.shake - dt * 1.9);
-      if (l.phase !== "ready" && l.phase !== "play" && l.phase !== "replay" && l.phase !== "judged") return;
+      if (l.phase === "intro" || l.phase === "end") return;
       if (l.hold > 0) { l.hold -= dt; return; }
+      const before = l.t;
       l.t += dt;
-      if (l.phase === "judged" && l.auto > 0) {
+      if (l.phase === "judged") {
         l.auto -= dt;
-        if (l.auto <= 0) { beginRound(l.run); return; }
+        if (l.auto <= 0) beginStage(l.run);
+        return;
       }
-      if (l.phase === "ready" && l.t >= 0) {
-        l.phase = "play";
-        sfx.current?.rupture();
-        l.shake = 0.35;
-        refresh();
-      }
-      if (l.phase !== "play" && l.phase !== "replay") return;
-      const taps = l.phase === "replay" ? l.best?.taps : null;
-      l.cups.forEach((cup, i) => {
-        const target = l.round.cups[i];
-        const planned = taps?.[i];
-        if (planned != null && !cup.grade && l.t >= planned) settleCup(i, planned);
-        if (!cup.pDone && l.t >= target.pSec) {
-          cup.pDone = true;
+      if (l.phase === "ready" && l.t >= 0) { l.phase = "play"; refresh(); }
+      if (l.phase === "ready") return;
+      const replay = l.phase === "replay";
+      if (l.round.quakes.some((q) => q.startSec >= before && q.startSec < l.t)) { sfx.current?.rupture(); l.shake = Math.max(l.shake, 0.3); }
+      const seen = (list: ReturnType<typeof advanceShift>) => list.forEach((h) => {
+        const look = l.cups[h.cup];
+        if (h.kind === "p") {
+          l.rattleAt = h.at;
+          l.rattleCup = h.cup;
+          l.shake = Math.max(l.shake, 0.22);
           sfx.current?.pArrive();
-          setNote(c.pHit(target.city.name[locale]));
-          refresh();
+          return;
         }
-        if (!cup.sDone && l.t >= target.sSec) {
-          cup.sDone = true;
-          if (!cup.grade) settleCup(i, null);
-          if (cup.grade === "spill") { sfx.current?.spill(); l.fx.push({ i, kind: "spill" }); }
-          else sfx.current?.sSafe(Math.min(1, (target.mmi - 2) / 5));
-          // S파가 닿는 순간 잠깐 멈췄다가 흔든다.
-          l.hold = calm ? 0 : 0.09;
-          l.shake = Math.min(1, 0.45 + (target.mmi - 3) * 0.12);
-          refresh();
+        const res = applyHappening(l.run, h);
+        if (!replay) { l.run = res.run; l.points += res.points; }
+        if (h.kind === "soggy") {
+          look.popAt = h.at;
+          look.line = pick(c.soggy);
+          sfx.current?.soggy();
+          haptics.current?.fire("fail");
+          return;
         }
+        look.hitAt = h.at;
+        look.grade = h.grade;
+        look.line = pick(c.grades[h.grade]);
+        const safe = h.grade !== "spill";
+        l.fx.push({ i: h.cup, kind: !safe ? "spill" : h.grade === "perfect" ? "perfect" : "lid" });
+        if (safe) {
+          sfx.current?.sSafe(Math.min(1, (h.event.mmi - 2) / 5));
+          sfx.current?.lid(h.grade === "perfect" ? 1 : h.grade === "great" ? 0.6 : 0.2, res.run.combo - 1);
+          if (!replay) l.hits.push({ at: h.at, points: res.points });
+        } else sfx.current?.spill();
+        haptics.current?.fire(h.grade === "perfect" ? "combo" : safe ? "success" : "fail");
+        // S파가 닿는 순간 잠깐 멈췄다가 흔든다.
+        l.hold = calm ? 0 : safe ? 0.06 : 0.12;
+        l.shake = Math.min(1, (safe ? 0.35 : 0.7) + (h.event.mmi - 3) * 0.1);
       });
-      if (l.t >= l.round.cups[l.round.cups.length - 1].sSec + TAIL_SEC) {
-        if (l.phase === "play") endRound();
+      if (replay && l.best) {
+        for (const tap of l.best.taps) {
+          if (tap.at <= before || tap.at > l.t) continue;
+          seen(advanceShift(l.shift, tap.at));
+          if (closeLid(l.shift, tap.cup, tap.at)) { l.cups[tap.cup].shutAt = tap.at; l.fx.push({ i: tap.cup, kind: "lid" }); sfx.current?.lid(0.2, 0); }
+        }
+      }
+      const news = advanceShift(l.shift, l.t);
+      seen(news);
+      if (news.length) refresh();
+      if (replay ? l.t >= (l.best?.to ?? 0) : l.t >= l.round.endSec || l.run.outcome === "lost") {
+        if (!replay) endStage();
         else { l.phase = "end"; l.recorder?.stop(); refresh(); }
       }
     };
@@ -253,23 +292,27 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
     const draw = (clock: number, dt: number) => {
       if (!ctx) return;
       const l = live.current as Live;
-      const { round } = l;
+      const { round, shift } = l;
       const w = view.width, h = view.height;
       const s = Math.max(1, Math.min(w / 420, h / 430));
-      const shown = l.t > 0 && l.phase !== "intro" && l.phase !== "ready";
-      const reveal = l.cups.every((x) => x.sDone);
-      const vis = visibleWaves(round, l.t);
-      const quakeSec = Math.max(0, l.t) * CATCH_SPEED;
+      const live_ = l.phase === "play" || l.phase === "replay";
+      const since = (q: number) => l.t - round.quakes[q].startSec;
+      const lastS = round.quakes.map((_, q) => Math.max(...round.events.filter((e) => e.quake === q).map((e) => e.sSec)));
+      // 나고 있거나 막 지나간 지진만 그린다. 가장 새 지진은 빛나는 고리로, 나머지는 선으로.
+      const active = live_ ? round.quakes.map((_, q) => q).filter((q) => since(q) >= 0 && l.t < lastS[q] + 0.6) : [];
+      const main = active[active.length - 1];
       let vp: ViewportTransform;
       ctx.fillStyle = "#07101f";
       ctx.fillRect(0, 0, w, h);
       if (renderer) {
         // S파 고리와 진도 색은 답을 알려 주므로 보여도 되는 판에서만 켠다.
+        const q = round.quakes[main ?? 0];
+        const s1 = main !== undefined && sRingAlpha(round, main, since(main)) > 0.5;
         vp = renderer.render({
-          epicenter: shown ? round.quakes[0].epicenter : { lat: 20, lon: 110 },
-          magnitude: round.quakes[0].magnitude, depthKm: round.quakes[0].depthKm,
-          elapsedSec: shown ? quakeSec : 0, clockSec: clock,
-          showHeatmap: vis.s || reveal, showP: vis.p || reveal, showS: vis.s || reveal,
+          epicenter: main !== undefined ? q.epicenter : { lat: 20, lon: 110 },
+          magnitude: q.magnitude, depthKm: q.depthKm,
+          elapsedSec: main !== undefined ? since(main) * CATCH_SPEED : 0, clockSec: clock,
+          showHeatmap: s1, showP: round.view !== "listen", showS: s1,
         });
         ctx.drawImage(gl, 0, 0, w, h);
       } else {
@@ -294,66 +337,94 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
         ctx.fillStyle = color;
         ctx.fillText(str, x, y);
       };
-      if (shown) {
-        round.quakes.forEach((q, qi) => {
-          const e = geoToCanvas(q.epicenter, vp);
-          if (qi > 0 || !renderer) {
-            if (vis.p || reveal) ring(e.x, e.y, surfaceWaveRadiusKm(quakeSec, q.depthKm, P_WAVE_SPEED_KM_S), "#38d9f5", 3);
-            if (vis.s || reveal) ring(e.x, e.y, surfaceWaveRadiusKm(quakeSec, q.depthKm, S_WAVE_SPEED_KM_S), "#f26430", 5);
+      active.forEach((qi) => {
+        const q = round.quakes[qi];
+        const e = geoToCanvas(q.epicenter, vp);
+        const quakeSec = since(qi) * CATCH_SPEED;
+        if (qi !== main || !renderer) {
+          if (round.view !== "listen") ring(e.x, e.y, surfaceWaveRadiusKm(quakeSec, q.depthKm, P_WAVE_SPEED_KM_S), "#38d9f5", 3);
+          ctx.globalAlpha = sRingAlpha(round, qi, since(qi));
+          if (ctx.globalAlpha > 0.01) ring(e.x, e.y, surfaceWaveRadiusKm(quakeSec, q.depthKm, S_WAVE_SPEED_KM_S), "#f26430", 6);
+          ctx.globalAlpha = 1;
+        }
+        const grow = calm ? 1 : 1 + Math.max(0, 0.5 - since(qi)) * 3;
+        const r = 9 * s * grow;
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = "#ff3b30";
+        ctx.fillRect(-r / 1.4, -r / 1.4, r * 1.4, r * 1.4);
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 1.6 * s;
+        ctx.strokeRect(-r / 1.4, -r / 1.4, r * 1.4, r * 1.4);
+        ctx.restore();
+      });
+      if (l.phase !== "intro" && l.phase !== "end") {
+        // 글자는 컵을 다 그린 뒤에 얹는다.
+        const over: (() => void)[] = [];
+        const cupSize = Math.min(CUP_PX * s, h * 0.24);
+        round.cups.forEach((city, i) => {
+          const look = l.cups[i];
+          const at = geoToCanvas(city, vp);
+          const p = { x: Math.max(cupSize * 0.55, Math.min(w - cupSize * 0.55, at.x)), y: Math.max(cupSize * 0.95, at.y) };
+          const art = artFor(l, i);
+          const lid = shift.lids[i];
+          const sinceHit = l.t - look.hitAt, sinceShut = l.t - look.shutAt, sincePop = l.t - look.popAt;
+          const next = round.events.find((e) => e.cup === i && e.sSec > l.t);
+          // 버티는 동안 점점 심하게 떨린다.
+          const held = lid === null ? 0 : (l.t - lid) / round.holdSec;
+          const wob = calm ? 0 : art === "wobble" ? Math.sin(clock * 55 + i) * 2.6 * s : lid !== null ? Math.sin(clock * 70) * held * held * 3 * s : 0;
+          const lift = !calm && sinceHit < 1 && look.grade !== "spill" ? Math.max(0, Math.sin(sinceHit * 14)) * 9 * s * (1 - sinceHit) : 0;
+          const squash = calm || sinceShut > 0.45 || sinceShut < 0 ? 0 : Math.cos(sinceShut * 22) * 0.24 * (1 - sinceShut / 0.45);
+          const cw = cupSize * (1 + squash), ch = cupSize * (1 - squash);
+          const mid = p.y - cupSize * 0.08;
+          // 첫 지진에서는 덮을 때를 금색 고리로 알려 준다.
+          const cue = round.stage === 0 && next && next.quake === 0 && lid === null && next.sSec - l.t < GREAT_SEC;
+          if (cue && live_) ring(p.x, mid, cupSize * 0.62 * vp.kmPerPx, "#f4b942", 6);
+          if (lid !== null) {
+            // 뚜껑이 버틸 수 있는 시간
+            ctx.beginPath();
+            ctx.arc(p.x, mid, cupSize * 0.6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, 1 - held));
+            ctx.strokeStyle = held > 0.65 ? "#ff9d7a" : "#f4b942";
+            ctx.lineWidth = 6 * s;
+            ctx.lineCap = "round";
+            ctx.stroke();
           }
-          const r = 8 * s;
-          ctx.save();
-          ctx.translate(e.x, e.y);
-          ctx.rotate(Math.PI / 4);
-          ctx.fillStyle = "#ff3b30";
-          ctx.fillRect(-r / 1.4, -r / 1.4, r * 1.4, r * 1.4);
-          ctx.strokeStyle = "#fff";
-          ctx.lineWidth = 1.6 * s;
-          ctx.strokeRect(-r / 1.4, -r / 1.4, r * 1.4, r * 1.4);
-          ctx.restore();
-          // 규모와 깊이는 컵과 겹치지 않는 자리에만 적는다.
-          const cupsAt = round.cups.map((x) => geoToCanvas(x.city, vp));
-          const spot = [[0, 22], [0, -22], [72, 0], [-72, 0], [0, 40], [0, -40]].map(([dx, dy]) => ({ x: e.x + dx * s, y: e.y + dy * s }))
-            .find((o) => o.x > 62 * s && o.x < w - 62 * s && o.y > 10 * s && cupsAt.every((k) => Math.abs(k.x - o.x) > 102 * s || o.y < k.y - 62 * s || o.y > k.y + 44 * s));
-          if (spot) text(`M ${q.magnitude.toFixed(1)} · ${c.depth} ${q.depthKm} km`, spot.x, spot.y, 11, "#ffd9d6", 600);
-        });
-      }
-      if (l.phase !== "intro") {
-        round.cups.forEach((target, i) => {
-          const cup = l.cups[i];
-          const p = geoToCanvas(target.city, vp);
-          const since = l.t - target.pSec;
-          const wob = !calm && cup.pDone && !cup.sDone ? Math.sin(clock * 55 + i) * 1.6 * s : 0;
-          const size = CUP_PX * s;
-          const lift = !calm && cup.sDone && cup.grade !== "spill" ? Math.max(0, Math.sin((l.t - target.sSec) * 14)) * 7 * s * Math.max(0, 1 - (l.t - target.sSec)) : 0;
-          if (since > 0 && since < 0.7) ring(p.x, p.y, since * 60 * s * vp.kmPerPx, `rgba(56,217,245,${1 - since / 0.7})`, 3);
-          const im = imgs[artFor(cup, true)];
-          // 뚜껑을 덮는 순간 납작해졌다가 튀어 오른다.
-          const since2 = l.t - cup.shutAt;
-          const squash = calm || since2 > 0.45 ? 0 : Math.cos(since2 * 22) * 0.24 * (1 - since2 / 0.45);
-          const cw = size * (1 + squash), ch = size * (1 - squash);
-          if (im.complete && im.naturalWidth) ctx.drawImage(im, p.x - cw / 2 + wob, p.y + size * 0.38 - ch - lift, cw, ch);
-          else { ctx.beginPath(); ctx.arc(p.x + wob, p.y, 9 * s, 0, Math.PI * 2); ctx.fillStyle = cup.tapSec !== null ? "#f4b942" : "#f1f5f9"; ctx.fill(); }
-          const label = shown ? `${target.city.name[locale]} ${Math.round(target.distanceKm)} km` : target.city.name[locale];
-          text(label, p.x, p.y + size * 0.52, 12.5, "#f1f5f9");
+          if (!calm && lid === null && Math.random() < dt * (sincePop < 0.8 ? 26 : 5)) burst.emit(WISP, p.x + (Math.random() - 0.5) * cupSize * 0.4, p.y - cupSize * 0.4, ["rgba(241,245,249,0.35)"], { scale: s });
+          const im = imgs[art];
+          if (im.complete && im.naturalWidth) {
+            ctx.save();
+            if (sincePop >= 0 && sincePop < 0.8 && lid === null) ctx.filter = "saturate(0.35)";
+            ctx.drawImage(im, p.x - cw / 2 + wob, p.y + cupSize * 0.4 - ch - lift, cw, ch);
+            ctx.restore();
+          } else { ctx.beginPath(); ctx.arc(p.x + wob, p.y, 12 * s, 0, Math.PI * 2); ctx.fillStyle = lid !== null ? "#f4b942" : "#f1f5f9"; ctx.fill(); }
+          over.push(() => text(city.name[locale], p.x, p.y + cupSize * 0.52, 15, "#f1f5f9"));
           l.fx = l.fx.filter((f) => {
             if (f.i !== i) return true;
             if (calm) return false;
-            const top = p.y - size * 0.3;
-            if (f.kind === "spill") burst.emit(BROTH, p.x + size * 0.2, top, ["#e2562a", "#f08a3c", "#c43d1c"], { scale: s });
+            const top = p.y - cupSize * 0.3;
+            if (f.kind === "spill") burst.emit(BROTH, p.x + cupSize * 0.2, top, ["#e2562a", "#f08a3c", "#c43d1c"], { scale: s });
             else burst.emit(STEAM, p.x, top, ["rgba(241,245,249,0.5)"], { scale: s });
             if (f.kind === "perfect") burst.emit(SPARKLE, p.x, top, ["#f4b942", "#fff3cf", "#7ff0c0"], { scale: s });
             return false;
           });
-          if (cup.grade === "perfect" && since2 < 0.55 && !calm) {
-            const k = since2 / 0.55;
-            ring(p.x, p.y - size * 0.1, (size * 0.5 + k * 70 * s) * vp.kmPerPx, `rgba(244,185,66,${1 - k})`, 5 * (1 - k) + 1);
+          if (look.grade === "perfect" && sinceHit < 0.55 && !calm) {
+            const k = sinceHit / 0.55;
+            ring(p.x, mid, (cupSize * 0.5 + k * 80 * s) * vp.kmPerPx, `rgba(244,185,66,${1 - k})`, 6 * (1 - k) + 1);
           }
-          if (cup.sDone && cup.grade) {
-            const lead = cup.tapSec === null ? c.late : c.lead_((target.sSec - cup.tapSec).toFixed(2));
-            text(lead, p.x, p.y - size * 0.78, 14, isSafe(cup.grade) ? "#7ff0c0" : "#ff9d7a");
-          }
+          const say = (str: string, px: number, color: string) => {
+            ctx.font = `700 ${Math.round(px * s)}px Pretendard, Inter, system-ui, sans-serif`;
+            const half = ctx.measureText(str).width / 2 + 6 * s;
+            over.push(() => text(str, Math.max(half, Math.min(w - half, p.x)), Math.max(14 * s, p.y - cupSize * 0.72), px, color));
+          };
+          if (sinceHit < FLASH_SEC && look.grade) {
+            const e = [...round.events].reverse().find((x) => x.cup === i && x.sSec <= look.hitAt + 1e-6);
+            say(look.grade === "spill" || !e ? look.line : `${look.line} (${c.lead_((e.sSec - look.shutAt).toFixed(2))})`, 16, look.grade === "spill" ? "#ff9d7a" : look.grade === "perfect" ? "#f4b942" : "#7ff0c0");
+          } else if (sincePop < FLASH_SEC) say(look.line, 16, "#ff9d7a");
+          else if (cue && live_) say(c.now, 24, "#f4b942");
+          else if (l.rattleCup === i && l.t - l.rattleAt < 0.6 && lid === null) say(c.rattle, round.view === "listen" ? 30 : 22, "#7fe6f7");
         });
+        over.forEach((f) => f());
       }
       burst.step(dt * 1000);
       burst.forEach((q, k) => {
@@ -378,48 +449,50 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
     };
     raf = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); renderer?.dispose(); box.style.transform = ""; };
-  }, [c, locale, beginRound, endRound, refresh, settleCup]);
+  }, [c, locale, beginStage, endStage, refresh]);
 
   const l = live.current;
   const { run, round, phase } = l;
   const busy = phase === "ready" || phase === "play";
-  const lost = phase === "judged" && run.attempt > 0;
-  const goNext = useCallback(() => {
-    const cur = live.current as Live;
-    if (cur.phase !== "judged") return;
-    sfx.current?.pick();
-    beginRound(cur.run);
-  }, [beginRound]);
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || (e.target as HTMLElement | null)?.closest?.("input,select,textarea")) return;
       const cur = live.current as Live;
       if (cur.phase === "play") {
         const n = Number(e.key);
-        const firstOpen = cur.cups.findIndex((x) => !x.grade);
+        // 스페이스는 다음에 S파가 닿을 컵을 덮는다.
+        const next = cur.round.events[cur.shift.nextS];
         if (n >= 1 && n <= cur.cups.length) { e.preventDefault(); tapCup(n - 1); }
-        else if (e.key === " " && firstOpen >= 0) { e.preventDefault(); tapCup(firstOpen); }
+        else if (e.key === " " && next) { e.preventDefault(); tapCup(next.cup); }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [tapCup]);
 
-  const shareUrl = () => buildChallengeUrl({ baseUrl: window.location.origin, locale, slug: SLUG, seed: l.seed, score: run.score });
+  const tapMap = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const view = viewRef.current;
+    if (!view) return;
+    const r = view.getBoundingClientRect();
+    const k = view.width / r.width;
+    const vp = computeViewportTransform(view.width, view.height, GAME_BOUNDS, overlayInsets(view.width, view.height, false));
+    const near = round.cups.map((city, i) => { const p = geoToCanvas(city, vp); return { i, d: Math.hypot(p.x / k - (e.clientX - r.left), p.y / k - (e.clientY - r.top)) }; }).sort((a, b) => a.d - b.d)[0];
+    if (near && near.d < 70) tapCup(near.i);
+  };
+  // 연습에서 얻은 점수는 도전장에 싣지 않는다.
+  const shareUrl = () => buildChallengeUrl({ baseUrl: window.location.origin, locale, slug: SLUG, seed: l.seed, ...(l.practice ? {} : { score: run.score }) });
   const saveCard = async () => {
     const art = new Image();
-    art.src = `/games/quake-catch/${run.outcome === "won" ? "open" : "spill"}.webp`;
+    art.src = `/games/quake-catch/${l.won ? "open" : "spill"}.webp`;
     const loaded = await art.decode().then(() => true, () => false);
     const canvas = drawNoodleCard({
       title: c.title,
-      line: l.practice ? c.practice : run.outcome === "won" ? c.won : `${c.stageLabel} ${run.stage + 1}/${CATCH_STAGE_COUNT}`,
+      line: l.practice ? c.practice : l.won ? c.won : `${c.stageLabel} ${run.stage + 1}/${CATCH_STAGE_COUNT}`,
       rank: l.practice ? "" : c.ranks[catchRank(run)], score: num(run.score),
       stats: [`${c.perfects} ${run.perfects}`, `${c.bestCombo} ${run.bestCombo}`],
       call: c.cardCall, url: shareUrl(), art: loaded ? art : null, font: getComputedStyle(document.body).fontFamily,
     });
-    await copyOrDownloadShareCard(canvas, "noodles.png");
-    setCardDone(true);
+    setCardDone((await copyOrDownloadShareCard(canvas, "noodles.png")) === "copied" ? c.cardCopied : c.cardDone);
   };
   const saveVideo = () => {
     const view = viewRef.current;
@@ -442,21 +515,24 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
     };
     l.round = l.best.round;
     l.cups = freshCups(l.round);
-    l.t = -0.6;
+    l.shift = startShift(l.round);
+    l.t = Math.max(0, l.best.from);
+    for (const tap of l.best.taps) if (tap.at <= l.t) { advanceShift(l.shift, tap.at); closeLid(l.shift, tap.cup, tap.at); }
+    advanceShift(l.shift, l.t);
     l.recorder = rec;
     l.phase = "replay";
     rec.start(500);
     setRecording(true);
   };
-  const toggleSound = () => { const m = !muted; setMuted(m); sfx.current?.setMuted(m); };
+  const toggleSound = () => { const m = !muted; setMuted(m); sfx.current?.setMuted(m); store.set(MUTE_KEY, m ? "1" : null); };
 
-  const resume = nextOpenStage(cleared, CATCH_STAGE_COUNT);
-  const hint = round.quakes.length > 1 ? `${c.twin} ${round.view === "rings" ? "" : c.views[round.view]}` : c.views[round.view];
+  const overlap = round.quakes.some((q, i) => i > 0 && q.startSec < Math.max(...round.events.filter((e) => e.quake === i - 1).map((e) => e.pSec)));
+  const hint = round.view === "rings" && overlap ? c.twin : c.views[round.view];
   const primary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground";
   const second = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-quake-dim/40 px-3 text-sm font-medium text-quake-ink";
 
   return (
-    <section className="mx-auto w-full max-w-3xl space-y-3 px-4" aria-label={c.title}>
+    <section className="mx-auto w-full max-w-3xl space-y-3 px-4" aria-label={c.title} data-juice="off">
       <div className="flex min-h-11 items-center gap-4 text-sm tabular-nums">
         <span className="font-semibold">{c.stageLabel} {Math.min(run.stage + 1, CATCH_STAGE_COUNT)}/{CATCH_STAGE_COUNT}</span>
         <span className="flex items-center gap-1" role="img" aria-label={`${c.lives} ${run.lives}`}>
@@ -470,51 +546,56 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
       </div>
 
       <div className="space-y-3 short:flex short:gap-2 short:space-y-0">
-      <div ref={stageRef} className="relative aspect-4/5 w-full short:aspect-auto short:h-60 short:min-w-0 short:flex-1 overflow-hidden rounded-2xl bg-quake-void text-quake-ink sm:aspect-video short:sm:aspect-auto">
+      <div ref={stageRef} className={`relative aspect-4/5 w-full short:aspect-auto short:h-60 short:min-w-0 short:flex-1 overflow-hidden rounded-2xl bg-quake-void text-quake-ink short:sm:aspect-auto ${phase === "end" ? "sm:aspect-4/3" : "sm:aspect-video"}`}>
         <canvas ref={glRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
-        <canvas ref={viewRef} role="img" aria-label={c.mapLabel} className="absolute inset-0 h-full w-full" />
+        <canvas ref={viewRef} onPointerDown={tapMap} role="img" aria-label={c.mapLabel} className="absolute inset-0 h-full w-full" />
 
         {busy && (
-          <p className="pointer-events-none absolute inset-x-3 bottom-3 rounded-lg bg-quake-panel/90 px-3 py-2 text-center text-sm font-medium" aria-live="polite">
-            {phase === "ready" ? hint : note || hint}
+          <p className="pointer-events-none absolute inset-x-3 bottom-3 rounded-lg bg-quake-panel/90 px-3 py-2 text-center text-sm font-medium break-keep short:bottom-1 short:py-1 short:text-xs" aria-live="polite">
+            {hint}
           </p>
         )}
 
+        {(busy || phase === "replay") && <p className="pointer-events-none absolute top-2 right-2 rounded-md bg-quake-panel/80 px-2 py-1 text-xs text-quake-dim">{c.speed(CATCH_SPEED)}</p>}
         {phase === "judged" && (
-          <div className="absolute inset-x-0 bottom-0 space-y-3 bg-quake-panel/95 p-4 text-center short:space-y-1 short:p-2" aria-live="assertive">
-            <p className="text-lg font-bold">{l.cups.find((x) => x.grade && !isSafe(x.grade))?.line ?? l.cups[l.cups.length - 1].line}</p>
-            <p className="text-sm text-quake-dim">{lost ? c.roundFail(run.lives) : `${c.roundOk} +${num(l.points)}`}</p>
-            <button type="button" autoFocus onClick={goNext} className={primary}>{lost ? c.retry : c.next}</button>
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 rounded-lg bg-quake-panel/95 px-3 py-2 text-center" aria-live="assertive">
+            <p className="text-lg font-bold">{c.stageClear} <span className="tabular-nums text-quake-warn">+{num(l.points)}</span></p>
+            {l.won && <p className="text-sm">{c.lifeBack}</p>}
           </div>
         )}
 
         {phase === "intro" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-quake-void/60 p-5 short:gap-1.5 short:p-2 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-quake-void/75 p-5 short:gap-1.5 short:p-2 text-center">
             {artOk && <img src="/games/quake-catch/open.webp" alt="" width={136} height={136} className="h-32 w-32 object-contain short:hidden" onError={() => setArtOk(false)} />}
             <h2 className="text-3xl font-bold short:text-xl">{c.title}</h2>
             <p className="max-w-sm text-base leading-relaxed break-keep short:max-w-2xl short:text-sm">{c.lead}</p>
             {rival !== null && <p className="font-semibold text-quake-warn">{c.challenge(num(rival))}</p>}
-            <button type="button" onClick={() => start(0)} className={primary}><Play className="h-5 w-5" aria-hidden="true" />{c.start}</button>
-            {resume > 0 && cleared.length > 0 && <button type="button" onClick={() => start(resume)} className={second}>{c.continueAt(resume + 1)}</button>}
+            <button type="button" onClick={() => start(saved ? saved : {})} className={primary}><Play className="h-5 w-5" aria-hidden="true" />{saved ? c.continueAt(saved.run.stage + 1) : c.start}</button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {saved && <button type="button" onClick={() => start()} className={second}><RotateCcw className="h-4 w-4" aria-hidden="true" />{c.again}</button>}
+              {rival === null && <button type="button" onClick={() => start({ seed: DAILY_BASE + dayIndex() })} className={second}><CalendarDays className="h-4 w-4" aria-hidden="true" />{c.daily}</button>}
+            </div>
+            <p className="max-w-sm text-xs leading-relaxed text-quake-dim break-keep short:hidden">{c.safety}</p>
           </div>
         )}
 
         {phase === "end" && (
-          <div className="absolute inset-0 overflow-y-auto bg-quake-void/90"><div className="flex min-h-full flex-col items-center justify-center gap-2 p-4 text-center">
-            <p className="text-sm font-medium text-quake-dim">{l.practice ? c.practice : run.outcome === "won" ? c.won : c.lost}</p>
+          <div className="absolute inset-0 overflow-y-auto bg-quake-void"><div className="flex min-h-full flex-col items-center justify-center gap-2 p-4 text-center">
+            {artOk && <img src={`/games/quake-catch/${l.won ? "lid" : "spill"}.webp`} alt="" width={88} height={88} className="h-22 w-22 object-contain short:hidden" />}
+            <p className={`text-base font-semibold break-keep ${l.won ? "text-quake-ink" : "text-quake-s"}`}>{!l.won ? c.lost : l.practice ? c.practiceDone : c.won}</p>
             {!l.practice && <p className="text-2xl font-bold text-quake-warn">{catchRank(run)} · {c.ranks[catchRank(run)]}</p>}
             <p className="text-4xl font-bold tabular-nums">{num(run.score)}</p>
             <p className="text-sm text-quake-dim tabular-nums">
-              {l.practice ? "" : `${newBest ? c.newBest : `${c.best} ${num(best)}`} · `}{c.perfects} {run.perfects} · {c.bestCombo} {run.bestCombo}
+              {l.practice ? `${c.practice} · ` : `${newBest ? c.newBest : `${c.best} ${num(best)}`} · `}{c.perfects} {run.perfects} · {c.bestCombo} {run.bestCombo}
             </p>
             {rival !== null && !l.practice && <p className="text-sm font-semibold">{run.score >= rival ? c.beat(num(run.score - rival)) : c.behind(num(rival - run.score))}</p>}
             <div className="mt-1 flex flex-wrap justify-center gap-2">
-              <button type="button" onClick={() => start(0)} className={primary}><RotateCcw className="h-5 w-5" aria-hidden="true" />{c.again}</button>
+              <button type="button" onClick={() => start()} className={primary}><RotateCcw className="h-5 w-5" aria-hidden="true" />{c.again}</button>
               <button type="button" onClick={() => void shareText(c.shareText(num(run.score), shareUrl()))} className={second}><Link2 className="h-4 w-4" aria-hidden="true" />{copied ? c.copied : c.share}</button>
-              <button type="button" onClick={() => void saveCard()} className={second}><ImageDown className="h-4 w-4" aria-hidden="true" />{cardDone ? c.cardDone : c.card}</button>
+              <button type="button" onClick={() => void saveCard()} className={second}><ImageDown className="h-4 w-4" aria-hidden="true" />{cardDone || c.card}</button>
               {l.best && typeof MediaRecorder !== "undefined" && <button type="button" onClick={saveVideo} className={second}><Clapperboard className="h-4 w-4" aria-hidden="true" />{c.video}</button>}
             </div>
-            <p className="mt-1 max-w-md text-xs leading-relaxed text-quake-dim">{c.learn}</p>
+            <p className="mt-1 max-w-md text-sm leading-relaxed text-quake-ink break-keep">{c.learn}</p>
           </div></div>
         )}
         {recording && <p className="pointer-events-none absolute top-3 left-3 rounded-lg bg-quake-panel/90 px-3 py-1.5 text-xs">{c.videoBusy}</p>}
@@ -522,20 +603,20 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
 
       {(busy || phase === "judged") && (
         <div className="flex gap-2 short:w-44 short:flex-col">
-          {round.cups.map((target, i) => {
-            const cup = l.cups[i];
-            const art = artFor(cup, phase === "play");
+          {round.cups.map((city, i) => {
+            const shut = l.shift.lids[i] !== null;
+            const vent = !shut && l.t < l.shift.ventUntil[i];
             return (
               <button
-                key={`${run.stage}-${run.attempt}-${target.city.id}`}
+                key={`${run.stage}-${city.id}`}
                 type="button"
-                disabled={phase !== "play" || cup.grade !== null}
+                aria-disabled={shut || vent || phase !== "play"}
                 onPointerDown={(e) => { e.preventDefault(); tapCup(i); }}
                 onClick={() => tapCup(i)}
-                className="flex min-h-24 min-w-0 flex-1 short:min-h-0 touch-manipulation select-none flex-col items-center justify-center rounded-xl bg-quake-panel p-2 text-quake-ink active:scale-95 disabled:active:scale-100"
+                className={`flex min-h-20 min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-xl px-2 py-3 text-lg font-bold break-keep short:min-h-0 short:py-1 short:text-sm ${shut || vent ? "bg-quake-panel text-quake-ink" : "bg-quake-warn text-quake-void active:translate-y-0.5"}`}
               >
-                {artOk ? <img src={`/games/quake-catch/${art}.webp`} alt="" width={72} height={72} draggable={false} className="h-18 w-18 object-contain short:h-9 short:w-9" /> : <Soup className={`h-9 w-9 ${cup.tapSec !== null ? "text-quake-warn" : ""}`} aria-hidden="true" />}
-                <span className="text-sm font-semibold break-keep">{phase === "ready" ? c.ready : cup.grade ? cup.line : c.close(target.city.name[locale])}</span>
+                {c.close(city.name[locale])}
+                <span className={`text-xs font-medium ${shut || vent ? "" : "pointer-coarse:opacity-0"}`}>{shut ? c.holding : vent ? c.venting : `${i + 1}`}</span>
               </button>
             );
           })}
@@ -549,7 +630,7 @@ export default function QuakeNoodleGame({ locale }: { locale: Locale }) {
           <button type="button" aria-expanded={picking} onClick={() => setPicking((v) => !v)} className="inline-flex min-h-11 items-center gap-1 font-medium">
             {c.pickStage}<ChevronDown aria-hidden="true" className={`h-4 w-4 ${picking ? "rotate-180" : ""}`} />
           </button>
-          {picking && <StageBar count={CATCH_STAGE_COUNT} current={run.stage} cleared={cleared} locale={locale} onSelect={start} />}
+          {picking && <StageBar count={CATCH_STAGE_COUNT} current={run.stage} cleared={cleared} locale={locale} onSelect={(i) => start({ practice: i })} />}
         </div>
       )}
       <p className="text-sm leading-relaxed text-muted-foreground">

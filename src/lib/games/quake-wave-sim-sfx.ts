@@ -24,6 +24,8 @@ export interface QuakeCatchSfx {
   finish(won: boolean): void;
   setAmbience(on: boolean, tension?: number): void;
   setMuted(muted: boolean): void;
+  /** 창이 가려지면 소리를 통째로 멈춘다. */
+  setPaused(paused: boolean): void;
   close(): void;
 }
 
@@ -38,7 +40,7 @@ export function createQuakeCatchSfx(resolveCtor: () => Ctor | undefined = defaul
   let master: GainNode | null = null;
   let noise: AudioBuffer | null = null;
   let muted = false;
-  let air: { nodes: AudioScheduledSourceNode[]; gain: GainNode } | null = null;
+  let air: { nodes: AudioScheduledSourceNode[]; gain: GainNode; hum: GainNode; hum2: GainNode } | null = null;
   let airWanted = false;
   let airTension = 0;
 
@@ -147,7 +149,7 @@ export function createQuakeCatchSfx(resolveCtor: () => Ctor | undefined = defaul
       hum.connect(humGain).connect(gain);
       hum2.connect(hum2Gain).connect(gain);
       [pot, bub, hum, hum2].forEach((n) => n.start());
-      air = { nodes: [pot, bub, hum, hum2], gain };
+      air = { nodes: [pot, bub, hum, hum2], gain, hum: humGain, hum2: hum2Gain };
     } catch { /* decoration */ }
   };
 
@@ -203,9 +205,14 @@ export function createQuakeCatchSfx(resolveCtor: () => Ctor | undefined = defaul
       });
     },
     setAmbience(on, tension = 0) {
-      if (air && Math.abs(tension - airTension) > 0.2) stopAir();
       airWanted = on;
       airTension = tension;
+      if (on && air && ctx) {
+        // 단계가 오를수록 땅울림을 천천히 키운다.
+        const t = ctx.currentTime;
+        air.hum.gain.setTargetAtTime(0.06 + 0.08 * tension, t, 0.6);
+        air.hum2.gain.setTargetAtTime(0.05 + 0.07 * tension, t, 0.6);
+      }
       if (on) startAir();
       else stopAir();
     },
@@ -213,6 +220,9 @@ export function createQuakeCatchSfx(resolveCtor: () => Ctor | undefined = defaul
       muted = m;
       if (m) stopAir();
       else if (airWanted) startAir();
+    },
+    setPaused(p) {
+      try { void (p ? ctx?.suspend() : ctx?.resume()); } catch { /* decoration */ }
     },
     close() {
       stopAir();

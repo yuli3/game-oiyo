@@ -50,7 +50,7 @@ function overlayScale(w: number, h: number): number {
 }
 
 /** 위 띠와 아래 지진계가 차지하는 높이. 지도는 그 사이에 그린다. */
-function overlayInsets(w: number, h: number, cinemaMode: boolean): ViewportInsets {
+export function overlayInsets(w: number, h: number, cinemaMode: boolean): ViewportInsets {
   const s = overlayScale(w, h);
   return cinemaMode ? { top: 96 * s, bottom: 118 * s } : { top: 8 * s, bottom: 96 * s };
 }
