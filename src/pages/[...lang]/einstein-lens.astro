@@ -1,0 +1,53 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import EinsteinLens from "../../components/games/EinsteinLens";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "아인슈타인 렌즈 — 중력 렌즈 빛 굴절 퍼즐 게임",
+    description:
+      "블랙홀과 암흑물질 은하단을 드래그해 빛줄기를 휘어 암흑 성운을 돌아가고, 아인슈타인 링으로 망원경에 명중시키는 실시간 WebGL 2 광학 퍼즐입니다.",
+  },
+  en: {
+    title: "Einstein Lens — Gravitational Lensing Light-Bending Puzzle Game",
+    description:
+      "Drag black holes and dark matter clusters to bend relativistic starlight around dark nebulae, split Einstein rings, and lock onto distant telescopes.",
+  },
+  ja: {
+    title: "アインシュタイン・レンズ — 重力レンズ光屈折パズルゲーム",
+    description:
+      "ブラックホールと暗黒物質銀河団を動かして光を曲げ、暗黒星雲の裏にある望遠鏡へ届けるWebGL 2光学パズルゲームです。",
+  },
+  zh: {
+    title: "爱因斯坦透镜 — 引力透镜光线偏折益智游戏",
+    description:
+      "拖动黑洞与暗物质星系团弯曲星光绕过暗星云，制造爱因斯坦环并精准聚焦到目标望远镜。",
+  },
+  fr: {
+    title: "Einstein Lens — Puzzle de Lentille Gravitationnelle 3D",
+    description:
+      "Déplacez trous noirs et amas de matière noire pour courber la lumière stellaire autour des nébuleuses et former un anneau d’Einstein.",
+  },
+  es: {
+    title: "Einstein Lens — Puzzle de Lente Gravitacional y Luz",
+    description:
+      "Arrastra agujeros negros y materia oscura para curvar rayos de luz alrededor de nebulosas y formar anillos de Einstein.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <EinsteinLens client:load locale={locale} />
+  </div>
+</BaseLayout>
