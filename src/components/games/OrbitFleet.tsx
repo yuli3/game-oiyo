@@ -29,6 +29,8 @@ import { usePrefersReducedMotion } from '../../lib/games/reduced-motion';
 import { useClipboardShare } from '../../lib/games/use-clipboard-share';
 import {
   CLOSE_CALL_SCORE,
+  MAX_STREAK,
+  streakBonus,
   FORMATIONS,
   STAR_FLEET_STAGE_COUNT,
   applyFleetAction,
@@ -99,11 +101,12 @@ export default function OrbitFleet({ locale }: { locale: string }) {
   const [run, setRun] = useState<StarFleetRun>(() => startStarFleetRun(generateStarFleetStage(1, 137042)));
   const [route, setRoute] = useState<FleetRoute | null>(null);
   const [flying, setFlying] = useState(false);
+  const [engineReady, setEngineReady] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [cameraView, setCameraView] = useState<FleetView>('ring');
   const [webglFailed, setWebglFailed] = useState(false);
   const [isNewBest, setIsNewBest] = useState(false);
-  const [closeCall, setCloseCall] = useState(0);
+  const [cheer, setCheer] = useState<{ id: number; close: number; streak: number } | null>(null);
   const [hintText, setHintText] = useState<string>(c.stageIntro[0]);
 
   const labelRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -152,6 +155,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
       setFlying(false);
       setShowResult(false);
       setIsNewBest(false);
+      setCheer(null);
       setHintText(introFor(nextSpec.stage));
       setView('play');
       chooseView('ring');
@@ -235,6 +239,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
           rendererRef.current = instance;
           instance.syncState(specRef.current, runRef.current, null);
           instance.start();
+          setEngineReady(true);
         } catch {
           if (!dead) setWebglFailed(true);
         }
@@ -265,6 +270,13 @@ export default function OrbitFleet({ locale }: { locale: string }) {
       sfxRef.current?.close();
     };
   }, [containerRef, introFor, reducedMotion]);
+
+  // 첫 화면과 결과 판이 그림을 덮지 않게, 비어 있는 쪽으로 화면을 옮긴다.
+  useEffect(() => {
+    const covered = view === 'title' || showResult;
+    const wide = window.matchMedia('(min-width: 640px)').matches;
+    rendererRef.current?.setStageRoom(covered && wide ? -0.42 : 0, covered && !wide ? (view === 'title' ? 0.48 : 0.5) : 0, view === 'title');
+  }, [view, showResult, engineReady]);
 
   // 규칙 상태가 바뀔 때마다 3D 화면에 넘긴다. 비행이 끝나면 화면이 onSettled로 알려 준다.
   useEffect(() => {
@@ -314,8 +326,8 @@ export default function OrbitFleet({ locale }: { locale: string }) {
       hap?.fire(near > 0 ? 'win' : 'place');
       if (near > 0) {
         sfx?.overcharge();
-        setCloseCall((n) => n + 1);
       }
+      if (near > 0 || r.streak >= 2) setCheer((old) => ({ id: (old?.id ?? 0) + 1, close: near, streak: r.streak }));
       setHintText(near > 0 ? c.hintClose(near * CLOSE_CALL_SCORE) : r.pulsesLeft <= open + 1 ? c.hintFewTurns : lockedSectorCount(r) <= 2 ? c.hintLocked : c.hintPick);
     }
   };
@@ -526,7 +538,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
   };
 
   return (
-    <div ref={containerRef} data-result={view === 'play' && run.phase !== 'active' ? '' : undefined} className={isImmersive ? 'arcade-shell flex h-dvh flex-col bg-fleet-void text-fleet-ink' : 'orbit-fleet-root flex flex-col gap-2'}>
+    <div ref={containerRef} data-hold-result-tool={view === 'play' ? '' : undefined} data-result={view === 'play' && run.phase !== 'active' ? '' : undefined} className={isImmersive ? 'arcade-shell flex h-dvh flex-col bg-fleet-void text-fleet-ink' : 'orbit-fleet-root flex flex-col gap-2'}>
       {/* 3D WebGL2 Stage + Overlays */}
       <div
         className={`orbit-fleet-stage relative overflow-hidden rounded-2xl border border-fleet-rim bg-fleet-void text-fleet-ink ${isImmersive ? 'orbit-fleet-stage-full flex-1 rounded-none border-0' : ''}`}
@@ -606,9 +618,15 @@ export default function OrbitFleet({ locale }: { locale: string }) {
           </div>
         )}
 
-        {closeCall > 0 && view === 'play' && !showResult && (
-          <p key={closeCall} aria-hidden="true" className="orbit-fleet-close pointer-events-none absolute inset-x-0 top-1/3 text-center text-3xl font-black text-fleet-gold">
-            {c.closeLabel}
+        {cheer && view === 'play' && !showResult && (
+          <p key={cheer.id} aria-hidden="true" className="orbit-fleet-close pointer-events-none absolute inset-x-0 top-1/3 text-center text-3xl font-black text-fleet-gold">
+            {cheer.close > 0 && <span className="block">{c.closeLabel}</span>}
+            {cheer.streak >= 2 && (
+              <span className="block text-2xl text-fleet-cyan">
+                {c.streakLabel} ×{Math.min(MAX_STREAK, cheer.streak)}
+                <span className="ml-2 text-base">+{streakBonus(cheer.streak)}</span>
+              </span>
+            )}
           </p>
         )}
 
@@ -680,8 +698,8 @@ export default function OrbitFleet({ locale }: { locale: string }) {
 
         {/* TITLE & 12-STAGE SECTOR MAP OVERLAY (Single flat panel, zero card-in-card) */}
         {view === 'title' && (
-          <div className="absolute inset-0 flex items-end justify-center p-3 pt-16 sm:items-center sm:p-6">
-            <div className={`${panelSurface} max-h-full w-full max-w-xl overflow-y-auto p-4 sm:p-6`}>
+          <div className="absolute inset-0 flex items-end justify-center p-3 pt-16 sm:items-center sm:justify-end sm:p-6">
+            <div className={`${panelSurface} max-h-full w-full max-w-xl overflow-y-auto p-4 sm:max-w-md sm:p-6`}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h1 className="text-xl font-black tracking-tight text-fleet-ink sm:text-2xl">{c.title}</h1>
                 <span className="text-xs font-bold text-fleet-gold">
@@ -751,7 +769,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
 
         {/* END SCREEN / RESULT CARD (Clear & Fail; single flat panel, zero card-in-card) */}
         {view === 'play' && showResult && run.phase !== 'active' && (
-          <div className="absolute inset-0 flex items-end justify-center p-2 sm:items-center sm:p-6">
+          <div className="absolute inset-0 flex items-end justify-center p-2 sm:items-center sm:justify-end sm:p-6">
             <div className={`${panelSurface} max-h-full w-full max-w-md overflow-y-auto p-3 sm:p-5`}>
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -763,7 +781,7 @@ export default function OrbitFleet({ locale }: { locale: string }) {
                   </h2>
                   <p className="mt-1 text-xs text-fleet-dim">
                     {run.phase === 'belt_formed'
-                      ? `${c.rankDesc[run.rank]} · ${c.turnsResult(run.pulse, spec.par)}${run.closeCalls > 0 ? ` · ${c.closeLabel} ${run.closeCalls}` : ''}`
+                      ? `${c.rankDesc[run.rank]} · ${c.turnsResult(run.pulse, spec.par)}${run.closeCalls > 0 ? ` · ${c.closeLabel} ${run.closeCalls}` : ''}${run.bestStreak >= 2 ? ` · ${c.streakLabel} ×${Math.min(MAX_STREAK, run.bestStreak)}` : ''}`
                       : run.failReason
                         ? c.failReasons[run.failReason]
                         : ''}

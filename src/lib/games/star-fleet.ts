@@ -96,6 +96,10 @@ export interface StarFleetRun {
   readonly ships: number;
   readonly damageTaken: number;
   readonly closeCalls: number;
+  /** 다치지도 기다리지도 않고 잇달아 잠근 칸 수와, 그렇게 모은 점수. */
+  readonly streak: number;
+  readonly bestStreak: number;
+  readonly streakScore: number;
   readonly phase: FleetPhase;
   readonly failReason: FleetFailReason | null;
   readonly beltFormed: boolean;
@@ -376,6 +380,9 @@ export function startStarFleetRun(spec: StarFleetStageSpec): StarFleetRun {
     ships: spec.initialShips ?? 0,
     damageTaken: 0,
     closeCalls: 0,
+    streak: 0,
+    bestStreak: 0,
+    streakScore: 0,
     phase: 'active',
     failReason: null,
     beltFormed: false,
@@ -455,6 +462,7 @@ function stepFleet(board: RuleBoard, run: StarFleetRun, action: FleetAction): St
       pulsesLeft: run.pulsesLeft - 1,
       hull: healed - bursts.length,
       damageTaken: run.damageTaken + bursts.length,
+      streak: 0,
       burst: run.burst.map((b, i) => b || bursts.includes(i)),
       lastEvent: bursts.length > 0 ? 'sector_burst' : 'stabilized',
       lastRoute: null,
@@ -465,8 +473,12 @@ function stepFleet(board: RuleBoard, run: StarFleetRun, action: FleetAction): St
   if (!route) return run;
   const damage = route.hits.length + route.bursts.length;
   const kind = board.sectors[action.sector]!.preferredFormation;
+  const streak = damage === 0 ? run.streak + 1 : 0;
   return {
     ...run,
+    streak,
+    bestStreak: Math.max(run.bestStreak, streak),
+    streakScore: run.streakScore + streakBonus(streak),
     pulse: run.pulse + route.turns,
     pulsesLeft: run.pulsesLeft - route.turns,
     hull: run.hull - damage,
@@ -486,6 +498,9 @@ function stepFleet(board: RuleBoard, run: StarFleetRun, action: FleetAction): St
 
 /** 간발 한 번의 점수. 한 턴(150점)보다 작아서 일부러 기다려 모으는 쪽이 이득이 되지 않는다. */
 export const CLOSE_CALL_SCORE = 120;
+/** 연속 배수는 5에서 멈춘다. 가장 큰 보너스도 한 턴 점수보다 작다. */
+export const MAX_STREAK = 5;
+export const streakBonus = (streak: number): number => 30 * Math.max(0, Math.min(MAX_STREAK, streak) - 1);
 
 /** 별 3개는 피해 없이 최단 턴 +1 안, S는 피해 없이 최단 턴 그대로. */
 function gradeRun(spec: StarFleetStageSpec, run: StarFleetRun): { score: number; rank: FleetRank; stars: 0 | 1 | 2 | 3 } {
@@ -495,7 +510,7 @@ function gradeRun(spec: StarFleetStageSpec, run: StarFleetRun): { score: number;
   const clean = run.damageTaken === 0;
   const stars = clean && over <= 1 ? 3 : clean || over <= 1 ? 2 : 1;
   const rank: FleetRank = clean && over <= 0 ? 'S' : stars === 3 ? 'A' : stars === 2 ? 'B' : 'C';
-  const score = 500 + spec.stage * 150 + Math.max(0, run.pulsesLeft) * 150 + Math.max(0, run.hull) * 100 + (clean ? 300 : 0) + (rank === 'S' ? 400 : 0) + run.closeCalls * CLOSE_CALL_SCORE;
+  const score = 500 + spec.stage * 150 + Math.max(0, run.pulsesLeft) * 150 + Math.max(0, run.hull) * 100 + (clean ? 300 : 0) + (rank === 'S' ? 400 : 0) + run.closeCalls * CLOSE_CALL_SCORE + run.streakScore;
   return { score, rank, stars };
 }
 
