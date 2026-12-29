@@ -1,5 +1,9 @@
 /* 마지막 종지기(bell-warden, 2026-12-29): 어두운 돌방, 등불 빛, 옛 책 같은 글자. 색은 global.css의 --color-bell-* 를 쓴다. */
 .bell-root { --bell-edge: color-mix(in srgb, var(--color-bell-brass) 42%, transparent); color: var(--color-bell-ink); font-family: var(--font-serif); scroll-margin-top: 4.5rem; word-break: keep-all; }
+/* 고운바탕에는 한글과 기본 라틴만 있다. 강세 글자나 한자가 낱말 가운데서 다른 서체로 바뀌지 않게 언어마다 통째로 정한다. */
+.bell-root:is([data-locale="fr"], [data-locale="es"], [data-locale="en"]) { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; }
+.bell-root[data-locale="ja"] { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; word-break: auto-phrase; }
+.bell-root[data-locale="zh"] { font-family: "Songti SC", "Noto Serif SC", SimSun, serif; word-break: normal; }
 .bell-stage { position: relative; overflow: hidden; height: clamp(26rem, calc(100dvh - 6rem), 52rem); background: var(--color-bell-night); border-radius: 1rem; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .bell-root[data-full="1"] { position: fixed; inset: 0; z-index: 70; background: var(--color-bell-night); }
 .bell-root[data-full="1"] .bell-stage { height: 100dvh; border-radius: 0; }
@@ -52,7 +56,7 @@
 .bell-veil { background: color-mix(in srgb, var(--color-bell-night) 80%, transparent); }
 .bell-title { justify-content: safe flex-end; background: linear-gradient(transparent 18%, color-mix(in srgb, var(--color-bell-night) 90%, transparent) 72%); }
 .bell-title h2 { font-size: clamp(2.5rem, 9vmin, 5rem); line-height: 1.05; text-shadow: 0 4px 40px var(--color-bell-night), 0 0 60px color-mix(in srgb, var(--color-bell-ember) 50%, transparent); }
-.bell-goal { color: var(--color-bell-flame); }
+.bell-goal { color: var(--color-bell-flame); text-wrap: balance; }
 .bell-sub { font-size: 1.1rem; color: var(--color-bell-bone); text-wrap: balance; max-width: 40rem; }
 .bell-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
 .bell-go { min-height: 3.3rem; padding: 0 2.2rem; font-size: 1.15rem; font-weight: 700; color: var(--color-bell-night); background: linear-gradient(var(--color-bell-flame), var(--color-bell-ember)); box-shadow: 0 0 0 1px var(--color-bell-bone), 0 0 36px color-mix(in srgb, var(--color-bell-ember) 45%, transparent); cursor: pointer; transition: filter .15s; }
@@ -98,6 +102,7 @@
 .bell-hand { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem .8rem; font-size: .95rem; }
 .bell-hand span, .bell-hand small { color: var(--color-bell-dim); }
 
+.bell-end[data-won="1"] { background: linear-gradient(color-mix(in srgb, var(--color-bell-night) 86%, transparent), color-mix(in srgb, var(--color-bell-night) 78%, transparent) 55%, color-mix(in srgb, var(--color-bell-ember) 48%, transparent)); }
 .bell-end[data-won="0"] h2 { color: var(--color-bell-rose); }
 .bell-end h2 { font-size: clamp(1.8rem, 6vmin, 3.2rem); }
 .bell-score { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: .2rem .8rem; color: var(--color-bell-dim); }
@@ -146,6 +151,7 @@
   .bell-poster { object-position: 0 12%; }
 }
 @media (max-width: 760px) {
+  .bell-title { background: linear-gradient(transparent, color-mix(in srgb, var(--color-bell-night) 62%, transparent) 38%, color-mix(in srgb, var(--color-bell-night) 94%, transparent) 78%); }
   .bell-stage { border-radius: 0; }
   .bell-boss { width: calc(100% - 2.6rem); top: 3.8rem; }
   .bell-cards { width: 100%; gap: .6rem; }
@@ -167,6 +173,8 @@
   .bell-root[data-touch="1"] .bell-boss { top: .8rem; width: 42%; }
   .bell-pane { padding: .7rem 3.2rem; gap: .45rem; }
   .bell-title h2 { font-size: 2rem; }
+  .bell-title { background: color-mix(in srgb, var(--color-bell-night) 62%, transparent); }
+  .bell-title .bell-keys { display: none; }
   .bell-how, .bell-title .bell-goal { display: none; }
   .bell-cards { flex-wrap: nowrap; width: 100%; }
   .bell-card { width: 33%; display: flex; text-align: center; align-items: center; padding: .55rem .6rem; gap: .2rem; }

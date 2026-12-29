@@ -123,7 +123,7 @@ export default function BellWarden({ locale, copy: c }: { locale: Locale; copy: 
   const link = () => buildChallengeUrl({ baseUrl: window.location.origin, locale, slug: SLUG, seed: ending?.run.seed ?? seed, score: ending?.run.tot.score });
 
   return (
-    <section ref={containerRef} className="bell-root" data-game-surface data-pane={pane} data-touch={touch ? '1' : '0'} data-full={isImmersive ? '1' : '0'}>
+    <section ref={containerRef} className="bell-root" data-game-surface data-locale={locale} data-pane={pane} data-touch={touch ? '1' : '0'} data-full={isImmersive ? '1' : '0'}>
       <div ref={stage} className="bell-stage">
         <picture>
           <source media="(max-aspect-ratio: 4/5)" srcSet="/games/bell-warden/poster-tall.webp" />

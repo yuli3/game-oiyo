@@ -45,7 +45,7 @@ const HALL: Record<Hall, { stone: [number, number, number, number]; floor: numbe
 const BOSSLOOK: Record<BossKind, { rig: RigKind; scale: number; mat: Parameters<typeof sculptMaterial>[0]; emis: C3; light: number; at: C3; tint: C3 }> = {
   warden: { rig: 'warden', scale: 0.94, mat: { scale: 0.75, rim: [0.11, 0.14, 0.23], bump: 0.9 }, emis: [1.9, 0.42, 0.045], light: 0xff5a18, at: [0, 0.9, 0.9], tint: [1.25, 0.17, 0.015] },
   knight: { rig: 'unlit', scale: 1.5, mat: { scale: 2.2, rim: [0.12, 0.2, 0.4], emis: [0.35, 0.9, 2.2] }, emis: [0.35, 0.9, 2.2], light: 0x5a9aff, at: [0, 0.5, 0.3], tint: [0.22, 0.5, 1.35] },
-  saint: { rig: 'saint', scale: 1, mat: { scale: 1.1, rim: [0.2, 0.16, 0.12] }, emis: [2, 0.8, 0.16], light: 0xffa040, at: [0, 0.6, 0.6], tint: [1.3, 0.5, 0.1] },
+  saint: { rig: 'saint', scale: 1, mat: { scale: 1.1, rim: [0.2, 0.16, 0.12] }, emis: [1.5, 0.55, 0.1], light: 0xffa040, at: [0, 0.6, 0.6], tint: [1.3, 0.5, 0.1] },
   hound: { rig: 'hound', scale: 1, mat: { scale: 1, rim: [0.12, 0.13, 0.2] }, emis: [2, 0.3, 0.05], light: 0xff4a20, at: [0, 0.4, 0.8], tint: [1.3, 0.12, 0.03] },
 };
 const FOES = 18, SHOTS = 96, LINKS = 7;
@@ -344,7 +344,7 @@ export class View {
     if (B.arm) { const top2 = b.kind === 'warden' ? 1.6 : B.arm.geometry.boundingBox?.max.y ?? 1.5, on = b.kind === 'warden' ? b.st === 'sweep' && b.t > 0.76 && b.t < 1 : (b.st === 'combo' && b.t > b.tx - 0.1 && b.t < b.tx + 0.1) || (b.st === 'guard' && b.f === 1 && b.t > 2.25 && b.t < 2.6) || (b.st === 'lunge' && b.t > 0.62); if (b.kind === 'warden') this.btrail.color(1.5, 0.42, 0.08); else this.btrail.color(0.5, 1, 2.3); this.btrail.push(V(0, top2 * 0.38, 0).applyMatrix4(B.arm.matrixWorld), V(0, top2, 0).applyMatrix4(B.arm.matrixWorld), sdt * 0.7, B.root.position, on); }
     if (B.cape) { B.cape.mesh.visible = b.st !== 'die' || b.t < 3.4; B.cape.step(Math.min(0.034, Math.max(sdt, 0.0005)), B.J.chest.matrixWorld, B.root.position, 2); }
     const rage = [0, 0.9, 1.15, 1.45][b.ph], tell = ['toll', 'snuff', 'charge', 'howl', 'beam', 'guard', 'rush'].includes(b.st) ? 1 + Math.min(1, b.t) * 1.2 : 1, k = (b.st === 'broken' ? 0.35 : rage) * tell * (0.9 + 0.1 * Math.sin(t * 3)); u.uEmis.value.setRGB(L.emis[0] * k, L.emis[1] * k, L.emis[2] * k); u.uFlash.value = b.hitT > 0 && !this.calm ? b.hitT * 1.5 : 0;
-    this.bl.color.set(L.light); this.bl.position.copy(V(...L.at).applyMatrix4(B.J.chest.matrixWorld)); this.fade += ((b.hide ? 1 : 0) - this.fade) * ease(dt, 9); this.bl.intensity = (b.st === 'die' ? Math.max(0, 1 - b.t * 0.5) : 1 - this.fade) * 12 * Math.min(2, k);
+    this.bl.color.set(L.light); this.bl.position.copy(V(...L.at).applyMatrix4(B.J.chest.matrixWorld)); this.fade += ((b.hide ? 1 : 0) - this.fade) * ease(dt, 9); this.bl.intensity = (b.st === 'die' ? Math.max(0, 1 - b.t * 0.5) : 1 - this.fade) * (b.kind === 'saint' ? 4 : 12) * Math.min(2, k); if (b.kind === 'saint') B.mat.color.setScalar(0.6);
     if ((b.st === 'snuff' && b.t < 1.65) || (b.st === 'howl' && b.t < 0.9)) for (const f of sim.fires) if (f.lit && R() < dt * 50) { const d = Math.hypot(b.x - f.x, b.z - f.z) || 1, v = (d / 0.7) * (0.75 + R() * 0.5); this.sp.add(f.x + (R() - 0.5) * 0.7, 1.1 + R() * 0.7, f.z + (R() - 0.5) * 0.7, ((b.x - f.x) / d) * v + (R() - 0.5) * 2.6, 0.6 + R() * 2.2, ((b.z - f.z) / d) * v + (R() - 0.5) * 2.6, 0.65, 0.07, 0.03, 2.6, 0.8, 0.12, -0.6); }
     if (b.kind === 'saint' && b.st !== 'die' && !b.hide && R() < dt * 14) this.sp.add(b.x + (R() - 0.5) * 0.9, 0.5 + R() * 2, b.z + (R() - 0.5) * 0.9, 0, -0.4, 0, 0.9, 0.05, 0.02, 1.6, 0.8, 0.25, 3, 0.5);
     if (b.st === 'die') {
@@ -403,12 +403,14 @@ export class View {
     this.cam.position.set(this.focus.x + sx, Math.sin(pi) * D + 0.8 + sy, this.focus.z + Math.cos(pi) * D); this.cam.lookAt(this.focus.x + sx * 0.6, 0.8 + sy * 0.6, this.focus.z); this.cam.rotation.z += q * Math.sin(t * 23) * 0.015; this.cam.updateMatrixWorld();
   }
 
+  /** numbers keep below the boss's bars, in css pixels */
+  numTop = 0;
   drawNums(x: CanvasRenderingContext2D, dt: number, k: number): void {
     x.clearRect(0, 0, this.w * k, this.h * k); x.textAlign = 'center'; x.lineJoin = 'round'; const v = V(), base = Math.max(17, Math.min(28, this.h * 0.034));
     for (const n of this.nums) {
       n.t += dt; const L = n.big ? 1.2 : n.txt ? 0.9 : 0.85, u = n.t / L; if (u >= 1) { n.dead = true; continue; }
-      v.set(n.x, n.y, n.z).project(this.cam); const pop = n.t < 0.09 ? 0.6 + (n.t / 0.09) * 0.9 : 1.5 - Math.min(1, (n.t - 0.09) / 0.1) * 0.5, s = base * (n.crit || n.big ? 1.7 : n.sm ? 0.7 : n.txt ? 0.86 : n.lit ? 1.15 : 0.95) * pop * k, X = ((v.x * 0.5 + 0.5) * this.w + n.vx * n.t) * k, Y = ((-v.y * 0.5 + 0.5) * this.h - (1 - (1 - u) ** 2) * 46) * k;
-      x.globalAlpha = Math.min(1, (1 - u) * 2.6); x.font = `${n.txt ? 700 : 800} ${s}px "Noto Serif KR",Georgia,serif`; x.lineWidth = s * 0.17; x.strokeStyle = 'rgba(8,4,2,.85)'; x.fillStyle = n.bad ? '#ff4b34' : n.heal || n.big ? '#ffe3a0' : n.txt ? '#cfe2ff' : n.crit ? '#ffd257' : n.lit ? '#ffb45c' : '#cdd3de'; x.strokeText(n.s, X, Y); x.fillText(n.s, X, Y);
+      v.set(n.x, n.y, n.z).project(this.cam); const pop = n.t < 0.09 ? 0.6 + (n.t / 0.09) * 0.9 : 1.5 - Math.min(1, (n.t - 0.09) / 0.1) * 0.5, s = base * (n.crit || n.big ? 1.7 : n.sm ? 0.7 : n.txt ? 0.86 : n.lit ? 1.15 : 0.95) * pop * k, X = ((v.x * 0.5 + 0.5) * this.w + n.vx * n.t) * k, Y = ((-v.y * 0.5 + 0.5) * this.h - (1 - (1 - u) ** 2) * 46) * k, top = this.numTop * k + s;
+      x.globalAlpha = Math.min(1, (1 - u) * 2.6); x.font = `${n.txt ? 700 : 800} ${s}px "Noto Serif KR",Georgia,serif`; x.lineWidth = s * 0.17; x.strokeStyle = 'rgba(8,4,2,.85)'; x.fillStyle = n.bad ? '#ff4b34' : n.heal || n.big ? '#ffe3a0' : n.txt ? '#cfe2ff' : n.crit ? '#ffd257' : n.lit ? '#ffb45c' : '#cdd3de'; const y = Math.max(top, Y); x.strokeText(n.s, X, y); x.fillText(n.s, X, y);
     }
     x.globalAlpha = 1; this.nums = this.nums.filter((n) => !n.dead);
   }

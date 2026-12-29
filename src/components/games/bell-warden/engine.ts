@@ -115,7 +115,7 @@ export class Engine {
     const p = s.p, b = s.boss, full = p.flare >= 100; this.fillBar('hp', p.hp / p.max); this.put('hpN', String(Math.max(0, p.hp))); this.fillBar('lan', p.flare / 100); this.flag('lanBox', 'full', full); this.fillBar('sta', p.stam / s.stamMax());
     if (this.touch) { this.flag('bFlare', 'full', full); this.el.bFlare?.style.setProperty('--k', (p.flare / 100).toFixed(3)); this.el.bDash?.style.setProperty('--k', Math.min(1, p.stam / s.stamMax()).toFixed(3)); }
     if (full && !this.hinted && s.phase === 'fight') { this.hinted = true; this.caption(this.c.ready, this.c.burst[this.touch ? 1 : 0], 2.6); }
-    const on = !!b && b.st !== 'enter' && s.phase !== 'done'; this.flag('boss', 'on', on);
+    const on = !!b && b.st !== 'enter' && s.phase !== 'done'; this.flag('boss', 'on', on); if (this.view) this.view.numTop = on ? this.el.boss.offsetTop + this.el.boss.offsetHeight + 6 : 0;
     if (b) { const v = Math.max(0, b.hp / b.max), lit = s.lit(b.x, b.z); this.ghost += (v - this.ghost) * 0.045; this.fillBar('bHp', v); this.fillBar('bGhost', this.ghost); this.fillBar('bBrk', b.st === 'broken' ? 1 - b.t / 3.3 : b.brk / b.brkMax); this.flag('boss', 'broken', b.st === 'broken'); this.flag('boss', 'lit', lit); this.put('bName', this.c.boss[b.kind]); this.put('bLit', lit ? this.c.lit : this.c.dark); }
     const n = s.stats.combo; this.flag('combo', 'on', n > 2); if (n > 2) this.put('comboN', String(n)); this.put('bell', fill(this.c.bell, { n: s.tier + 1 }));
   }

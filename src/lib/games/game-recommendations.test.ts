@@ -4,7 +4,7 @@ import { getGameRecommendations, CATALOG_GAMES, CURATED_CLUSTERS } from "./game-
 import { locales } from "../i18n";
 
 describe("game-recommendations", () => {
-  it("contains all 324 catalog games", () => {
+  it("contains all 325 catalog games", () => {
     expect(Object.keys(CATALOG_GAMES)).toHaveLength(325);
   });
 
