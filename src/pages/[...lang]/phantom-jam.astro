@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import GameGuide from "../../components/GameGuide.astro";
+import PhantomJam from "../../components/games/PhantomJam";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "유령 정체 — 고속도로 교통체증 충격파 & 자율주행 파동 시뮬레이터",
+    description:
+      "사고도 없는데 왜 고속도로가 막힐까? 스기야마 IDM 차량 추종 물리와 5% 자율주행 페이스메이커의 정체 흡수 기적을 실시간 WebGL 2 야간 고속도로로 체험하세요.",
+  },
+  en: {
+    title: "Phantom Jam — Highway Traffic Shockwave & Autonomous Damping Simulator",
+    description:
+      "Why do highways jam with zero accidents? Trigger backward-propagating Sugiyama brake shockwaves and dissolve them with just 5% Autonomous Pacemakers in WebGL 2.",
+  },
+  ja: {
+    title: "自然渋滞シミュレーター — 高速道路ショック波＆自動運転5%の奇跡",
+    description:
+      "事故がないのに渋滞が起きる理由をIDM交通流モデルで再現。たった5%の自動運転ペースカー投入で赤い渋滞波が消える瞬間をWebGL 2で体感できます。",
+  },
+  zh: {
+    title: "幽灵堵车 — 高速公路交通冲击波与自动驾驶消波模拟器",
+    description:
+      "没有事故为什么高速也会堵车？基于杉山 IDM 跟驰模型实时模拟逆向刹车冲击波，见证 5% 自动驾驶引导车消除拥堵的奇迹。",
+  },
+  fr: {
+    title: "Phantom Jam — Onde de Bouchon Autoroutier & Régulateurs Autonomes",
+    description:
+      "Observez comment un simple coup de frein crée un bouchon fantôme et comment 5 % de véhicules autonomes dissipent l’onde de choc en WebGL 2.",
+  },
+  es: {
+    title: "Phantom Jam — Simulador de Atascos Fantasma y Amortiguación Autónoma",
+    description:
+      "Experimenta el experimento circular de Sugiyama en WebGL 2 y disuelve ondas de tráfico rojo inyectando apenas un 5% de coches autónomos.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <PhantomJam client:load locale={locale} />
+    <GameGuide slug="phantom-jam" locale={locale} name={m.title} />
+  </div>
+</BaseLayout>
