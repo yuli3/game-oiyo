@@ -32,6 +32,9 @@
   font-display: swap;
 }
 
+/* 가로로 든 전화기처럼 낮은 화면 */
+@custom-variant short (@media (max-height: 480px));
+
 @theme inline {
   /* Chess board frame (walnut), matches the canvas frame in ChessBoardCanvas.tsx. 2026-12-07 */
   --color-chess-frame: #3b2618;
@@ -173,6 +176,15 @@
   --color-greenhouse-lamp: #f5c45e;
   --color-greenhouse-bloom: #f29bb8;
   --color-greenhouse-scorch: #ef6a43;
+  /* Quake Wave Simulator (2026-12-29): seismic observatory navy, P-wave cyan, S-wave amber-orange, severe crimson. */
+  --color-quake-void: #07101f;
+  --color-quake-panel: #0c192d;
+  --color-quake-ink: #f1f5f9;
+  --color-quake-dim: #94a3b8;
+  --color-quake-p: #38d9f5;
+  --color-quake-s: #f26430;
+  --color-quake-warn: #f4b942;
+  --color-quake-severe: #dc2646;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;
@@ -1239,3 +1251,8 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
 @keyframes mallow-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.09); } }
 .mallow-ready { animation: mallow-glow 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mallow-gain, .mallow-ready { animation: none; } }
+
+/* 라면 지키기(quake-wave-sim): 뚜껑 단추까지 첫 화면에 들어오도록 지도 높이를 창에 맞춘다. */
+.quake-noodle-stage { height: clamp(14rem, calc(100svh - 22rem), 28rem); }
+@media (min-width: 40rem) { .quake-noodle-stage { height: clamp(16rem, calc(100svh - 17rem), 27rem); } }
+@media (max-height: 480px) { .quake-noodle-stage { height: 15rem; } }
