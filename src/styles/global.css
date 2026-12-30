@@ -1264,9 +1264,17 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
 .mallow-ready { animation: mallow-glow 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mallow-gain, .mallow-ready { animation: none; } }
 
-/* 아이소메트릭 시티: 목표·지도·건설 단추가 스크롤 없이 첫 화면에 들어온다. --city-top 은 게임 위에 놓인 글의 높이. */
-.isocity-root { height: max(28rem, calc(100svh - var(--city-top, 9rem) - 0.5rem)); max-height: 60rem; }
+/* 아이소메트릭 시티: 목표·지도·건설 단추가 스크롤 없이 첫 화면에 들어온다. --city-top 은 게임 위에 놓인 글의 높이, --ad-anchor-h 는 사이트 아래 앵커 막대 높이. */
+.isocity-root { height: max(24rem, calc(100svh - var(--city-top, 9rem) - var(--ad-anchor-h, 0px) - max(1.5rem, env(safe-area-inset-bottom, 0px)))); max-height: 60rem; }
 .isocity-tool-name { font-size: 0.75rem; letter-spacing: -0.03em; }
+.isocity-park-glow { animation: isocity-park-glow 1.2s ease-in-out infinite; }
+@keyframes isocity-park-glow {
+  0%, 100% { box-shadow: 0 0 0 2px var(--color-city-amber), 0 0 12px color-mix(in srgb, var(--color-city-amber) 70%, transparent); }
+  50% { box-shadow: 0 0 0 4px var(--color-city-amber), 0 0 20px color-mix(in srgb, var(--color-city-amber) 95%, transparent); }
+}
+/* 아래에 건설 도구와 설명이 있으므로 사이트 결과 도구 막대는 위로 올리고, 결과 창이 열려 있을 때는 숨긴다. */
+body:has(.isocity-root) [data-result-tool] { top: 4.5rem; bottom: auto; z-index: 60; }
+body:has(.isocity-root [data-hold-result-tool]) [data-result-tool] { display: none; }
 @media (max-width: 479px) { .isocity-tool-name { font-size: 0.75rem; letter-spacing: -0.05em; } }
 /* 시민 말풍선 꼬리와 좋은 이웃 표시. */
 .isocity-say { max-width: 13rem; animation: isocity-say 0.22s ease-out; }
@@ -1274,7 +1282,7 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
 .isocity-combo { animation: isocity-combo 1.5s ease-out forwards; }
 @keyframes isocity-say { from { opacity: 0; scale: 0.7; } to { opacity: 1; scale: 1; } }
 @keyframes isocity-combo { 0% { opacity: 0; scale: 0.5; } 12% { opacity: 1; scale: 1.15; } 22% { scale: 1; } 75% { opacity: 1; translate: 0 -0.5rem; } 100% { opacity: 0; translate: 0 -1.5rem; } }
-@media (prefers-reduced-motion: reduce) { .isocity-say, .isocity-combo { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .isocity-say, .isocity-combo, .isocity-park-glow { animation: none; } }
 .isocity-postcard { aspect-ratio: 5 / 2; }
 /* 짧은 폰에서는 사진을 낮추고, 「다음 단계」는 언제나 보이게 카드 아래에 붙인다. */
 @media (max-width: 767px) and (max-height: 860px) { .isocity-postcard { aspect-ratio: auto; height: clamp(3.5rem, 11svh, 6rem); margin-bottom: 0.5rem; } }
@@ -1296,6 +1304,7 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
   .isocity-metrics { grid-column: 1; grid-row: 4; }
   .isocity-extra, .isocity-tip > span + span { display: none; }
   .isocity-top { gap: 0.25rem; padding-inline: 0.375rem 4rem; }
+  .isocity-tip { padding-right: 0.25rem; }
   .isocity-tip > span { white-space: normal; }
 }
 @media (min-width: 768px) { .isocity-postcard { aspect-ratio: auto; } }
@@ -1306,7 +1315,9 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
 }
 .arcade-shell .isocity-root { height: calc(100dvh - 1rem); max-height: none; }
 @media (orientation: landscape) and (max-height: 520px) {
-  .isocity-root { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) 15rem; height: max(15rem, calc(100svh - var(--city-top, 6rem) - 0.5rem)); }
+  .isocity-root { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) 15rem; height: max(15rem, calc(100svh - var(--city-top, 6rem) - var(--ad-anchor-h, 0px) - 0.5rem)); }
+  body:has(.isocity-root) [data-result-tool] { display: none; }
+  .isocity-star-nums { display: none; }
   .isocity-map { grid-column: 1; grid-row: 1 / -1; }
   .isocity-top, .isocity-goals, .isocity-dock { grid-column: 2; }
   .isocity-dock { overflow-y: auto; }

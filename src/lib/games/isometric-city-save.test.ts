@@ -196,4 +196,15 @@ describe("isometric city run in progress", () => {
     expect(loadCampaignSave(old).campaign.mode).toBe("sandbox");
     expect(loadCampaignSave(createMemoryStorage()).campaign.mode).toBe("campaign");
   });
+
+  it("round-trips Stage 5+ terrain runs (rivers, hills, broken roads) without breaking legacy saves", () => {
+    const storage = createMemoryStorage();
+    for (const stage of [5, 6, 7, 12]) {
+      const run = startStageRun(stage, 4_209);
+      expect(run.spec.terrain).not.toBe("open");
+      storeStageRun(run, storage);
+      const restored = loadStageRun(storage);
+      expect(restored, `stage ${stage}`).toEqual(run);
+    }
+  });
 });

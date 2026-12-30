@@ -36,11 +36,17 @@ export function countKind(city: CityState, kind: BuildableKind): number {
 
 export function planFuss(stage: number, seed: number, city: CityState): CityFuss {
   const middle = city.cells.filter((cell) => cell.kind === "road" && Math.abs(cell.x - 8.5) < 3.2 && Math.abs(cell.z - 8.5) < 3.2);
-  // 처음 보는 쪽(+x, +z)에 건물이 없는 자리를 먼저 고른다. 건물 뒤에 숨으면 재미가 없다.
+  // 처음 보는 쪽(+x, +z)에 건물이나 언덕이 없는 자리를 먼저 고른다. 가려지면 재미가 없다.
   const open = middle.filter((cell) =>
-    [[1, 0], [0, 1], [1, 1]].every(([dx, dz]) => !isBuilding(getCell(city, cell.x + dx!, cell.z + dz!)?.kind ?? "grass")),
+    [[1, 0], [0, 1], [1, 1]].every(([dx, dz]) => {
+      const k = getCell(city, cell.x + dx!, cell.z + dz!)?.kind ?? "grass";
+      return !isBuilding(k) && k !== "hill";
+    }),
   );
-  const roads = open.length > 0 ? open : middle;
+  const dry = open.filter((cell) =>
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dz]) => getCell(city, cell.x + dx!, cell.z + dz!)?.kind !== "water"),
+  );
+  const roads = dry.length > 0 ? dry : open.length > 0 ? open : middle.length > 0 ? middle : city.cells.filter((c) => c.kind === "road");
   const pick = roads[(seed * 31 + stage * 7) % Math.max(1, roads.length)];
   return {
     kind: FUSS_KINDS[(stage - 1 + (seed % 5)) % FUSS_KINDS.length]!,

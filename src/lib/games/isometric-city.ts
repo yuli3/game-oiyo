@@ -6,7 +6,8 @@ export const CITY_SAVE_KEY = "oiyo:isometric-city:v1";
 export type Weather = "clear" | "rain" | "fog";
 export type SimulationSpeed = 0 | 1 | 2 | 4;
 export type BuildableKind = "road" | "residential" | "commercial" | "park" | "civic" | "power";
-export type CellKind = "grass" | BuildableKind;
+export type TerrainKind = "water" | "hill";
+export type CellKind = "grass" | TerrainKind | BuildableKind;
 export type BuildTool = BuildableKind | "bulldoze";
 
 export interface GridPoint {
@@ -51,7 +52,7 @@ export interface CitySummary {
 
 export interface PlaceResult {
   ok: boolean;
-  reason: "ok" | "bounds" | "occupied" | "empty" | "funds" | "needs-road" | "max-level" | "not-building";
+  reason: "ok" | "bounds" | "occupied" | "empty" | "funds" | "needs-road" | "max-level" | "not-building" | "terrain";
   state: CityState;
   cost: number;
 }
@@ -157,8 +158,12 @@ export function neighbors(point: GridPoint): GridPoint[] {
   );
 }
 
+export function isTerrain(kind: CellKind): kind is TerrainKind {
+  return kind === "water" || kind === "hill";
+}
+
 export function isBuilding(kind: CellKind): kind is Exclude<BuildableKind, "road"> {
-  return kind !== "grass" && kind !== "road";
+  return kind !== "grass" && kind !== "road" && kind !== "water" && kind !== "hill";
 }
 
 export function hasAdjacentRoad(state: CityState, x: number, z: number) {
@@ -168,6 +173,7 @@ export function hasAdjacentRoad(state: CityState, x: number, z: number) {
 export function placementReason(state: CityState, tool: BuildTool, x: number, z: number): PlaceResult["reason"] {
   if (!inBounds(x, z)) return "bounds";
   const cell = getCell(state, x, z)!;
+  if (isTerrain(cell.kind)) return "terrain";
   if (tool === "bulldoze") return cell.kind === "grass" ? "empty" : "ok";
   if (cell.kind !== "grass") return "occupied";
   if (state.funds < BUILD_COST[tool]) return "funds";
@@ -183,7 +189,7 @@ export function placeCell(state: CityState, tool: BuildTool, x: number, z: numbe
   const cells = state.cells.slice();
 
   if (tool === "bulldoze") {
-    const refund = current.kind === "grass"
+    const refund = current.kind === "grass" || isTerrain(current.kind)
       ? 0
       : Math.round(BUILD_COST[current.kind] * current.level * 0.18);
     cells[index] = makeCell(x, z);
@@ -283,21 +289,34 @@ export function findRoadPath(state: CityState, start: GridPoint, goal: GridPoint
   return [];
 }
 
+/**
+ * Returns the size of the largest connected road component.
+ * Finding the largest component (rather than only the first road tile in array order) ensures
+ * broken-road stages measure true network connectivity regardless of board rotation.
+ */
 export function connectedRoadCount(state: CityState) {
-  const first = state.cells.find((cell) => cell.kind === "road");
-  if (!first) return 0;
-  const queue = [first];
-  const visited = new Set<number>([cellIndex(first.x, first.z)]);
-  while (queue.length > 0) {
-    const current = queue.shift()!;
-    for (const next of neighbors(current)) {
-      const key = cellIndex(next.x, next.z);
-      if (visited.has(key) || getCell(state, next.x, next.z)?.kind !== "road") continue;
-      visited.add(key);
-      queue.push(getCell(state, next.x, next.z)!);
+  const visited = new Set<number>();
+  let best = 0;
+  for (const start of state.cells) {
+    if (start.kind !== "road") continue;
+    const startKey = cellIndex(start.x, start.z);
+    if (visited.has(startKey)) continue;
+    visited.add(startKey);
+    const queue = [start];
+    let size = 0;
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      size += 1;
+      for (const next of neighbors(current)) {
+        const key = cellIndex(next.x, next.z);
+        if (visited.has(key) || getCell(state, next.x, next.z)?.kind !== "road") continue;
+        visited.add(key);
+        queue.push(getCell(state, next.x, next.z)!);
+      }
     }
+    if (size > best) best = size;
   }
-  return visited.size;
+  return best;
 }
 
 function seeded(seed: number) {
@@ -400,7 +419,9 @@ export function citySummary(state: CityState): CitySummary {
   const connectedRoadCells = connectedRoadCount(state);
   const powerRatio = powerDemand <= 0 ? 1 : Math.min(1, powerCapacity / powerDemand);
   const filledJobs = Math.min(jobs, Math.round(state.population * 0.72));
-  const congestion = Math.min(2, state.population / Math.max(roadCells * 2.15, 1));
+  // Disconnected road islands carry less through-traffic until linked back into the main network (2026-12-30).
+  const effectiveRoads = connectedRoadCells + (roadCells - connectedRoadCells) * 0.35;
+  const congestion = Math.min(2, state.population / Math.max(effectiveRoads * 2.15, 1));
   const weatherPenalty = state.weather === "rain" ? 2 : state.weather === "fog" ? 1 : 0;
   const happiness = Math.round(Math.max(20, Math.min(
     100,
@@ -506,7 +527,7 @@ function isCell(value: unknown, index: number): value is CityCell {
   return cell.x === expectedX
     && cell.z === expectedZ
     && typeof cell.kind === "string"
-    && (cell.kind === "grass" || BUILDING_KINDS.includes(cell.kind as BuildableKind))
+    && (cell.kind === "grass" || cell.kind === "water" || cell.kind === "hill" || BUILDING_KINDS.includes(cell.kind as BuildableKind))
     && Number.isInteger(cell.level)
     && cell.level! >= 0
     && cell.level! <= 3

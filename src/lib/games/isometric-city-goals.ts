@@ -1,4 +1,4 @@
-import { citySummary, type CityState } from "./isometric-city";
+import { citySummary, isBuilding, type CityState } from "./isometric-city";
 
 /**
  * City goals for Isometric City (2026-11-22, stage range 10-50): 30 goals in a
@@ -68,7 +68,7 @@ export function cityGoalValue(state: CityState, metric: CityGoalMetric): number 
   if (metric === "happiness") return summary.happiness;
   let value = 0;
   for (const cell of state.cells) {
-    if (cell.kind === "grass" || cell.kind === "road") continue;
+    if (!isBuilding(cell.kind)) continue;
     if (metric === "parkLevels" && cell.kind === "park") value += cell.level;
     else if (metric === "civicLevels" && cell.kind === "civic") value += cell.level;
     else if (metric === "powerPlants" && cell.kind === "power") value += 1;

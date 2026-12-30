@@ -1047,6 +1047,10 @@ export class IsometricCityRenderer {
       const night = lighting.nightFactor;
       for (const cell of input.city.cells) {
         if (cell.kind === "grass" && !hasAdjacentRoad(input.city, cell.x, cell.z)) this.drawWildTrees(cell, shadowPass, drawInstance);
+        if (cell.kind === "hill") {
+          this.drawHill(cell, input.city, shadowPass, drawInstance);
+          continue;
+        }
         if (!isBuilding(cell.kind)) continue;
         const pos = gridToWorld(cell.x, cell.z);
         const key = `${cell.x}:${cell.z}:${cell.kind}:${cell.level}`;
@@ -1293,7 +1297,10 @@ export class IsometricCityRenderer {
       false,
     );
 
-    // Roads, crosswalks, curbs, and streetlights.
+    // Rivers & canals carved across the island on Stage 5+.
+    this.drawRivers(input.city, lighting.nightFactor, drawInstance);
+
+    // Roads, bridges, crosswalks, curbs, and streetlights.
     this.drawRoads(input.city, lighting.nightFactor, input.coarse, drawInstance);
 
     // Multi-part buildings + living 3D vehicles + pedestrians.
@@ -1573,28 +1580,86 @@ export class IsometricCityRenderer {
     }
   }
 
+  /** Stage 5+ 강·운하: 물길과 돌 제방을 타일 이음새 없이 이어 그린다. */
+  private drawRivers(city: CityState, night: number, draw: DrawInstance): void {
+    const riverColor = mix3([0.18, 0.52, 0.66], [0.07, 0.19, 0.3], night);
+    for (const cell of city.cells) {
+      if (cell.kind !== "water") continue;
+      const p = gridToWorld(cell.x, cell.z);
+      const wL = getCell(city, cell.x - 1, cell.z)?.kind === "water";
+      const wR = getCell(city, cell.x + 1, cell.z)?.kind === "water";
+      const wU = getCell(city, cell.x, cell.z - 1)?.kind === "water";
+      const wD = getCell(city, cell.x, cell.z + 1)?.kind === "water";
+
+      // Stone embankment rim beneath and around land-facing edges.
+      draw(this.meshes.box, p.x, 0.055, p.z, 1.98, 0.045, 1.98, 0, [0.54, 0.53, 0.49, 1], 0.86, 0, 0, 0, 2, false);
+      // Seamless animated water surface joining adjacent river cells.
+      const sx = 1.66 + (wL ? 0.18 : 0) + (wR ? 0.18 : 0);
+      const sz = 1.66 + (wU ? 0.18 : 0) + (wD ? 0.18 : 0);
+      const ox = p.x + (wR ? 0.09 : 0) - (wL ? 0.09 : 0);
+      const oz = p.z + (wD ? 0.09 : 0) - (wU ? 0.09 : 0);
+      draw(
+        this.meshes.box,
+        ox,
+        0.075,
+        oz,
+        sx,
+        0.04,
+        sz,
+        0,
+        [riverColor[0], riverColor[1], riverColor[2], 1],
+        0.14,
+        0.08,
+        0,
+        cell.x * 13 + cell.z * 29,
+        0,
+        false,
+      );
+    }
+  }
+
+  /** Stage 5+ 언덕: 바위 받침과 풀 덮인 능선, 소나무로 지을 수 없는 고지대를 드러낸다. */
+  private drawHill(cell: CityCell, city: CityState, shadowPass: boolean, draw: DrawInstance): void {
+    const p = gridToWorld(cell.x, cell.z);
+    const seed = (cell.x * 37 + cell.z * 83) % 97;
+    const hL = getCell(city, cell.x - 1, cell.z)?.kind === "hill";
+    const hR = getCell(city, cell.x + 1, cell.z)?.kind === "hill";
+    const hU = getCell(city, cell.x, cell.z - 1)?.kind === "hill";
+    const hD = getCell(city, cell.x, cell.z + 1)?.kind === "hill";
+
+    const baseW = 1.84 + (hL ? 0.1 : 0) + (hR ? 0.1 : 0);
+    const baseD = 1.84 + (hU ? 0.1 : 0) + (hD ? 0.1 : 0);
+    const baseOx = p.x + (hR ? 0.05 : 0) - (hL ? 0.05 : 0);
+    const baseOz = p.z + (hD ? 0.05 : 0) - (hU ? 0.05 : 0);
+    const baseH = 0.56 + (seed % 3) * 0.06;
+
+    // Granite rocky base.
+    draw(this.meshes.box, baseOx, 0.06, baseOz, baseW, baseH, baseD, 0, [0.51, 0.49, 0.44, 1], 0.9, 0, 0, seed, 2, shadowPass);
+    // Mid grassy plateau.
+    draw(this.meshes.box, p.x, 0.06 + baseH, p.z, 1.56, 0.34, 1.56, 0, [0.37, 0.55, 0.28, 1], 0.92, 0, 0, seed, 1, shadowPass);
+    // Summit mound.
+    const peakOx = (((seed % 5) - 2) * 0.07);
+    const peakOz = ((((seed * 3) % 5) - 2) * 0.07);
+    const peakH = 0.32 + ((seed >> 2) % 3) * 0.08;
+    draw(this.meshes.box, p.x + peakOx, 0.4 + baseH, p.z + peakOz, 0.98, peakH, 0.98, 0, [0.41, 0.59, 0.3, 1], 0.92, 0, 0, seed, 1, shadowPass);
+
+    // Alpine pine trees on the ridge.
+    const topY = 0.4 + baseH + peakH;
+    draw(this.meshes.cylinder, p.x + peakOx - 0.12, topY, p.z + peakOz - 0.08, 0.09, 0.26, 0.09, 0, [0.36, 0.25, 0.17, 1], 0.9, 0, 0, seed, 7, shadowPass);
+    draw(this.meshes.cone, p.x + peakOx - 0.12, topY + 0.18, p.z + peakOz - 0.08, 0.58, 0.78, 0.58, 0, [0.21, 0.43, 0.22, 1], 0.88, 0, 0, seed, 6, shadowPass);
+    if (seed % 2 === 0) {
+      draw(this.meshes.cylinder, p.x + 0.42, 0.4 + baseH, p.z + 0.38, 0.08, 0.22, 0.08, 0, [0.36, 0.25, 0.17, 1], 0.9, 0, 0, seed, 7, shadowPass);
+      draw(this.meshes.cone, p.x + 0.42, 0.56 + baseH, p.z + 0.38, 0.46, 0.62, 0.46, 0, [0.24, 0.46, 0.24, 1], 0.88, 0, 0, seed, 6, shadowPass);
+    }
+  }
+
   private drawRoads(
     city: CityState,
     night: number,
     coarse: boolean,
-    draw: (
-      mesh: GpuMesh,
-      ox: number,
-      oy: number,
-      oz: number,
-      sx: number,
-      sy: number,
-      sz: number,
-      yaw: number,
-      color: readonly [number, number, number, number],
-      rough: number,
-      metal: number,
-      emissive: number,
-      seed: number,
-      matKind: number,
-      shadowPass: boolean,
-    ) => void,
+    draw: DrawInstance,
   ): void {
+    const riverColor = mix3([0.18, 0.52, 0.66], [0.07, 0.19, 0.3], night);
     for (const cell of city.cells) {
       if (cell.kind !== "road") continue;
       const p = gridToWorld(cell.x, cell.z);
@@ -1602,14 +1667,36 @@ export class IsometricCityRenderer {
       const hasR = getCell(city, cell.x + 1, cell.z)?.kind === "road";
       const hasU = getCell(city, cell.x, cell.z - 1)?.kind === "road";
       const hasD = getCell(city, cell.x, cell.z + 1)?.kind === "road";
+      const waterL = getCell(city, cell.x - 1, cell.z)?.kind === "water";
+      const waterR = getCell(city, cell.x + 1, cell.z)?.kind === "water";
+      const waterU = getCell(city, cell.x, cell.z - 1)?.kind === "water";
+      const waterD = getCell(city, cell.x, cell.z + 1)?.kind === "water";
+      const bridgeNS = waterU || waterD;
+      const bridgeEW = waterL || waterR;
+      const isBridge = bridgeNS || bridgeEW;
       const horiz = hasL || hasR;
       const vert = hasU || hasD;
       const cross = horiz && vert;
 
-      // Sidewalk granite pad.
-      draw(this.meshes.box, p.x, 0.05, p.z, 1.98, 0.06, 1.98, 0, [0.64, 0.63, 0.6, 1], 0.85, 0, 0, 0, 2, false);
+      // River channel flowing underneath a bridge road tile.
+      if (isBridge) {
+        draw(this.meshes.box, p.x, 0.07, p.z, 2.02, 0.035, 2.02, 0, [riverColor[0], riverColor[1], riverColor[2], 1], 0.14, 0.08, 0, 0, 0, false);
+      }
+
+      const deckY = isBridge ? 0.1 : 0.05;
+      const asphaltY = isBridge ? 0.15 : 0.1;
+      const paintY = isBridge ? 0.202 : 0.152;
+
+      // Sidewalk granite pad (or raised bridge deck).
+      draw(this.meshes.box, p.x, deckY, p.z, 1.98, 0.06, 1.98, 0, [0.64, 0.63, 0.6, 1], 0.85, 0, 0, 0, 2, false);
       // Dark urban asphalt surface.
-      draw(this.meshes.box, p.x, 0.1, p.z, 1.62, 0.05, 1.62, 0, [0.22, 0.24, 0.27, 1], 0.82, 0, 0, 0, 3, false);
+      draw(this.meshes.box, p.x, asphaltY, p.z, 1.62, 0.05, 1.62, 0, [0.22, 0.24, 0.27, 1], 0.82, 0, 0, 0, 3, false);
+
+      // Bridge guardrails along water-facing edges.
+      if (waterU) draw(this.meshes.box, p.x, deckY + 0.05, p.z - 0.9, 1.96, 0.22, 0.12, 0, [0.76, 0.75, 0.71, 1], 0.72, 0, 0, 0, 2, false);
+      if (waterD) draw(this.meshes.box, p.x, deckY + 0.05, p.z + 0.9, 1.96, 0.22, 0.12, 0, [0.76, 0.75, 0.71, 1], 0.72, 0, 0, 0, 2, false);
+      if (waterL) draw(this.meshes.box, p.x - 0.9, deckY + 0.05, p.z, 0.12, 0.22, 1.96, 0, [0.76, 0.75, 0.71, 1], 0.72, 0, 0, 0, 2, false);
+      if (waterR) draw(this.meshes.box, p.x + 0.9, deckY + 0.05, p.z, 0.12, 0.22, 1.96, 0, [0.76, 0.75, 0.71, 1], 0.72, 0, 0, 0, 2, false);
 
       // Painted yellow center dashes on straight streets or white zebra crosswalks on intersections.
       if (!cross) {
@@ -1617,7 +1704,7 @@ export class IsometricCityRenderer {
           draw(
             this.meshes.box,
             horiz ? p.x + offset : p.x,
-            0.152,
+            paintY,
             horiz ? p.z : p.z + offset,
             horiz ? 0.34 : 0.06,
             0.01,
@@ -1637,7 +1724,7 @@ export class IsometricCityRenderer {
           draw(
             this.meshes.box,
             p.x + stripe,
-            0.152,
+            paintY,
             p.z + 0.64,
             0.12,
             0.01,
