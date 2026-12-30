@@ -3,6 +3,7 @@ import path from "node:path";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { locales } from "../../lib/i18n";
+import { ISOMETRIC_CITY_COPY } from "../../lib/games/isometric-city-copy";
 import IsometricCity from "./IsometricCity";
 
 describe("IsometricCity v2 server render & contracts", () => {
@@ -11,8 +12,17 @@ describe("IsometricCity v2 server render & contracts", () => {
       const html = renderToString(<IsometricCity locale={locale} />);
       expect(html, locale).toContain("<canvas");
       expect(html, locale).toContain("data-game-surface");
+      expect(html, locale).toContain("data-three-star-hud");
+      expect(html, locale).toContain("/75");
+      expect(html, locale).toContain("/35%");
+      expect(html, locale).toContain("/99%");
       if (locale !== "ko") {
         expect(/[가-힣]/.test(html), locale).toBe(false);
+        const copy = ISOMETRIC_CITY_COPY[locale];
+        expect(/[가-힣]/.test(JSON.stringify(copy.terrainTags)), locale).toBe(false);
+        expect(/[가-힣]/.test(copy.terrainBlocked), locale).toBe(false);
+        expect(/[가-힣]/.test(copy.threeStarMet), locale).toBe(false);
+        expect(/[가-힣]/.test(copy.threeStarNeed("X +8")), locale).toBe(false);
       }
     }
   });

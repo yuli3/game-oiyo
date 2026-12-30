@@ -46,6 +46,7 @@ import {
   formatClock,
   getCell,
   isBuilding,
+  isTerrain,
   jumpToTime,
   placeCell,
   placementReason,
@@ -97,9 +98,12 @@ import {
 import { createIsometricCitySfx, type IsometricCitySfx } from "../../lib/games/isometric-city-sfx";
 import {
   CITY_STAGE_COUNT,
+  THREE_STAR_THRESHOLDS,
   applyStagePlace,
   applyStageUpgrade,
   buildChallengeQuery,
+  findOnboardingParkCell,
+  getThreeStarStatus,
   isObjectiveMet,
   normalizeSeed,
   parseChallengeQuery,
@@ -182,6 +186,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   const [tool, setTool] = useState<BuildTool>("residential");
   const [hovered, setHovered] = useState<GridPoint | null>(null);
   const [selected, setSelected] = useState<GridPoint | null>(null);
+  const [lastBuiltHome, setLastBuiltHome] = useState<GridPoint | null>(null);
   // 손가락으로는 한 번 눌러 미리 보고, 「짓기」나 한 번 더 눌러 짓는다.
   const [pending, setPending] = useState<GridPoint | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -216,6 +221,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   const glideRef = useRef<{ x: number; z: number } | null>(null);
   const postcardCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const prevPhaseRef = useRef<CityStageRun["phase"]>("playing");
+  const prevOnboardingStepRef = useRef<number>(0);
 
   const getSfx = useCallback((): IsometricCitySfx => {
     if (!sfxRef.current) sfxRef.current = createIsometricCitySfx();
@@ -454,13 +460,38 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     return 3;
   }, [mode, guideHidden, stageRun.phase, stageRun.spec.stage, stageRun.builtCount, stageRun.upgradedCount]);
 
+  // 안내 2/3(공원 짓기)로 넘어가면 도구를 자동으로 공원으로 바꿔 준다.
+  useEffect(() => {
+    const prev = prevOnboardingStepRef.current;
+    prevOnboardingStepRef.current = onboardingStep;
+    if (onboardingStep === 2 && prev !== 2) {
+      setTool("park");
+    }
+  }, [onboardingStep]);
+
+  const onboardingHintCell = useMemo(() => {
+    if (onboardingStep === 1) return stageRun.spec.hintCell;
+    if (onboardingStep === 2) return findOnboardingParkCell(stageRun.city, lastBuiltHome);
+    return null;
+  }, [onboardingStep, stageRun.spec.hintCell, stageRun.city, lastBuiltHome]);
+
+  const threeStar = useMemo(() => getThreeStarStatus(stageRun), [stageRun]);
+  const threeStarHeadline = useMemo(() => {
+    if (threeStar.allMet) return t.threeStarMet;
+    const parts: string[] = [];
+    if (!threeStar.happinessMet) parts.push(`${t.happiness} +${threeStar.happinessGap}`);
+    if (!threeStar.timeLeftMet) parts.push(`${t.timeLeftLabel} +${threeStar.timeLeftGap}%`);
+    if (!threeStar.powerMet) parts.push(`${t.power} +${threeStar.powerGap}%`);
+    return t.threeStarNeed(parts.join(" · "));
+  }, [threeStar, t]);
+
   // Active render ref so the WebGL2 requestAnimationFrame loop reads latest state cleanly without re-creating context.
   const renderInputRef = useRef({
     city: activeCity,
     tool,
     hovered: pending ?? hovered,
     selected,
-    hintCell: onboardingStep === 1 ? stageRun.spec.hintCell : null,
+    hintCell: onboardingHintCell,
     coarse,
     reducedMotion,
     fuss: null as { kind: CityFuss["kind"]; at: GridPoint; shown: number } | null,
@@ -473,7 +504,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
     tool,
     hovered: pending ?? hovered,
     selected,
-    hintCell: onboardingStep === 1 ? stageRun.spec.hintCell : null,
+    hintCell: onboardingHintCell,
     coarse,
     reducedMotion,
     fuss: null,
@@ -609,6 +640,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
   const reasonToText = useCallback(
     (reason: ReturnType<typeof placementReason>): string => {
       if (reason === "needs-road") return t.needsRoad;
+      if (reason === "terrain") return t.terrainBlocked;
       if (reason === "occupied") return t.occupied;
       if (reason === "empty") return t.empty;
       if (reason === "funds") return t.insufficient;
@@ -702,6 +734,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       }
 
       setPending(null);
+      if (tool === "residential") setLastBuiltHome({ x, z });
       setSelected(tool === "bulldoze" || tool === "road" ? null : { x, z });
       rendererRef.current?.triggerPunch(tool === "bulldoze" ? 0.35 : 0.18);
       if (tool === "bulldoze") {
@@ -889,7 +922,11 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       setSpokenCell(
         [
           `${next.x + 1}, ${next.z + 1}`,
-          !cell || cell.kind === "grass" ? t.emptyLot : `${t.tools[cell.kind]}${cell.kind === "road" ? "" : ` ${t.level(cell.level)}`}`,
+          !cell || cell.kind === "grass"
+            ? t.emptyLot
+            : isTerrain(cell.kind)
+              ? t.terrainCells[cell.kind]
+              : `${t.tools[cell.kind]}${cell.kind === "road" ? "" : ` ${t.level(cell.level)}`}`,
           ...deltas.filter(([, v]) => v !== 0).map(([label, v]) => `${label} ${v > 0 ? "+" : ""}${v}`),
         ].join(". "),
       );
@@ -933,6 +970,7 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
       setComboPop(null);
       setMode("campaign");
       setStageRun(fresh);
+      setLastBuiltHome(null);
       setSelected(null);
       setPending(null);
       setHovered(null);
@@ -1160,6 +1198,9 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               </p>
               <p className="truncate text-xs font-semibold leading-tight text-city-muted tabular-nums">
                 ★ {totalStars}/{CITY_STAGE_COUNT * 3}
+                {stageRun.spec.terrain !== "open" && (
+                  <span data-city-terrain={stageRun.spec.terrain}> · {t.terrainTags[stageRun.spec.terrain]}</span>
+                )}
                 <span className="isocity-extra hidden sm:inline"> · {t.seedTag(stageRun.spec.seed)}</span>
               </p>
             </div>
@@ -1228,6 +1269,20 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               {fuss.state === "done" ? `+$${formatNumber(FUSS_FUNDS)}` : `${fussProgress(fuss, stageRun.city)}/${FUSS_WISH[fuss.kind].count}`}
             </span>
           )}
+          <span
+            data-three-star-hud
+            className={
+              threeStar.allMet
+                ? "inline-flex flex-wrap items-center gap-1 rounded-full bg-city-amber/25 px-2.5 py-1 font-bold text-city-ink tabular-nums"
+                : "inline-flex flex-wrap items-center gap-1 rounded-full bg-city-panel px-2.5 py-1 font-bold text-city-muted tabular-nums"
+            }
+          >
+            <span aria-hidden="true" className="text-city-amber">★3</span>
+            <span className="text-city-ink">{threeStarHeadline}</span>
+            <span className="isocity-star-nums text-city-muted">
+              {`(${t.happiness} ${threeStar.happiness}/${THREE_STAR_THRESHOLDS.happiness} · ${t.timeLeftLabel} ${threeStar.timeLeftPercent}%/${THREE_STAR_THRESHOLDS.timeLeftPercent}% · ${t.power} ${threeStar.powerPercent}%/${THREE_STAR_THRESHOLDS.powerPercent}%)`}
+            </span>
+          </span>
           </>
         ) : (
           <p className="py-1 font-bold text-city-ink" data-city-goal>
@@ -1565,6 +1620,23 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                   </p>
                 )}
 
+                <div data-three-star-result className="border-b border-city-line py-2.5 text-xs tabular-nums">
+                  <p className={threeStar.allMet && stageRun.phase === "cleared" ? "font-black text-city-forest" : "font-black text-city-ink"}>
+                    ★3 · {threeStarHeadline}
+                  </p>
+                  <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-bold">
+                    <span className={threeStar.happinessMet ? "text-city-forest" : "text-city-coral"}>
+                      {t.happiness} {threeStar.happiness}/{THREE_STAR_THRESHOLDS.happiness}
+                    </span>
+                    <span className={threeStar.timeLeftMet ? "text-city-forest" : "text-city-coral"}>
+                      {t.timeLeftLabel} {threeStar.timeLeftPercent}%/{THREE_STAR_THRESHOLDS.timeLeftPercent}%
+                    </span>
+                    <span className={threeStar.powerMet ? "text-city-forest" : "text-city-coral"}>
+                      {t.power} {threeStar.powerPercent}%/{THREE_STAR_THRESHOLDS.powerPercent}%
+                    </span>
+                  </p>
+                </div>
+
                 <div className="isocity-end-go mt-3 bg-city-paper">
                   {stageRun.phase === "cleared" ? (
                     <button
@@ -1703,6 +1775,35 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                 </dd>
               </div>
             </dl>
+
+            {mode === "campaign" && (
+              <div className="mt-4 border-t border-city-line pt-3 text-xs tabular-nums">
+                <p className="font-black text-city-ink">★3 · {t.threeStarTitle}</p>
+                <p className={threeStar.allMet ? "mt-1 font-bold text-city-forest" : "mt-1 font-bold text-city-muted"}>
+                  {threeStarHeadline}
+                </p>
+                <dl className="mt-2 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <dt className="font-semibold text-city-muted">{t.happiness}</dt>
+                    <dd className={threeStar.happinessMet ? "font-black text-city-forest" : "font-black text-city-coral"}>
+                      {threeStar.happiness}/{THREE_STAR_THRESHOLDS.happiness}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <dt className="font-semibold text-city-muted">{t.timeLeftLabel}</dt>
+                    <dd className={threeStar.timeLeftMet ? "font-black text-city-forest" : "font-black text-city-coral"}>
+                      {threeStar.timeLeftPercent}%/{THREE_STAR_THRESHOLDS.timeLeftPercent}%
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <dt className="font-semibold text-city-muted">{t.power}</dt>
+                    <dd className={threeStar.powerMet ? "font-black text-city-forest" : "font-black text-city-coral"}>
+                      {threeStar.powerPercent}%/{THREE_STAR_THRESHOLDS.powerPercent}%
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            )}
           </div>
 
           <div className="mt-4 space-y-2 border-t border-city-line pt-4">
@@ -1728,18 +1829,27 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
         <MetricCell icon={Smile} label={t.happiness} value={`${summary.happiness}%`} warn={summary.happiness < 60} />
       </div>
 
-      {/* Bottom 7-Tool Build Dock (44px+ touch targets, flat bar) */}
-      <div className="isocity-dock border-t border-city-line p-1.5 sm:px-4">
+      {/* Bottom 7-Tool Build Dock (44px+ touch targets, flat bar). Tool tip sits above the buttons so site bottom floating bars never cover it. */}
+      <div className="isocity-dock border-t border-city-line px-1.5 pb-2 pt-1.5 sm:px-4">
+        <div className="isocity-tip mb-1.5 flex items-center justify-between gap-2 px-1 text-xs text-city-muted sm:pr-14">
+          <span className="truncate font-medium text-city-ink">{t.toolTips[tool]}</span>
+          <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
+            <Layers className="size-3.5" aria-hidden="true" />
+            {t.localNote}
+          </span>
+        </div>
         <div className="isocity-tools grid grid-cols-7 gap-1">
           {BUILD_TOOLS.map((item) => {
             const Icon = TOOL_ICONS[item];
             const active = tool === item;
+            const highlightPark = onboardingStep === 2 && item === "park";
             const cost = item === "bulldoze" ? null : BUILD_COST[item];
             return (
               <button
                 key={item}
                 type="button"
                 aria-pressed={active}
+                data-guide-highlight={highlightPark ? "park" : undefined}
                 title={t.toolTips[item]}
                 onClick={() => {
                   markPlayed();
@@ -1747,9 +1857,13 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                   setTool(item);
                 }}
                 className={
-                  active
-                    ? "flex min-h-14 min-w-11 flex-col items-center justify-center rounded-xl bg-city-forest px-1 py-1.5 text-city-night-ink transition-transform duration-75 active:scale-95"
-                    : "flex min-h-14 min-w-11 flex-col items-center justify-center rounded-xl bg-city-panel px-1 py-1.5 text-city-ink transition-transform duration-75 active:scale-95"
+                  highlightPark
+                    ? active
+                      ? "isocity-park-glow flex min-h-14 min-w-11 flex-col items-center justify-center rounded-xl bg-city-forest px-1 py-1.5 text-city-night-ink ring-2 ring-city-amber transition-transform duration-75 active:scale-95"
+                      : "isocity-park-glow flex min-h-14 min-w-11 flex-col items-center justify-center rounded-xl bg-city-panel px-1 py-1.5 text-city-ink ring-2 ring-city-amber transition-transform duration-75 active:scale-95"
+                    : active
+                      ? "flex min-h-14 min-w-11 flex-col items-center justify-center rounded-xl bg-city-forest px-1 py-1.5 text-city-night-ink transition-transform duration-75 active:scale-95"
+                      : "flex min-h-14 min-w-11 flex-col items-center justify-center rounded-xl bg-city-panel px-1 py-1.5 text-city-ink transition-transform duration-75 active:scale-95"
                 }
               >
                 <Icon className="size-4" aria-hidden="true" />
@@ -1762,13 +1876,6 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               </button>
             );
           })}
-        </div>
-        <div className="isocity-tip mt-1 flex items-center justify-between px-1 text-xs text-city-muted">
-          <span className="truncate">{t.toolTips[tool]}</span>
-          <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
-            <Layers className="size-3.5" aria-hidden="true" />
-            {t.localNote}
-          </span>
         </div>
       </div>
     </section>

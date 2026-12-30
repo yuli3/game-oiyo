@@ -138,4 +138,21 @@ describe("isometric city neighbours", () => {
     expect(previewBuild(city, "residential", 0, 0)).toBeNull();
     expect(previewBuild(city, "residential", 0, 4)).not.toBeNull();
   });
+
+  it("blocks building and bulldozing on natural terrain while preserving save parsing", () => {
+    const base = createStarterCity(0);
+    const cells = base.cells.slice();
+    // (2, 1) and (4, 1) are road-adjacent grass lots in starter city.
+    cells[1 * GRID_SIZE + 2] = { x: 2, z: 1, kind: "water", level: 0, placedAt: 0 };
+    cells[1 * GRID_SIZE + 4] = { x: 4, z: 1, kind: "hill", level: 0, placedAt: 0 };
+    const withTerrain = { ...base, cells };
+
+    expect(placeCell(withTerrain, "residential", 2, 1).reason).toBe("terrain");
+    expect(placeCell(withTerrain, "road", 2, 1).reason).toBe("terrain");
+    expect(placeCell(withTerrain, "bulldoze", 2, 1).reason).toBe("terrain");
+    expect(placeCell(withTerrain, "park", 4, 1).reason).toBe("terrain");
+    expect(placeCell(withTerrain, "bulldoze", 4, 1).reason).toBe("terrain");
+    expect(previewBuild(withTerrain, "residential", 2, 1)).toBeNull();
+    expect(parseCitySave(serializeCity(withTerrain))).toEqual(withTerrain);
+  });
 });

@@ -10,6 +10,8 @@ import {
   homesByPark,
   inBounds,
   isBuilding,
+  isTerrain,
+  neighbors,
   placeCell,
   simulateCity,
   upgradeCell,
@@ -17,6 +19,7 @@ import {
   weatherAt,
   type BuildTool,
   type BuildableKind,
+  type CellKind,
   type CityCell,
   type CityState,
   type GridPoint,
@@ -48,6 +51,35 @@ export const CITY_MAX_SEED = 999_999;
 
 export type StageChapter = 0 | 1 | 2;
 export type StageRank = "S" | "A" | "B" | "C" | "F";
+export type StageTerrainKind =
+  | "open"
+  | "broken-road"
+  | "river"
+  | "hills"
+  | "split-river"
+  | "twin-hills"
+  | "canal-island"
+  | "crater-roads"
+  | "grand-estuary";
+
+export const THREE_STAR_THRESHOLDS = {
+  happiness: 75,
+  timeLeftPercent: 35,
+  powerPercent: 99,
+} as const;
+
+export interface ThreeStarStatus {
+  readonly happiness: number;
+  readonly happinessGap: number;
+  readonly happinessMet: boolean;
+  readonly timeLeftPercent: number;
+  readonly timeLeftGap: number;
+  readonly timeLeftMet: boolean;
+  readonly powerPercent: number;
+  readonly powerGap: number;
+  readonly powerMet: boolean;
+  readonly allMet: boolean;
+}
 
 export type StageObjectiveMetric =
   | "population"
@@ -69,6 +101,7 @@ export interface StageObjective {
 export interface CityStageBlueprint {
   readonly stage: number;
   readonly chapter: StageChapter;
+  readonly terrain: StageTerrainKind;
   readonly dayLimit: number;
   readonly startingFunds: number;
   readonly startingPop: number;
@@ -111,6 +144,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 1,
     chapter: 0,
+    terrain: "open",
     dayLimit: 4,
     startingFunds: 3_200,
     startingPop: 92,
@@ -124,6 +158,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 2,
     chapter: 0,
+    terrain: "open",
     dayLimit: 5,
     startingFunds: 3_800,
     startingPop: 110,
@@ -138,6 +173,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 3,
     chapter: 0,
+    terrain: "open",
     dayLimit: 4,
     startingFunds: 4_400,
     startingPop: 118,
@@ -153,6 +189,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 4,
     chapter: 0,
+    terrain: "open",
     dayLimit: 5,
     startingFunds: 5_200,
     startingPop: 138,
@@ -168,6 +205,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 5,
     chapter: 1,
+    terrain: "broken-road",
     dayLimit: 4,
     startingFunds: 6_000,
     startingPop: 152,
@@ -182,6 +220,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 6,
     chapter: 1,
+    terrain: "river",
     dayLimit: 5,
     startingFunds: 6_400,
     startingPop: 162,
@@ -198,6 +237,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 7,
     chapter: 1,
+    terrain: "hills",
     dayLimit: 4,
     startingFunds: 5_800,
     startingPop: 174,
@@ -213,6 +253,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 8,
     chapter: 1,
+    terrain: "split-river",
     dayLimit: 7,
     startingFunds: 6_800,
     startingPop: 184,
@@ -228,6 +269,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 9,
     chapter: 2,
+    terrain: "twin-hills",
     dayLimit: 5,
     startingFunds: 7_400,
     startingPop: 196,
@@ -244,6 +286,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 10,
     chapter: 2,
+    terrain: "canal-island",
     dayLimit: 7,
     startingFunds: 8_200,
     startingPop: 210,
@@ -259,6 +302,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 11,
     chapter: 2,
+    terrain: "crater-roads",
     dayLimit: 6.5,
     startingFunds: 8_800,
     startingPop: 224,
@@ -275,6 +319,7 @@ export const CITY_STAGE_BLUEPRINTS: readonly CityStageBlueprint[] = [
   {
     stage: 12,
     chapter: 2,
+    terrain: "grand-estuary",
     dayLimit: 7.5,
     startingFunds: 9_600,
     startingPop: 242,
@@ -318,8 +363,77 @@ export function getStageBlueprint(stageNumber: number): CityStageBlueprint {
 }
 
 /**
- * Generates a randomized, always-connected starter city for `(stageNumber, seed)`.
- * Same `(stageNumber, seed)` always yields the exact same city so challenge links match.
+ * True when no building or hill sits directly in front of `(x, z)` from the default camera
+ * (`yaw = +45°`, looking from `+x, +z` toward the center), so an onboarding beacon stays clearly visible.
+ */
+export function isCellFrontClear(city: CityState, x: number, z: number, strict = true): boolean {
+  const immediate: readonly [number, number][] = [[1, 0], [0, 1], [1, 1]];
+  for (const [dx, dz] of immediate) {
+    const front = getCell(city, x + dx, z + dz);
+    if (!front) continue;
+    if (isBuilding(front.kind) || front.kind === "hill") return false;
+    if (strict && front.kind === "grass" && !hasAdjacentRoad(city, front.x, front.z)) return false;
+  }
+  if (strict) {
+    const further: readonly [number, number][] = [[2, 2], [2, 1], [1, 2]];
+    for (const [dx, dz] of further) {
+      const front = getCell(city, x + dx, z + dz);
+      if (front && (isBuilding(front.kind) || front.kind === "hill")) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Picks a glowing roadside lot for onboarding Step 2 ("put a park next to a home").
+ * Prefers an unobstructed road-adjacent empty grass lot touching the most recently built home.
+ */
+export function findOnboardingParkCell(city: CityState, preferredNear?: GridPoint | null): GridPoint | null {
+  let best: GridPoint | null = null;
+  let bestScore = -Infinity;
+  const nearTarget =
+    preferredNear && getCell(city, preferredNear.x, preferredNear.z)?.kind === "residential"
+      ? preferredNear
+      : null;
+
+  for (let z = 1; z < GRID_SIZE - 1; z += 1) {
+    for (let x = 1; x < GRID_SIZE - 1; x += 1) {
+      const cell = getCell(city, x, z);
+      if (cell?.kind !== "grass" || !hasAdjacentRoad(city, x, z)) continue;
+
+      let homes = 0;
+      let touchesPreferred = false;
+      for (let dz = -1; dz <= 1; dz += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if (dx === 0 && dz === 0) continue;
+          const nb = getCell(city, x + dx, z + dz);
+          if (nb?.kind === "residential") {
+            homes += 1;
+            if (nearTarget && nb.x === nearTarget.x && nb.z === nearTarget.z) touchesPreferred = true;
+          }
+        }
+      }
+
+      let score = -(Math.abs(x - 8.5) + Math.abs(z - 8.5)) * 3;
+      if (touchesPreferred) score += 520;
+      score += Math.min(3, homes) * 180;
+      if (isCellFrontClear(city, x, z, true)) score += 320;
+      else if (isCellFrontClear(city, x, z, false)) score += 140;
+      if (getCell(city, x + 1, z)?.kind === "road" || getCell(city, x, z + 1)?.kind === "road") score += 20;
+
+      if (score > bestScore) {
+        bestScore = score;
+        best = { x, z };
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Generates a deterministic starter city for `(stageNumber, seed)`.
+ * Stages 1-4 stay open plains for smooth onboarding; Stages 5-12 introduce rivers, hills,
+ * and broken roads that change the spatial puzzle while keeping the same `(stage, seed)` identical.
  */
 export function buildStageSetup(stageNumber: number, seed?: number): { spec: CityStageSpec; city: CityState } {
   const blueprint = getStageBlueprint(stageNumber);
@@ -335,12 +449,18 @@ export function buildStageSetup(stageNumber: number, seed?: number): { spec: Cit
     placedAt: 0,
   }));
 
-  const putTurned = (kind: BuildableKind, x: number, z: number, level = 1) => {
+  const putTurned = (kind: CellKind, x: number, z: number, level = 1) => {
     if (!inBounds(x, z)) return;
     const at = turnCell(cellIndex(x, z), GRID_SIZE, turn);
     const tx = at % GRID_SIZE;
     const tz = Math.floor(at / GRID_SIZE);
-    cells[at] = { x: tx, z: tz, kind, level, placedAt: 0 };
+    cells[at] = { x: tx, z: tz, kind, level: kind === "grass" || isTerrain(kind) ? 0 : level, placedAt: 0 };
+  };
+
+  const getTurnedKind = (x: number, z: number): CellKind | undefined => {
+    if (!inBounds(x, z)) return undefined;
+    const at = turnCell(cellIndex(x, z), GRID_SIZE, turn);
+    return cells[at]?.kind;
   };
 
   // Pick 3 vertical and 3 horizontal arterial avenues with randomized offsets while keeping clean blocks.
@@ -368,6 +488,98 @@ export function buildStageSetup(stageNumber: number, seed?: number): { spec: Cit
     if (midX < vLines[1] - 1) {
       for (let z = hLines[0]; z <= hLines[1]; z += 1) putTurned("road", midX, z);
     }
+  }
+
+  // Stage 5+ natural & infrastructure terrain conditions (rivers, hills, broken roads).
+  const [v0, v1, v2] = vLines as [number, number, number];
+  const [h0, h1, h2] = hLines as [number, number, number];
+
+  const carveVerticalRiver = (baseX: number, bridgeZs: readonly number[], bend = true) => {
+    for (let z = 0; z < GRID_SIZE; z += 1) {
+      if (bridgeZs.includes(z)) continue;
+      let rx = baseX;
+      if (bend && z > h1 + 1) rx = Math.min(v2 - 1, baseX + 1);
+      else if (bend && z < h0) rx = Math.max(v0 + 1, baseX - 1);
+      if (vLines.includes(rx)) rx = baseX;
+      putTurned("water", rx, z, 0);
+    }
+  };
+
+  const carveHillPatch = (x1: number, z1: number, x2: number, z2: number) => {
+    for (let z = Math.max(1, z1); z <= Math.min(GRID_SIZE - 2, z2); z += 1) {
+      for (let x = Math.max(1, x1); x <= Math.min(GRID_SIZE - 2, x2); x += 1) {
+        if (getTurnedKind(x, z) === "grass") putTurned("hill", x, z, 0);
+      }
+    }
+  };
+
+  const roadGapKeys = new Set<number>();
+  const cutHorizontalGap = (z: number, startX: number, count: number) => {
+    for (let i = 0; i < count; i += 1) {
+      const gx = startX + i;
+      if (gx > v1 && gx < v2 && getTurnedKind(gx, z) === "road") {
+        putTurned("grass", gx, z, 0);
+        roadGapKeys.add(turnCell(cellIndex(gx, z), GRID_SIZE, turn));
+      }
+    }
+  };
+
+  const rightRiverX = Math.floor((v1 + v2) / 2);
+  const leftRiverX = Math.floor((v0 + v1) / 2);
+  const gapLen = Math.min(2, Math.max(1, v2 - v1 - 1));
+
+  switch (blueprint.terrain) {
+    case "broken-road":
+      // Sever all 3 horizontal crossings between v1 and v2 into repairable grass gaps.
+      cutHorizontalGap(h0, v1 + 1, gapLen);
+      cutHorizontalGap(h1, v1 + 1, gapLen);
+      cutHorizontalGap(h2, v1 + 1, gapLen);
+      break;
+    case "river":
+      // Winding river cuts across the eastern corridor with bridges at h0 and h2.
+      carveVerticalRiver(rightRiverX, [h0, h2], true);
+      break;
+    case "hills":
+      // Two opposing hillside ridges push development into sculpted pockets.
+      carveHillPatch(v0 + 1, h0 + 1, Math.min(v1 - 1, v0 + 2), Math.min(h1 - 1, h0 + 3));
+      carveHillPatch(Math.max(v1 + 1, v2 - 2), h1 + 1, v2 - 1, Math.min(h2 - 1, h1 + 3));
+      break;
+    case "split-river":
+      // River cuts h0 & h2 leaving a single bridge on h1, plus a broken approach gap before the bridge.
+      carveVerticalRiver(rightRiverX, [h1], false);
+      cutHorizontalGap(h1, v1 + 1, Math.max(1, rightRiverX - v1 - 1));
+      if (rightRiverX === v1 + 1) cutHorizontalGap(h1, rightRiverX + 1, 1);
+      break;
+    case "twin-hills":
+      // North & south ridges frame a busy central valley corridor.
+      carveHillPatch(v0 + 1, 1, Math.min(v1 - 1, v0 + 3), h0 - 1);
+      carveHillPatch(v1 + 1, h0 + 1, Math.min(v2 - 1, v1 + 2), Math.min(h1 - 1, h0 + 2));
+      carveHillPatch(v0 + 1, h2 + 1, Math.min(v1 - 1, v0 + 3), GRID_SIZE - 2);
+      carveHillPatch(Math.max(v1 + 1, v2 - 2), h1 + 1, v2 - 1, Math.min(h2 - 1, h1 + 2));
+      break;
+    case "canal-island":
+      // Twin vertical canals frame a central island with crossings on h1.
+      carveVerticalRiver(leftRiverX, [h0, h1], false);
+      carveVerticalRiver(rightRiverX, [h1, h2], false);
+      break;
+    case "crater-roads":
+      // Central rocky outcrop plus severed eastern avenues.
+      carveHillPatch(v0 + 1, h0 + 1, Math.min(v1 - 1, v0 + 2), Math.min(h1 - 1, h0 + 2));
+      carveHillPatch(v0 + 1, h1 + 1, Math.min(v1 - 1, v0 + 2), Math.min(h2 - 1, h1 + 2));
+      cutHorizontalGap(h0, v1 + 1, gapLen);
+      cutHorizontalGap(h1, v1 + 1, gapLen);
+      cutHorizontalGap(h2, v1 + 1, gapLen);
+      break;
+    case "grand-estuary":
+      // Finale combines river, hillside ridge, and a broken bridge approach.
+      carveVerticalRiver(rightRiverX, [h1], false);
+      carveHillPatch(v0 + 1, h0 + 1, Math.min(v1 - 1, v0 + 2), Math.min(h1 - 1, h0 + 2));
+      carveHillPatch(v0 + 1, h1 + 2, Math.min(v1 - 1, v0 + 2), Math.min(h2 - 1, h1 + 3));
+      cutHorizontalGap(h1, v1 + 1, Math.max(1, rightRiverX - v1 - 1));
+      if (rightRiverX === v1 + 1) cutHorizontalGap(h1, rightRiverX + 1, 1);
+      break;
+    case "open":
+      break;
   }
 
   const baseState: CityState = {
@@ -404,7 +616,8 @@ export function buildStageSetup(stageNumber: number, seed?: number): { spec: Cit
     return da - db;
   });
 
-  const used = new Set<number>();
+  // Keep broken-road gaps clear of starter buildings so players and bots can always reconnect the network.
+  const used = new Set<number>(roadGapKeys);
   const takeLot = (preferEdge = false): GridPoint | null => {
     if (preferEdge) {
       for (let i = candidates.length - 1; i >= 0; i -= 1) {
@@ -444,8 +657,30 @@ export function buildStageSetup(stageNumber: number, seed?: number): { spec: Cit
   assign("park", sc.park, 1, false);
   assign("civic", sc.civic, 1, false);
 
-  // Pick a prominent road-adjacent empty grass lot near the center for the first-minute onboarding beacon.
-  const hintCell = takeLot(false) ?? { x: 4, z: 4 };
+  // Pick a prominent, unobstructed road-adjacent empty grass lot near the center so no building hides the beacon.
+  const openLots = candidates.filter((pt) => !used.has(cellIndex(pt.x, pt.z)));
+  let hintCell: GridPoint = openLots[0] ?? { x: 4, z: 4 };
+  let bestHintScore = -Infinity;
+  for (const pt of openLots) {
+    let score = -(Math.abs(pt.x - 8.5) + Math.abs(pt.z - 8.5)) * 4;
+    if (isCellFrontClear(baseState, pt.x, pt.z, true)) score += 1_000;
+    else if (isCellFrontClear(baseState, pt.x, pt.z, false)) score += 400;
+    if (getCell(baseState, pt.x + 1, pt.z)?.kind === "road" || getCell(baseState, pt.x, pt.z + 1)?.kind === "road") {
+      score += 25;
+    }
+    // Bonus when a neighboring empty roadside lot is also front-clear for onboarding Step 2 (park).
+    const hasOpenNeighbor = neighbors(pt).some(
+      (nb) =>
+        getCell(baseState, nb.x, nb.z)?.kind === "grass" &&
+        hasAdjacentRoad(baseState, nb.x, nb.z) &&
+        isCellFrontClear(baseState, nb.x, nb.z, false),
+    );
+    if (hasOpenNeighbor) score += 70;
+    if (score > bestHintScore) {
+      bestHintScore = score;
+      hintCell = pt;
+    }
+  }
 
   // Guarantee initial weather is clear on Stage 1 for bright first-minute readability.
   const city: CityState = {
@@ -506,6 +741,40 @@ export function stageDayLimitMinutes(spec: CityStageSpec): number {
   return spec.dayLimit * 1_440;
 }
 
+export function getThreeStarStatus(run: Pick<CityStageRun, "spec" | "city" | "elapsedMinutes">): ThreeStarStatus {
+  const summary = citySummary(run.city);
+  const limitMinutes = stageDayLimitMinutes(run.spec);
+  const timeLeftRatio = Math.max(0, Math.min(1, (limitMinutes - run.elapsedMinutes) / limitMinutes));
+
+  const happinessMet = summary.happiness >= THREE_STAR_THRESHOLDS.happiness;
+  const happinessGap = happinessMet ? 0 : THREE_STAR_THRESHOLDS.happiness - summary.happiness;
+
+  const timeLeftMet = timeLeftRatio >= THREE_STAR_THRESHOLDS.timeLeftPercent / 100;
+  const timeLeftPercent = timeLeftMet
+    ? Math.round(timeLeftRatio * 100)
+    : Math.min(THREE_STAR_THRESHOLDS.timeLeftPercent - 1, Math.floor(timeLeftRatio * 100));
+  const timeLeftGap = timeLeftMet ? 0 : Math.max(1, THREE_STAR_THRESHOLDS.timeLeftPercent - timeLeftPercent);
+
+  const powerMet = summary.powerRatio >= THREE_STAR_THRESHOLDS.powerPercent / 100;
+  const powerPercent = powerMet
+    ? Math.round(summary.powerRatio * 100)
+    : Math.min(THREE_STAR_THRESHOLDS.powerPercent - 1, Math.floor(summary.powerRatio * 100));
+  const powerGap = powerMet ? 0 : Math.max(1, THREE_STAR_THRESHOLDS.powerPercent - powerPercent);
+
+  return {
+    happiness: summary.happiness,
+    happinessGap,
+    happinessMet,
+    timeLeftPercent,
+    timeLeftGap,
+    timeLeftMet,
+    powerPercent,
+    powerGap,
+    powerMet,
+    allMet: happinessMet && timeLeftMet && powerMet,
+  };
+}
+
 export function scoreStageClear(run: Pick<CityStageRun, "spec" | "city" | "elapsedMinutes">): {
   score: number;
   stars: 1 | 2 | 3;
@@ -521,8 +790,9 @@ export function scoreStageClear(run: Pick<CityStageRun, "spec" | "city" | "elaps
   const speedBonus = Math.round(timeLeftRatio * 1_600);
   const score = base + popBonus + happyBonus + fundsBonus + speedBonus;
 
+  const threeStar = getThreeStarStatus(run);
   let stars: 1 | 2 | 3 = 1;
-  if (timeLeftRatio >= 0.35 && summary.happiness >= 75 && summary.powerRatio >= 0.99) {
+  if (threeStar.allMet) {
     stars = 3;
   } else if (timeLeftRatio >= 0.15 && summary.happiness >= 65) {
     stars = 2;
@@ -755,6 +1025,65 @@ export function chooseCityBotAction(run: CityStageRun, placement: "smart" | "car
     return upgradeCost(best) <= city.funds ? { type: "upgrade", x: best.x, z: best.z } : null;
   };
 
+  /** Finds the shortest grass tile stepping from the main road network toward disconnected roads. */
+  const findRoadBridgeStep = (): GridPoint | null => {
+    const visited = new Set<number>();
+    const components: number[][] = [];
+    for (const cell of city.cells) {
+      if (cell.kind !== "road") continue;
+      const startKey = cellIndex(cell.x, cell.z);
+      if (visited.has(startKey)) continue;
+      visited.add(startKey);
+      const comp: number[] = [];
+      const queue = [cell];
+      while (queue.length > 0) {
+        const cur = queue.shift()!;
+        comp.push(cellIndex(cur.x, cur.z));
+        for (const nb of neighbors(cur)) {
+          const nk = cellIndex(nb.x, nb.z);
+          if (visited.has(nk) || getCell(city, nb.x, nb.z)?.kind !== "road") continue;
+          visited.add(nk);
+          queue.push(getCell(city, nb.x, nb.z)!);
+        }
+      }
+      components.push(comp);
+    }
+    if (components.length <= 1) return null;
+    components.sort((a, b) => b.length - a.length);
+    const mainSet = new Set(components[0]!);
+    const dist = new Map<number, number>();
+    const bfs: GridPoint[] = [];
+    for (let i = 1; i < components.length; i += 1) {
+      for (const k of components[i]!) {
+        dist.set(k, 0);
+        bfs.push({ x: k % GRID_SIZE, z: Math.floor(k / GRID_SIZE) });
+      }
+    }
+    let best: GridPoint | null = null;
+    let bestDist = Infinity;
+    while (bfs.length > 0) {
+      const cur = bfs.shift()!;
+      const curD = dist.get(cellIndex(cur.x, cur.z))!;
+      if (curD >= 6 || curD >= bestDist) continue;
+      for (const nb of neighbors(cur)) {
+        const nk = cellIndex(nb.x, nb.z);
+        const nbCell = getCell(city, nb.x, nb.z);
+        if (!nbCell || nbCell.kind !== "grass" || dist.has(nk)) continue;
+        const nextD = curD + 1;
+        dist.set(nk, nextD);
+        if (neighbors(nb).some((adj) => mainSet.has(cellIndex(adj.x, adj.z)))) {
+          if (nextD < bestDist) {
+            bestDist = nextD;
+            best = nb;
+          }
+        } else {
+          bfs.push(nb);
+        }
+      }
+    }
+    return best;
+  };
+
   // 1. Secure power before brownouts (only spend on new plant when headroom is genuinely low or required).
   const powerObjective = spec.objectives.find((o) => o.metric === "powerPlants");
   const needPowerCount = powerObjective && stageObjectiveValue(city, "powerPlants") < powerObjective.target;
@@ -764,6 +1093,12 @@ export function chooseCityBotAction(run: CityStageRun, placement: "smart" | "car
     const u = tryUpgrade(["power"]);
     if (u) return u;
     if (summary.powerCapacity <= summary.powerDemand) return { type: "wait" };
+  }
+
+  // 1b. Reconnect broken roads early on severed-network stages to drop congestion and open far-bank lots.
+  if (placement === "smart" && connectedRoadCount(city) < summary.roadCells && city.funds >= BUILD_COST.road) {
+    const bridgeStep = findRoadBridgeStep();
+    if (bridgeStep) return { type: "place", tool: "road", x: bridgeStep.x, z: bridgeStep.z };
   }
 
   // 2. Check target goals and prioritize bottlenecks.
@@ -803,6 +1138,48 @@ export function chooseCityBotAction(run: CityStageRun, placement: "smart" | "car
   }
   const targetParkHomes = spec.objectives.find((o) => o.metric === "parkHomes")?.target ?? 0;
   if (stageObjectiveValue(city, "parkHomes") < targetParkHomes) {
+    if (placement === "careless") return tryPlace("park") ?? { type: "wait" };
+    // Increase homes-by-park either by placing a park beside unparked homes or a home beside an existing park.
+    let bestParkLot: GridPoint | null = null;
+    let bestParkGain = 0;
+    let bestHomeLot: GridPoint | null = null;
+    let bestHomeScore = -Infinity;
+    for (let z = 0; z < GRID_SIZE; z += 1) {
+      for (let x = 0; x < GRID_SIZE; x += 1) {
+        const cell = getCell(city, x, z);
+        if (cell?.kind !== "grass" || !hasAdjacentRoad(city, x, z)) continue;
+        let unparkedHomes = 0;
+        let nearParks = 0;
+        let nearPower = 0;
+        for (let dz = -1; dz <= 1; dz += 1) {
+          for (let dx = -1; dx <= 1; dx += 1) {
+            if (dx === 0 && dz === 0) continue;
+            const nb = getCell(city, x + dx, z + dz);
+            if (nb?.kind === "residential" && !touchesPark(nb.x, nb.z)) unparkedHomes += 1;
+            if (nb?.kind === "park") nearParks += 1;
+            if (nb?.kind === "power") nearPower += 1;
+          }
+        }
+        if (unparkedHomes > bestParkGain) {
+          bestParkGain = unparkedHomes;
+          bestParkLot = { x, z };
+        }
+        if (nearParks > 0) {
+          const score = nearParks * 30 - nearPower * 80 - (Math.abs(x - 8.5) + Math.abs(z - 8.5));
+          if (score > bestHomeScore) {
+            bestHomeScore = score;
+            bestHomeLot = { x, z };
+          }
+        }
+      }
+    }
+    if (bestParkLot && bestParkGain >= 1 && city.funds >= BUILD_COST.park) {
+      return { type: "place", tool: "park", x: bestParkLot.x, z: bestParkLot.z };
+    }
+    if (bestHomeLot && city.funds >= BUILD_COST.residential) {
+      return { type: "place", tool: "residential", x: bestHomeLot.x, z: bestHomeLot.z };
+    }
+    if (bestParkLot || bestHomeLot) return { type: "wait" };
     return tryPlace("park") ?? { type: "wait" };
   }
   if (targetCivic > 0 && stageObjectiveValue(city, "civicLevels") < targetCivic) {

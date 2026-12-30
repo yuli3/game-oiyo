@@ -1,6 +1,6 @@
 import type { Locale } from "../i18n";
-import type { BuildTool } from "./isometric-city";
-import type { StageChapter, StageObjectiveMetric, StageRank } from "./isometric-city-stages";
+import type { BuildTool, TerrainKind } from "./isometric-city";
+import type { StageChapter, StageObjectiveMetric, StageRank, StageTerrainKind } from "./isometric-city-stages";
 
 export interface IsometricCityCopy {
   title: string;
@@ -49,6 +49,13 @@ export interface IsometricCityCopy {
   toolTips: Record<BuildTool, string>;
   metrics: Record<StageObjectiveMetric, string>;
   needsRoad: string;
+  terrainBlocked: string;
+  terrainCells: Record<TerrainKind, string>;
+  terrainTags: Record<StageTerrainKind, string>;
+  threeStarTitle: string;
+  threeStarMet: string;
+  threeStarNeed: (parts: string) => string;
+  timeLeftLabel: string;
   occupied: string;
   empty: string;
   insufficient: string;
@@ -153,6 +160,23 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
       powerRatio: "전기 공급",
     },
     needsRoad: "나무가 선 땅은 길에서 멀어요. 도로 바로 옆에 지어 주세요.",
+    terrainBlocked: "강이나 언덕에는 지을 수 없어요. 빈 땅을 골라 주세요.",
+    terrainCells: { water: "강", hill: "언덕" },
+    terrainTags: {
+      open: "",
+      "broken-road": "끊긴 길",
+      river: "강",
+      hills: "언덕",
+      "split-river": "강 · 끊긴 길",
+      "twin-hills": "언덕 분지",
+      "canal-island": "운하 섬",
+      "crater-roads": "언덕 · 끊긴 길",
+      "grand-estuary": "강 · 언덕 · 끊긴 길",
+    },
+    threeStarTitle: "별 3개 조건",
+    threeStarMet: "별 3개 조건을 모두 채웠어요!",
+    threeStarNeed: (parts) => `별 3개까지 ${parts}`,
+    timeLeftLabel: "남은 시간",
     occupied: "길 위에는 지을 수 없어요. 길 옆 빈 땅을 골라 주세요.",
     empty: "철거할 건물이나 도로가 없어요.",
     insufficient: "예산이 조금 모자라요. 세금이 모일 때까지 기다려 보세요.",
@@ -256,6 +280,23 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
       powerRatio: "Power %",
     },
     needsRoad: "Trees mark land with no road. Build right beside a road.",
+    terrainBlocked: "Rivers and hills cannot be built on. Pick open land.",
+    terrainCells: { water: "River", hill: "Hill" },
+    terrainTags: {
+      open: "",
+      "broken-road": "Broken roads",
+      river: "River",
+      hills: "Hills",
+      "split-river": "River & gap",
+      "twin-hills": "Hill valley",
+      "canal-island": "Canal island",
+      "crater-roads": "Hills & gap",
+      "grand-estuary": "River, hills & gap",
+    },
+    threeStarTitle: "3-star target",
+    threeStarMet: "All 3-star conditions met!",
+    threeStarNeed: (parts) => `For 3★: ${parts}`,
+    timeLeftLabel: "Time left",
     occupied: "You can't build on a road. Pick an empty lot beside it.",
     empty: "Nothing to clear on this tile.",
     insufficient: "Not enough funds yet. Let taxes accumulate.",
@@ -359,6 +400,23 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
       powerRatio: "電力%",
     },
     needsRoad: "木のある土地は道から離れています。道路のすぐ隣に建ててください。",
+    terrainBlocked: "川や丘の上には建てられません。空き地を選んでください。",
+    terrainCells: { water: "川", hill: "丘" },
+    terrainTags: {
+      open: "",
+      "broken-road": "途切れた道",
+      river: "川",
+      hills: "丘",
+      "split-river": "川・途切れた道",
+      "twin-hills": "丘の谷間",
+      "canal-island": "運河の島",
+      "crater-roads": "丘・途切れた道",
+      "grand-estuary": "川・丘・途切れた道",
+    },
+    threeStarTitle: "星3の条件",
+    threeStarMet: "星3の条件をすべて満たしています！",
+    threeStarNeed: (parts) => `星3まで ${parts}`,
+    timeLeftLabel: "残り時間",
     occupied: "道路の上には建てられません。道沿いの空き地を選んでください。",
     empty: "撤去できるものがありません。",
     insufficient: "予算が足りません。税収が貯まるまで待ちましょう。",
@@ -462,6 +520,23 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
       powerRatio: "供电%",
     },
     needsRoad: "长树的地离道路太远，请建在道路旁边。",
+    terrainBlocked: "河流和丘陵上无法建造，请选择空地。",
+    terrainCells: { water: "河流", hill: "丘陵" },
+    terrainTags: {
+      open: "",
+      "broken-road": "断路",
+      river: "河流",
+      hills: "丘陵",
+      "split-river": "河流·断路",
+      "twin-hills": "山谷丘陵",
+      "canal-island": "运河岛",
+      "crater-roads": "丘陵·断路",
+      "grand-estuary": "河流·丘陵·断路",
+    },
+    threeStarTitle: "三星条件",
+    threeStarMet: "已满足全部三星条件！",
+    threeStarNeed: (parts) => `距三星还差 ${parts}`,
+    timeLeftLabel: "剩余时间",
     occupied: "不能建在道路上。请选择路边的空地。",
     empty: "这里没有可拆除的内容。",
     insufficient: "资金不足，请等待税收累积。",
@@ -565,6 +640,23 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
       powerRatio: "Énergie %",
     },
     needsRoad: "Les arbres marquent les terrains sans accès. Construisez au bord d'une route.",
+    terrainBlocked: "Impossible de bâtir sur une rivière ou une colline. Choisissez un terrain libre.",
+    terrainCells: { water: "Rivière", hill: "Colline" },
+    terrainTags: {
+      open: "",
+      "broken-road": "Routes coupées",
+      river: "Rivière",
+      hills: "Collines",
+      "split-river": "Rivière & coupure",
+      "twin-hills": "Vallée",
+      "canal-island": "Île aux canaux",
+      "crater-roads": "Collines & coupure",
+      "grand-estuary": "Rivière, collines & coupure",
+    },
+    threeStarTitle: "Objectif 3 étoiles",
+    threeStarMet: "Toutes les conditions 3 étoiles sont remplies !",
+    threeStarNeed: (parts) => `Pour 3★ : ${parts}`,
+    timeLeftLabel: "Temps restant",
     occupied: "On ne bâtit pas sur la route. Choisissez un terrain vide à côté.",
     empty: "Rien à démolir sur cette case.",
     insufficient: "Budget insuffisant. Attendez les recettes.",
@@ -668,6 +760,23 @@ export const ISOMETRIC_CITY_COPY: Record<Locale, IsometricCityCopy> = {
       powerRatio: "Energía %",
     },
     needsRoad: "Donde hay árboles no llega la calle. Construye al lado de una carretera.",
+    terrainBlocked: "No se puede construir sobre ríos o colinas. Elige terreno libre.",
+    terrainCells: { water: "Río", hill: "Colina" },
+    terrainTags: {
+      open: "",
+      "broken-road": "Vías cortadas",
+      river: "Río",
+      hills: "Colinas",
+      "split-river": "Río y corte",
+      "twin-hills": "Valle",
+      "canal-island": "Isla de canales",
+      "crater-roads": "Colinas y corte",
+      "grand-estuary": "Río, colinas y corte",
+    },
+    threeStarTitle: "Meta de 3 estrellas",
+    threeStarMet: "¡Cumples todas las condiciones de 3 estrellas!",
+    threeStarNeed: (parts) => `Para 3★: ${parts}`,
+    timeLeftLabel: "Tiempo restante",
     occupied: "No se puede construir sobre la vía. Elige un terreno vacío al lado.",
     empty: "No hay nada que demoler aquí.",
     insufficient: "Fondos insuficientes. Espera a recaudar impuestos.",
