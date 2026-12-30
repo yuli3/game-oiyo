@@ -88,6 +88,8 @@ export interface GameShellProps {
     diff?: number;
   };
   controlsHint?: string;
+  /** Text games own A–Z; keep shell letter shortcuts out of their input. W1, 2026-12-30. */
+  letterShortcuts?: boolean;
   extraHeaderActions?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -126,6 +128,7 @@ export const GameShell: React.FC<GameShellProps> = ({
   challengeUrl,
   challengeInfo,
   controlsHint,
+  letterShortcuts = true,
   showArcadePassButton = true,
   gameSlug,
   locale = "ko",
@@ -331,7 +334,14 @@ export const GameShell: React.FC<GameShellProps> = ({
   // Keyboard navigation for Pause/Mute/Fullscreen
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')) return;
+      // Menus and dialogs own their input; shell shortcuts must not act behind them. 2026-12-30.
+      const dialog = targetRef.current?.querySelector('[role="dialog"][aria-modal="true"]');
+      if (e.key !== "Escape" && (showSoundMenu || showShortcuts || dialog)) return;
+      if (e.key === "Escape" && dialog && !showShortcuts) return;
+      if ((e.key === "Enter" || e.key === " ") && target?.closest('button, a[href], [role="button"]')) return;
 
       if (e.key === "?" || (e.shiftKey && e.key === "/")) {
         e.preventDefault();
@@ -355,12 +365,15 @@ export const GameShell: React.FC<GameShellProps> = ({
           onResume();
         }
       } else if (e.key === "f" || e.key === "F") {
+        if (!letterShortcuts) return;
         e.preventDefault();
         onTogglePortal();
       } else if (e.key === "m" || e.key === "M") {
+        if (!letterShortcuts) return;
         e.preventDefault();
         onToggleMute();
       } else if (e.key === "p" || e.key === "P") {
+        if (!letterShortcuts) return;
         if (phase === "play" && onPause) {
           e.preventDefault();
           onPause();
@@ -381,12 +394,13 @@ export const GameShell: React.FC<GameShellProps> = ({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [phase, onStart, onResume, onPause, onRetry, onToggleMute, onTogglePortal]);
+  }, [phase, onStart, onResume, onPause, onRetry, onToggleMute, onTogglePortal, letterShortcuts, showShortcuts, showSoundMenu, targetRef]);
 
   return (
     <div
       ref={targetRef}
       data-game-surface
+      data-game-keyboard-blocked={showSoundMenu || showShortcuts || showQrModal || showArcadePass || showTrophyModal || undefined}
       className={
         isImmersive
           ? "fixed inset-0 z-50 flex h-dvh w-screen flex-col overflow-hidden bg-background p-3 sm:p-5 select-none touch-none"
@@ -999,9 +1013,11 @@ export const GameShell: React.FC<GameShellProps> = ({
 
             <div className="mt-4 space-y-2 text-xs">
               {[
-                { key: "F", desc: g("Toggle full screen / immersive mode") },
-                { key: "M", desc: g("Mute / unmute audio") },
-                { key: "P / Esc", desc: g("Pause / resume") },
+                ...(letterShortcuts ? [
+                  { key: "F", desc: g("Toggle full screen / immersive mode") },
+                  { key: "M", desc: g("Mute / unmute audio") },
+                ] : []),
+                { key: letterShortcuts ? "P / Esc" : "Esc", desc: g("Pause / resume") },
                 { key: "Space / Enter", desc: g("Start / retry from results") },
                 { key: "?", desc: g("Toggle this shortcut panel") },
               ].map(({ key, desc }) => (
