@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   GAME_ID,
@@ -72,6 +73,50 @@ describe("domino logic", () => {
   it("builds a practice seed that is not today's seed", () => {
     expect(practiceSeed(5, 5)).toBe(6);
     expect(practiceSeed(4, 5)).toBe(4);
+  });
+
+  it("generates all three unique boards on 2027-01-16, whose normal seed exhausted candidates", () => {
+    const boards = puzzlesForDate("2027-01-16");
+    expect(boards.map((board) => board.difficulty)).toEqual(["easy", "normal", "hard"]);
+    for (const board of boards) expect(countSolutions(board, 2)).toBe(1);
+  });
+
+  it("keeps January 2027 daily boards unique and reproducible within the daily generation budget", () => {
+    for (let day = 1; day <= 31; day++) {
+      const date = `2027-01-${String(day).padStart(2, "0")}`;
+      const started = Date.now();
+      const boards = puzzlesForDate(date);
+      expect(Date.now() - started, date).toBeLessThan(1000);
+      expect(puzzlesForDate(date), date).toEqual(boards);
+      for (const board of boards) expect(countSolutions(board, 2), `${date} ${board.difficulty}`).toBe(1);
+      expect(boards.map((b) => b.given?.length ?? 0)).toEqual([0, 0, 8]);
+    }
+  });
+
+  it("proves every previously exhausted date found in the 2027 census", () => {
+    const dates = [
+      "2027-01-16", "2027-02-20", "2027-03-06", "2027-03-07", "2027-04-02", "2027-05-26",
+      "2027-07-15", "2027-07-25", "2027-08-21", "2027-09-20", "2027-09-25", "2027-10-20",
+      "2027-10-24", "2027-11-07", "2027-11-20", "2027-12-03", "2027-12-04",
+    ];
+    for (const date of dates) {
+      const started = Date.now();
+      const boards = puzzlesForDate(date);
+      expect(Date.now() - started, date).toBeLessThan(1000);
+      for (const board of boards) expect(countSolutions(board, 2), `${date} ${board.difficulty}`).toBe(1);
+    }
+  });
+
+  it("preserves published boards that already succeeded in the original candidate stream", () => {
+    // Captured from main e9bf1c0b before changing the candidate bound; daily best cohorts must keep their boards. 2026-12-30.
+    const snapshots = [
+      ["2027-01-01", "cfb55fbeb964334e621be2cc78db7b2c0a4d0b18274438208accbce54ecb7aa5"],
+      ["2027-01-15", "cf9f002e1a863c5ba93d91d0182fb040dcf7b419409cb0ae7ff38f9f915d0102"],
+      ["2027-01-17", "847eb2b54df5bacff46ebc9faa134357a82132954b1081f835b8c9beb1497288"],
+    ];
+    for (const [date, hash] of snapshots) {
+      expect(createHash("sha256").update(JSON.stringify(puzzlesForDate(date))).digest("hex"), date).toBe(hash);
+    }
   });
 
   it("snaps a drop to the nearest adjacent pair, including the outer edge of a cell", () => {
