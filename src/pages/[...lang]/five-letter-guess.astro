@@ -45,7 +45,10 @@ const m = meta[locale] ?? meta.en;
 
 <BaseLayout title={m.title} description={m.description} heading={m.title} image={gameArtDocument.games["five-letter-guess"]}>
   <div class="mx-auto max-w-7xl px-0 py-2 sm:px-4 sm:py-6">
-    <WordleGame client:load locale={locale} />
+    {/* Reserve the measured board footprint while the dictionary hydrates; otherwise the guide jumps down. W1 Lighthouse, 2026-12-30. */}
+    <div class="min-h-196 sm:min-h-208">
+      <WordleGame client:load locale={locale} />
+    </div>
     <div class="px-4">
       <DailyPuzzleChain client:idle currentSlug="five-letter-guess" locale={locale} />
     </div>
