@@ -1192,11 +1192,11 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
               <ChevronLeft className="size-4" aria-hidden="true" />
             </button>
             <div className="min-w-0">
-              <p className="truncate text-sm font-black leading-tight text-city-ink">
+              <p className="text-balance break-keep text-sm font-black leading-tight text-city-ink">
                 {t.stageLabel(stageRun.spec.stage, CITY_STAGE_COUNT)}
                 <span className="isocity-extra hidden sm:inline"> · {t.chapters[stageRun.spec.chapter]}</span>
               </p>
-              <p className="truncate text-xs font-semibold leading-tight text-city-muted tabular-nums">
+              <p className="text-balance break-keep text-xs font-semibold leading-tight text-city-muted tabular-nums">
                 ★ {totalStars}/{CITY_STAGE_COUNT * 3}
                 {stageRun.spec.terrain !== "open" && (
                   <span data-city-terrain={stageRun.spec.terrain}> · {t.terrainTags[stageRun.spec.terrain]}</span>
@@ -1277,9 +1277,10 @@ export default function IsometricCityScene({ locale }: IsometricCitySceneProps) 
                 : "inline-flex flex-wrap items-center gap-1 rounded-full bg-city-panel px-2.5 py-1 font-bold text-city-muted tabular-nums"
             }
           >
-            <span aria-hidden="true" className="text-city-amber">★3</span>
+            <span aria-hidden="true" className="text-city-amber">★</span>
             <span className="text-city-ink">{threeStarHeadline}</span>
-            <span className="isocity-star-nums text-city-muted">
+            {/* 화면에는 모자란 것만, 화면 읽기 프로그램에는 세 조건의 숫자를 모두 알린다. */}
+            <span className="sr-only">
               {`(${t.happiness} ${threeStar.happiness}/${THREE_STAR_THRESHOLDS.happiness} · ${t.timeLeftLabel} ${threeStar.timeLeftPercent}%/${THREE_STAR_THRESHOLDS.timeLeftPercent}% · ${t.power} ${threeStar.powerPercent}%/${THREE_STAR_THRESHOLDS.powerPercent}%)`}
             </span>
           </span>

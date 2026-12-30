@@ -1317,7 +1317,6 @@ body:has(.isocity-root [data-hold-result-tool]) [data-result-tool] { display: no
 @media (orientation: landscape) and (max-height: 520px) {
   .isocity-root { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) 15rem; height: max(15rem, calc(100svh - var(--city-top, 6rem) - var(--ad-anchor-h, 0px) - 0.5rem)); }
   body:has(.isocity-root) [data-result-tool] { display: none; }
-  .isocity-star-nums { display: none; }
   .isocity-map { grid-column: 1; grid-row: 1 / -1; }
   .isocity-top, .isocity-goals, .isocity-dock { grid-column: 2; }
   .isocity-dock { overflow-y: auto; }
