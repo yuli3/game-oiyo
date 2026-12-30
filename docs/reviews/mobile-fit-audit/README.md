@@ -13,7 +13,7 @@ PR 또는 worktree 경로: `codex-game-oiyo-mobile-fit-audit` (커밋·push·Dra
 
 - [수정 전 전체 표](before/table.md), [수정 후 전체 표](after/table.md)
 - [검사 전에 정한 목표 화면](targets.md), [세 차례 수정 기록](iterations.md)
-- `before/results.json`, `after/results.json`: 각 위험 신호의 파일·줄 번호. 수정 전은 작업 시작 시 `HEAD` 코드예요.
+- 전후 결과는 표만 저장소에 남겨요. `before/results.json`, `after/results.json`은 다시 만들 수 있는 상세 결과라 Git에서 제외해요.
 - 홈 `GAMES` 목록의 **324개 게임 + 가벼운 놀이 2개 + 도구 5개 + 계산기 3개 = 334개**를 모두 검사했어요. 각 표는 **1,336개 화면 크기 조합**이에요. 화면 크기는 320×568, 375×667, 667×375, 844×390이에요.
 - 검사한 것은 **코드의 위험 신호**예요. 실제 가로 넘침·첫 화면 아래 단추·레이어에 가려진 단추·실제 터치 영역은 **미관측**이에요. 0도 화면 검수 통과를 뜻하지 않아요.
 - 정적 검사는 route에서 불러오는 `src/components/games/` 파일을 따라가요. JSX의 명시된 크기·부모 숨김 클래스만 봐요. 조건부 화면도 포함해요. 상속된 스타일, 공용 Button 기본 크기, CSS 변수, 외부 스타일, 캔버스 안의 조작과 본편 빌드 내부는 확정하지 못해요.
@@ -63,7 +63,7 @@ node scripts/audit-mobile-fit.mjs --static --ref=HEAD --out=docs/reviews/mobile-
 브라우저 모드는 조합마다 새 브라우저 저장 상태를 써요. 로컬 밖 요청은 막고 처음 열린 화면의 넘침·아래 단추·작은 영역·부모에 잘림·중심점 가림을 기록해요. `--base=http://127.0.0.1:포트`로 이미 켜진 서버를 쓸 수도 있어요(`--serve` 생략). 각 게임이 끝날 때 JSON을 저장해 중간에 실패해도 앞선 결과가 남아요. 기본은 첫 화면만 보므로 시작·빠른 플레이·전체 화면·게임 종료까지는 사람이 이어서 확인해야 해요. 캔버스·iframe 안의 조작 영역과 복잡한 부분 가림은 DOM 검사만으로 확인할 수 없어요.
 
 ```sh
-node --test scripts/audit-mobile-fit.test.mjs
+/Volumes/Samsung9100Pro1TB/coding/_codex-queue/heavy-slot.sh npx vitest run scripts/audit-mobile-fit.test.mjs
 /Volumes/Samsung9100Pro1TB/coding/_codex-queue/heavy-slot.sh node scripts/audit-mobile-fit.browser-test.mjs
 ```
 
