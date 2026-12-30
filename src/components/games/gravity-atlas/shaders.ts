@@ -222,6 +222,7 @@ void main() {
   float spec = 0.0;
   float gloss = 30.0;
   float cloud = 0.0;
+  float cloudShadow = 0.0;
   float land = 1.0;
   vec3 atmo = vec3(0.0);
 
@@ -244,6 +245,11 @@ void main() {
     gloss = 90.0;
     vec3 cp = p * 2.6 + vec3(uTime * 0.012, 0.0, uTime * 0.004);
     cloud = smoothstep(0.5, 0.74, fbm(cp + fbm3(cp * 2.0 + uTime * 0.01) * 0.8));
+    // Cloud shadows use a coarser, slower field than the cloud tops: the shadow
+    // under a band stays soft and drifts independently instead of painting the
+    // surface with the same fine streak as the cloud (2026-12-30).
+    float shadowNoise = fbm(p * 1.45 + vec3(uTime * 0.006, 0.0, uTime * 0.003) + uSeed * 11.0);
+    cloudShadow = smoothstep(0.42, 0.72, shadowNoise) * (0.45 + 0.55 * cloud);
     atmo = vec3(0.25, 0.5, 1.0);
   } else if (uKind == 1) {
     float tone = fbm(p * 2.0 + uSeed);
@@ -292,19 +298,23 @@ void main() {
   float day = 0.0;
   vec3 rim = vec3(0.0);
   vec3 N0 = normalize(vNormalW);
+  // Thick cloud clusters dim the surface and its glint; the ambient drops a
+  // little too, like an overcast day. The cloud tops are mixed back in below.
+  float lightKill = 1.0 - 0.72 * cloudShadow;
+  vec3 ambient = vec3(0.012, 0.014, 0.022) * (1.0 - 0.45 * cloudShadow);
   for (int i = 0; i < 2; i++) {
     vec3 L = lightDir(i, vWorld);
     float nl = dot(N, L);
     float soft = smoothstep(-0.12, 0.3, dot(N0, L));
     float d = max(nl, 0.0) * soft;
-    lit += uLightCol[i] * d;
+    lit += uLightCol[i] * d * lightKill;
     vec3 H = normalize(L + V);
-    glint += uLightCol[i] * pow(max(dot(N, H), 0.0), gloss) * spec * soft;
+    glint += uLightCol[i] * pow(max(dot(N, H), 0.0), gloss) * spec * soft * lightKill;
     float lum = dot(uLightCol[i], vec3(0.3333));
     day = max(day, soft * min(lum, 1.0));
     rim += uLightCol[i] * smoothstep(-0.25, 0.5, dot(N0, L));
   }
-  vec3 col = albedo * (lit + vec3(0.012, 0.014, 0.022)) + glint;
+  vec3 col = albedo * (lit + ambient) + glint;
   // Clouds sit above the surface: they take the light and throw a soft shade.
   col = mix(col * (1.0 - 0.35 * cloud), vec3(0.96, 0.97, 1.0) * (lit + 0.02), cloud * 0.92);
   // The night side of an inhabited world: city lights along the coasts.
