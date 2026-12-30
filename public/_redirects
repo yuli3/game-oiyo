@@ -310,3 +310,7 @@
 # 2026-12-29: challenge links used to be built as /{lang}/games/{slug}, which never existed. Keep the ones already shared working.
 /:lang/games/:slug  /:lang/:slug/  301
 /:lang/games/:slug/  /:lang/:slug/  301
+
+# White Rush beta uses a top-level navigation so challenge cookies stay first-party.
+/white-rush/ https://white-rush-v7-preview.861106.workers.dev/?lang=ko 302
+/white-rush/en/ https://white-rush-v7-preview.861106.workers.dev/?lang=en 302
