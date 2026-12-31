@@ -1,0 +1,84 @@
+/* Approved OIYO 결 / ceramic in-game concepts, 2026-12-31. Scoped to this game. */
+[data-bb-game] {
+  --background: #f4f6ef;
+  --foreground: #263d24;
+  --primary: #2f5520;
+  --primary-foreground: #f4f6ef;
+  --border: #d8e0cf;
+  --muted: #e3e9da;
+  --muted-foreground: #4e5e4a;
+  --accent: #e3e9da;
+  --accent-foreground: #263d24;
+  --input: #c1cdb6;
+  --ring: #73964f;
+  background: var(--background);
+  color: var(--foreground);
+  color-scheme: light;
+  font-variant-numeric: tabular-nums;
+}
+[data-bb-game] button {
+  min-width: 44px;
+  min-height: 44px;
+}
+[data-bb-game] button:active {
+  transform: scale(0.97);
+  transition: transform 100ms;
+}
+[data-bb-game] > header h2 {
+  font-family: "Gowun Batang", serif;
+}
+[data-bb-canvas] {
+  aspect-ratio: 512/650;
+}
+[data-bb-canvas] canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+[data-bb-game][data-immersive="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  max-width: none;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: max(12px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+}
+[data-bb-game][data-immersive="true"] > header,
+[data-bb-game][data-immersive="true"] > div,
+[data-bb-game][data-immersive="true"] > p,
+[data-bb-game][data-immersive="true"] > details {
+  max-width: 510px;
+  margin-left: auto;
+  margin-right: auto;
+}
+[data-bb-game][data-immersive="true"][data-phase="play"] [data-bb-play-area],
+[data-bb-game][data-immersive="true"][data-phase="paused"] [data-bb-play-area],
+[data-bb-game][data-immersive="true"][data-phase="result"] [data-bb-play-area] {
+  max-width: min(510px, calc((100dvh - 215px) * 0.7877));
+}
+[data-bb-overlay] {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  text-align: center;
+  background: rgba(244, 246, 239, 0.95);
+  backdrop-filter: blur(5px);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-bb-game] button:active {
+    transform: none;
+    transition: none;
+  }
+  [data-bb-overlay] {
+    backdrop-filter: none;
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-31",
+  "tool": "built-in image_gen",
+  "tile": {
+    "source": "exec-d49e37a7-2672-4a33-b333-4913b0da0a12.png",
+    "prompt": "Single neutral ceramic square puzzle tile, top-down, chamfered satin glaze, light upper left, transparent background; original OIYO ivory-sage board game; no words, logos or source-game art."
+  },
+  "keyart": {
+    "source": "exec-1dcf6715-1a72-4ac4-aa66-444646bfbba6.png",
+    "prompt": "Original text-free 8x8 ceramic block puzzle on ivory tabletop with sage wells and cobalt/honey/coral/teal/lilac pieces, one cross clear with ceramic chips. Central crop-safe square board, three offered polyominoes, soft upper-left light; no source-game references."
+  },
+  "processing": "WebP encoding; tile scaled to 256x256; social art resized/cropped to 1200x630."
+}

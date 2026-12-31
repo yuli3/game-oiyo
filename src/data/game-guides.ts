@@ -1,5 +1,6 @@
 // 게임별 가이드/유래/FAQ — SEO·AIEO 콘텐츠 레이어 (GameGuide.astro가 렌더+JSON-LD 발행).
 // 6로케일 필수. 항목이 없는 게임은 섹션이 렌더되지 않는다(점진 확충).
+import { BB_COPY } from "../lib/games/blocky-blasty-copy";
 import type { Locale } from "../lib/i18n";
 import { GUIDE_EXTRAS } from "./game-guides-extra";
 import { RELEASE_GUIDES } from "./game-guides-releases";
@@ -16,6 +17,12 @@ export interface GameGuide {
 }
 
 export const GAME_GUIDES: Record<string, GameGuide> = {
+  "blocky-blasty": {
+    origin: Object.fromEntries(Object.entries(BB_COPY).map(([k,v])=>[k,v.subtitle])) as Record<Locale,string>,
+    how: Object.fromEntries(Object.entries(BB_COPY).map(([k,v])=>[k,v.help])) as Record<Locale,string>,
+    faqs: [{q:Object.fromEntries(Object.entries(BB_COPY).map(([k,v])=>[k,v.rank])) as Record<Locale,string>,a:Object.fromEntries(Object.entries(BB_COPY).map(([k,v])=>[k,v.rankNote])) as Record<Locale,string>}],
+  },
+
   "domino-logic": {
     origin: {
       ko: "도미노 칸 맞추기는 받은 도미노를 칸에 모두 놓아 영역 조건을 맞추는 오늘의 논리 퍼즐입니다. 눈은 0부터 6까지인 OIYO 도미노 세트를 쓰고, 판과 조건은 날짜마다 새로 만듭니다.",

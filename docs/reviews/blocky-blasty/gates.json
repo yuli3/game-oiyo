@@ -1,0 +1,22 @@
+[
+  {
+    "command": "npm run lint",
+    "exitCode": 0,
+    "log": "lint.log"
+  },
+  {
+    "command": "npm run build",
+    "exitCode": 0,
+    "log": "build.log"
+  },
+  {
+    "command": "npm run audit:localization",
+    "exitCode": 1,
+    "log": "audit-localization.log"
+  },
+  {
+    "command": "npm run audit:seo",
+    "exitCode": 1,
+    "log": "audit-seo.log"
+  }
+]

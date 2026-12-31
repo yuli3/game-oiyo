@@ -15,6 +15,7 @@ export interface CatalogEntry {
 }
 
 export const CATALOG_GAMES: Record<string, CatalogEntry> = {
+  "blocky-blasty": { emoji: "🧩", cat: "puzzle", name: {ko:"블로키 블래스티",en:"Blocky Blasty",ja:"ブロッキー・ブラスティ",zh:"布洛奇爆块",fr:"Blocky Blasty",es:"Blocky Blasty"} },
   "chess": { emoji: "♟️", cat: "board", name: {"ko":"체스","en":"Chess","ja":"チェス","zh":"国际象棋","fr":"Échecs","es":"Ajedrez"} },
   "checkers": { emoji: "🟤", cat: "board", name: {"ko":"체커","en":"Checkers","ja":"チェッカー","zh":"西洋跳棋","fr":"Dames","es":"Damas"} },
   "reversi": { emoji: "⚪", cat: "board", name: {"ko":"리버시","en":"Reversi","ja":"リバーシ","zh":"黑白棋","fr":"Reversi","es":"Reversi"} },
@@ -347,6 +348,7 @@ export const CATALOG_GAMES: Record<string, CatalogEntry> = {
  * Players finishing or exploring these games receive hand-tuned next-best suggestions.
  */
 export const CURATED_CLUSTERS: Record<string, string[]> = {
+  "blocky-blasty": ["block-burst", "game-2048", "hexa-sort", "water-sort"],
   "first-sunrise": ["ice-penguin", "puzzle-15", "advent-puzzles", "sunlit-glass"],
   "ice-etch": ["number-trail", "arrow-walk", "ice-penguin", "picture-logic"],
   "kite-duel": ["finger-hockey", "spin-sumo", "yut-nori", "liar-onephone"],

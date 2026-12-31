@@ -19,22 +19,22 @@ export async function getStaticPaths() {
 const { locale } = Astro.props as { locale: Locale };
 
 const meta: Record<Locale, { title: string; description: string }> = {
-  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 325종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 325종." },
-  en: { title: "OIYO Arcade — 325 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 325 free games you can play instantly in your browser." },
-  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム325種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム325種。" },
-  zh: { title: "OIYO 街机 — 无需安装的325款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，325款游戏无需安装即可畅玩。" },
-  fr: { title: "OIYO Arcade — 325 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 325 jeux gratuits dans le navigateur." },
-  es: { title: "OIYO Arcade — 325 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 325 juegos gratuitos en el navegador." },
+  ko: { title: "OIYO 아케이드 — 설치 없이 즐기는 무료 게임 326종", description: "체스·스도쿠·워들부터 픽셀 도트 레트로 아케이드까지. 설치 없이 브라우저에서 바로 즐기는 무료 게임 326종." },
+  en: { title: "OIYO Arcade — 326 free browser games, no install", description: "Chess, Sudoku, Wordle, and retro pixel dot games: 326 free games you can play instantly in your browser." },
+  ja: { title: "OIYOアーケード — インストール不要の無料ゲーム326種", description: "チェス・数独・ワードルからドット絵レトロゲームまで、ブラウザですぐ遊べる無料ゲーム326種。" },
+  zh: { title: "OIYO 街机 — 无需安装的326款免费游戏", description: "从国际象棋、数独、猜词到像素复古街机作品，326款游戏无需安装即可畅玩。" },
+  fr: { title: "OIYO Arcade — 326 jeux gratuits sans installation", description: "Échecs, Sudoku, Wordle et créations pixel rétro : 326 jeux gratuits dans le navigateur." },
+  es: { title: "OIYO Arcade — 326 juegos gratis sin instalación", description: "Ajedrez, Sudoku, Wordle y juegos pixel art retro: 326 juegos gratuitos en el navegador." },
 };
 const m = meta[locale] ?? meta.en;
 
 const hero: Record<Locale, { eyebrow: string; title: string; sub: string }> = {
-  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 325종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
-  en: { eyebrow: "🎮 OIYO Arcade", title: "325 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
-  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム325種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
-  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的325款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
-  fr: { eyebrow: "🎮 OIYO Arcade", title: "325 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
-  es: { eyebrow: "🎮 OIYO Arcade", title: "325 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
+  ko: { eyebrow: "🎮 OIYO 아케이드", title: "설치 없이, 바로 즐기는 무료 게임 326종", sub: "보드·카드·퍼즐·오리지널 레트로 아케이드 — 브라우저에서 바로 시작하세요." },
+  en: { eyebrow: "🎮 OIYO Arcade", title: "326 free games, right in your browser", sub: "Board, card, puzzle, and retro pixel arcade games — instant and free." },
+  ja: { eyebrow: "🎮 OIYOアーケード", title: "インストール不要、すぐ遊べる無料ゲーム326種", sub: "ボード・カード・パズル・レトロドット絵作品をブラウザですぐに。" },
+  zh: { eyebrow: "🎮 OIYO 街机", title: "无需安装，即玩的326款免费游戏", sub: "棋类、纸牌、益智和像素复古街机游戏，浏览器直接开玩。" },
+  fr: { eyebrow: "🎮 OIYO Arcade", title: "326 jeux gratuits dans votre navigateur", sub: "Plateau, cartes, réflexion et jeux pixel rétro, sans installation." },
+  es: { eyebrow: "🎮 OIYO Arcade", title: "326 juegos gratis en tu navegador", sub: "Mesa, cartas, lógica y creaciones retro pixel, sin instalación." },
 };
 const h = hero[locale] ?? hero.en;
 
@@ -69,6 +69,7 @@ type Kind = "game" | "tool" | "casual" | "calculator";
 type Game = { slug: string; emoji: string; cat: string; kind?: Kind; name: Record<Locale, string> };
 const gameArt = gameArtDocument.games as Record<string, string>;
 const GAMES: Game[] = [
+  { slug: "blocky-blasty", emoji: "🧩", cat: "puzzle", name: { ko: "블로키 블래스티", en: "Blocky Blasty", ja: "ブロッキー・ブラスティ", zh: "布洛奇爆块", fr: "Blocky Blasty", es: "Blocky Blasty" } },
   { slug: "chess", emoji: "♟️", cat: "board", name: { ko: "체스", en: "Chess", ja: "チェス", zh: "国际象棋", fr: "Échecs", es: "Ajedrez" } },
   { slug: "checkers", emoji: "🟤", cat: "board", name: { ko: "체커", en: "Checkers", ja: "チェッカー", zh: "西洋跳棋", fr: "Dames", es: "Damas" } },
   { slug: "reversi", emoji: "⚪", cat: "board", name: { ko: "리버시", en: "Reversi", ja: "リバーシ", zh: "黑白棋", fr: "Reversi", es: "Reversi" } },
@@ -3051,6 +3052,7 @@ const newReleaseGames = NEW_RELEASES_CONFIG
   .filter((item): item is { game: Game; tag: Record<Locale, string>; desc: Record<Locale, string> } => Boolean(item));
 
 const STUDIO_FLAGSHIP_CONFIG: Array<{ slug: string; tag: Record<Locale, string> }> = [
+  { slug: "blocky-blasty", tag: { ko: "블록 퍼즐 · 고스트 점수 대결", en: "Block Puzzle · Ghost Duel", ja: "ブロックパズル・ゴースト対決", zh: "积木拼图·影子对决", fr: "Blocs · Duel fantôme", es: "Bloques · Duelo fantasma" } },
   { slug: "neon-survivor", tag: { ko: "무기 진화 액션", en: "Evolution Roguelite", ja: "武器進化アクション", zh: "武器进化肉鸽", fr: "Roguelite d'action", es: "Roguelite de acción" } },
   { slug: "brick-breaker", tag: { ko: "피버 & 파워업", en: "Fever & Powerups", ja: "フィーバー＆強化", zh: "狂热与增强", fr: "Fever & Bonus", es: "Fiebre & Poderes" } },
   { slug: "five-letter-guess", tag: { ko: "1:1 라이벌 챌린지", en: "1v1 Rival Battle", ja: "1v1 対戦モード", zh: "1v1 对战挑战", fr: "Duel 1v1", es: "Duelo 1v1" } },

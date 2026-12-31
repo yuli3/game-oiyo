@@ -1,0 +1,23 @@
+{
+  "fullRegression": {
+    "files": 846,
+    "passed": 6195,
+    "failed": 2,
+    "note": "Initial full run found the new catalog entry and page-heading contract gaps. Both were fixed; all 69 tests in the affected five suites passed on rerun."
+  },
+  "focusedRegression": {
+    "files": 5,
+    "passed": 69,
+    "failed": 0
+  },
+  "componentLocalization": "6 equal non-empty copy key sets; no Korean text outside ko",
+  "independentQualityReview": "pending",
+  "physicalDevicePerformance": "unverified",
+  "productionLeaderboard": "not deployed; actual Pages handlers exercised against isolated in-memory KV",
+  "browser": {
+    "passed": 22,
+    "failed": 0,
+    "primaryTimezone": "America/Los_Angeles",
+    "sharedPassLocalDayPreserved": true
+  }
+}

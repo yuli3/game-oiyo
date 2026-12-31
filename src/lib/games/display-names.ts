@@ -7,6 +7,8 @@ const name = (ko: string, en: string, ja: string, zh: string, fr: string, es: st
 
 /** Canonical labels for every game that currently writes to records.ts. */
 export const GAME_DISPLAY_NAMES: Record<string, LocalizedName> = {
+  "blocky-blasty": name("블로키 블래스티", "Blocky Blasty", "ブロッキー・ブラスティ", "布洛奇爆块", "Blocky Blasty", "Blocky Blasty"),
+  "blocky-blasty:free": name("블로키 블래스티", "Blocky Blasty", "ブロッキー・ブラスティ", "布洛奇爆块", "Blocky Blasty", "Blocky Blasty"),
   chess: name("체스", "Chess", "チェス", "国际象棋", "Échecs", "Ajedrez"),
   checkers: name("체커", "Checkers", "チェッカー", "西洋跳棋", "Dames", "Damas"),
   connectfour: name("사목", "Four in a Row", "四目並べ", "四子棋", "Quatre en ligne", "Cuatro en raya"),
@@ -57,6 +59,8 @@ export const GAME_DISPLAY_NAMES: Record<string, LocalizedName> = {
 };
 
 const DIFFICULTY: Record<string, LocalizedName> = {
+  "free-v1": name("자유 플레이", "Free play", "自由プレイ", "自由游玩", "Partie libre", "Juego libre"),
+  "duel-60-v1": name("60수 점수 대결", "60-move score duel", "60手スコア対決", "60步分数对决", "Duel en 60 coups", "Duelo de 60 jugadas"),
   beginner: name("초급", "Beginner", "初級", "初级", "Débutant", "Principiante"),
   intermediate: name("중급", "Intermediate", "中級", "中级", "Intermédiaire", "Intermedio"),
   expert: name("고급", "Expert", "上級", "高级", "Expert", "Experto"),
