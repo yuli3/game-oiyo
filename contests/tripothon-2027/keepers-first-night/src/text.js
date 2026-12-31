@@ -1,0 +1,36 @@
+export const T = {
+  en: {
+    title: "The Keeper's First Night", sub: 'The boats cannot see the rocks. They can only see you.', start: 'Light the lamp', retry: 'Relight the lamp', next: 'Turn the page', again: 'Keep another night',
+    book: 'From the old keeper’s logbook', saved: 'home', oil: 'oil', horn: 'Horn', focus: 'Narrow', lang: '한국어', sound: 'Sound', mute: 'Muted',
+    tips: ['Move the light to the boat', 'Keep the light just ahead of the boat. Lead it to the ring'],
+    pages: [
+      ['Dear new keeper,', 'the boats cannot see the rocks at night. They only see you. Lay the light on the water in front of them, and they will follow it home.', 'Move to aim the light. Lead each boat to the ring by the pier.'],
+      ['When the sea gets busy,', 'narrow the flame. They will see it from farther away, and they will hurry. But it drinks oil. Old cans still drift out there. Shine on them for a moment.', 'Hold to narrow the light. Rest it on a floating can to collect oil.'],
+      ['The gulls', 'love the warm glass. Sound the horn and they will leave. Every boat stops when it hears the horn, too. Some nights that is what saves them.', 'Press Space or the horn. It scares gulls and stops every boat for a moment.'],
+      ['In a storm,', 'do not count the boats you cannot see. Wait for the lightning. It shows you everything, for one breath.', 'The wind pushes boats sideways. Lightning shows the rocks.'],
+      ['One last thing.', 'If a boat comes at the very end, with no lantern on it, that will be me. I was never good at leaving.', 'One boat. No lantern. Bring it home.'],
+    ],
+    fail: ['The lamp went out.', 'Everyone swam ashore, cold and angry and alive. The sea will wait while you light it again.'],
+    failLast: ['Not yet.', 'The dark boat slipped back into the fog. It is still out there. Light the lamp.'],
+    end: ['Morning.', '“You kept it burning,” the old keeper said, and sat down on the pier to watch the sun come up. “Good. I can go now.”'],
+    stat: (s, l) => `${s} boats came home${l ? `. ${l} did not, though their crews did` : '. Every single one'}.`,
+    made: '3D models made with Tripo. Music made with Google Flow. Everything else is code.',
+  },
+  ko: {
+    title: '등대지기의 첫 밤', sub: '배는 바위를 못 봐요. 당신만 보여요.', start: '등불 켜기', retry: '다시 등불 켜기', next: '다음 장', again: '하룻밤 더 지키기',
+    book: '전임 등대지기의 일지', saved: '도착', oil: '기름', horn: '고동', focus: '모으기', lang: 'English', sound: '소리', mute: '소리 꺼짐',
+    tips: ['빛을 배까지 옮겨 보세요', '빛을 배 바로 앞에 두고 동그라미까지 데려오세요'],
+    pages: [
+      ['새 등대지기에게.', '밤에는 배가 바위를 못 봐요. 당신만 보여요. 배 앞쪽 물 위에 빛을 놓아 주면, 그 빛을 따라 집에 와요.', '움직여서 빛을 비추세요. 배를 부두 옆 동그라미까지 데려오면 돼요.'],
+      ['바다가 붐비면', '불꽃을 모으세요. 더 멀리서도 보이고, 배도 서둘러 와요. 대신 기름을 많이 먹어요. 옛 기름통이 아직 떠다니니 잠깐 비춰 보세요.', '누르고 있으면 빛이 모여요. 떠 있는 기름통을 비추면 기름을 얻어요.'],
+      ['갈매기는', '따뜻한 유리를 좋아해요. 고동을 울리면 날아가요. 고동 소리를 들으면 배도 모두 멈춰요. 어떤 밤에는 그게 배를 살려요.', '스페이스 키나 고동 버튼. 갈매기를 쫓고 모든 배를 잠깐 멈춰요.'],
+      ['폭풍이 오면', '안 보이는 배를 세지 마세요. 번개를 기다리세요. 숨 한 번 쉴 동안 모두 보여 줄 거예요.', '바람이 배를 옆으로 밀어요. 번개가 치면 바위가 보여요.'],
+      ['마지막으로 하나만.', '맨 끝에 등불 없는 배가 오면, 그건 나예요. 나는 떠나는 걸 잘 못했거든요.', '배 한 척. 등불이 없어요. 집으로 데려오세요.'],
+    ],
+    fail: ['등불이 꺼졌어요.', '다들 헤엄쳐 나왔어요. 춥고 화가 났지만 살아 있어요. 다시 켤 때까지 바다가 기다려 줄 거예요.'],
+    failLast: ['아직이에요.', '어두운 배가 안개 속으로 돌아갔어요. 아직 저기 있어요. 등불을 켜세요.'],
+    end: ['아침이에요.', '“끝까지 켜 뒀군요.” 전임 등대지기는 부두에 앉아 해가 뜨는 걸 봤어요. “됐어요. 이제 가도 되겠어요.”'],
+    stat: (s, l) => `배 ${s}척이 집에 왔어요.${l ? ` ${l}척은 못 왔지만 사람은 모두 돌아왔어요.` : ' 한 척도 빠짐없이요.'}`,
+    made: '3D 모델은 Tripo, 음악은 Google Flow로 만들었어요. 나머지는 모두 코드예요.',
+  },
+};
