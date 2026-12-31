@@ -1,0 +1,53 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ThreeBodyChaos from "../../components/games/ThreeBodyChaos";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "3체 문제 카오스 — 항성기 · 난세기 문명 생존 게임",
+    description:
+      "세 개의 태양이 카오스적으로 얽혀 도는 3체 중력장 속에서 탈수 동면과 미세 추력으로 문명을 지켜내는 실시간 WebGL 2 우주 생존 시뮬레이터입니다.",
+  },
+  en: {
+    title: "Three-Body Chaos — Stable Era & Chaotic Era Gravity Survival Game",
+    description:
+      "Survive chaotic triple-sun orbits with real RK4 three-body gravity, surface temperature eras, Dehydrate hibernation, micro-thrusters, and Butterfly-Effect twins.",
+  },
+  ja: {
+    title: "三体カオス — 恒紀・乱紀 文明サバイバルゲーム",
+    description:
+      "3つの太陽がカオス軌道を描く三体重力場の中で、脱水冬眠と微推力で惑星文明を守り抜くWebGL 2宇宙シミュレーションです。",
+  },
+  zh: {
+    title: "三体混沌 — 恒纪元与乱纪元文明生存游戏",
+    description:
+      "在三颗恒星混沌引力的三体星系中，通过脱水休眠、微推力变轨与蝴蝶效应观测守卫行星文明。",
+  },
+  fr: {
+    title: "Chaos des Trois Corps — Survie Gravitationnelle WebGL 2",
+    description:
+      "Survivez aux ères stables et chaotiques sous trois soleils grâce à la déshydratation et aux micro-propulseurs.",
+  },
+  es: {
+    title: "Caos de Tres Cuerpos — Supervivencia Gravitacional WebGL 2",
+    description:
+      "Sobrevive a eras estables y caóticas bajo tres soles con deshidratación, micro-impulsores y efecto mariposa en vivo.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <ThreeBodyChaos client:load locale={locale} />
+  </div>
+</BaseLayout>

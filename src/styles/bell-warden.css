@@ -1,0 +1,186 @@
+/* 마지막 종지기(bell-warden, 2026-12-29): 어두운 돌방, 등불 빛, 옛 책 같은 글자. 색은 global.css의 --color-bell-* 를 쓴다. */
+.bell-root { --bell-edge: color-mix(in srgb, var(--color-bell-brass) 42%, transparent); color: var(--color-bell-ink); font-family: var(--font-serif); scroll-margin-top: 4.5rem; word-break: keep-all; }
+/* 고운바탕에는 한글과 기본 라틴만 있다. 강세 글자나 한자가 낱말 가운데서 다른 서체로 바뀌지 않게 언어마다 통째로 정한다. */
+.bell-root:is([data-locale="fr"], [data-locale="es"], [data-locale="en"]) { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; }
+.bell-root[data-locale="ja"] { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; word-break: auto-phrase; }
+.bell-root[data-locale="zh"] { font-family: "Songti SC", "Noto Serif SC", SimSun, serif; word-break: normal; }
+.bell-stage { position: relative; overflow: hidden; height: clamp(26rem, calc(100dvh - 6rem), 52rem); background: var(--color-bell-night); border-radius: 1rem; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.bell-root[data-full="1"] { position: fixed; inset: 0; z-index: 70; background: var(--color-bell-night); }
+.bell-root[data-full="1"] .bell-stage { height: 100dvh; border-radius: 0; }
+.bell-root [hidden] { display: none; }
+.bell-canvas, .bell-nums, .bell-poster { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bell-poster { object-fit: cover; object-position: 50% 12%; z-index: 0; }
+.bell-canvas { z-index: 0; opacity: 0; }
+.bell-nums { z-index: 1; pointer-events: none; }
+.bell-root:is([data-pane="play"], [data-pane="offer"], [data-pane="pause"], [data-pane="end"]) .bell-canvas { opacity: 1; }
+.bell-hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; visibility: hidden; }
+.bell-root:is([data-pane="play"], [data-pane="pause"]) .bell-hud { visibility: visible; }
+.bell-bar { position: relative; overflow: hidden; height: 1.1rem; background: color-mix(in srgb, var(--color-bell-night) 80%, transparent); box-shadow: 0 0 0 1px var(--bell-edge), 0 4px 18px color-mix(in srgb, var(--color-bell-night) 60%, transparent); }
+.bell-bar i { position: absolute; inset: 0; transform-origin: 0 50%; }
+.bell-bar i[data-tone="hp"], .bell-bar i[data-tone="boss"] { background: linear-gradient(var(--color-bell-blood), var(--color-bell-blood-deep)); }
+.bell-bar i[data-tone="ghost"] { background: var(--color-bell-bone); }
+.bell-bar i[data-tone="brk"] { background: linear-gradient(90deg, var(--color-bell-brass), var(--color-bell-flame)); }
+.bell-bar i[data-tone="lan"] { background: linear-gradient(90deg, var(--color-bell-ember), var(--color-bell-flame)); }
+.bell-bar i[data-tone="sta"] { background: var(--color-bell-moon); }
+.bell-bar span { position: absolute; right: .5rem; top: 0; font: 700 .8rem/1.1rem Georgia, serif; text-shadow: 0 1px 2px var(--color-bell-night); }
+.bell-bar-thin { height: .35rem; width: 56%; margin: .5rem auto 0; }
+.bell-me { position: absolute; left: max(1.25rem, env(safe-area-inset-left)); bottom: calc(1.25rem + env(safe-area-inset-bottom)); width: min(18.5rem, 42%); }
+.bell-me small { display: block; margin-top: .5rem; font-size: .95rem; color: var(--color-bell-dim); text-shadow: 0 1px 4px var(--color-bell-night); }
+.bell-bar-lan { height: .6rem; width: 78%; margin-top: .55rem; }
+.bell-bar-lan[data-full="1"] { box-shadow: 0 0 0 1px var(--color-bell-flame), 0 0 18px var(--color-bell-ember); }
+.bell-bar-sta { height: .3rem; width: 52%; margin-top: .55rem; }
+.bell-boss { position: absolute; top: 1.2rem; left: 50%; width: min(44rem, calc(100% - 24rem)); transform: translate(-50%, -.9rem); opacity: 0; transition: opacity .5s, transform .5s; }
+.bell-boss[data-on="1"] { opacity: 1; transform: translate(-50%, 0); }
+.bell-boss p { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 .5rem; text-shadow: 0 2px 6px var(--color-bell-night); }
+.bell-boss b { font-size: 1.2rem; }
+.bell-boss p span { font-size: 1.05rem; font-weight: 700; color: var(--color-bell-moon); }
+.bell-boss[data-lit="1"] p span { color: var(--color-bell-flame); }
+.bell-boss[data-broken="1"] .bell-bar-thin { box-shadow: 0 0 14px var(--color-bell-brass); }
+.bell-combo { position: absolute; right: 5%; top: 34%; opacity: 0; transition: opacity .25s; font-size: 2rem; color: var(--color-bell-flame); text-shadow: 0 1px 3px var(--color-bell-night), 0 0 14px var(--color-bell-night), 0 0 14px var(--color-bell-night); }
+.bell-combo[data-on="1"] { opacity: .95; }
+.bell-combo b { font-size: 1.5em; }
+.bell-caption { position: absolute; z-index: 2; inset: 27% 1rem auto; text-align: center; opacity: 0; transform: translateY(8px); transition: opacity .6s, transform .6s; pointer-events: none; text-shadow: 0 2px 18px var(--color-bell-night), 0 0 4px var(--color-bell-night); }
+.bell-caption[data-on="1"] { opacity: 1; transform: none; }
+.bell-root:not([data-pane="play"]) .bell-caption { visibility: hidden; }
+.bell-caption b { display: block; font-size: clamp(1.5rem, 5vmin, 2.8rem); }
+.bell-caption span { font-size: 1.05rem; color: var(--color-bell-bone); }
+.bell-top { position: absolute; z-index: 5; right: calc(.6rem + env(safe-area-inset-right)); top: calc(.6rem + env(safe-area-inset-top)); display: flex; gap: .15rem; }
+.bell-icon { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; color: var(--color-bell-ink); opacity: .85; cursor: pointer; }
+.bell-icon:hover { opacity: 1; }
+.bell-icon svg { width: 1.3rem; height: 1.3rem; filter: drop-shadow(0 1px 3px var(--color-bell-night)); }
+.bell-root button:focus-visible, .bell-root input:focus-visible { outline: 2px solid var(--color-bell-flame); outline-offset: 3px; }
+
+.bell-pane { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: .95rem; padding: 3.6rem 1.25rem 1.5rem; text-align: center; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.bell-pane h2 { margin: 0; font-family: inherit; font-size: clamp(1.4rem, 4.2vmin, 2.2rem); line-height: 1.15; text-wrap: balance; font-weight: 700; }
+.bell-pane p { margin: 0; }
+.bell-veil { background: color-mix(in srgb, var(--color-bell-night) 80%, transparent); }
+.bell-title { justify-content: safe flex-end; background: linear-gradient(transparent 18%, color-mix(in srgb, var(--color-bell-night) 90%, transparent) 72%); }
+.bell-title h2 { font-size: clamp(2.5rem, 9vmin, 5rem); line-height: 1.05; text-shadow: 0 4px 40px var(--color-bell-night), 0 0 60px color-mix(in srgb, var(--color-bell-ember) 50%, transparent); }
+.bell-goal { color: var(--color-bell-flame); text-wrap: balance; }
+.bell-sub { font-size: 1.1rem; color: var(--color-bell-bone); text-wrap: balance; max-width: 40rem; }
+.bell-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+.bell-go { min-height: 3.3rem; padding: 0 2.2rem; font-size: 1.15rem; font-weight: 700; color: var(--color-bell-night); background: linear-gradient(var(--color-bell-flame), var(--color-bell-ember)); box-shadow: 0 0 0 1px var(--color-bell-bone), 0 0 36px color-mix(in srgb, var(--color-bell-ember) 45%, transparent); cursor: pointer; transition: filter .15s; }
+.bell-go:hover { filter: brightness(1.1); }
+.bell-ghost, .bell-chip { min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: 0 1rem; font-size: 1rem; color: var(--color-bell-ink); background: color-mix(in srgb, var(--color-bell-stone) 82%, transparent); box-shadow: inset 0 0 0 1px var(--bell-edge); cursor: pointer; }
+.bell-ghost:hover, .bell-chip:hover { box-shadow: inset 0 0 0 1px var(--color-bell-flame); }
+.bell-ghost svg { width: 1.05rem; height: 1.05rem; }
+.bell-ghost small, .bell-chip small { color: var(--color-bell-bone); font-size: .92em; }
+.bell-chip { font-size: .97rem; padding: 0 .8rem; }
+.bell-chip[aria-pressed="true"] { color: var(--color-bell-flame); box-shadow: inset 0 0 0 1px var(--color-bell-flame); }
+.bell-today { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1.4rem; }
+.bell-today p { display: flex; align-items: center; gap: .7rem; text-align: left; }
+.bell-today p span { display: grid; }
+.bell-today p b { color: var(--color-bell-flame); font-size: .97rem; }
+.bell-today p small { color: var(--color-bell-dim); font-size: .94rem; }
+.bell-today .bell-thumb { width: 4.4rem; height: 4.4rem; }
+.bell-how { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 2.1rem; font-size: .95rem; color: var(--color-bell-dim); }
+.bell-how b { display: block; color: var(--color-bell-ink); }
+.bell-keys, .bell-note { font-size: .97rem; color: var(--color-bell-dim); }
+.bell-note { min-height: 1.3em; }
+.bell-pane progress { width: min(18rem, 70%); height: .4rem; accent-color: var(--color-bell-ember); }
+.bell-check { display: inline-flex; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; }
+.bell-check input { width: 1.25rem; height: 1.25rem; accent-color: var(--color-bell-ember); }
+
+.bell-cards { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 1rem; }
+.bell-card { --rar: var(--color-bell-dim); position: relative; width: 16.5rem; padding: 1rem 1.1rem 1.1rem; display: flex; flex-direction: column; align-items: center; gap: .5rem; background: linear-gradient(var(--color-bell-stone), var(--color-bell-night)); box-shadow: inset 0 0 0 1px var(--bell-edge), inset 0 3px 0 var(--rar), 0 12px 36px var(--color-bell-night); cursor: pointer; transition: transform .16s, box-shadow .16s; }
+.bell-card[data-rar="1"] { --rar: var(--color-bell-moon); }
+.bell-card[data-rar="2"] { --rar: var(--color-bell-flame); }
+.bell-card[data-rar="3"] { --rar: var(--color-bell-blood); }
+.bell-card:hover, .bell-card:focus-visible { transform: translateY(-4px); box-shadow: inset 0 0 0 1px var(--color-bell-flame), inset 0 3px 0 var(--rar), 0 16px 40px var(--color-bell-night); }
+.bell-card > small { color: color-mix(in srgb, var(--rar) 70%, var(--color-bell-ink)); font-size: .95rem; }
+.bell-card strong { font-size: 1.2rem; line-height: 1.25; color: var(--color-bell-bone); }
+.bell-card > p { font-size: 1rem; line-height: 1.5; }
+.bell-thumb { width: 7.5rem; height: 7.5rem; object-fit: contain; pointer-events: none; }
+.bell-card em { margin-top: auto; padding-top: .3rem; font-style: normal; display: inline-flex; align-items: center; gap: .3rem; font-size: .97rem; color: var(--color-bell-dim); }
+.bell-card em svg { width: 1rem; height: 1rem; }
+.bell-card em[data-way="up"], .bell-card em[data-way="new"] { color: var(--color-bell-leaf); }
+.bell-card em[data-way="down"] { color: var(--color-bell-rose); }
+.bell-powers { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; font-size: .97rem; line-height: 1.4; }
+.bell-powers b { display: block; color: var(--color-bell-flame); }
+.bell-powers span { color: var(--color-bell-bone); }
+.bell-flame { background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--color-bell-ember) 55%, transparent), transparent 62%); }
+.bell-hand { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem .8rem; font-size: .95rem; }
+.bell-hand span, .bell-hand small { color: var(--color-bell-dim); }
+
+.bell-end[data-won="1"] { background: linear-gradient(color-mix(in srgb, var(--color-bell-night) 92%, transparent), color-mix(in srgb, var(--color-bell-night) 88%, transparent) 62%, color-mix(in srgb, var(--color-bell-ember) 48%, transparent)); }
+.bell-end[data-won="0"] h2 { color: var(--color-bell-rose); }
+.bell-end h2 { font-size: clamp(1.8rem, 6vmin, 3.2rem); }
+.bell-score { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: .2rem .8rem; color: var(--color-bell-dim); }
+.bell-score b { font-size: 2.6rem; line-height: 1; color: var(--color-bell-flame); }
+.bell-score em { font-style: normal; color: var(--color-bell-leaf); }
+.bell-result { display: flex; align-items: center; justify-content: center; gap: 1.6rem; }
+.bell-result figure { margin: 0; display: grid; justify-items: center; font-size: .95rem; max-width: 11rem; }
+.bell-result dl { margin: 0; display: grid; gap: .3rem; }
+.bell-result dl div { display: flex; justify-content: space-between; gap: 1.6rem; }
+.bell-result dt { color: var(--color-bell-dim); }
+.bell-result dd { margin: 0; font-variant-numeric: tabular-nums; }
+.bell-armory { justify-content: flex-start; }
+.bell-armory header { display: flex; align-items: center; gap: .9rem; }
+.bell-armory header .bell-icon { position: absolute; left: .6rem; top: .6rem; }
+.bell-shelf { list-style: none; margin: 0; padding: 0; width: min(62rem, 100%); display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: .6rem; }
+.bell-shelf li { min-height: 9.6rem; padding: .5rem; display: grid; justify-items: center; align-content: center; gap: .2rem; font-size: .95rem; background: color-mix(in srgb, var(--color-bell-stone) 70%, transparent); }
+.bell-shelf li b { font-weight: 400; }
+.bell-shelf li[data-have="0"] { color: var(--color-bell-dim); font-size: 1.6rem; opacity: .55; }
+.bell-shelf .bell-thumb { width: 6.2rem; height: 6.2rem; }
+
+.bell-joy { position: absolute; z-index: 3; left: 0; top: 0; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.bell-joy[data-on="1"] { opacity: 1; }
+.bell-joy::before { content: ""; position: absolute; width: 7rem; height: 7rem; margin: -3.5rem; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--bell-edge); background: color-mix(in srgb, var(--color-bell-stone) 40%, transparent); }
+.bell-joy i { position: absolute; width: 3.25rem; height: 3.25rem; margin: -1.625rem; border-radius: 50%; background: color-mix(in srgb, var(--color-bell-brass) 40%, transparent); box-shadow: 0 0 0 1px var(--bell-edge); }
+.bell-pad { display: none; }
+.bell-root[data-touch="1"][data-pane="play"] .bell-pad { display: block; }
+.bell-pad button { --k: 0; position: absolute; z-index: 3; border-radius: 50%; display: grid; place-items: center; font-weight: 700; touch-action: none; background: radial-gradient(color-mix(in srgb, var(--color-bell-stone) 70%, transparent), color-mix(in srgb, var(--color-bell-night) 75%, transparent)); box-shadow: 0 0 0 1px var(--bell-edge); text-shadow: 0 1px 3px var(--color-bell-night); }
+.bell-pad button:active { transform: scale(.94); }
+.bell-pad [data-k="atk"] { width: 6rem; height: 6rem; font-size: 1.1rem; right: calc(1.2rem + env(safe-area-inset-right)); bottom: calc(1.8rem + env(safe-area-inset-bottom)); }
+.bell-pad [data-k="dash"], .bell-pad [data-k="flare"] { width: 4.5rem; height: 4.5rem; font-size: .97rem; }
+.bell-pad [data-k="dash"] { right: calc(7.9rem + env(safe-area-inset-right)); bottom: calc(1.6rem + env(safe-area-inset-bottom)); }
+.bell-pad [data-k="flare"] { right: calc(2rem + env(safe-area-inset-right)); bottom: calc(8.7rem + env(safe-area-inset-bottom)); }
+.bell-pad [data-k="dash"]::before, .bell-pad [data-k="flare"]::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--color-bell-flame) calc(var(--k) * 1turn), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 4px), black calc(100% - 3px)); mask: radial-gradient(closest-side, transparent calc(100% - 4px), black calc(100% - 3px)); }
+.bell-pad [data-k="dash"]::before { background: conic-gradient(var(--color-bell-moon) calc(var(--k) * 1turn), transparent 0); }
+.bell-pad [data-full="1"] { box-shadow: 0 0 0 1px var(--color-bell-flame), 0 0 26px var(--color-bell-ember); }
+.bell-root[data-touch="1"] .bell-me { bottom: auto; top: calc(1rem + env(safe-area-inset-top)); left: calc(1rem + env(safe-area-inset-left)); width: min(13rem, 44%); }
+.bell-root[data-touch="1"] .bell-combo { right: auto; left: 5%; top: 40%; font-size: 1.4rem; }
+.bell-root[data-touch="1"] .bell-boss { top: calc(6.4rem + env(safe-area-inset-top)); width: calc(100% - 2.6rem); }
+
+/* 넓은 화면: 그림은 왼쪽, 글은 오른쪽 한 줄기로 */
+@media (min-width: 1000px) {
+  .bell-title { left: auto; right: 0; width: 46%; justify-content: safe center; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-bell-night) 82%, transparent) 38%, color-mix(in srgb, var(--color-bell-night) 94%, transparent)); padding-left: 7%; }
+  .bell-title h2 { font-size: clamp(2.8rem, 5vw, 4.6rem); }
+  .bell-title .bell-how { display: grid; gap: .55rem; }
+  .bell-title .bell-how b { display: inline; margin-right: .6rem; }
+  .bell-poster { object-position: 0 12%; }
+}
+@media (max-width: 760px) {
+  .bell-title { background: linear-gradient(transparent, color-mix(in srgb, var(--color-bell-night) 62%, transparent) 38%, color-mix(in srgb, var(--color-bell-night) 94%, transparent) 78%); }
+  .bell-stage { border-radius: 0; }
+  .bell-boss { width: calc(100% - 2.6rem); top: 3.8rem; }
+  .bell-cards { width: 100%; gap: .6rem; }
+  .bell-card { width: 100%; max-width: 30rem; display: grid; grid-template-columns: 5.4rem 1fr; justify-items: start; text-align: left; gap: .15rem .9rem; padding: .7rem .9rem; }
+  .bell-card > * { grid-column: 2; }
+  .bell-card .bell-thumb, .bell-card .bell-flame { grid-column: 1; grid-row: 1 / span 6; width: 5.4rem; height: 5.4rem; align-self: center; }
+  .bell-card strong { font-size: 1.08rem; }
+  .bell-powers { gap: .2rem; font-size: .95rem; }
+  .bell-powers b { display: inline; margin-right: .4rem; }
+  .bell-how { flex-direction: column; gap: .2rem; font-size: .97rem; }
+  .bell-how b { display: inline; margin-right: .5rem; }
+  .bell-pane { gap: .75rem; padding-inline: .9rem; }
+  .bell-row > .bell-go { width: 100%; }
+  .bell-result { gap: 1rem; font-size: .95rem; }
+}
+/* 휴대폰 가로: 카드가 한 줄에 셋, 보스 이름은 위 가운데 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bell-stage { height: calc(100dvh - 3.5rem); min-height: 18rem; }
+  .bell-root[data-touch="1"] .bell-boss { top: .8rem; width: 42%; }
+  .bell-pane { padding: .7rem 3.2rem; gap: .45rem; }
+  .bell-title h2 { font-size: 2rem; }
+  .bell-title { background: color-mix(in srgb, var(--color-bell-night) 62%, transparent); }
+  .bell-title .bell-keys { display: none; }
+  .bell-how, .bell-title .bell-goal { display: none; }
+  .bell-cards { flex-wrap: nowrap; width: 100%; }
+  .bell-card { width: 33%; display: flex; text-align: center; align-items: center; padding: .55rem .6rem; gap: .2rem; }
+  .bell-card .bell-thumb, .bell-card .bell-flame { width: 3.4rem; height: 3.4rem; }
+  .bell-powers { font-size: .88rem; }
+  .bell-row > .bell-go { width: auto; min-height: 2.75rem; }
+  .bell-result dl { grid-template-columns: 1fr 1fr; gap: .1rem 1.4rem; }
+}
+@media (prefers-reduced-motion: reduce) { .bell-root * { transition: none; } }

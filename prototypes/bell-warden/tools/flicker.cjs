@@ -1,0 +1,15 @@
+// 화면 깜빡임을 숫자로 잰다: node tools/flicker.cjs <seconds> <query> <from> [wasd]
+const {chromium}=require('playwright');const [,,sec='8',q='seed=5',from='0',wasd]=process.argv;(async()=>{
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:256,height:144}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.addInitScript(h=>{window.__hook=h},process.env.HOOK||'');await p.goto((process.env.URL||'http://localhost:4401/out/index.html')+'?rec&'+q);await p.waitForFunction('window.done',null,{timeout:60000});
+await p.evaluate(([from,wasd])=>{const g=__g,v=g.view;g.begin();const r=v.c.render;v.c.render=()=>{};for(let i=0;i<from*60;i++){g.tick(1/60);if(g.sim.phase==='boon'){g.sim.choose(0)}}v.c.render=r;
+ const cv=document.createElement('canvas');cv.width=32;cv.height=18;window.__x=cv.getContext('2d',{willReadFrequently:true});window.__L=[];window.__E=[];window.__nan=0;window.__nf=0
+ const bl=v.bloom,br=bl.render.bind(bl);bl.render=(R,w,rb,...a)=>{const W=rb.width,H=rb.height,d=new Uint16Array(W*H*4);R.readRenderTargetPixels(rb,0,0,W,H,d);let n=0;for(let i=0;i<d.length;i++)if((d[i]&0x7c00)===0x7c00)n++;if(n){__nan+=n;__nf++}br(R,w,rb,...a)}
+ if(__hook)eval(__hook);if(wasd){let k=0,mx=0,mz=0;window.__in=s=>{if(k++%14===0){mx=[-1,0,1][Math.random()*3|0];mz=[-1,0,1][Math.random()*3|0]}return{mx,mz,atk:wasd==='atk'?1:0}}}},[+from,wasd]);
+const N=sec*60;for(let i=0;i<N;i+=20)await p.evaluate(()=>{for(let i=0;i<20;i++){__g.tick(1/60);if(__g.sim.phase==='boon')__g.sim.choose(0);__x.drawImage(document.querySelector('#c'),0,0,32,18);const d=__x.getImageData(0,0,32,18).data,L=[];for(let j=0;j<d.length;j+=4)L.push((.2126*(d[j]/255)**2.2+.7152*(d[j+1]/255)**2.2+.0722*(d[j+2]/255)**2.2));__L.push(L);__E.push([__g.sim.phase,__g.sim.p.st,__g.sim.p.hp|0].join())}});
+const {L,E,nan,nf}=await p.evaluate(()=>({L:__L,E:__E,nan:__nan,nf:__nf}));
+// per cell: frame-to-frame change relative to local brightness, and reversals (light-dark-light) per second
+const C=L[0].length;let ch=0,rev=0,worst=0;const mean=L.map(l=>l.reduce((a,b)=>a+b)/C);
+for(let c=0;c<C;c++){let dir=0,ext=L[0][c],r=0;for(let i=1;i<L.length;i++){const a=L[i-1][c],z=L[i][c];ch+=Math.abs(z-a)/((a+z)/2+.01);const rel=(z-ext)/(Math.max(z,ext)+.01);if(dir>=0&&z>ext||dir<=0&&z<ext){if(!dir)dir=Math.sign(z-ext);ext=z}else if(Math.abs(rel)>.3){r++;dir=-dir;ext=z}}rev+=r;worst=Math.max(worst,r)}
+let jump=0,mr=0,dir=0,ext=mean[0];for(let i=1;i<mean.length;i++){jump=Math.max(jump,Math.abs(mean[i]-mean[i-1])/Math.max(mean[i],mean[i-1]));const z=mean[i];if(dir>=0&&z>ext||dir<=0&&z<ext){if(!dir)dir=Math.sign(z-ext);ext=z}else if(Math.abs(z-ext)/Math.max(z,ext)>.12){mr++;dir=-dir;ext=z}}
+if(process.env.M)console.log(mean.map(x=>(x*1000).toFixed(0)).join(" "));console.log(JSON.stringify({q,wasd,change:+(ch/C/L.length*100).toFixed(2),cellReversalsPerSec:+(rev/C/sec).toFixed(2),worstCellPerSec:+(worst/sec).toFixed(1),wholeScreenPerSec:+(mr/sec).toFixed(2),biggestJump:+jump.toFixed(2),nanFrames:nf,nan,end:E.at(-1)}));await b.close()})()

@@ -3,6 +3,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
+@import "./bell-warden.css";
 
 /* 한글 본문 서체. `@fontsource-variable/inter` 에는 한글 글리프가 없어서
    지금까지 한글은 OS 폴백으로 렌더됐다 — Mac 은 Apple SD Gothic Neo, Windows 는
@@ -31,6 +32,9 @@
   font-style: normal;
   font-display: swap;
 }
+
+/* 가로로 든 전화기처럼 낮은 화면 */
+@custom-variant short (@media (max-height: 480px));
 
 @theme inline {
   /* Chess board frame (walnut), matches the canvas frame in ChessBoardCanvas.tsx. 2026-12-07 */
@@ -68,6 +72,20 @@
   --color-rumor-vermilion: #c8442c;
   --color-rumor-jade: #3f9a7a;
   --color-rumor-rope: #8a7650;
+  /* The Last Bell-Warden (마지막 종지기, 2026-12-29): unlit stone, lamp flame, old brass, dried blood. */
+  --color-bell-night: #07070a;
+  --color-bell-stone: #211a16;
+  --color-bell-ink: #efe3cc;
+  --color-bell-bone: #e2cfa9;
+  --color-bell-dim: #d2c6ae;
+  --color-bell-flame: #ffc070;
+  --color-bell-ember: #e07a1f;
+  --color-bell-brass: #d6b070;
+  --color-bell-blood: #d8483a;
+  --color-bell-blood-deep: #5e0f0c;
+  --color-bell-rose: #ff8f80;
+  --color-bell-moon: #aebbd0;
+  --color-bell-leaf: #a5dc9a;
   /* Echo Shift: sonar vault, wet basalt and phosphor teal (2026-12-14). Kept equal to SONAR_VAULT in
      src/lib/games/echo-shift.ts by echo-shift.test.ts. */
   --color-sonar-abyss: #05090c;
@@ -184,6 +202,15 @@
   --color-ship-alarm: #e2603f;
   --color-ship-flare: #ff9f7f;
   --color-ship-coolant: #7cc8c2;
+  /* Quake Wave Simulator (2026-12-29): seismic observatory navy, P-wave cyan, S-wave amber-orange, severe crimson. */
+  --color-quake-void: #07101f;
+  --color-quake-panel: #0c192d;
+  --color-quake-ink: #f1f5f9;
+  --color-quake-dim: #94a3b8;
+  --color-quake-p: #38d9f5;
+  --color-quake-s: #f26430;
+  --color-quake-warn: #f4b942;
+  --color-quake-severe: #dc2646;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;
@@ -1250,3 +1277,8 @@ html[data-ad-anchor] [data-anchor-aware] { transform: translateY(calc(-1 * var(-
 @keyframes mallow-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.09); } }
 .mallow-ready { animation: mallow-glow 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mallow-gain, .mallow-ready { animation: none; } }
+
+/* 라면 지키기(quake-wave-sim): 뚜껑 단추까지 첫 화면에 들어오도록 지도 높이를 창에 맞춘다. */
+.quake-noodle-stage { height: clamp(14rem, calc(100svh - 22rem), 28rem); }
+@media (min-width: 40rem) { .quake-noodle-stage { height: clamp(16rem, calc(100svh - 17rem), 27rem); } }
+@media (max-height: 480px) { .quake-noodle-stage { height: 15rem; } }

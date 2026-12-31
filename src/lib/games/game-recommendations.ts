@@ -328,7 +328,10 @@ export const CATALOG_GAMES: Record<string, CatalogEntry> = {
   "snowman-stack": { emoji: "⛄", cat: "arcade", name: {"ko":"눈사람 쌓기","en":"Snowman Stack","ja":"雪だるま積み","zh":"堆雪人","fr":"Bonhomme en équilibre","es":"Torre de muñecos de nieve"} },
   "tidy-nook": { emoji: "🧺", cat: "puzzle", name: {"ko":"아늑한 방 정리","en":"Tidy Nook","ja":"ほっこり片付け","zh":"温馨收纳","fr":"Coin rangé","es":"Rincón ordenado"} },
   "firefly-keeper": { emoji: "🏮", cat: "arcade", name: {"ko":"반딧불 등지기","en":"Firefly Keeper","ja":"ほたるの灯守り","zh":"萤火守灯人","fr":"Gardien des lucioles","es":"Guardián de luciérnagas"} },
+  "bell-warden": { emoji: "🔔", cat: "arcade", name: {"ko":"마지막 종지기","en":"The Last Bell-Warden","ja":"最後の鐘守","zh":"最后的守钟人","fr":"Le Dernier Sonneur","es":"El último campanero"} },
   "threshing-day": { emoji: "🌾", cat: "arcade", name: {"ko": "타작 마당", "en": "Threshing Day", "ja": "脱穀の庭", "zh": "打谷场", "fr": "Jour de battage", "es": "Día de trilla"} },
+  "inwang-after-rain": { emoji: "🏔️", cat: "arcade", name: {"ko": "인왕 비 갠 뒤", "en": "After the Rain on Inwang", "ja": "雨上がりの仁王山", "zh": "雨后仁王山", "fr": "Inwang après la pluie", "es": "Inwang tras la lluvia"} },
+  "seodang-nap": { emoji: "😴", cat: "arcade", name: {"ko": "서당 몰래 졸기", "en": "Sneaky Nap at Seodang", "ja": "書堂でこっそり居眠り", "zh": "书堂偷偷打瞌睡", "fr": "Sieste en douce au seodang", "es": "Siesta a escondidas en el seodang"} },
   "steel-dock": { emoji: "🦾", cat: "arcade", name: {"ko": "강철 부두 작전", "en": "Steel Dock Ops", "ja": "鋼鉄埠頭作戦", "zh": "钢铁码头作战", "fr": "Opération Quai d'acier", "es": "Operación Muelle de Acero"} },
   "hanyang-timeslip": { emoji: "⏳", cat: "arcade", name: {"ko":"한양 타임슬립","en":"Hanyang Timeslip","ja":"漢陽タイムスリップ","zh":"汉阳时光穿越","fr":"Hanyang Timeslip","es":"Hanyang Timeslip"} },
   "dot-fishing": { emoji: "🎣", cat: "arcade", name: {"ko":"도트 피싱","en":"Dot Fishing","ja":"ドットフィッシング","zh":"点点钓鱼","fr":"Dot Fishing","es":"Dot Fishing"} },
@@ -336,6 +339,7 @@ export const CATALOG_GAMES: Record<string, CatalogEntry> = {
   "animal-pop": { emoji: "🐵", cat: "arcade", name: {"ko":"애니멀 팝","en":"Animal Pop","ja":"アニマルポップ","zh":"动物消消乐","fr":"Animal Pop","es":"Animal Pop"} },
   "block-burst": { emoji: "💎", cat: "arcade", name: {"ko":"블록 버스트","en":"Block Burst","ja":"ブロックバースト","zh":"方块爆裂","fr":"Block Burst","es":"Block Burst"} },
   "five-dice": { emoji: "🎲", cat: "luck", name: {"ko":"파이브 다이스","en":"Five Dice","ja":"ファイブダイス","zh":"五骰计分","fr":"Five Dice","es":"Five Dice"} },
+  "quake-wave-sim": { emoji: "🌋", cat: "puzzle", name: {"ko":"지진파 시뮬레이터","en":"Quake Wave Simulator","ja":"地震波シミュレーター","zh":"地震波模拟器","fr":"Simulateur sismique","es":"Simulador sísmico"} },
 };
 
 /**
@@ -500,7 +504,10 @@ export const CURATED_CLUSTERS: Record<string, string[]> = {
   "dot-fishing": ["cat-fishing", "dot-farm", "dot-dungeon-rogue", "dot-runner"],
   "dot-farm": ["dot-fishing", "harbor-blocks", "dot-miner", "cheese-factory"],
   "firefly-keeper": ["hanyang-timeslip", "spirit-vale", "constellation-shepherd", "echo-shift"],
+  "bell-warden": ["steel-dock", "neon-survivor", "grappling-boss", "shadow-stealth"],
   "threshing-day": ["rhythm-tap", "season-workshop", "hanyang-timeslip", "kimjang-salt"],
+  "inwang-after-rain": ["seodang-nap", "threshing-day", "hanyang-timeslip", "season-workshop"],
+  "seodang-nap": ["threshing-day", "rhythm-tap", "hanyang-timeslip", "season-workshop"],
   "steel-dock": ["mech-grid-tactics", "shield-isle-tactics", "iron-tempest", "urban-strike"],
   "hanyang-timeslip": ["dot-dungeon-rogue", "dot-farm", "border-inspector", "dot-runner"],
   "dot-dungeon-rogue": ["dot-tower", "dot-runner", "night-horde", "emberdeep"],
@@ -571,6 +578,7 @@ export const CURATED_CLUSTERS: Record<string, string[]> = {
   "beat-slice-3d": ["blade-drop-3d", "neon-katana", "hop-across-3d", "line-surf"],
   "blade-drop-3d": ["beat-slice-3d", "neon-katana", "chef-physics", "hop-across-3d"],
   "pressure-wash-3d": ["blade-drop-3d", "beat-slice-3d", "water-sort-3d", "sand-dig"],
+  "quake-wave-sim": ["true-orbit", "gravity-atlas", "outbreak-map", "deep-probe"],
 };
 
 /**

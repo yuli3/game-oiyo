@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>서당 몰래 졸기</title>
+<link rel="canonical" href="https://game.oiyo.net/ko/seodang-nap/">
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#412613 url(art/hall.webp) center/cover;color:#ffefd0;font:bold min(4.4vw,2.25dvh) AppleMyungjo,"Nanum Myeongjo","바탕",serif;overflow:hidden}
+body:before{content:"";position:fixed;inset:0;backdrop-filter:blur(22px) brightness(.55)}
+main{margin:auto;position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;touch-action:none;box-shadow:0 0 45px #190c06}
+@media(min-aspect-ratio:2/3){main{width:56.25dvh}}
+#room{position:absolute;inset:-1%;background:url(art/hall.webp) center bottom/cover}
+#room:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 65%,#200c0455 76%,#180c06e8 100%);box-shadow:inset 0 0 8vh #34150666}
+figure{position:absolute;margin:0;aspect-ratio:1;transform-origin:50% 95%}
+figure:before{content:"";position:absolute;inset:85% 0 0;border-radius:50%;background:#321403a8;filter:blur(.75vh)}
+img{position:absolute;width:100%;pointer-events:none}
+#master{width:47%;left:30%;bottom:50%;filter:brightness(.91)}
+#left{width:31%;left:-3%;bottom:42%;filter:blur(.6px)}
+#right{width:32%;right:-2%;bottom:41%;transform:scaleX(-1)}
+#boy{width:66%;bottom:23%;left:15%;filter:drop-shadow(2px 6px 4px #37170366)}
+#phone{width:29%;top:43%;right:11%;filter:drop-shadow(0 0 8px cyan)}
+#rod{width:44%;left:40%;top:40%}
+header{position:relative;text-shadow:0 2px 3px #160900;background:#152316f2;padding-top:env(safe-area-inset-top);box-shadow:0 4px 10px #310d0880}
+section{display:flex;align-items:center;justify-content:space-between;padding:0 4%;height:5.9dvh;font-size:1.23em}
+#lives{color:#ffc18f;font-size:.78em;letter-spacing:.13em}
+#banner{text-align:center;font-size:1.16em;line-height:4.9dvh;border-block:1px solid #dba768;background:linear-gradient(90deg,#581907bb,#932917dd,#581907bb)}
+#banner.alert{background:#be250f}
+#tip,#float,#meter,#beat{position:absolute;text-align:center;text-shadow:0 2px 4px #210c01,0 0 7px #210c01}
+#float{top:47%;width:100%;font-size:1.35em;color:#ffe699;white-space:pre-line}
+#meter{bottom:19.6%;width:74%;left:13%;display:flex;justify-content:space-between;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#bar{margin-top:.45em;background:#2e1b10ce;border:1px solid #efd29d;height:.53em;width:100%;border-radius:6px;overflow:hidden}
+#fill{background:linear-gradient(#fff4b0,#eba33e);height:100%;transform-origin:left}
+#tip{bottom:14.8%;width:100%;font-size:1.09em}
+#beat{bottom:3.4%;left:50%;transform:translateX(-50%);width:9.5dvh;height:9.5dvh;border:3px solid #ffdf99;border-radius:49% 46% 48% 44%;background:#221608c7;display:grid;place-items:center;font-size:1.6em;box-shadow:inset 0 0 10px #eca33a66}
+#beat:before{content:"";position:absolute;inset:-.25em;border:2px solid #ffe6a9;border-radius:46% 52% 49% 51%;transform:scale(var(--r));opacity:var(--a)}
+#beat i{position:absolute;font-size:.61em;font-style:normal;color:#f3cd8e;white-space:nowrap}
+#prev{right:130%}#next{left:130%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+nav{position:absolute;bottom:max(env(safe-area-inset-bottom),1%);width:100%;display:flex;justify-content:space-between;padding:0 4%}
+nav button{width:48px;padding:10px}
+svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+[aria-pressed=true] .off{display:none}
+[aria-pressed=false] .on{display:none}
+[aria-pressed=false]{color:#ffad87}
+dialog{width:min(86vw,360px);background:#faf3e8;color:#302316;border:1px solid #634a3790;text-align:center;padding:24px;box-shadow:0 12px 48px #251d1755;font-size:16px}
+dialog::backdrop{background:#251e1866;backdrop-filter:blur(4px)}
+h2{margin:0 0 14px}strong{display:block;font-size:42px;color:#a53722}dl{display:grid;grid-template-columns:1fr 1fr;text-align:left;line-height:1.9;border-block:1px solid #624e3b55;padding:10px 0}dd{margin:0;text-align:right}
+dialog button{width:100%;margin-top:6px;border:1px solid}#again{background:#302923;color:#fff8ec}
+output{display:block;overflow-wrap:anywhere;user-select:text}
+nav{bottom:max(3%,env(safe-area-inset-bottom));pointer-events:none}button{pointer-events:auto}
+/* 박 표시 강화 (2026-12-29): 박마다 고리가 번쩍, 맞추면 터지고, 네 박 점 */
+#beat{transition:transform .08s}
+#beat.on{transform:translateX(-50%) scale(1.12);border-color:#fff3c4;box-shadow:inset 0 0 14px #ffcf6a,0 0 18px #ffb84d}
+#beat.hot{border-color:#ff9a5c}
+#beat.hit:after{content:"";position:absolute;inset:-.4em;border:4px solid #ffe08a;border-radius:50%;animation:pop .4s ease-out forwards}
+@keyframes pop{from{transform:scale(.8);opacity:1}to{transform:scale(2.1);opacity:0}}
+#bars{position:absolute;bottom:.5%;left:50%;transform:translateX(-50%);display:flex;gap:1.6dvh}
+#bars b{width:1dvh;height:1dvh;border-radius:50%;background:#c9a77066;transition:transform .08s}
+#bars b.now{background:#ffcb59;transform:scale(1.6)}
+main.pulse #room:after{box-shadow:inset 0 0 8vh #34150666,inset 0 0 0 .7dvh #ffcf6a55}
+</style>
+<main aria-label="서당 몰래 졸기">
+<div id="room">
+<figure id="master"><img src="art/master0.webp" alt="훈장님"></figure>
+<figure id="left"><img src="art/student.webp" alt=""></figure>
+<figure id="right"><img src="art/peer.webp" alt=""><img id="phone" hidden src="art/phone.webp" alt=""></figure>
+<figure id="boy"><img src="art/boy2.webp" alt="학동"></figure>
+<img id="rod" hidden src="art/rod.webp" alt="">
+</div>
+<header><section><span>단계 <b id="stage">1</b></span><span id="lives">♥♥♥</span><span>졸음 점수 <b id="score">0</b></span></section><div id="banner">서당 몰래 졸기</div></header>
+<div id="float"></div>
+<div id="meter"><span id="goal"></span><span id="time"></span><div id="bar"><div id="fill"></div></div></div>
+<div id="tip">꾹 눌러 졸기 · 훈장님이 보면 떼기</div>
+<div id="beat"><i id="prev"></i><span></span><i id="next"></i></div>
+<div id="bars"><b id="bar0"></b><b id="bar1"></b><b id="bar2"></b><b id="bar3"></b></div>
+<nav>
+<button id="sound" aria-label="소리"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+<button id="vib" aria-label="진동"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/><path class="on" d="M4 7v10M1 10v4m19-7v10m3-7v4"/><path class="off" d="M2 2l20 20"/></svg></button>
+</nav>
+</main>
+<dialog><h2></h2><strong></strong><dl></dl><button id="share">친구에게 도전장</button><button id="again">다시 하기</button><output></output></dialog>
+<script src="seed.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+<script type="module" src="oiyo-report.js"></script>
+</html>

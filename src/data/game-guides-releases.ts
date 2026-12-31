@@ -287,6 +287,154 @@ export const RELEASE_GUIDES: Record<string, GameGuide> = {
       },
     ],
   },
+  "inwang-after-rain": {
+    origin: {
+      ko: "인왕 비 갠 뒤는 OIYO가 2026년에 만든 수묵화 게임입니다. 겸재 정선의 「인왕제색도」에서 영감을 받아, 비 갠 뒤 안개가 걷히는 인왕산을 새로 그린 수묵화로 옮기고, 지울수록 시대가 엉뚱하게 바뀌는 장난을 더했습니다.",
+      en: "After the Rain on Inwang is an OIYO original ink-painting game from 2026. It takes its scene from Clearing After Rain on Mount Inwang by the Joseon painter Jeong Seon, redraws the mountain as the mist lifts, and adds a joke: the more you clear, the stranger the era becomes.",
+      ja: "雨上がりの仁王山は、OIYOが2026年に作った水墨画ゲームです。朝鮮時代の画家・鄭敾の「仁王霽色図」に着想を得て、雨上がりに霧が晴れる仁王山を新しく描いた水墨画で表し、消すほど時代がとんでもなく変わる遊びを加えました。",
+      zh: "雨后仁王山是 OIYO 在2026年制作的水墨画游戏，灵感来自朝鲜时代画家郑敾的《仁王霁色图》，用重新绘制的水墨画再现雨后雾散的仁王山，并加入越擦时代越离谱的玩笑。",
+      fr: "Inwang après la pluie est un jeu de lavis créé par OIYO en 2026. Il s'inspire de L'Éclaircie sur le mont Inwang du peintre coréen Jeong Seon, redessine la montagne quand la brume se lève, et ajoute une plaisanterie : plus on efface, plus l'époque devient étrange.",
+      es: "Inwang tras la lluvia es un juego de pintura a tinta creado por OIYO en 2026. Se inspira en Despejando tras la lluvia en el monte Inwang del pintor coreano Jeong Seon, redibuja la montaña mientras se levanta la niebla y añade una broma: cuanto más borras, más extraña se vuelve la época.",
+    },
+    how: {
+      ko: "화면을 문지르면 바람이 불어 안개가 걷힙니다. 아래 먹 원이 가장 작아질 때 시작한 획은 큰바람이 되어 넓게 지워져요. 목표 비율만큼 걷어 내거나 붉은 점으로 표시된 숨은 그림을 모두 찾으면 다음 단계로 갑니다. 조선, 서울, 2097년, 웜홀 너머 용궁 하늘, 뒤집힌 인왕산을 지나 16단계를 마치면 끝입니다.",
+      en: "Rub the screen and the wind lifts the mist. A stroke started when the ink ring at the bottom is smallest becomes a strong gust that clears a wide path. Clear the goal share or find every hidden picture marked by a red dot to move on. Pass through Joseon, Seoul, 2097, a dragon sky beyond a wormhole and an upside-down Inwang to finish all 16 stages.",
+      ja: "画面をこすると風が吹いて霧が晴れます。下の墨の輪がいちばん小さくなった時に始めた一筆は強風になり、広く消せます。目標の割合まで晴らすか、赤い点で示された隠し絵をすべて見つければ次の段階へ。朝鮮、ソウル、2097年、ワームホールの先の竜の空、逆さまの仁王山を経て16段階を終えればクリアです。",
+      zh: "擦动屏幕就会起风吹散雾气。在下方墨圈最小时起笔会刮起大风，一次擦开一大片。擦开目标比例，或找到所有用红点标出的隐藏画，就能进入下一关。经过朝鲜、首尔、2097年、虫洞那头的龙宫天空和倒过来的仁王山，完成16关即通关。",
+      fr: "Frottez l'écran et le vent dissipe la brume. Un trait commencé quand l'anneau d'encre en bas est le plus petit devient une rafale qui dégage une large bande. Atteignez la part visée ou trouvez toutes les images cachées marquées d'un point rouge pour avancer. Traversez Joseon, Séoul, 2097, un ciel de dragons et un Inwang à l'envers pour finir les 16 étapes.",
+      es: "Frota la pantalla y el viento disipa la niebla. Un trazo empezado cuando el anillo de tinta de abajo es más pequeño se vuelve una ráfaga que despeja una franja amplia. Despeja el porcentaje objetivo o encuentra todas las imágenes ocultas marcadas con un punto rojo para avanzar. Pasa por Joseon, Seúl, 2097, un cielo de dragones y un Inwang al revés para completar las 16 etapas.",
+    },
+    rules: {
+      ko: ["박에 맞춰 시작한 획은 ‘바람 장단’ 콤보가 되고, 콤보가 쌓일수록 한 획의 점수가 커집니다. 한 박을 건너뛰면 콤보가 끊겨요.", "숨은 그림을 찾으면 150점, 셀카 찍는 등산객을 찾으면 500점입니다. 단계를 깨면 남은 시간도 점수가 됩니다.", "단계마다 산바람·소나기·짙은 안개·해 질 녘 가운데 하나가 붙고, 시간이 지나면 안개가 다시 차오릅니다.", "시대가 바뀔수록 스쿠터 탄 선비, 지하철 호랑이, 떡 배달 로봇, 아파트를 진 거북 같은 엉뚱한 그림이 커지고 움직입니다.", "제한 시간 안에 못 걷어 내면 판이 끝나고 결과 카드에 도달한 시대가 표시됩니다."],
+      en: ["A stroke started on the beat builds a wind combo, and each combo makes a stroke worth more. Skipping a beat breaks the combo.", "A hidden picture is worth 150 points and the selfie-taking hikers 500. Clearing a stage turns the time left into points too.", "Each stage draws a mountain wind, a shower, thick fog or sunset, and the mist creeps back over time.", "As the eras change, odd pictures such as a scholar on a scooter, a subway tiger, a rice-cake delivery robot and a turtle carrying apartments grow bigger and move.", "If time runs out before you clear the stage, the run ends and the result card shows the era you reached."],
+      ja: ["拍子に合わせて始めた一筆は「風の拍子」コンボになり、コンボが重なるほど一筆の点が大きくなります。一拍飛ばすとコンボが切れます。", "隠し絵は150点、自撮りする登山客は500点。段階をクリアすると残り時間も点になります。", "段階ごとに山風・にわか雨・濃い霧・夕暮れのどれかが付き、時間がたつと霧がまた満ちてきます。", "時代が変わるほど、スクーターに乗る士人、地下鉄の虎、餅配達ロボット、マンションを背負った亀のような妙な絵が大きくなり、動きます。", "制限時間内に晴らせないと終了し、結果カードに到達した時代が表示されます。"],
+      zh: ["踩准节拍起笔会累积“风之节拍”连击，连击越多每一笔的分数越高。跳过一拍连击就会中断。", "找到隐藏画得150分，找到自拍的登山客得500分。过关时剩余时间也会变成分数。", "每关会抽到山风、阵雨、浓雾或黄昏之一，雾气也会随时间重新弥漫。", "时代越往后，骑滑板车的书生、地铁老虎、送年糕的机器人、背着公寓的乌龟这些离谱的画会越来越大并动起来。", "限时内没能擦开就会结束，结果卡上会显示你到达的时代。"],
+      fr: ["Un trait commencé sur le temps lance un combo de vent, et chaque combo augmente la valeur d'un trait. Sauter un temps casse le combo.", "Une image cachée vaut 150 points et les randonneurs en selfie 500. Réussir une étape convertit aussi le temps restant en points.", "Chaque étape tire un vent de montagne, une averse, un brouillard épais ou un coucher de soleil, et la brume revient avec le temps.", "Au fil des époques, des images loufoques comme un lettré en scooter, un tigre dans le métro, un robot livreur de gâteaux de riz et une tortue portant des immeubles grandissent et s'animent.", "Si le temps s'écoule avant d'avoir dégagé l'étape, la partie s'arrête et la carte de résultat indique l'époque atteinte."],
+      es: ["Un trazo empezado al pulso suma un combo de viento, y cada combo hace que un trazo valga más. Saltarse un pulso rompe el combo.", "Una imagen oculta vale 150 puntos y los excursionistas haciéndose un selfi, 500. Superar una etapa convierte también el tiempo restante en puntos.", "Cada etapa trae viento de montaña, chubasco, niebla espesa o atardecer, y la niebla vuelve con el tiempo.", "Según cambian las épocas, imágenes absurdas como un erudito en scooter, un tigre en el metro, un robot repartidor de pasteles de arroz y una tortuga que carga edificios crecen y se mueven.", "Si se acaba el tiempo antes de despejar la etapa, la partida termina y la tarjeta de resultado muestra la época alcanzada."],
+    },
+    faqs: [
+      {
+        q: { ko: "친구와 같은 판으로 겨룰 수 있나요?", en: "Can I race a friend on the same board?", ja: "友だちと同じ盤で競えますか？", zh: "能和朋友在同一局里比拼吗？", fr: "Puis-je affronter un ami sur la même partie ?", es: "¿Puedo competir con un amigo en la misma partida?" },
+        a: { ko: "네. 결과 카드의 ‘친구에게 도전장’이 판 번호가 담긴 링크를 만들어요. 같은 판 번호에서는 숨은 그림의 자리와 날씨가 똑같아요.", en: "Yes. The challenge button on the result card makes a link with the board number. The same number gives the same hidden pictures and weather.", ja: "はい。結果カードの「友だちに挑戦状」で盤番号入りのリンクを作れます。同じ盤番号なら隠し絵の位置と天気が同じです。", zh: "可以。结果卡上的“向朋友挑战”会生成带局号的链接，同一局号里隐藏画的位置和天气完全相同。", fr: "Oui. Le bouton de défi de la carte de résultat crée un lien avec le numéro de partie. Le même numéro donne les mêmes images cachées et la même météo.", es: "Sí. El botón de reto de la tarjeta de resultado crea un enlace con el número de partida. El mismo número da las mismas imágenes ocultas y el mismo tiempo." },
+      },
+      {
+        q: { ko: "소리나 진동을 끌 수 있나요?", en: "Can I turn off sound or vibration?", ja: "音や振動は切れますか？", zh: "可以关闭声音或振动吗？", fr: "Puis-je couper le son ou les vibrations ?", es: "¿Puedo quitar el sonido o la vibración?" },
+        a: { ko: "아래 왼쪽의 소리 버튼과 오른쪽의 진동 버튼으로 끄고 켤 수 있고, 설정은 기기에 저장돼요.", en: "Yes, with the sound button at the bottom left and the vibration button at the bottom right. The setting is saved on your device.", ja: "左下の音ボタンと右下の振動ボタンで切り替えられ、設定は端末に保存されます。", zh: "可以，用左下角的声音按钮和右下角的振动按钮切换，设置会保存在设备上。", fr: "Oui, avec le bouton son en bas à gauche et le bouton vibration en bas à droite. Le réglage est enregistré sur l'appareil.", es: "Sí, con el botón de sonido abajo a la izquierda y el de vibración abajo a la derecha. El ajuste se guarda en tu dispositivo." },
+      },
+    ],
+  },
+  "seodang-nap": {
+    origin: {
+      ko: "서당 몰래 졸기는 OIYO가 2026년에 만든 원터치 게임입니다. 단원 김홍도의 풍속화 「서당」에서 영감을 받아, 훈장님 눈을 피해 꾸벅꾸벅 조는 학동을 새로 그린 디오라마 그림으로 옮겼습니다.",
+      en: "Sneaky Nap at Seodang is an OIYO original one-touch game from 2026. It takes its scene from Village School, a genre painting by the Joseon artist Kim Hong-do, and redraws the pupil nodding off behind the teacher's back as a little diorama.",
+      ja: "書堂でこっそり居眠りは、OIYOが2026年に作ったワンタッチゲームです。朝鮮時代の画家・金弘道の風俗画「書堂」に着想を得て、先生の目を盗んでこっくり居眠りする学童を新しく描いたジオラマで表しました。",
+      zh: "书堂偷偷打瞌睡是 OIYO 在2026年制作的单键游戏，灵感来自朝鲜时代画家金弘道的风俗画《书堂》，用重新绘制的立体模型画面再现学童躲着先生偷偷打盹的场景。",
+      fr: "Sieste en douce au seodang est un jeu à une touche créé par OIYO en 2026. Il s'inspire de L'École du village, scène de genre du peintre coréen Kim Hong-do, et redessine en petit diorama l'élève qui pique du nez dans le dos du maître.",
+      es: "Siesta a escondidas en el seodang es un juego de un toque creado por OIYO en 2026. Se inspira en La escuela del pueblo, escena costumbrista del pintor coreano Kim Hong-do, y redibuja como un pequeño diorama al alumno que cabecea a espaldas del maestro.",
+    },
+    how: {
+      ko: "화면을 꾹 누르고 있으면 학동이 졸면서 졸음 점수가 오르고, 오래 누를수록 배율이 커집니다. 훈장님이 고개를 들기 전에 헛기침·책장 넘김·안경 고침·회초리·옆자리 고자질 같은 신호가 오면 손을 떼세요. 보고 있을 때 누르고 있으면 회초리를 맞고 목숨 하나를 잃습니다. 제한 시간 안에 목표 점수를 채우면 다음 단계, 25단계를 마치면 졸업입니다.",
+      en: "Hold the screen and the pupil dozes, earning nap points with a multiplier that grows the longer you hold. Before the teacher looks up he gives a sign: a cough, a page turn, fixing his glasses, lifting the rod or a classmate telling on you. Let go then. Holding while he watches costs a smack of the rod and one life. Reach the goal before time runs out to move on, and graduate after 25 stages.",
+      ja: "画面を押し続けると学童が居眠りして居眠り点が増え、長く押すほど倍率が上がります。先生が顔を上げる前に咳払い・ページめくり・眼鏡直し・ムチ・隣の告げ口などの合図が来たら手を離しましょう。見られている間に押していると、ムチを受けて命を一つ失います。制限時間内に目標点を満たせば次の段階へ、25段階で卒業です。",
+      zh: "按住屏幕学童就会打盹、累积瞌睡分，按得越久倍率越高。先生抬头前会有信号：咳嗽、翻书、扶眼镜、举戒尺或邻座告状，这时要松手。先生看着时还按着就会挨一下戒尺、失去一条命。限时内达成目标分即可进入下一关，完成25关即毕业。",
+      fr: "Maintenez l'écran : l'élève somnole et gagne des points de sieste, avec un multiplicateur qui grandit tant que vous tenez. Avant de lever les yeux, le maître donne un signe : toux, page tournée, lunettes ajustées, baguette levée ou camarade qui vous dénonce. Relâchez alors. Tenir pendant qu'il regarde coûte un coup de baguette et une vie. Atteignez l'objectif avant la fin du temps, et obtenez votre diplôme après 25 étapes.",
+      es: "Mantén pulsada la pantalla y el alumno dormita, sumando puntos de siesta con un multiplicador que crece cuanto más aguantas. Antes de levantar la vista, el maestro da una señal: tos, pasar página, ajustarse las gafas, levantar la vara o un compañero que te delata. Suelta entonces. Si sigues pulsando mientras mira, recibes un varazo y pierdes una vida. Llega a la meta antes de que acabe el tiempo y gradúate tras 25 etapas.",
+    },
+    rules: {
+      ko: ["천자문 낭독 장단(하늘·천·따·지)의 박에 맞춰 누르거나 떼면 ‘장단 졸기’ 콤보가 붙고, 콤보마다 졸음 배율이 올라갑니다.", "목숨은 셋입니다. 훈장님이 보는 동안 누르고 있거나 새로 누르면 하나를 잃어요.", "신호 가운데 일부는 가짜예요. 단계가 오르면 연속 확인과 빠른 고개 돌리기가 섞입니다.", "옆자리 학동의 스마트폰에 알림이 오면 훈장님이 잠깐 한눈을 팔고, 그동안 졸음 점수가 1.5배입니다.", "단계를 깨면 남은 시간이 보너스 점수로 바뀝니다."],
+      en: ["Press or release on the beat of the Thousand Character chant to build a nap combo, and each combo raises your nap multiplier.", "You have three lives. Holding or pressing while the teacher watches costs one.", "Some signs are fake. Later stages add double checks and quick glances.", "When a classmate's hidden phone buzzes, the teacher looks away for a moment and nap points count 1.5 times.", "Clearing a stage turns the time left into bonus points."],
+      ja: ["千字文の朗読の拍子に合わせて押すか離すと「拍子居眠り」コンボが付き、コンボごとに居眠り倍率が上がります。", "命は3つ。先生が見ている間に押していたり新しく押したりすると1つ失います。", "合図の一部はフェイクです。段階が上がると連続確認や素早い振り向きも混ざります。", "隣の学童のスマホに通知が来ると先生が一瞬よそ見をし、その間は居眠り点が1.5倍です。", "段階をクリアすると残り時間がボーナス点になります。"],
+      zh: ["跟着千字文朗读的节拍按下或松开，就能累积“节拍打盹”连击，每次连击都会提高瞌睡倍率。", "共有三条命。先生看着时按住或新按下都会失去一条。", "部分信号是假的。关卡越往后，还会出现连续确认和快速回头。", "邻座学童藏着的手机来消息时，先生会分神片刻，期间瞌睡分按1.5倍计算。", "过关时剩余时间会变成奖励分。"],
+      fr: ["Appuyez ou relâchez sur le rythme de la récitation du Texte des mille caractères pour enchaîner un combo de sieste, qui augmente votre multiplicateur.", "Vous avez trois vies. Tenir ou appuyer pendant que le maître regarde en coûte une.", "Certains signes sont des leurres. Les étapes avancées ajoutent des doubles vérifications et des coups d'œil rapides.", "Quand le téléphone caché d'un camarade vibre, le maître détourne les yeux un instant et les points de sieste comptent 1,5 fois.", "Réussir une étape convertit le temps restant en points bonus."],
+      es: ["Pulsa o suelta al ritmo de la recitación del Texto de los mil caracteres para sumar un combo de siesta, que aumenta tu multiplicador.", "Tienes tres vidas. Pulsar o mantener mientras el maestro mira te cuesta una.", "Algunas señales son falsas. Las etapas avanzadas añaden dobles comprobaciones y miradas rápidas.", "Cuando vibra el móvil escondido de un compañero, el maestro se distrae un momento y los puntos de siesta cuentan 1,5 veces.", "Superar una etapa convierte el tiempo restante en puntos extra."],
+    },
+    faqs: [
+      {
+        q: { ko: "친구와 같은 판으로 겨룰 수 있나요?", en: "Can I race a friend on the same board?", ja: "友だちと同じ盤で競えますか？", zh: "能和朋友在同一局里比拼吗？", fr: "Puis-je affronter un ami sur la même partie ?", es: "¿Puedo competir con un amigo en la misma partida?" },
+        a: { ko: "네. 결과 카드의 ‘친구에게 도전장’이 판 번호가 담긴 링크를 만들어요. 같은 판 번호에서는 훈장님의 신호 순서와 가짜 신호가 똑같아요.", en: "Yes. The challenge button on the result card makes a link with the board number. The same number gives the same order of signs and fakes.", ja: "はい。結果カードの「友だちに挑戦状」で盤番号入りのリンクを作れます。同じ盤番号なら先生の合図の順番とフェイクが同じです。", zh: "可以。结果卡上的“向朋友挑战”会生成带局号的链接，同一局号里先生的信号顺序和假信号完全相同。", fr: "Oui. Le bouton de défi de la carte de résultat crée un lien avec le numéro de partie. Le même numéro donne les mêmes signes et les mêmes leurres.", es: "Sí. El botón de reto de la tarjeta de resultado crea un enlace con el número de partida. El mismo número da las mismas señales y engaños." },
+      },
+      {
+        q: { ko: "소리나 진동을 끌 수 있나요?", en: "Can I turn off sound or vibration?", ja: "音や振動は切れますか？", zh: "可以关闭声音或振动吗？", fr: "Puis-je couper le son ou les vibrations ?", es: "¿Puedo quitar el sonido o la vibración?" },
+        a: { ko: "아래 왼쪽의 소리 버튼과 오른쪽의 진동 버튼으로 끄고 켤 수 있고, 설정은 기기에 저장돼요.", en: "Yes, with the sound button at the bottom left and the vibration button at the bottom right. The setting is saved on your device.", ja: "左下の音ボタンと右下の振動ボタンで切り替えられ、設定は端末に保存されます。", zh: "可以，用左下角的声音按钮和右下角的振动按钮切换，设置会保存在设备上。", fr: "Oui, avec le bouton son en bas à gauche et le bouton vibration en bas à droite. Le réglage est enregistré sur l'appareil.", es: "Sí, con el botón de sonido abajo a la izquierda y el de vibración abajo a la derecha. El ajuste se guarda en tu dispositivo." },
+      },
+    ],
+  },
+  "bell-warden": {
+    origin: {
+      ko: "마지막 종지기는 OIYO가 2026년에 만든 3D 던전 액션이에요. ‘빛이 곧 힘’이라는 규칙 하나에서 시작해, 등불을 든 종지기가 저절로 울리는 열두 종을 멈추러 땅 밑으로 내려가는 이야기가 됐어요.",
+      en: "The Last Bell-Warden is a 3D dungeon action game OIYO made in 2026. It grew from one rule, light is strength, into the tale of a warden with a lantern who goes underground to silence twelve bells that ring by themselves.",
+      ja: "最後の鐘守は、OIYOが2026年に作った3Dダンジョンアクションです。「光がそのまま力になる」というひとつの決まりから、灯を持つ鐘守がひとりでに鳴る十二の鐘を止めに地下へ降りる物語になりました。",
+      zh: "最后的守钟人是OIYO于2026年制作的3D地牢动作游戏。它从“光就是力量”这一条规则开始，写成了守钟人提着灯走入地下，让十二口自己鸣响的钟停下来的故事。",
+      fr: "Le Dernier Sonneur est un jeu d’action 3D créé par OIYO en 2026. Il part d’une seule règle, la lumière fait la force, et raconte la descente d’un sonneur, lanterne en main, vers douze cloches qui sonnent toutes seules.",
+      es: "El último campanero es un juego de acción 3D creado por OIYO en 2026. Nació de una sola regla, la luz es fuerza, y cuenta cómo un campanero baja con su farol a callar doce campanas que suenan solas.",
+    },
+    how: {
+      ko: "무기 하나를 고르고 내려가 방마다 두 무리의 적과 보스를 쓰러뜨리세요. 불 켜진 화로 곁의 적은 훨씬 아프게 맞고, 어둠 속의 적은 덜 아파해요. 보스가 불을 끄면 등불을 터뜨리거나 화로를 쳐서 다시 켜세요. 방을 치울 때마다 새 무기, 벼리기, 등불의 힘 가운데 하나를 골라요.",
+      en: "Pick one weapon, go down, and beat two waves and a boss at every bell. Foes standing near a lit brazier take far more damage, and foes in the dark take less. When a boss snuffs the fires, burst your lantern or strike a brazier to light it again. After each fight choose a new weapon, a sharper edge or a power for your lantern.",
+      ja: "武器をひとつ選んで降り、鐘ごとに二組の敵とボスを倒しましょう。火のついた火鉢のそばの敵には大きく効き、暗がりの敵にはあまり効きません。ボスが火を消したら、灯をはじけさせるか火鉢を叩いてつけ直します。戦いのあとは、新しい武器、鍛え、灯の力からひとつを選びます。",
+      zh: "选一件武器下去，在每口钟前击败两拨敌人和一位首领。站在点燃火盆旁的敌人受伤更重，黑暗里的敌人受伤较轻。首领熄灭火焰时，爆发提灯或敲击火盆重新点亮。每场战斗后，从新武器、锻打、提灯之力中选一项。",
+      fr: "Choisissez une arme, descendez et battez à chaque cloche deux vagues et un boss. Les ennemis près d’un brasero allumé souffrent bien plus, ceux dans le noir bien moins. Si un boss éteint les feux, faites éclater la lanterne ou frappez un brasero. Après chaque combat, prenez une arme, un affûtage ou un pouvoir de lanterne.",
+      es: "Elige un arma, baja y vence en cada campana a dos oleadas y un jefe. Los enemigos junto a un brasero encendido sufren mucho más; en la oscuridad, menos. Si un jefe apaga los fuegos, haz estallar el farol o golpea un brasero. Tras cada combate escoge arma nueva, un temple o un poder del farol.",
+    },
+    rules: {
+      ko: [
+        "베기를 이어 누르면 연속 공격이 되고, 마지막 한 방이 가장 세요. 구르는 동안에는 맞지 않아요.",
+        "공격은 모두 바닥에 미리 보여요. 큰 종소리는 기둥 뒤에 숨거나 물결이 닿는 순간 구르면 피할 수 있어요.",
+        "보스가 달려들 때 기둥 앞에서 비키면 기둥에 부딪혀 크게 비틀거려요.",
+        "종은 모두 열둘이고 세 개마다 쉬어 갈 자리가 생겨, 다음에는 거기서 시작할 수 있어요.",
+        "종 하나를 멈출 때마다 자동으로 저장돼요. 찾은 무기는 무기 도감에 남아요.",
+      ],
+      en: [
+        "Keep attacking to chain blows; the last one hits hardest. You cannot be hurt while rolling.",
+        "Every attack shows on the floor first. Hide behind a pillar from the great toll, or roll as the wave reaches you.",
+        "Step aside in front of a pillar when a boss charges and it will crash and stagger.",
+        "There are twelve bells. Every third one becomes a place you can start from next time.",
+        "Your run is saved after each bell, and every weapon you find stays in the armory.",
+      ],
+      ja: [
+        "続けて斬ると連撃になり、最後の一撃がいちばん重いです。転がっている間は当たりません。",
+        "攻撃はすべて先に床に見えます。大きな鐘の音は柱の後ろに隠れるか、波が届く瞬間に転がって避けましょう。",
+        "ボスが突進してきたら柱の前で横によけると、柱にぶつかって大きくよろめきます。",
+        "鐘は全部で十二。三つごとに、次からそこで始められる場所ができます。",
+        "鐘をひとつ止めるたびに自動で保存され、見つけた武器は武器図鑑に残ります。",
+      ],
+      zh: [
+        "连续挥砍会形成连击，最后一下最重。翻滚时不会受伤。",
+        "所有攻击都会先显示在地面上。大钟声可以躲在柱子后，或在波纹到达的瞬间翻滚。",
+        "首领冲撞时在柱子前闪开，它会撞上柱子，踉跄很久。",
+        "一共十二口钟，每过三口就多一处可以直接开始的地方。",
+        "每停下一口钟都会自动保存，找到的武器会留在武器图鉴里。",
+      ],
+      fr: [
+        "Enchaînez les coups : le dernier frappe le plus fort. On ne peut pas être touché pendant une roulade.",
+        "Chaque attaque s’affiche d’abord au sol. Contre le grand glas, abritez-vous derrière un pilier ou roulez quand l’onde arrive.",
+        "Si un boss charge, écartez-vous devant un pilier : il s’y écrase et chancelle.",
+        "Il y a douze cloches. Toutes les trois, vous gagnez un point de départ pour la prochaine fois.",
+        "La partie se sauvegarde après chaque cloche et les armes trouvées restent dans l’armurerie.",
+      ],
+      es: [
+        "Encadena golpes: el último es el más fuerte. Mientras ruedas no pueden herirte.",
+        "Todo ataque se ve antes en el suelo. Ante el gran tañido, cúbrete tras un pilar o rueda cuando llegue la onda.",
+        "Si un jefe embiste, apártate delante de un pilar: chocará y quedará aturdido.",
+        "Hay doce campanas. Cada tres ganas un punto desde el que empezar la próxima vez.",
+        "La partida se guarda tras cada campana y las armas halladas quedan en la armería.",
+      ],
+    },
+    faqs: [
+      {
+        q: { ko: "오늘의 무기는 무엇인가요?", en: "What is the weapon of the day?", ja: "今日の武器とは何ですか？", zh: "什么是今日武器？", fr: "Qu’est-ce que l’arme du jour ?", es: "¿Qué es el arma del día?" },
+        a: { ko: "날마다 자정에 바뀌는 첫 번째 무기예요. 그날 접속한 모두가 같은 무기를 받고, 나머지 두 자루는 판마다 달라요. 무기 겉모습은 160가지이고 이름난 무기 16자루에는 저마다 다른 힘이 붙어 있어요.", en: "It is the first weapon on the rack and it changes at midnight. Everyone gets the same one that day, while the other two differ every run. There are 160 looks to find, and 16 named weapons carry powers of their own.", ja: "武器選びの最初の一本で、毎日0時に変わります。その日は全員が同じ武器を受け取り、残りの二本は毎回違います。姿は160種、名のある16本にはそれぞれ独自の力があります。", zh: "它是武器架上的第一件，每天零点更换。当天所有人拿到的都一样，另外两件每局不同。武器外观共160种，其中16件名器各有独特的力量。", fr: "C’est la première arme du râtelier ; elle change à minuit. Tout le monde reçoit la même ce jour-là, les deux autres varient à chaque partie. Il y a 160 apparences à trouver, dont 16 armes légendaires aux pouvoirs propres.", es: "Es la primera del armero y cambia a medianoche. Ese día es igual para todos; las otras dos varían en cada partida. Hay 160 aspectos por encontrar y 16 armas con nombre y poderes propios." },
+      },
+      {
+        q: { ko: "친구와 같은 판으로 겨룰 수 있나요?", en: "Can a friend play the same run?", ja: "友だちと同じ条件で競えますか？", zh: "可以和朋友玩同一局吗？", fr: "Un ami peut-il jouer la même partie ?", es: "¿Puede un amigo jugar la misma partida?" },
+        a: { ko: "네. 끝 화면의 ‘같은 판 도전 링크’를 보내면 방, 적, 보상 순서가 똑같은 판을 시작하고, 끝나면 점수 차이를 알려 줘요.", en: "Yes. Send the challenge link from the end screen. Your friend starts with the same rooms, foes and rewards, and sees the score gap at the end.", ja: "はい。終了画面の挑戦リンクを送ると、部屋も敵も報酬も同じ条件で始まり、終わると点差が分かります。", zh: "可以。在结算界面发送挑战链接，朋友会从相同的房间、敌人和奖励开始，结束时能看到分差。", fr: "Oui. Envoyez le lien de défi de l’écran de fin : mêmes salles, mêmes ennemis, mêmes récompenses, et l’écart de score s’affiche à la fin.", es: "Sí. Envía el enlace de reto de la pantalla final: mismas salas, enemigos y premios, y al acabar verá la diferencia de puntos." },
+      },
+      {
+        q: { ko: "번쩍임이 눈에 부담스러우면요?", en: "What if the flashes bother my eyes?", ja: "点滅がまぶしいときは？", zh: "闪光让眼睛不舒服怎么办？", fr: "Et si les éclairs me gênent ?", es: "¿Y si me molestan los destellos?" },
+        a: { ko: "멈춤 화면에서 ‘번쩍임 줄이기’를 켜세요. 화면 흔들림과 번쩍임이 줄어요. 기기에서 움직임 줄이기를 켜 두었다면 처음부터 줄어든 상태로 시작해요.", en: "Turn on reduced flashes in the pause menu. It softens screen shake and flashes, and it is already on if your device asks for reduced motion.", ja: "一時停止画面で点滅を抑える設定をオンにしてください。揺れと光が弱まります。端末で視差効果を減らす設定をしていれば、最初から抑えた状態で始まります。", zh: "在暂停界面打开减少闪光，画面晃动和闪光都会减弱。如果设备已开启减少动态效果，一开始就是减弱状态。", fr: "Activez la réduction des éclairs dans le menu pause : secousses et flashs s’adoucissent. C’est déjà actif si votre appareil demande moins d’animations.", es: "Activa la reducción de destellos en la pausa: suaviza temblores y destellos. Ya estará activa si tu dispositivo pide menos movimiento." },
+      },
+    ],
+  },
   "threshing-day": {
     origin: {
       ko: "타작 마당은 OIYO가 2026년에 만든 원터치 리듬 게임입니다. 단원 김홍도의 풍속화 「타작」에서 영감을 받아, 일꾼들이 장단에 맞춰 볏단을 내리치는 가을 마당을 민화풍으로 옮겼습니다.",

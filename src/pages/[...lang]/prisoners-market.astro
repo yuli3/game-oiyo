@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import GameGuide from "../../components/GameGuide.astro";
+import PrisonersMarket from "../../components/games/PrisonersMarket";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "죄수의 딜레마 시장 — 액설로드 게임이론 · 과점 치킨게임 · 내시 균형 시뮬레이터",
+    description:
+      "6개 과점 기업(팃포탯·상어 덤핑·원한 보복·파블로프) 사이에서 가격 협조와 기습 반값덤핑, 브랜드 해자 투자를 선택하며 내시 균형과 진화적 승자를 실험하는 4-Pass WebGL 2 게임이론 시뮬레이터입니다.",
+  },
+  en: {
+    title: "Prisoner's Market — Axelrod Game Theory, Oligopoly Price War & Nash Equilibrium Simulator",
+    description:
+      "Compete against Tit-for-Tat, Predatory Sharks, Grim Trigger, and Pavlov AI CEOs across an interactive 2x2 Nash Payoff Matrix and 6-firm hexagonal arena in WebGL 2.",
+  },
+  ja: {
+    title: "囚人のジレンマ市場 — アクセルロッド進化ゲーム理論＆寡占価格競争シミュレーター",
+    description:
+      "しっぺ返し・常時裏切り・グリムトリガー・パブロフAI企業と価格協調かダンピングかを競い、ナッシュ均衡と進化の勝者を体感するWebGL 2ゲーム理論シミュレーターです。",
+  },
+  zh: {
+    title: "囚徒困境市场 — 阿克塞尔罗德博弈论、寡头价格战与纳什均衡模拟器",
+    description:
+      "与以牙还牙、掠夺鲨鱼、冷酷扳机与巴甫洛夫 AI 企业展开 6 强寡头博弈，在 WebGL 2 实时收益矩阵中见证合作与背叛的演化。",
+  },
+  fr: {
+    title: "Prisoner's Market — Théorie des Jeux, Guerre des Prix & Équilibre de Nash",
+    description:
+      "Affrontez Tit-for-Tat, Requins et Grim Trigger sur une matrice de Nash interactive en WebGL 2.",
+  },
+  es: {
+    title: "Prisoner's Market — Dilema del Prisionero, Oligopolio y Equilibrio de Nash",
+    description:
+      "Compite contra Tit-for-Tat, Tiburones y Grim Trigger en una matriz de pagos de Nash interactiva en WebGL 2.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <PrisonersMarket client:load locale={locale} />
+    <GameGuide slug="prisoners-market" locale={locale} name={m.title} />
+  </div>
+</BaseLayout>

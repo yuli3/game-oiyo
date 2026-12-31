@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import GameGuide from "../../components/GameGuide.astro";
+import ErTriage from "../../components/games/ErTriage";
+import { locales } from "../../lib/i18n";
+import type { Locale } from "../../lib/i18n";
+
+export async function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { locale: lang } }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  ko: {
+    title: "응급실 트리아지 — 골든아워 KTAS 중증도 분류 · 실시간 ECG 중환자 시뮬레이터",
+    description:
+      "고속도로 다중 추돌·공연장 저산소·심야 심정지 연쇄 속에서 제세동기·기도삽관·O형 수혈·에피네프린으로 4개 중증 베드와 구급차 대기열을 지휘하는 WebGL 2 응급의학 시뮬레이터입니다.",
+  },
+  en: {
+    title: "ER Triage — Golden-Hour KTAS Trauma & Live Multi-Lead ECG Simulator",
+    description:
+      "Command a 4-bay resuscitation unit and ambulance intake queue under mass-casualty trauma, hypoxia surges, and V-Fib arrests with real-time WebGL 2 ECG monitors.",
+  },
+  ja: {
+    title: "救急トリアージ — ゴールデンアワー重症度分類＆リアルタイム心電図シミュレーター",
+    description:
+      "多重衝突や心室細動の連鎖搬送の中、除細動・気管挿管・輸血・アドレナリンで4つの処置ベッドと救急搬送を指揮するWebGL 2救急医療シミュレーターです。",
+  },
+  zh: {
+    title: "急诊分诊指挥官 — 黄金时间 KTAS 检伤分类与实时心电监护模拟器",
+    description:
+      "在高速连环车祸、缺氧冲击与深夜室颤连发危机中，调度除颤仪、气管插管、输血与肾上腺素守护 4 个抢救床位的 WebGL 2 急诊模拟器。",
+  },
+  fr: {
+    title: "ER Triage — Simulateur d'Urgences, Triage KTAS & ECG Temps Réel",
+    description:
+      "Dirigez 4 lits de déchocage face aux urgences vitales avec défibrillation 200J, intubation, transfusion et moniteurs ECG WebGL 2 en temps réel.",
+  },
+  es: {
+    title: "ER Triage — Simulador de Urgencias, Triaje KTAS y ECG en Tiempo Real",
+    description:
+      "Dirige 4 boxes de reanimación ante accidentes múltiples y paradas cardíacas usando desfibrilador 200J, oxígeno, sangre O- y monitores ECG WebGL 2.",
+  },
+};
+
+const m = meta[locale] ?? meta.en;
+---
+
+<BaseLayout title={m.title} description={m.description} heading={m.title}>
+  <div class="py-4 sm:py-6">
+    <ErTriage client:load locale={locale} />
+    <GameGuide slug="er-triage" locale={locale} name={m.title} />
+  </div>
+</BaseLayout>

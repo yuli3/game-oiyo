@@ -105,6 +105,11 @@ derived from d3-celestial:
 > WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 > OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+### The Last Bell-Warden (`public/games/bell-warden/sfx/`)
+
+Metal, thud, rubble and footstep recordings from Kenney (kenney.nl) Impact Sounds, RPG Audio and Sci-fi Sounds, released
+under CC0 1.0. The two pieces of music (`calm.mp3`, `war.mp3`) and every other sound are written and synthesized by OIYO.
+
 ### Threshing Day (`public/prototypes/threshing-day/sfx/`)
 
 Sound effects from Kenney (kenney.nl) Impact Sounds, Music Jingles, Interface Sounds and RPG Audio, released under
@@ -115,5 +120,17 @@ Sound Effects Free License. Credits ship with the game in `sfx/CREDITS.txt`.
 
 Sound effects from Kenney (kenney.nl) Impact Sounds, Music Jingles, Interface Sounds, RPG Audio and Sci-fi Sounds,
 released under CC0 1.0. Credits ship with the game in `sfx/CREDITS.txt`.
+### Sneaky Nap at Seodang (`public/prototypes/seodang-nap/sfx/`)
+
+Sound effects from Kenney (kenney.nl) Impact Sounds, RPG Audio, Music Jingles and Interface Sounds, released under
+CC0 1.0. The giggle, sneeze, disappointed trombone and notification sounds are from Mixkit (mixkit.co), used under the
+Mixkit Sound Effects Free License. The background music (`bgm.mp3`) is an OIYO instrumental made with Google Flow Music
+(Lyria) under a Google AI Pro subscription that includes commercial use. Credits ship with the game in `sfx/CREDITS.txt`.
+### After the Rain on Inwang (`public/prototypes/inwang-after-rain/sfx/`)
+
+Sound effects from Kenney (kenney.nl) Impact Sounds, Music Jingles, Interface Sounds and Sci-fi Sounds, released under
+CC0 1.0. The wind, chime, camera shutter, whoosh, sparkle and pop sounds are from Mixkit (mixkit.co), used under the
+Mixkit Sound Effects Free License. The background music (`bgm.mp3`) is an OIYO instrumental made with Google Flow Music
+(Lyria) under a Google AI Pro subscription that includes commercial use. Credits ship with the game in `sfx/CREDITS.txt`.
 
 Third-party text, data, news, and assessment instruments are not covered by this file or the OIYO license; see `LICENSE-CONTENT.md` §4.
