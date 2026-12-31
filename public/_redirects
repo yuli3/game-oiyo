@@ -2,6 +2,9 @@
 # 2026-11-22: Naver Search Advisor HTML ownership file. Pages strips .html with a 308,
 # but Naver needs a 200 at the exact .html URL, so rewrite it to the asset (200 = no redirect).
 /naverfeb1d8514db116d06b5d11e882ee9d1c.html /naverfeb1d8514db116d06b5d11e882ee9d1c 200
+# White Rush beta uses a top-level navigation so challenge cookies stay first-party.
+/white-rush/ https://white-rush-v7-preview.861106.workers.dev/?lang=ko 302
+/white-rush/en/ https://white-rush-v7-preview.861106.workers.dev/?lang=en 302
 /  /en/  301
 /tier  /ko/tier-list/  301
 /tier/  /ko/tier-list/  301
