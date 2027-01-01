@@ -1,3 +1,4 @@
+import { isTypingRun, readRun, typingRunKey, watchRunSave, writeRun } from '../../lib/games/stage-run-save';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Heart, Maximize2, Minimize2, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
@@ -83,6 +84,7 @@ export default function TypingDefense({ locale: pageLocale }: { locale?: string 
 
   const [state, setState] = useState<TypingState>(() => createWave(0, lang));
   const [running, setRunning] = useState(false);
+  const readyToSave = useRef(false);
   const [typed, setTyped] = useState("");
   const [cleared, setCleared] = useState<number[]>([]);
   const [muted, setMuted] = useState(false);
@@ -106,7 +108,11 @@ export default function TypingDefense({ locale: pageLocale }: { locale?: string 
   }, []);
 
   const load = useCallback((w: number) => {
-    setState(createWave(w, lang, mixSeed(w * 7919 + 17, freshVariant())));
+    const next = createWave(w, lang, mixSeed(w * 7919 + 17, freshVariant()));
+    stateRef.current = next;
+    typedRef.current = '';
+    setState(next);
+    writeRun(typingRunKey(lang), { state: next, typed: '' });
     setRunning(false);
     setTyped("");
     pops.current = [];
@@ -115,13 +121,33 @@ export default function TypingDefense({ locale: pageLocale }: { locale?: string 
   useEffect(() => {
     const done = loadClearedStages(TYPING_SLUG, WAVE_COUNT);
     setCleared(done);
-    load(nextOpenStage(done, WAVE_COUNT));
+    const saved = readRun(typingRunKey(lang), isTypingRun);
+    if (saved && saved.state.lang === lang) {
+      stateRef.current = saved.state;
+      typedRef.current = saved.typed;
+      setState(saved.state);
+      setTyped(saved.typed);
+      setRunning(false);
+    } else load(nextOpenStage(done, WAVE_COUNT));
+    readyToSave.current = true;
     const m = readMutedPref(MUTE_KEY);
     setMuted(m);
     cues.current = createCuePlayer({ cues: RETRO_8BIT_CUES, muted: m });
     haptics.current = createHaptics({ enabled: readHapticsEnabled() });
     return () => cues.current?.close();
   }, [load]);
+
+  useEffect(() => watchRunSave(() => {
+    if (!readyToSave.current) return;
+    const s = stateRef.current;
+    writeRun(typingRunKey(lang), s.status === 'play' ? { state: s, typed: typedRef.current } : null);
+  }), [lang]);
+
+  useEffect(() => {
+    if (!readyToSave.current) return;
+    const current = stateRef.current;
+    writeRun(typingRunKey(lang), current.status === 'play' ? { state: current, typed: typedRef.current } : null);
+  }, [state.status, typed, lang]);
 
   // game loop
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { isSkateRun, readRun, RESUME_RUN_LABEL, SKATE_RUN_KEY, watchRunSave, writeRun } from '../../lib/games/stage-run-save';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import StageBar from "./StageBar";
@@ -102,6 +103,9 @@ export default function SpeedSkate({ locale: pageLocale }: { locale?: string }) 
   const { isImmersive, containerRef, togglePortal } = useArcadePortal({ locale: locale as Locale });
 
   const [stage, setStage] = useState(0);
+  const [resumePending, setResumePending] = useState(false);
+  const readyToSave = useRef(false);
+  const paused = useRef(false);
   const [cleared, setCleared] = useState<number[]>([]);
   const [muted, setMuted] = useState(false);
   const [over, setOver] = useState<null | { won: boolean; stars: number; time: number; perfects: number }>(null);
@@ -128,9 +132,12 @@ export default function SpeedSkate({ locale: pageLocale }: { locale?: string }) 
 
   const start = useCallback((st: number) => {
     setStage(st);
+    paused.current = false;
+    setResumePending(false);
     const rolled = rollStage((i, r) => buildRace(i, pickVariant(SKATE_VARIANTS[i], r)), st);
     setRace(rolled);
     sRef.current = newSkater(rolled);
+    writeRun(SKATE_RUN_KEY, sRef.current);
     started.current = false;
     input.current = [];
     parts.current = [];
@@ -142,13 +149,27 @@ export default function SpeedSkate({ locale: pageLocale }: { locale?: string }) 
   useEffect(() => {
     const done = loadClearedStages(SKATE_SLUG, STAGE_COUNT);
     setCleared(done);
-    start(nextOpenStage(done, STAGE_COUNT));
+    const saved = readRun(SKATE_RUN_KEY, isSkateRun);
+    if (saved) {
+      sRef.current = saved;
+      setStage(saved.race.stage);
+      setRace(saved.race);
+      started.current = saved.strokes > 0 || saved.t > 0;
+      paused.current = true;
+      setResumePending(true);
+      setTouched(started.current);
+    } else start(nextOpenStage(done, STAGE_COUNT));
+    readyToSave.current = true;
     const mu = readMutedPref(MUTE_KEY);
     setMuted(mu);
     cues.current = createCuePlayer({ cues: RETRO_8BIT_CUES, muted: mu });
     haptics.current = createHaptics({ enabled: readHapticsEnabled() });
     return () => cues.current?.close();
   }, [start]);
+
+  useEffect(() => watchRunSave(() => {
+    if (readyToSave.current) writeRun(SKATE_RUN_KEY, sRef.current.over ? null : sRef.current);
+  }), []);
 
   useEffect(() => {
     let raf = 0;
@@ -160,6 +181,7 @@ export default function SpeedSkate({ locale: pageLocale }: { locale?: string }) 
       const cp = copyRef.current;
       // taps are read once per frame
       for (const side of input.current.splice(0)) {
+        if (paused.current) continue;
         if (!started.current) started.current = true;
         const res = stroke(s, side);
         if (!res) continue;
@@ -179,7 +201,8 @@ export default function SpeedSkate({ locale: pageLocale }: { locale?: string }) 
           sfx("fail");
         }
       }
-      if (started.current && !s.over && stepSkater(s, dt)) {
+      if (!paused.current && started.current && !s.over && stepSkater(s, dt)) {
+        writeRun(SKATE_RUN_KEY, null);
         setOver({ won: s.won, stars: starsFor(s), time: s.finish, perfects: s.perfects });
         if (s.won) {
           setCleared(markStageCleared(SKATE_SLUG, s.race.stage, STAGE_COUNT));
@@ -281,7 +304,7 @@ export default function SpeedSkate({ locale: pageLocale }: { locale?: string }) 
   }, [sfx]);
 
   const tap = useCallback((side: Side) => {
-    if (sRef.current.over) return;
+    if (paused.current || sRef.current.over) return;
     setTouched(true);
     input.current.push(side);
   }, []);
@@ -343,7 +366,14 @@ export default function SpeedSkate({ locale: pageLocale }: { locale?: string }) 
           className="pixelated mx-auto block h-auto w-full max-w-sm touch-none select-none rounded-2xl border-4 border-border"
           aria-label={c.help}
         />
-        {!touched && !over ? (
+        {resumePending ? (
+          <div className="absolute inset-0 grid place-items-center rounded-2xl bg-background/80">
+            <Button className="min-h-12" onClick={() => { paused.current = false; setResumePending(false); }}>
+              {RESUME_RUN_LABEL[locale]}
+            </Button>
+          </div>
+        ) : null}
+        {!resumePending && !touched && !over ? (
           <div className="pointer-events-none absolute inset-x-4 top-1/3 text-center" aria-hidden="true">
             <span className="inline-block rounded-2xl bg-background/85 px-4 py-2 text-base font-bold shadow">{c.start}</span>
           </div>

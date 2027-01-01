@@ -1,3 +1,5 @@
+import { AIM_RUN_KEY, isAimRun, type AimRun, type FlashRun } from '../../lib/games/aim-run-save';
+import { readRun, RESUME_RUN_LABEL, watchRunSave, writeRun } from '../../lib/games/stage-run-save';
 import { MODE_CFG, DIFF_CFG } from "../../lib/games/aim-trainer-settings";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { celebrate } from "../../lib/games/celebration";
@@ -63,7 +65,7 @@ import { pickText } from "../../lib/games/pick-text";
 
 type Mode = AimMode;
 type Diff = AimDifficulty;
-type Phase = "menu" | "countdown" | "playing" | "result";
+type Phase = "menu" | "countdown" | "playing" | "result" | "resume";
 
 const MODES: Mode[] = ["gridshot", "flick", "tracking", "precision", "recovery", "flash"];
 const DIFFS: Diff[] = ["easy", "normal", "hard", "expert"];
@@ -434,6 +436,11 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
   const { shakeCssVars, addTrauma: addJuiceTrauma } = useGameJuicePro();
 
   const [phase, setPhase] = useState<Phase>("menu");
+  const pendingRun = useRef<AimRun | null>(null);
+  const flashSnapshot = useRef<(() => FlashRun) | null>(null);
+  const initialFlash = useRef<FlashRun | null>(null);
+  const recoveryDue = useRef<number | null>(null);
+  const saveLiveRun = useRef<() => void>(() => undefined);
   const [mode, setMode] = useState<Mode>("gridshot");
   const [diff, setDiff] = useState<Diff>("normal");
   const courseCopy = COURSE_COPY[locale] ?? COURSE_COPY.en;
@@ -630,7 +637,9 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
     setTargets([]);
     setRecoveryObscured(true);
     if (recoveryTimerRef.current) clearTimeout(recoveryTimerRef.current);
+    recoveryDue.current = performance.now() + 700;
     recoveryTimerRef.current = setTimeout(() => {
+      recoveryDue.current = null;
       setTargets([spawn(targetSize)]);
       setRecoveryObscured(false);
     }, 700);
@@ -639,6 +648,8 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
   const finish = useCallback(() => {
     if (completedRef.current) return;
     completedRef.current = true;
+    writeRun(AIM_RUN_KEY, null);
+    pendingRun.current = null;
     stop();
     setTargets([]);
     setRecoveryObscured(false);
@@ -690,7 +701,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
     finishRef.current = finish;
   }, [finish]);
 
-  const startRound = useCallback(() => {
+  const startRound = useCallback((saved: AimRun | null = null) => {
     stop();
     completedRef.current = false;
     setHits(0);
@@ -725,6 +736,34 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
       const initial = spawnMany(gridCount, targetSize);
       setTargets(initial);
     }
+    if (saved) {
+      // performance.now belongs to the old document. Rebase ages; time away is a pause, not a result.
+      const now = performance.now();
+      startRef.current = now - (DURATION * 1000 - saved.remainingMs);
+      setTimeLeft(Math.ceil(saved.remainingMs / 1000));
+      setHits(saved.hits);
+      setMisses(saved.misses);
+      reactionsRef.current = saved.reactions;
+      streakRef.current = saved.streak;
+      trkTarget.current = saved.tracking;
+      trkOnMs.current = saved.trackingMs;
+      const restored = saved.targets.map(({ ageMs, ...target }) => ({ ...target, born: now - ageMs }));
+      targetsRef.current = restored;
+      setTargets(restored);
+      idRef.current = Math.max(0, ...restored.map(target => target.id + 1));
+      initialFlash.current = saved.flash;
+      if (mode === 'recovery') {
+        if (recoveryTimerRef.current) clearTimeout(recoveryTimerRef.current);
+        setRecoveryObscured(saved.recoveryMs !== null);
+        recoveryDue.current = saved.recoveryMs === null ? null : now + saved.recoveryMs;
+        if (saved.recoveryMs !== null) recoveryTimerRef.current = setTimeout(() => {
+          recoveryDue.current = null;
+          setTargets([spawn(targetSize)]);
+          setRecoveryObscured(false);
+        }, saved.recoveryMs);
+      }
+    } else initialFlash.current = null;
+    pendingRun.current = null;
     setPhase("playing");
 
     timerRef.current = setInterval(() => {
@@ -735,7 +774,36 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
       setTimeLeft(Math.ceil(remaining));
       if (remaining <= 0) finishRef.current();
     }, 100);
-  }, [stop, track, mode, diff, targetSize, gridCount, spawnMany, scheduleRecoveryTarget]);
+  }, [stop, track, mode, diff, targetSize, gridCount, spawnMany, scheduleRecoveryTarget, spawn]);
+
+  useEffect(() => {
+    const saved = readRun(AIM_RUN_KEY, isAimRun);
+    if (!saved) return;
+    pendingRun.current = saved;
+    setMode(saved.mode);
+    setDiff(saved.diff);
+    setCourse(saved.course);
+    setTimeLeft(Math.ceil(saved.remainingMs / 1000));
+    setHits(saved.hits);
+    setMisses(saved.misses);
+    setPhase('resume');
+  }, []);
+
+  saveLiveRun.current = () => {
+    if (phase !== 'playing' || completedRef.current) return;
+    const now = pausedAtRef.current ?? performance.now();
+    const remainingMs = Math.max(0, DURATION * 1000 - (now - startRef.current - hiddenMsRef.current));
+    if (remainingMs <= 0) return;
+    const snapshot: AimRun = {
+      mode, diff, course, remainingMs, hits, misses, reactions: reactionsRef.current,
+      targets: targetsRef.current.map(({ born, ...target }) => ({ ...target, ageMs: Math.max(0, now - born) })),
+      tracking: trkTarget.current, trackingMs: trkOnMs.current, streak: streakRef.current,
+      recoveryMs: mode === 'recovery' && recoveryDue.current !== null ? Math.max(0, recoveryDue.current - now) : null,
+      flash: mode === 'flash' ? flashSnapshot.current?.() ?? null : null,
+    };
+    if (isAimRun(snapshot)) writeRun(AIM_RUN_KEY, snapshot);
+  };
+  useEffect(() => watchRunSave(() => saveLiveRun.current()), []);
 
   // A shot-timer count of three before the clock runs: the player gets the field in view and a
   // hand on the mouse before the first target, instead of losing the first second to finding it.
@@ -743,6 +811,8 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
     // Studio X2: the start tap is the gesture that opens the full-screen play view.
     if (!isImmersive) togglePortal();
     stop();
+    writeRun(AIM_RUN_KEY, null);
+    pendingRun.current = null;
     setCountdown(3);
     setPhase("countdown");
     sfx().tick();
@@ -1259,6 +1329,14 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
         </div>
       )}
 
+      {phase === 'resume' && (
+        <div className="mx-auto flex w-full max-w-md flex-col gap-3 py-6 text-center">
+          <p className="font-bold">{t.modeName[mode]} · {t.diffName[diff]} · {timeLeft}s</p>
+          <button type="button" className="min-h-12 rounded-full bg-primary px-6 font-bold text-primary-foreground"
+            onClick={() => startRound(pendingRun.current)}>{RESUME_RUN_LABEL[locale]}</button>
+        </div>
+      )}
+
       {/* ── COUNTDOWN ── the field's own frame, so nothing jumps when the targets arrive */}
       {phase === "countdown" && (
         <div
@@ -1277,7 +1355,7 @@ const AimTrainer: React.FC<Props> = ({ locale }) => {
 
       {/* ── PLAYING ── */}
       {phase === "playing" && mode === "flash" && (
-        <AimFlashField diff={diff} copy={t.flash} tone={tone} onHit={flashHit} onMiss={flashMiss} />
+        <AimFlashField initialSnapshot={initialFlash.current} snapshotRef={flashSnapshot} diff={diff} copy={t.flash} tone={tone} onHit={flashHit} onMiss={flashMiss} />
       )}
       {phase === "playing" && mode !== "flash" && (
         <canvas
