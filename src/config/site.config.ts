@@ -10,7 +10,7 @@ export const siteConfig = {
   author: "Oiyo Team",
   locale: "en",
   locales: ["en", "ko", "ja", "fr", "es", "zh"],
-  themeColor: "#f9ece4",
+  themeColor: "#FFFFFF",
   features: {
     scrollSnap: false,
     // TOC intentionally disabled (commented out in article layout as well)

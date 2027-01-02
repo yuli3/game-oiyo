@@ -42,6 +42,9 @@ jobs:
       - name: shadcn lint (blocking on new violations)
         run: npm run lint:shadcn
 
+      - name: OIYO theme audit
+        run: npm run audit:theme
+
       - name: Engine v1 contract verify
         run: node scripts/engine-verify.mjs
 

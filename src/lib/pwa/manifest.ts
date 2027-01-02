@@ -7,9 +7,9 @@
 import { locales, type Locale } from "../i18n";
 
 export const PWA_APP_ID = "/ko/";
-// Splash = the site's light background (--background), bar = brand green (siteConfig.themeColor).
-export const PWA_BACKGROUND = "#f9ece4";
-export const PWA_THEME = "#65a30d";
+// Splash = the site's light background (--background), bar = the same white (siteConfig.themeColor).
+export const PWA_BACKGROUND = "#FFFFFF";
+export const PWA_THEME = "#FFFFFF";
 
 type Copy = { name: string; short: string; description: string; achievements: string; offline: string };
 
