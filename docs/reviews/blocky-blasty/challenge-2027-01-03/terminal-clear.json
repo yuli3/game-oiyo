@@ -1,0 +1,38 @@
+{
+  "environment": "Ego lite375x812/DPR2, actual built player and isolated local API;60 native mouse placements from seeded bot-generated shared-link fixture; no real opponent or leaderboard POST.",
+  "expected": {
+    "score": 5080,
+    "lines": 23,
+    "lastClears": 1
+  },
+  "actual": {
+    "score": 5080,
+    "lines": 23,
+    "moves": 60,
+    "phase": "result"
+  },
+  "at100": {
+    "phase": "celebrate",
+    "elapsed": 107.5
+  },
+  "at330": {
+    "phase": "celebrate",
+    "elapsed": 407.30000001192093
+  },
+  "boardRect": {
+    "x": 12,
+    "y": 183,
+    "width": 351,
+    "height": 445.6015625
+  },
+  "phases": [
+    {
+      "phase": "celebrate",
+      "at": 159219
+    },
+    {
+      "phase": "result",
+      "at": 159821.40000003576
+    }
+  ]
+}

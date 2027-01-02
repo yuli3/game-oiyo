@@ -1,0 +1,14 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BlockyBlasty from "../../components/games/BlockyBlasty";
+import GameGuide from "../../components/GameGuide.astro";
+import { locales,type Locale } from "../../lib/i18n";
+import { BB_COPY } from "../../lib/games/blocky-blasty-copy";
+export async function getStaticPaths(){return locales.map(lang=>({params:{lang},props:{locale:lang}}));}
+const {locale}=Astro.props as {locale:Locale};const t=BB_COPY[locale];
+---
+<BaseLayout title={`${t.name} — ${t.subtitle}`} description={t.help} image="/assets/sprites/blocky-blasty/keyart.webp">
+  <h1 class="sr-only">{t.name}</h1>
+  <BlockyBlasty client:load locale={locale}/>
+  <div class="mx-auto max-w-xl px-4 py-6"><GameGuide slug="blocky-blasty" locale={locale} name={t.name}/></div>
+</BaseLayout>

@@ -244,6 +244,7 @@ export const MISSION_CATALOG: Array<{
   goal: number;
   xpReward: number;
 }> = [
+  { id: "blocky-blasty-1000", gameSlug: "blocky-blasty", title: {ko:"블로키 블래스티 1,000점 도전",en:"Score 1,000 in Blocky Blasty",ja:"ブロッキー・ブラスティで1,000点",zh:"布洛奇爆块达到1,000分",fr:"Marquer 1 000 dans Blocky Blasty",es:"Consigue 1000 en Blocky Blasty"}, goal:1000, xpReward:50 },
   {
     id: "2048-reach-512",
     gameSlug: "game-2048",

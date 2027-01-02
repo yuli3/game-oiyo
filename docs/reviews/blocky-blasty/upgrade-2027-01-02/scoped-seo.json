@@ -1,0 +1,101 @@
+{
+  "pages": [
+    {
+      "locale": "ko",
+      "route": "blocky-blasty",
+      "oneH1": true,
+      "canonical": true,
+      "lang": "ko",
+      "playerNoIndex": null
+    },
+    {
+      "locale": "ko",
+      "route": "blocky-blasty-play",
+      "oneH1": true,
+      "canonical": true,
+      "lang": "ko",
+      "playerNoIndex": true
+    },
+    {
+      "locale": "en",
+      "route": "blocky-blasty",
+      "oneH1": true,
+      "canonical": true,
+      "lang": "en",
+      "playerNoIndex": null
+    },
+    {
+      "locale": "en",
+      "route": "blocky-blasty-play",
+      "oneH1": true,
+      "canonical": true,
+      "lang": "en",
+      "playerNoIndex": true
+    },
+    {
+      "locale": "ja",
+      "route": "blocky-blasty",
+      "oneH1": true,
+      "canonical": true,
+      "lang": "ja",
+      "playerNoIndex": null
+    },
+    {
+      "locale": "ja",
+      "route": "blocky-blasty-play",
+      "oneH1": true,
+      "canonical": true,
+      "lang": "ja",
+      "playerNoIndex": true
+    },
+    {
+      "locale": "zh",
+      "route": "blocky-blasty",
+      "oneH1": true,
+      "canonical": true,
+      "lang": "zh-CN",
+      "playerNoIndex": null
+    },
+    {
+      "locale": "zh",
+      "route": "blocky-blasty-play",
+      "oneH1": true,
+      "canonical": true,
+      "lang": "zh-CN",
+      "playerNoIndex": true
+    },
+    {
+      "locale": "es",
+      "route": "blocky-blasty",
+      "oneH1": true,
+      "canonical": true,
+      "lang": "es",
+      "playerNoIndex": null
+    },
+    {
+      "locale": "es",
+      "route": "blocky-blasty-play",
+      "oneH1": true,
+      "canonical": true,
+      "lang": "es",
+      "playerNoIndex": true
+    },
+    {
+      "locale": "fr",
+      "route": "blocky-blasty",
+      "oneH1": true,
+      "canonical": true,
+      "lang": "fr",
+      "playerNoIndex": null
+    },
+    {
+      "locale": "fr",
+      "route": "blocky-blasty-play",
+      "oneH1": true,
+      "canonical": true,
+      "lang": "fr",
+      "playerNoIndex": true
+    }
+  ],
+  "globalAudit": "160 pre-existing Unity prototype issues; see gates/logs. No suppression or baseline changed."
+}

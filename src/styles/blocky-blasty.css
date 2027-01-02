@@ -1,0 +1,136 @@
+/* Approved OIYO 결 / ceramic in-game concepts, 2026-12-31. Scoped to this game. */
+[data-bb-game] {
+  --background: #f4f6ef;
+  --foreground: #263d24;
+  --primary: #2f5520;
+  --primary-foreground: #f4f6ef;
+  --border: #d8e0cf;
+  --muted: #e3e9da;
+  --muted-foreground: #4e5e4a;
+  --accent: #e3e9da;
+  --accent-foreground: #263d24;
+  --input: #c1cdb6;
+  --ring: #73964f;
+  background: var(--background);
+  color: var(--foreground);
+  color-scheme: light;
+  font-variant-numeric: tabular-nums;
+}
+[data-bb-game] button {
+  min-width: 44px;
+  min-height: 44px;
+}
+[data-bb-game] button:active {
+  transform: scale(0.97);
+  transition: transform 100ms;
+}
+[data-bb-game] > header h2 {
+  font-family: "Gowun Batang", serif;
+}
+[data-bb-canvas] {
+  aspect-ratio: 512/650;
+}
+[data-bb-canvas] canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+[data-bb-game][data-immersive="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  max-width: none;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: max(12px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+}
+[data-bb-game][data-immersive="true"] > header,
+[data-bb-game][data-immersive="true"] > div,
+[data-bb-game][data-immersive="true"] > p,
+[data-bb-game][data-immersive="true"] > details {
+  max-width: 510px;
+  margin-left: auto;
+  margin-right: auto;
+}
+[data-bb-game][data-immersive="true"][data-phase="play"] [data-bb-play-area],
+[data-bb-game][data-immersive="true"][data-phase="paused"] [data-bb-play-area],
+[data-bb-game][data-immersive="true"][data-phase="celebrate"] [data-bb-play-area],
+[data-bb-game][data-immersive="true"][data-phase="result"] [data-bb-play-area] {
+  max-width: min(510px, calc((100dvh - 215px) * 0.7877));
+}
+[data-bb-overlay] {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  text-align: center;
+  background: rgba(244, 246, 239, 0.95);
+  backdrop-filter: blur(5px);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-bb-game] button:active {
+    transform: none;
+    transition: none;
+  }
+  [data-bb-overlay] {
+    backdrop-filter: none;
+  }
+}
+
+/* 2027-01-02 approved journey: a tiny office receipt adds the modern comic beat. */
+[data-bb-journey] [data-bbj-result] > p:first-child {
+  display: inline-block;
+  max-width: 88%;
+  padding: 10px 16px;
+  border: 3px double var(--primary);
+  transform: rotate(-3deg);
+  animation: bb-receipt 450ms ease-out both;
+}
+[data-bb-journey] [data-bbj-intro] { display: flow-root; }
+[data-bb-controls] button:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+@keyframes bb-receipt { from { opacity: 0; transform: translateY(-12px) scale(1.12) rotate(-7deg); } to { opacity: 1; transform: translateY(0) scale(1) rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { [data-bb-journey] [data-bbj-result] > p:first-child { animation: none; transform: none; } }
+
+[data-bb-game] h3 { font-family: "Gowun Batang", ui-serif, serif; }
+[data-bb-office-bot] { float: right; width: 96px; height: 96px; overflow: hidden; margin: 0 0 12px 12px; border-radius: 12px; }
+
+/* Results retain a small real board preview so the next action stays within a phone screen. */
+[data-bb-journey][data-bb-game][data-immersive="true"][data-phase="result"] [data-bb-play-area] { max-width: 170px; margin-inline: auto; }
+
+[data-bbj-office] [data-tier="silver"] { border-inline-start-width: 3px; }
+[data-bbj-office] [data-tier="gold"] { border-inline-start: 4px double #a98636; }
+[data-bbj-office] [data-tier="prismatic"] { border-inline-start: 4px double #9584b1; }
+[data-bbj-event] { animation: bb-notice 900ms ease-out both; }
+@keyframes bb-notice { from { opacity: 0; transform: translateY(-5px); } 20%,80% { opacity: 1; } to { opacity: 0; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { [data-bbj-event] { animation: none; } }
+
+[data-bb-game] label:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* 2027-01-02: installed fonts keep the dedicated phone player usable before webfonts arrive. */
+body[data-bb-player] { --font-sans: "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; --font-pixel: var(--font-sans); font-family: var(--font-sans); }
+body[data-bb-player] [data-bb-game] > header h2, body[data-bb-player] [data-bb-game] h3 { font-family: Georgia, "Apple SD Gothic Neo", "Malgun Gothic", serif; }
+
+/* 2027-01-02: twelve original pose drawings, four per state; no translated single-image puppet. */
+[data-bb-actor] { display: inline-block; flex: none; width: 40px; height: 40px; background: url('/assets/sprites/blocky-blasty/robot-reactions-v3.webp') 0 0 / 400% 300% no-repeat; animation: bb-actor-idle 3.2s steps(1, end) infinite; }
+[data-bb-actor][data-portrait="true"] { width: 96px; height: 96px; }
+[data-bb-actor][data-mood="clear"] { background-position-y: 50%; animation: bb-actor-react 1.2s steps(1, end) both; }
+[data-bb-actor][data-mood="fail"] { background-position-y: 100%; animation: bb-actor-react 1.2s steps(1, end) both; }
+[data-bb-actor][data-paused="true"] { animation-play-state: paused; }
+@keyframes bb-actor-idle { 0%,75% { background-position-x: 0%; } 80% { background-position-x: 33.333333%; } 85% { background-position-x: 66.666667%; } 90%,100% { background-position-x: 100%; } }
+@keyframes bb-actor-react { 0%,24.99% { background-position-x: 0%; } 25%,49.99% { background-position-x: 33.333333%; } 50%,74.99% { background-position-x: 66.666667%; } 75%,100% { background-position-x: 100%; } }
+@media (prefers-reduced-motion: reduce) { [data-bb-actor] { animation: none !important; background-position-x: 0%; } }
+
+/* 2027-01-03 measured320x568: retain the next action above the fold with a height-aware result thumbnail. */
+@media (max-height: 680px) {
+  [data-bb-journey][data-bb-game][data-immersive="true"][data-phase="result"] [data-bb-play-area] { max-width: clamp(40px, calc((100dvh - 445px) * 0.7877), 170px); }
+}
+@media (max-height: 520px) {
+  [data-bb-journey][data-phase="result"] [data-bbj-stats], [data-bb-journey][data-phase="result"] [data-bbj-hint] { display: none; }
+}

@@ -1,0 +1,114 @@
+{
+  "checks": [
+    {
+      "name": "title and original game art load",
+      "pass": true
+    },
+    {
+      "name": "real touch drag matches authoritative score",
+      "pass": true
+    },
+    {
+      "name": "pause blocks placements",
+      "pass": true
+    },
+    {
+      "name": "refresh and resume preserve seed and moves",
+      "pass": true
+    },
+    {
+      "name": "full natural run finishes via real drags",
+      "pass": true
+    },
+    {
+      "name": "UI score equals independently replayed score",
+      "pass": true
+    },
+    {
+      "name": "shared Arcade Pass uses local day while daily ranking stays KST",
+      "pass": true
+    },
+    {
+      "name": "ranking POST executes real replay API and stores entry",
+      "pass": true
+    },
+    {
+      "name": "ghost mode loads real verified replay",
+      "pass": true
+    },
+    {
+      "name": "no horizontal overflow at 320px",
+      "pass": true
+    },
+    {
+      "name": "no horizontal overflow at 390px",
+      "pass": true
+    },
+    {
+      "name": "no horizontal overflow at 768px",
+      "pass": true
+    },
+    {
+      "name": "no browser runtime exceptions",
+      "pass": true
+    },
+    {
+      "name": "keyboard can place and reduced-motion mode remains playable",
+      "pass": true
+    },
+    {
+      "name": "offline ghost is explicitly labelled as a practice bot",
+      "pass": true
+    },
+    {
+      "name": "offline ranking shows an honest unavailable state",
+      "pass": true
+    },
+    {
+      "name": "friend challenge restores the shared seed and labels its provenance",
+      "pass": true
+    },
+    {
+      "name": "en page and canvas load without horizontal overflow",
+      "pass": true
+    },
+    {
+      "name": "ja page and canvas load without horizontal overflow",
+      "pass": true
+    },
+    {
+      "name": "zh page and canvas load without horizontal overflow",
+      "pass": true
+    },
+    {
+      "name": "fr page and canvas load without horizontal overflow",
+      "pass": true
+    },
+    {
+      "name": "es page and canvas load without horizontal overflow",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "captures": [
+    "01-title-375.png",
+    "02-touch-placement-375.png",
+    "03-midgame-375.png",
+    "04-result-375.png",
+    "05-ghost-duel-375.png",
+    "06-responsive-320.png",
+    "06-responsive-390.png",
+    "06-responsive-768.png"
+  ],
+  "environment": "Playwright Chromium mobile emulation; isolated in-memory KV executing the real Pages API. Not production ranking; no physical iOS or Android tested.",
+  "frameIntervals": {
+    "p50": 16.700000000000728,
+    "p95": 33.399999999999636
+  },
+  "completedDaily": {
+    "seed": 1261932867,
+    "moves": 60,
+    "lines": 23,
+    "score": 5460
+  }
+}

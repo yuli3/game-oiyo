@@ -1,0 +1,115 @@
+export const BB = {
+  version: 1,
+  size: 8,
+  handSize: 3,
+  duelMoves: 60,
+  maxReplay: 1200,
+  cellPoints: 10,
+  linePoints: 100,
+  crossBonus: 150,
+  perfectBonus: 500,
+  palette: [0x527ac8, 0xd77d69, 0xe4b64e, 0x56a49a, 0xa592bf],
+  ink: 0x263d24,
+  empty: 0xdfe5d5,
+  ground: 0xf4f6ef,
+  accent: 0x73964f,
+  invalid: 0xbc594b,
+  light: 0xfff6d6,
+  shadow: 0x31492c,
+  sprite: "/assets/sprites/blocky-blasty/tile-neutral.webp",
+} as const;
+
+// Rotations are separate bag entries. The offered orientation never changes on release.
+export const BB_SHAPES: readonly (readonly (readonly [number, number])[])[] = [
+  [[0, 0]],
+  [
+    [0, 0],
+    [1, 0],
+  ],
+  [
+    [0, 0],
+    [0, 1],
+  ],
+  [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+  ],
+  [
+    [0, 0],
+    [0, 1],
+    [0, 2],
+  ],
+  [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [3, 0],
+  ],
+  [
+    [0, 0],
+    [0, 1],
+    [0, 2],
+    [0, 3],
+  ],
+  [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [1, 1],
+  ],
+  [
+    [0, 0],
+    [0, 1],
+    [1, 1],
+  ],
+  [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+  ],
+  [
+    [0, 0],
+    [0, 1],
+    [0, 2],
+    [1, 2],
+  ],
+  [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [2, 1],
+  ],
+  [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [1, 1],
+  ],
+  [
+    [1, 0],
+    [0, 1],
+    [1, 1],
+    [2, 1],
+  ],
+  [
+    [1, 0],
+    [2, 0],
+    [0, 1],
+    [1, 1],
+  ],
+  [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [2, 1],
+  ],
+  [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [0, 1],
+    [1, 1],
+    [2, 1],
+  ],
+];

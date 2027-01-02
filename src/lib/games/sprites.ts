@@ -1825,3 +1825,5 @@ export const CAT_EXPEDITION_SPRITES = {
     roof: `${CE}/bg-roof.webp`,
   },
 } as const;
+
+export const BLOCKY_BLASTY_SPRITES = { tile: "/assets/sprites/blocky-blasty/tile-neutral.webp", keyart: "/assets/sprites/blocky-blasty/keyart.webp" } as const;

@@ -1,0 +1,11 @@
+{
+  "numTotalTestSuites": 2078,
+  "numPassedTestSuites": 2078,
+  "numFailedTestSuites": 0,
+  "numTotalTests": 6216,
+  "numPassedTests": 6216,
+  "numFailedTests": 0,
+  "success": true,
+  "rawReportSHA256": "8f045b2593fdd046eeb2f0a9429aaa180bc440c6e3134045cbe159b2867caa46",
+  "scope": "Full local regression before final CSS-only loading/CTA adjustments; final commit CI pending."
+}

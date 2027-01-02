@@ -1,0 +1,696 @@
+{
+  "pages": [
+    {
+      "locale": "ko",
+      "oneH1": true,
+      "canonical": true,
+      "alternateTargetsExist": true,
+      "alternateCount": 7,
+      "lang": "ko"
+    },
+    {
+      "locale": "en",
+      "oneH1": true,
+      "canonical": true,
+      "alternateTargetsExist": true,
+      "alternateCount": 7,
+      "lang": "en"
+    },
+    {
+      "locale": "ja",
+      "oneH1": true,
+      "canonical": true,
+      "alternateTargetsExist": true,
+      "alternateCount": 7,
+      "lang": "ja"
+    },
+    {
+      "locale": "zh",
+      "oneH1": true,
+      "canonical": true,
+      "alternateTargetsExist": true,
+      "alternateCount": 7,
+      "lang": "zh-CN"
+    },
+    {
+      "locale": "fr",
+      "oneH1": true,
+      "canonical": true,
+      "alternateTargetsExist": true,
+      "alternateCount": 7,
+      "lang": "fr"
+    },
+    {
+      "locale": "es",
+      "oneH1": true,
+      "canonical": true,
+      "alternateTargetsExist": true,
+      "alternateCount": 7,
+      "lang": "es"
+    }
+  ],
+  "existingCanonicalFailures": [
+    {
+      "path": "prototypes/snake-game-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/snow-roll-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/lily-loop-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/screw-jam-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/shadow-dodge-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/bobsleigh-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/iron-tempest-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/number-boom-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/darkest-torch-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/garden-pipes-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/upside-dash-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/juice-swipe-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/jwibul-spin-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/saealsim-roll-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/ipchun-brush-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/bead-parade-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/dome-keeper-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/chaos-kitchen-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/viking-longship-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/fair-slice-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/roller-claim-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/ice-sledge-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/dot-runner-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/cable-knot-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/stretch-bridge-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/peglin-rogue-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/palm-village-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/speed-skate-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/sleepy-windows-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/boing-up-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/charge-climb-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/crossy-road-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/ski-jump-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/pocket-shot-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/carton-flip-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/animal-pop-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/pin-roll-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/trio-tray-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/beaver-chop-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/snow-halfpipe-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/snack-swing-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/slice-master-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/kimjang-salt-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/sell-the-heat-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/snowball-fight-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/daljip-fire-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/gravity-roller-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/urban-strike-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/gulp-hole-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/yeot-stretch-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/line-surf-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/formula-lock-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/dart-drift-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/ogokbap-sort-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/tuho-toss-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/trap-stairs-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/mandu-pleat-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/candy-mobile-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/townscaper-island-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/holiday-ticket-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/emberdeep-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/bee-lines-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/mungpungji-seal-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/brick-breaker-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/summon-guard-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/twin-rooms-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/snow-sled-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/window-plant-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/cog-clock-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/dot-dungeon-rogue-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/dispatch-desk-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/blanket-battle-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/charye-table-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/spin-sumo-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/vine-leap-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/hoop-flick-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/rink-resurface-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/sun-moon-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/jelly-gates-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/cave-dash-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/night-checkout-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/yongal-scoop-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/toy-box-brawl-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/cozy-glider-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/bounce-down-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/rhythm-tap-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/bad-north-tactics-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/ice-road-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/coin-slide-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/ice-climb-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/block-blast-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/frostpunk-ring-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/slot-rogue-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/avalanche-rescue-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/chestnut-roast-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/summit-cards-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/tug-of-war-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/scarf-knit-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/orbital-defense-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/neon-katana-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/lawn-glide-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/boba-pins-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/snowman-stack-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/pressure-wash-3d-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/neon-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/rooftop-cats-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/crown-regions-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/duck-parade-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/beat-slice-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/stacklands-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/paper-flight-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/cake-thief-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/suika-drop-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/gondola-queue-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/sunny-pots-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/gumball-volley-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/cyber-track-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/paint-flood-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/swat-breach-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/whack-a-mole-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/sofa-carry-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/crane-count-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/night-horde-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/jachigi-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/parking-out-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/vacuum-dash-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/cyber-highway-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/mini-golf-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/aim-trainer-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/subway-runner-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/cat-fishing-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/sushi-conveyor-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/hwangtae-dry-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/sand-balls-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/dot-fishing-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/grappling-boss-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/draft-manor-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/odd-commute-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/space-pinball-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/prism-hop-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/neol-jump-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/chalk-roll-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/bakery-shelf-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/border-inspector-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/veggie-lanes-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/star-blaster-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/shadow-stealth-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/bridge-walk-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/two-hands-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/bokjori-run-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/parry-duel-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/icicle-knock-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/fizz-fill-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/mini-motorways-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/yeontan-relay-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/pip-merge-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/cork-spin-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/finger-hockey-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/stack-tower-unity/index.html",
+      "unchangedFromBase": true
+    },
+    {
+      "path": "prototypes/firefly-keeper-unity/index.html",
+      "unchangedFromBase": true
+    }
+  ],
+  "existingFailureCount": 160,
+  "allFailuresUnchanged": true
+}

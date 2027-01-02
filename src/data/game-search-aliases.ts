@@ -3,13 +3,14 @@
 // 입력했을 때도 연관 게임이 바로 노출되도록 다중 검색 별칭을 단일 모듈로 관리해요.
 
 export const GAME_SEARCH_ALIASES: Record<string, readonly string[]> = {
+  "blocky-blasty": ["blocky blasty", "블로키 블래스티", "블록 블라스트", "블록블래스트", "block blast", "블록퍼즐", "그리드 클리어", "grid clear", "8x8"],
   reversi: ["오델로", "othello", "리버시", "オセロ", "黑白棋", "오셀로", "뒤집기"],
   "tile-rummy": ["루미큐브", "rummikub", "러미큐브", "라미큐브", "숫자타일", "타일조합", "rummy", "라미"],
   "four-in-a-row": ["커넥트포", "connect four", "connect4", "4목", "사목", "커넥트4"],
   "kingdom-tiles": ["킹도미노", "kingdomino", "도미노왕국", "영토퍼즐"],
   "word-groups": ["커넥션스", "connections", "nyt connections", "단어묶기", "카테고리퀴즈"],
   "five-letter-guess": ["워들", "wordle", "5글자", "영단어맞추기", "단어추리"],
-  "block-burst": ["테트리스", "tetris", "블록블래스트", "block blast", "블록퍼즐", "블록깨기"],
+  "block-burst": ["테트리스", "tetris", "낙하퍼즐", "블록퍼즐", "블록깨기"],
   "brick-breaker": ["벽돌깨기", "알카노이드", "arkanoid", "breakout", "브레이크아웃"],
   "snake-game": ["스네이크", "지렁이", "지렁이게임", "뱀게임", "slither", "스네이크게임"],
   minesweeper: ["지뢰찾기", "마인스위퍼", "윈도우지뢰찾기", "지뢰"],

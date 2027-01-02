@@ -1,0 +1,18 @@
+{
+  "environment": "One local mobile Lighthouse run against uncompressed Python HTTP static build. Diagnostic only; not Cloudflare delivery or physical device performance. No pass claimed.",
+  "lighthouseVersion": "12.6.1",
+  "fetchTime": "2027-01-02T04:39:24.806Z",
+  "formFactor": "mobile",
+  "categories": {
+    "performance": 0.28,
+    "accessibility": 0.96
+  },
+  "timings": {
+    "first-contentful-paint": 9383.330725,
+    "largest-contentful-paint": 16566.4241,
+    "interactive": 19765.68675,
+    "total-blocking-time": 2064.0000000000036,
+    "speed-index": 9383.330725
+  },
+  "note": "LCP selected shared feedback widget. Global stylesheet/Pixi chunks and fonts transferred without production compression; real HTTPS followup remains needed."
+}

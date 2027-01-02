@@ -1,0 +1,110 @@
+{
+  "environment": "ego lite, same375x812/DPR2/stage1/native44px button sequence;90 rAF interval samples before clear. Intervals are not GPU render time or physical-phone performance. This idle measurement does not benchmark particle bursts.",
+  "variants": [
+    {
+      "name": "all",
+      "query": "",
+      "p50": 16.700000000000045,
+      "p95": 100.69999999999982,
+      "quality": "high",
+      "score": 630,
+      "lines": 1,
+      "boardWidth": 170,
+      "result": {
+        "x": 12,
+        "y": 393.8203125,
+        "width": 351,
+        "height": 382,
+        "top": 393.8203125,
+        "right": 363,
+        "bottom": 775.8203125,
+        "left": 12
+      },
+      "viewport": 812
+    },
+    {
+      "name": "texture-off",
+      "query": "?bb-texture=off",
+      "p50": 17,
+      "p95": 100.5,
+      "quality": "high",
+      "score": 630,
+      "lines": 1,
+      "boardWidth": 170,
+      "result": {
+        "x": 12,
+        "y": 393.8203125,
+        "width": 351,
+        "height": 382,
+        "top": 393.8203125,
+        "right": 363,
+        "bottom": 775.8203125,
+        "left": 12
+      },
+      "viewport": 812
+    },
+    {
+      "name": "shadows-off",
+      "query": "?bb-shadows=off",
+      "p50": 16.700000000000045,
+      "p95": 100.5,
+      "quality": "high",
+      "score": 630,
+      "lines": 1,
+      "boardWidth": 170,
+      "result": {
+        "x": 12,
+        "y": 393.8203125,
+        "width": 351,
+        "height": 382,
+        "top": 393.8203125,
+        "right": 363,
+        "bottom": 775.8203125,
+        "left": 12
+      },
+      "viewport": 812
+    },
+    {
+      "name": "particles-off",
+      "query": "?bb-particles=off",
+      "p50": 17,
+      "p95": 100.89999999999986,
+      "quality": "high",
+      "score": 630,
+      "lines": 1,
+      "boardWidth": 170,
+      "result": {
+        "x": 12,
+        "y": 393.8203125,
+        "width": 351,
+        "height": 382,
+        "top": 393.8203125,
+        "right": 363,
+        "bottom": 775.8203125,
+        "left": 12
+      },
+      "viewport": 812
+    },
+    {
+      "name": "adaptive-off",
+      "query": "?bb-adaptive=off",
+      "p50": 16.90000000000009,
+      "p95": 100.79999999999973,
+      "quality": "high",
+      "score": 630,
+      "lines": 1,
+      "boardWidth": 170,
+      "result": {
+        "x": 12,
+        "y": 393.8203125,
+        "width": 351,
+        "height": 382,
+        "top": 393.8203125,
+        "right": 363,
+        "bottom": 775.8203125,
+        "left": 12
+      },
+      "viewport": 812
+    }
+  ]
+}

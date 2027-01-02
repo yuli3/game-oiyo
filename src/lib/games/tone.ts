@@ -14,7 +14,15 @@ function defaultCtor(): AudioContextCtor | undefined {
   return window.AudioContext ?? scope.webkitAudioContext;
 }
 
-export function createTonePlayer(resolveCtor: () => AudioContextCtor | undefined = defaultCtor): TonePlayer {
+export interface ToneEnvelope {
+  attackSeconds: number;
+  releaseSeconds: number;
+}
+
+export function createTonePlayer(
+  resolveCtor: () => AudioContextCtor | undefined = defaultCtor,
+  envelope?: ToneEnvelope,
+): TonePlayer {
   let context: AudioContext | null = null;
   return {
     play(frequency, duration = 0.1, volume = 0.025) {
@@ -29,8 +37,18 @@ export function createTonePlayer(resolveCtor: () => AudioContextCtor | undefined
         const oscillator = context.createOscillator();
         const gain = context.createGain();
         oscillator.frequency.value = frequency;
-        gain.gain.setValueAtTime(volume, context.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + duration);
+        if (envelope) {
+          // 2027-01-02 sound audit: optional ramps remove abrupt cue edges without retuning existing games.
+          const attack = Math.min(duration / 3, Math.max(0, envelope.attackSeconds));
+          const release = Math.min(duration / 3, Math.max(0, envelope.releaseSeconds));
+          gain.gain.setValueAtTime(0, context.currentTime);
+          gain.gain.linearRampToValueAtTime(volume, context.currentTime + attack);
+          gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + duration - release);
+          gain.gain.linearRampToValueAtTime(0, context.currentTime + duration);
+        } else {
+          gain.gain.setValueAtTime(volume, context.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + duration);
+        }
         oscillator.connect(gain).connect(context.destination);
         oscillator.start();
         oscillator.stop(context.currentTime + duration);

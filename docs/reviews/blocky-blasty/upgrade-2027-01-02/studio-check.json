@@ -1,0 +1,52 @@
+{
+  "target": "http://127.0.0.1:4331/ko/blocky-blasty-play/",
+  "keys": "click:button:has-text('플레이') wait:3 1 Enter p wait:0.1",
+  "at": "2027-01-02T10:19:52.267Z",
+  "rows": [
+    {
+      "name": "boots",
+      "result": "pass",
+      "detail": "no errors"
+    },
+    {
+      "name": "blank",
+      "result": "pass",
+      "detail": "screen variance 0"
+    },
+    {
+      "name": "responds",
+      "result": "pass",
+      "detail": "state differs from a run with no input"
+    },
+    {
+      "name": "frozen",
+      "result": "pass",
+      "detail": "no change for 1.5 s after the keys: a frozen screen, or a calm one by design"
+    },
+    {
+      "name": "figures",
+      "result": "not_assessed",
+      "detail": "no ?scene=figures support"
+    },
+    {
+      "name": "sound",
+      "result": "not_assessed",
+      "detail": "no game.sfx.cues + render(name, offlineCtx) hook; check sound by hand or add the hook"
+    },
+    {
+      "name": "phone",
+      "result": "pass",
+      "detail": "375px: fits, no sideways scroll, targets 44px+ (canvas-drawn buttons: check phone.png)"
+    },
+    {
+      "name": "text",
+      "result": "fail",
+      "detail": "\"오늘의 세계 상위 20명\" off screen · \"끝낸 오늘의 판만 등록돼요. \" off screen · \"아직 검증된 기록이 없어요. \" off screen · \"오늘\" off screen"
+    },
+    {
+      "name": "emoji",
+      "result": "not_assessed",
+      "detail": "URL target: source not scanned"
+    }
+  ]
+}

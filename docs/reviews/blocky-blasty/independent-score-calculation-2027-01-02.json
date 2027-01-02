@@ -1,0 +1,103 @@
+{
+  "at": "2027-01-02T13:46:32+09:00",
+  "area": "game",
+  "item": "blocky-blasty",
+  "round": 1,
+  "maker": "codex:game-oiyo",
+  "judge": "독립검수세션",
+  "total": 65.0,
+  "verdict": "fail",
+  "hard_failed": [
+    "H-boots",
+    "H-stages"
+  ],
+  "hard_missing": [],
+  "below_min": [
+    "twist",
+    "sound-audit",
+    "assets",
+    "court",
+    "perf"
+  ],
+  "criteria": [
+    {
+      "id": "variety",
+      "w": 10,
+      "score": 70.0,
+      "note": "17-shape deterministic shuffle bag and 3 seed/cohort modes; no new escalating elements."
+    },
+    {
+      "id": "combo-rhythm",
+      "w": 10,
+      "score": 70.0,
+      "note": "Line combo multiplier, popup, cue pitch; no timing/rhythm judgment."
+    },
+    {
+      "id": "twist",
+      "w": 5,
+      "score": 40.0,
+      "note": "No surprising modern incongruity or humorous thematic twist in viewed play."
+    },
+    {
+      "id": "versus",
+      "w": 10,
+      "score": 90.0,
+      "note": "Large result score, same-seed replay URL copied, personal ghost observed. No rendered downloadable result card; received-link flow not independently completed."
+    },
+    {
+      "id": "sound-audit",
+      "w": 10,
+      "score": 40.0,
+      "note": "7 procedural core cues wired, no BGM; listening, clipping/loudness/click audit unobserved. 40 is provisional conservative judgment, not a measured audit failure."
+    },
+    {
+      "id": "feel",
+      "w": 15,
+      "score": 78.0,
+      "note": "60 real touch placements, clears and immediate retry; particles/shake/hitstop source. Physical haptics/100ms latency not measured."
+    },
+    {
+      "id": "identity",
+      "w": 10,
+      "score": 75.0,
+      "note": "Coherent sage/ivory ceramic tile and crisp Pixi board; common abstract board treatment, no keyart used in game title."
+    },
+    {
+      "id": "assets",
+      "w": 10,
+      "score": 40.0,
+      "note": "Single neutral tile texture tinted; no 4+ frame main action animation or effect sheet. Exact 40 anchor."
+    },
+    {
+      "id": "loop",
+      "w": 5,
+      "score": 90.0,
+      "note": "Title/countdown/play/result/retry, 9-move save and local PB restored. No next goal/grade; rank submission keyboard blocked."
+    },
+    {
+      "id": "hook-spread",
+      "w": 5,
+      "score": 85.0,
+      "note": "Competitive same-seed challenge visible (challenge/competition spread hook)."
+    },
+    {
+      "id": "court",
+      "w": 5,
+      "score": 40.0,
+      "note": "Independent reviewer withholds release due accessible rank blocker and craft gaps. No actual 6-juror /court run; cannot claim 4:2 or 5:1 acquittal."
+    },
+    {
+      "id": "perf",
+      "w": 5,
+      "score": 40.0,
+      "note": "Software Chrome used; game-specific mobile Lighthouse and measured <=3s first-input not recorded. Existing LH config excludes this game and uses desktop preset."
+    }
+  ],
+  "fix": [
+    "sound-audit 40점 → 올리면 최대 +6.0",
+    "assets 40점 → 올리면 최대 +6.0",
+    "feel 78점 → 올리면 최대 +3.3",
+    "variety 70점 → 올리면 최대 +3.0"
+  ],
+  "metrics": null
+}
