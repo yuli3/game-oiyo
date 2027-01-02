@@ -40,12 +40,37 @@
   },
   "latestLocalChecks": {
     "date": "2027-01-02",
-    "code": "result summary region; pause-only focus trap; current site chrome merged",
+    "code": "Result keyboard access, current site chrome, phone-audible game cues and optional tone envelope",
     "lint": 0,
     "build": 0,
     "pages": 2288,
     "globalLocalization": 1,
     "globalSeo": 1,
-    "note": "Known blog-only localization scope and unchanged Unity HTML SEO failures remain; no weakened checks."
+    "note": "Known blog-only localization scope and unchanged Unity HTML SEO failures remain; no weakened checks.",
+    "focusedSoundLogicTests": {
+      "files": 3,
+      "passed": 29,
+      "failed": 0
+    }
+  },
+  "latestBrowser": {
+    "date": "2027-01-02",
+    "passed": 22,
+    "failed": 0,
+    "runtimeErrors": [],
+    "completedDaily": {
+      "seed": 801497650,
+      "moves": 60,
+      "lines": 23,
+      "score": 5280
+    },
+    "note": "Playwright Chromium mobile emulation; isolated in-memory KV executing the real Pages API. Not production ranking; no physical iOS or Android tested."
+  },
+  "soundFix": {
+    "conditions": 21,
+    "failures": 0,
+    "tapLoudDb": -36.95,
+    "failEnergyAbove200HzPercent": 99.81,
+    "note": "Independent offline actual-code recheck; direct listening, physical speakers and overlapping cue playback unobserved."
   }
 }

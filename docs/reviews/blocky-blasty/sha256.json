@@ -1,17 +1,24 @@
 {
-  "README.md": "032bbb168f611720ea9a6b118f043cb26ff76f759d19cdb23346f93d65e19ef6",
+  "README.md": "9893147f5c5b8f3807afcf92996c6fcc807bc678d1ace5ea36eb0cfcf1fbbc9a",
+  "browser-report-2027-01-02.json": "791a9d89131c7f28379a051a358d77b3eda61add807ccb139507ddb32877c518",
   "browser-report.json": "ecd7019946780167929071154ad52525d929d171d1eaab7becbb590d9174de28",
   "gates.json": "6299c908edb9f26ff8b21b12d2d28d3c10208c6cc95489f307631ae1809c377f",
   "ghost-375.png": "f8684d899759e8efa95d8aa8d86b2af901ef79b83743da38652866f2863e7ce4",
   "independent-drag-320.png": "c80faaf4817ca3ce621a3d054f283b85e1c49fec151f2464015482799faa4afd",
   "independent-result-390.png": "e2d148f052b5746a69d8672b533070e60cb2254dcfd6bf4b1d5350fe99382b6a",
   "independent-review-2027-01-02.md": "0e59a08a9acb513adc2305815249962bbb5e6bc81842552c8403f542d356f62a",
+  "independent-score-calculation-2027-01-02.json": "f2a81dfa036a002f5e9c1ed54ccbaa792fbf065e8f511e534a298085b6db7f8c",
   "independent-scorecard-2027-01-02.json": "daa1d7ad4554b4cae99e57882b37fb13f2ff014b435942ec92b3cf2eb64c567c",
   "keyboard-fix-recheck-2027-01-02.json": "7845a5737511c063852064f3dcd67d50c65c0e8fa4b13b88062599bc608bb408",
+  "local-lighthouse-diagnostic-2027-01-02.json": "3b50ac5f2990118c9e9be6e475464e5d8ecfbe7c830131a427fcad43aa01c45b",
   "play-320.png": "cadc87b4550246c6b0b412ec00c64a0dc892503f1758529fc08ea5aa9db1c0bf",
   "play-375.png": "047dc87cd8cae4d57969794573b5e63075cf3cc359e327f11e4b42e0e6ce0b48",
   "playthrough.webm": "34b3ef1d0658bd9609b41414fe9c12294ecc3b078b959ad1b0251ae680e7fdc0",
   "preview-http-2027-01-02.json": "c772e4105d93e3cc3c0d154f6d578356574ff05304e65888bb74bc2869d8c5c2",
   "scoped-seo.json": "487dbd545d897483eb1ab64175023818e9339a7c4736686e8a936bb46a891f9f",
-  "validation-summary.json": "5a8bf031c0483ae49ce9ad5fbf503b4dffd53a60ff1b6064b6491250b2fa8e4e"
+  "sound-fix-recheck-2027-01-02.md": "ef4eb014a65a699f30104960c8615bfeaf2babb2ef327f89fbc2d87fbbd7393e",
+  "sound-fixed-measurements-2027-01-02.json": "642184f548399379c4a792038ca7fda9e8298a83b7ebaf31186da8a96901578d",
+  "sound-original-audit-2027-01-02.md": "40e2dd190c81ae80ac218bdc25266e7ef9830e563ce6a4bc95f6a143aa657098",
+  "sound-original-measurements-2027-01-02.json": "52c14f0be859d9a2388085f2867d6ee330b34c7efcc7a0ede8f624bc7a9afa89",
+  "validation-summary.json": "06d1f77451b10f643d7b966ca0c7dcb7d05587be86cec33e31f1a997de98de95"
 }

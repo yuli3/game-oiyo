@@ -35,12 +35,12 @@ import {
 import { checkNickname } from "../../lib/games/long-short-board";
 import {
   createCuePlayer,
-  CORE_CUES,
   readMutedPref,
   writeMutedPref,
   type CuePlayer,
   type CoreCue,
 } from "../../lib/games/game-audio";
+import { BB_CUES, createBBTonePlayer } from "../../lib/games/blocky-blasty-audio";
 import {
   createHaptics,
   readHapticsEnabled,
@@ -175,7 +175,8 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
     const mute = readMutedPref(MUTED);
     setMuted(mute);
     audio.current = createCuePlayer({
-      cues: CORE_CUES,
+      cues: BB_CUES,
+      player: createBBTonePlayer(),
       muted: mute,
       juice: false,
     });
