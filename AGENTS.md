@@ -30,6 +30,7 @@
 
 - 세 게임 단계별 자동 플레이 표: `/Volumes/Samsung9100Pro1TB/coding/_codex-queue/heavy-slot.sh node --import tsx scripts/autoplay-difficulty.ts` (결과: `docs/reviews/autoplay-difficulty/`, 단계당 기본 100회, `AUTOPLAY_SAMPLES`로 조절).
 
+- 목록 화면과 공통 부품은 company-brain `projects/oiyo-ecosystem/design/apple-design-system.md`를 따른다(세운 2027-01-02). 색은 `src/styles/oiyo-theme.css`의 값만 쓰고 그 파일은 손으로 고치지 않는다(`npm run audit:theme`). 도트 글꼴 제목, 굵은 테두리, 게임 속 색은 예외다. 카드 안에 카드 금지.
 - **shadcn lint(2026-10-06 세운 결정, 모든 에이전트 공통)**: 규칙의 정본은 `eslint.config.mjs`이고 기계가 강제한다. `npm ci`를 하면 `.githooks/pre-commit`이 켜져 커밋할 때 바뀐 `src` 파일을 검사하고, CI `lint:shadcn`이 다시 막는다. 위반은 테마 토큰·컴포넌트 variant로 고친다. 기준선(`eslint-suppressions.json`)을 `--suppress-*`로 늘리거나 `OIYO_SKIP_HOOKS=1`로 훅을 건너뛰어 통과시키지 않는다. 기존 위반을 고쳤으면 `npm run lint:shadcn:prune`.
 - 기본: `npm run type-check`, `npm run test -- --run`, `npm run validate:i18n`, `npm run build`, 이후 `npm run audit:localization`·`npm run audit:seo`.
 - 기록 변경은 records.test.ts의 저장·일자 중복·누락일·게임 격리 계약을 반드시 통과시킨다.

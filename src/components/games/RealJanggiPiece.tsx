@@ -77,7 +77,7 @@ function drawPiece(ctx: CanvasRenderingContext2D, n: number, glyph: string, side
   }
   ctx.restore();
   // The cut character: a light lower-right lip, then the painted groove.
-  ctx.font = `700 ${Math.round(r * 1.12)}px "Gowun Batang", "Noto Serif KR", "Noto Serif CJK KR", "Apple SD Gothic Neo", Batang, serif`;
+  ctx.font = `700 ${Math.round(r * 1.12)}px "Gowun Batang", "Noto Serif KR", "Noto Serif CJK KR", "Apple SD Gothic Neo", Batang, serif`; // oiyo-theme-ok: 말 글씨
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   const m = ctx.measureText(glyph);

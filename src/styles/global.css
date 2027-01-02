@@ -2,21 +2,13 @@
 @plugin "@tailwindcss/typography";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/inter";
+@import "./oiyo-theme.css";
 @import "./bell-warden.css";
 
-/* 한글 본문 서체. `@fontsource-variable/inter` 에는 한글 글리프가 없어서
-   지금까지 한글은 OS 폴백으로 렌더됐다 — Mac 은 Apple SD Gothic Neo, Windows 는
-   맑은 고딕. 본문의 대부분이 한글인데 아무도 고르지 않은 얼굴이었다.
-
-   KS X 1001 완성형 2,350자로 자른 191KB 서브셋(원본 8.2MB). 콘텐츠가 늘어도
-   재생성이 필요 없다. 재생성은 `bash scripts/build-korean-subset.sh`.
-
-   이 서체에는 한자·가나 글리프가 없다. ja·zh 로케일은 지금과 같이 OS 폴백으로
-   렌더된다 — ko 만 개선된다. */
+/* 게임 그림에만 쓰는 명조(장기 말, 풍경 게임의 제목). 사이트 글꼴은 시스템 글꼴이다. */
 @font-face {
-  font-family: 'Gowun Batang';
-  src: url('/fonts/GowunBatang-ks-400.woff2') format('woff2');
+  font-family: 'Gowun Batang'; /* oiyo-theme-ok */
+  src: url('/fonts/GowunBatang-ks-400.woff2') format('woff2'); /* oiyo-theme-ok */
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -24,7 +16,7 @@
 
 
 /* 2026-11-24 패밀리 테마 A안: 게임 제목만 도트 글꼴. 갈무리11 Bold(OFL-1.1,
-   github.com/quiple/galmuri) — 한글 전체 + 라틴, 166KB. 본문은 고딕(Inter + OS 한글). */
+   github.com/quiple/galmuri) — 한글 전체 + 라틴, 166KB. 본문은 시스템 글꼴. */
 @font-face {
   font-family: 'Galmuri11';
   src: url('/fonts/Galmuri11-Bold.woff2') format('woff2');
@@ -175,7 +167,7 @@
   --color-orbit-void: #05070a;
   --color-orbit-panel: #10151b;
   --color-orbit-line: #34414c;
-  --color-orbit-ink: #f3eee2;
+  --color-orbit-ink: #f3eee2; /* 게임 속 색 oiyo-theme-ok */
   --color-orbit-dim: #aab4ba;
   --color-orbit-teal: #3be3cc;
   --color-orbit-amber: #ffae42;
@@ -213,12 +205,10 @@
   --default-transition-duration: 100ms;
   --tw-duration: 100ms;
 
-  --font-sans: 'Inter Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
-  --font-pixel: 'Galmuri11', 'Inter Variable', system-ui, sans-serif;
-  /* 2026-11-24 패밀리 테마 A안: 게임은 본문을 고딕(font-sans)으로, 제목을 도트(font-pixel)로
-     바꿨다. 명조(font-serif)는 남겨 두지만 기본 서체가 아니다. 라틴 Inter + 한글 OS 고딕은
-     둘 다 산세리프라 숫자가 튀지 않는다. */
-  --font-serif: 'Gowun Batang', Georgia, serif;
+  --font-sans: var(--oiyo-font);
+  --font-pixel: 'Galmuri11', system-ui, sans-serif;
+  /* 제목은 도트(font-pixel), 본문은 시스템 글꼴(font-sans). 명조는 게임 그림 안에서만 쓴다. */
+  --font-serif: 'Gowun Batang', Georgia, serif; /* oiyo-theme-ok */
   --radius: 0.625rem;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -234,6 +224,9 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-on-dark-accent: var(--on-dark-accent);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -265,7 +258,7 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-heading: var(--font-serif);
+  --font-heading: var(--font-sans);
   /* Village map tiles. A board needs five grounds that read apart at a glance, which the
      UI palette does not have, so they are named here once instead of being written as
      hex values in the component (shadcn lint, 2026-10-06). */
@@ -305,21 +298,29 @@
 }
 
 :root {
-  /* DESIGN.md canonical olive + green system */
-  --background:            oklch(0.951 0.011 123.5);
-  --foreground:            oklch(0.207 0.020 138.8);
-  --card:                  oklch(0.985 0.007 124.4);
-  --card-foreground:       oklch(0.207 0.020 138.8);
-  --popover:               oklch(0.985 0.007 124.4);
-  --popover-foreground:    oklch(0.207 0.020 138.8);
-  --primary:               oklch(0.470 0.095 133.2);
-  --primary-foreground:    oklch(0.986 0.031 120.757);
-  --secondary:             oklch(0.967 0.001 286.375);
-  --secondary-foreground:  oklch(0.210 0.006 285.885);
-  --muted:                 oklch(0.926 0.020 125.8);
-  --muted-foreground:      oklch(0.520 0.028 132.3);
-  --accent:                oklch(0.915 0.038 125.2);
-  --accent-foreground:     oklch(0.228 0.013 107.4);
+  /* 2027-01-02 세운: 모든 사이트가 같은 애플 디자인 + 남보라 강조색.
+     값은 ./oiyo-theme.css(company-brain design/apple-design-tokens.json 생성물)에서만 바꾼다. */
+  --background: var(--oiyo-bg);
+  --foreground: var(--oiyo-ink);
+  --card: var(--oiyo-surface);
+  --card-foreground: var(--oiyo-ink);
+  --popover: var(--oiyo-bg);
+  --popover-foreground: var(--oiyo-ink);
+  --primary: var(--oiyo-accent);
+  --primary-strong: var(--oiyo-accent-strong);
+  --primary-foreground: var(--oiyo-on-accent);
+  --secondary: var(--oiyo-surface-strong);
+  --secondary-foreground: var(--oiyo-ink);
+  --muted: var(--oiyo-surface-strong);
+  --muted-foreground: var(--oiyo-muted);
+  --accent: var(--oiyo-surface-strong);
+  --accent-foreground: var(--oiyo-ink);
+  --surface-subtle: var(--oiyo-surface);
+  --border: var(--oiyo-border);
+  --input: var(--oiyo-border);
+  --ring: var(--oiyo-accent);
+  --site: var(--oiyo-accent);
+  --on-dark-accent: var(--oiyo-accent-on-dark);
   --destructive:           oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0.018 20);
   /* Semantic status tokens (hue-preserving for finance/health categories) */
@@ -329,9 +330,6 @@
   --warning-foreground:    oklch(0.268 0.052 75);
   --info:                  oklch(0.588 0.156 252);
   --info-foreground:       oklch(0.985 0.020 252);
-  --border:                oklch(0.857 0.030 126.0);
-  --input:                 oklch(0.857 0.030 126.0);
-  --ring:                  oklch(0.640 0.055 130.0);
   /* Categorical palette — distinct hues, harmonized lightness/chroma.
      chart-1 stays green (Wordle correct tile, Reversi/Snake/Hearts board). */
   --chart-1:               oklch(0.640 0.170 145);
@@ -339,24 +337,15 @@
   --chart-3:               oklch(0.760 0.150 78);
   --chart-4:               oklch(0.600 0.160 300);
   --chart-5:               oklch(0.635 0.190 32);
-  --sidebar:               oklch(0.988 0.003 106.5);
-  --sidebar-foreground:    oklch(0.153 0.006 107.1);
-  --sidebar-primary:       oklch(0.648 0.200 131.684);
-  --sidebar-primary-foreground: oklch(0.986 0.031 120.757);
-  --sidebar-accent:        oklch(0.966 0.005 106.5);
-  --sidebar-accent-foreground:  oklch(0.228 0.013 107.4);
-  --sidebar-border:        oklch(0.930 0.007 106.5);
-  --sidebar-ring:          oklch(0.737 0.021 106.9);
+  --sidebar:               var(--oiyo-surface);
+  --sidebar-foreground:    var(--oiyo-ink);
+  --sidebar-primary:       var(--oiyo-accent);
+  --sidebar-primary-foreground: var(--oiyo-on-accent);
+  --sidebar-accent:        var(--oiyo-surface-strong);
+  --sidebar-accent-foreground:  var(--oiyo-ink);
+  --sidebar-border:        var(--oiyo-border);
+  --sidebar-ring:          var(--oiyo-accent);
   --radius: 0.625rem;
-}
-
-/* 패밀리 테마 A안(2026-11-24, 세운 선택) — 지면·글자는 위 공통 원본 그대로,
-   사이트 색 하나만 바꾼다. game 은 감빛(40°): 지면 대비 4.72:1, 그 위 밝은 글자 5.25:1.
-   색 감사(audit-color-tokens)는 위 :root 의 첫 값을 원본과 비교하므로 이 블록은
-   사이트 색 덮어쓰기로만 쓴다. 다른 토큰을 여기 추가하지 않는다. */
-:root {
-  --primary:        oklch(0.540 0.160 40);
-  --ring:           oklch(0.660 0.120 40);
 }
 
 
@@ -435,7 +424,7 @@
 }
 
 .prose blockquote {
-  @apply border-l-4 border-primary bg-primary/5 px-8 py-4 rounded-r-2xl font-serif text-xl italic tracking-tight text-primary;
+  @apply border-l-4 border-primary bg-primary/5 px-8 py-4 rounded-r-2xl text-xl italic tracking-tight text-primary;
 }
 
 .prose p {
@@ -1067,16 +1056,6 @@ main .game-board-fit { max-width: none; }
 @media (prefers-reduced-motion: reduce){[data-site-header]{transition:none}}
 @media (max-width: 767px){[data-under-header]{transition:top .22s ease-out}html[data-hdr-hidden] [data-under-header]{top:0}}
 
-/* 2026-12-01 세운: 배경도 사이트마다. 공통 녹색 지면 대신 사이트 색(감빛, 50°) 쪽으로 아주 옅게 물들인 지면. 밝기는 그대로라 글자 대비(15:1)는 같다. 색 감사는 첫 :root만 원본과 비교한다. */
-:root {
-  --background: oklch(0.951 0.018 50);
-  --card: oklch(0.986 0.008 50);
-  --popover: oklch(0.986 0.008 50);
-  --muted: oklch(0.926 0.029 50);
-  --accent: oklch(0.915 0.04 50);
-  --border: oklch(0.857 0.04 50);
-  --input: oklch(0.857 0.04 50);
-}
 
 /* 2026-12-15 광고 자리 정리: 하단 앵커 광고가 떠 있는 동안 본문·고정 버튼을 그 높이만큼 비켜 준다.
    html[data-ad-anchor]와 --ad-anchor-h는 AdAnchorGuard가 단다. 광고 요소는 건드리지 않는다. */
