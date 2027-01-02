@@ -1,4 +1,6 @@
 ---
+import OiyoPublicLinks from "../components/OiyoPublicLinks.astro";
+import "../styles/public-brand.css";
 import SEO from "../components/SEO.astro";
 import ManualAds from "../components/ads/ManualAds.astro";
 import AdAnchorGuard from "../components/ads/AdAnchorGuard.astro";
@@ -162,7 +164,7 @@ const currentLangItem = langItems.find((li) => li.code === locale) ?? langItems[
     <!-- ── Header ──────────────────────────────────────────────────────────── -->
     <header data-site-header
       role="banner"
-      class="sticky top-0 z-50 w-full border-b bg-background"
+      data-oiyo-chrome class="sticky top-0 z-50 w-full border-b bg-background"
     >
       <div class="container flex h-16 items-center justify-between px-4">
 
@@ -437,13 +439,14 @@ document.addEventListener('focusin',function(e){if(e.target&&e.target.closest&&e
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
     </button>
 
-    <footer class="border-t border-border bg-muted/25 py-10 text-left">
+    <footer data-oiyo-chrome class="border-t border-border bg-muted/25 py-10 text-left">
       <div class="container grid gap-8 px-4 sm:grid-cols-2 lg:grid-cols-[0.8fr_1fr_2fr]">
         <section><p class="mb-3 text-sm font-black">OIYO <span class="font-semibold lowercase text-primary">game</span></p><nav aria-label={labels.arcade} class="grid gap-2 text-sm text-muted-foreground"><a href={`/${locale}/`} class="hover:text-primary">{labels.arcade}</a><a href={`/${locale}/achievements/`} class="hover:text-primary">{navItems[1].label}</a><a href={`/${locale}/chess/`} class="hover:text-primary">Chess</a><a href={`/${locale}/sudoku/`} class="hover:text-primary">Sudoku</a></nav></section>
         <section><p class="mb-3 text-xs font-bold uppercase tracking-widest">{labels.info}</p><nav aria-label={labels.info} class="grid gap-2 text-sm text-muted-foreground"><a href="/sitemap-index.xml" class="hover:text-primary">{labels.sitemap}</a><a href={`https://blog.oiyo.net/${locale}/privacy/`} class="hover:text-primary">{t.legal.privacy.title}</a><a href={`https://blog.oiyo.net/${locale}/terms/`} class="hover:text-primary">{t.legal.terms.title}</a><a href={`https://blog.oiyo.net/${locale}/license/`} class="hover:text-primary">{labels.license}</a><a href="https://paypal.me/chosean" class="hover:text-primary">{labels.support}</a><a href="https://ko-fi.com/tqqq3" target="_blank" rel="noopener noreferrer" class="hover:text-primary">Ko-fi</a><button type="button" class="cursor-pointer text-left font-semibold text-primary hover:underline" data-pwa-footer-install hidden>{labels.install}</button></nav></section>
         <section><p class="mb-3 text-xs font-bold uppercase tracking-widest">{labels.family}</p><nav aria-label={labels.family} class="grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-3">{FAMILY.map((f) => (<a href={familyHref(f, "footer")} class="group text-sm font-semibold hover:text-primary">{f.name}<span class="block text-xs font-normal text-muted-foreground">{f.tag[locale as keyof typeof f.tag] ?? f.tag.en}</span></a>))}</nav></section>
       </div>
-      <div class="container mt-8 flex justify-between border-t border-border px-4 pt-5 text-xs text-muted-foreground"><span>© {new Date().getFullYear()} Oiyo Tech · <a href={`https://blog.oiyo.net/${locale}/license/`} class="hover:text-primary">{labels.license}</a></span><nav aria-label="OIYO 공식 채널" class="flex flex-wrap items-center gap-x-4 gap-y-1"><a href="https://www.youtube.com/channel/UCPce2JW_e3dJlsPinikQB8Q" target="_blank" rel="me noopener" class="hover:text-primary">YouTube</a><a href="https://www.instagram.com/oiyo_net/" target="_blank" rel="me noopener" class="hover:text-primary">Instagram</a><a href="https://x.com/oiyo_net" target="_blank" rel="me noopener" class="hover:text-primary">X</a><a href="mailto:support@oiyo.net">support@oiyo.net</a></nav></div>
+      <div class="container mt-8 flex justify-between border-t border-border px-4 pt-5 text-xs text-muted-foreground"><span>© {new Date().getFullYear()} OIYO · <a href={`https://blog.oiyo.net/${locale}/license/`} class="hover:text-primary">{labels.license}</a></span></div>
+    <OiyoPublicLinks locale={locale} />
     </footer>
 
     <!-- PWA: service worker, offline warm-up, install offer (home page only) -->

@@ -191,6 +191,15 @@
   --color-greenhouse-lamp: #f5c45e;
   --color-greenhouse-bloom: #f29bb8;
   --color-greenhouse-scorch: #ef6a43;
+  /* Quake Wave Simulator (2026-12-29): seismic observatory navy, P-wave cyan, S-wave amber-orange, severe crimson. */
+  --color-quake-void: #07101f;
+  --color-quake-panel: #0c192d;
+  --color-quake-ink: #f1f5f9;
+  --color-quake-dim: #94a3b8;
+  --color-quake-p: #38d9f5;
+  --color-quake-s: #f26430;
+  --color-quake-warn: #f4b942;
+  --color-quake-severe: #dc2646;
   /* One-Room Spaceship: olive enamel cabin with brass fittings, the home planet in the window (2026-12-14). Kept
      equal to OLIVE_CABIN in src/lib/games/one-room-spaceship.ts by one-room-spaceship.test.ts. */
   --color-ship-void: #0b120f;
@@ -202,15 +211,6 @@
   --color-ship-alarm: #e2603f;
   --color-ship-flare: #ff9f7f;
   --color-ship-coolant: #7cc8c2;
-  /* Quake Wave Simulator (2026-12-29): seismic observatory navy, P-wave cyan, S-wave amber-orange, severe crimson. */
-  --color-quake-void: #07101f;
-  --color-quake-panel: #0c192d;
-  --color-quake-ink: #f1f5f9;
-  --color-quake-dim: #94a3b8;
-  --color-quake-p: #38d9f5;
-  --color-quake-s: #f26430;
-  --color-quake-warn: #f4b942;
-  --color-quake-severe: #dc2646;
   /* Flatten all shadows */
   --shadow-sm: none;
   --shadow: none;
