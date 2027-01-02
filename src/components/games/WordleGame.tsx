@@ -31,12 +31,8 @@ import { DailyPuzzleCalendarModal } from "../ui/game/DailyPuzzleCalendarModal";
 import { recordDailyPuzzleClear, getTodayDateStr } from "../../lib/games/daily-calendar";
 import { Calendar } from "lucide-react";
 import { Spinner } from "../ui/spinner";
-import {
-  CORE_CUES,
-  createCuePlayer,
-  type CoreCue,
-  type CuePlayer,
-} from "../../lib/games/game-audio";
+import { createWordleSfx, type WordleCue } from "../../lib/games/wordle-sfx";
+import { fireJuice } from "../../lib/games/juice-auto";
 import { createHaptics } from "../../lib/games/haptics";
 import { celebrate } from "../../lib/games/celebration";
 import { WORDLE_SPRITES, WORDLE_GAME_UI_SPRITES } from "../../lib/games/sprites";
@@ -290,9 +286,9 @@ const markSymbol: Record<WordleMark, string> = {
 };
 
 const markClass: Record<WordleMark, string> = {
-  correct: "border-chart-2 bg-chart-2 text-primary-foreground font-black",
-  present: "border-chart-4 bg-chart-4 text-foreground font-black",
-  absent: "border-muted bg-muted text-muted-foreground",
+  correct: "border-wordle-correct bg-wordle-correct text-wordle-correct-ink font-black",
+  present: "border-wordle-present bg-wordle-present text-wordle-present-ink font-black",
+  absent: "border-wordle-absent bg-wordle-absent text-wordle-absent-ink",
 };
 
 export default function WordleGame({ locale = "en" }: { locale?: string }) {
@@ -357,7 +353,7 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
 
   const elapsedBase = useRef(0);
   const startedAt = useRef<number | null>(null);
-  const cuesRef = useRef<CuePlayer<CoreCue> | null>(null);
+  const cuesRef = useRef<ReturnType<typeof createWordleSfx> | null>(null);
   const hapticsRef = useRef(createHaptics());
   const recorded = useRef(false);
   const analyticsStarted = useRef(false);
@@ -370,22 +366,30 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
       : "";
 
   const cue = useCallback(
-    (kind: CoreCue) => {
-      if (muted || reduced) return;
+    (kind: WordleCue) => {
+      // Keep the old invalid/loss response when changing sound players; reduced motion is handled by fireJuice. 2026-12-30 W1.
+      if (kind === "invalid" || kind === "lose") fireJuice("fail", containerRef.current);
+      if (muted) return;
       try {
-        cuesRef.current ??= createCuePlayer({ cues: CORE_CUES });
-        void cuesRef.current.play(kind);
+        cuesRef.current ??= createWordleSfx();
+        cuesRef.current.play(kind);
       } catch {
         /* audio blocked */
       }
     },
-    [muted, reduced]
+    [muted, containerRef]
   );
+
+  useEffect(() => {
+    cuesRef.current?.setMuted(muted || phase === "paused" || phase === "title" || phase === "countdown");
+  }, [muted, phase]);
+
+  useEffect(() => () => { cuesRef.current?.close(); }, []);
 
   // Procedural Zen BGM Controller
   useEffect(() => {
     const bgm = getGlobalBgmController("zen");
-    if (phase === "play" && !muted && !reduced) {
+    if (phase === "play" && !muted) {
       bgm.start();
     } else {
       bgm.stop();
@@ -393,7 +397,7 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
     return () => {
       bgm.stop();
     };
-  }, [phase, muted, reduced]);
+  }, [phase, muted]);
 
   const track = useCallback(
     (
@@ -621,7 +625,7 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
           ? t.invalid
           : t.hardFail
       );
-      cue("fail");
+      cue("invalid");
       hapticsRef.current.fire("fail");
       return;
     }
@@ -638,15 +642,16 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
     if (next.status === "won") {
       cue("win");
       hapticsRef.current.fire("win");
-      getGlobalBgmController().duck(0.1, 800);
+      // duck takes (durationMs, factor): reversing them boosts the mix instead of lowering it. 2026-12-30 audio audit.
+      getGlobalBgmController().duck(800, 0.1);
       if (containerRef.current) celebrate(containerRef.current, { preset: "tiles" });
     } else if (next.status === "lost") {
-      cue("fail");
+      cue("lose");
       hapticsRef.current.fire("fail");
     } else {
-      cue("place");
+      cue("submit");
       hapticsRef.current.fire("place");
-      getGlobalBgmController().duck(0.4, 250);
+      getGlobalBgmController().duck(250, 0.4);
     }
   }, [game, phase, target, valid, hard, t, track, cue, containerRef]);
 
@@ -662,7 +667,7 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
       if (next !== game) {
         setGame(next);
         setError("");
-        cue("tap");
+        cue(normalized === "BACKSPACE" ? "erase" : "input");
         hapticsRef.current.fire("tap");
       }
     },
@@ -671,8 +676,14 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
       if (phase !== "play") return;
+      if (isCalendarOpen || containerRef.current?.dataset.gameKeyboardBlocked === "true") return;
+      if (containerRef.current?.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="menu"], [role="dialog"]')) return;
+      // Enter activates focused controls, including virtual keys, for keyboard navigation. 2026-12-30 W1.
+      if (event.key === "Enter" && target?.closest('button, a[href], [role="button"]')) return;
       const value =
         event.key === "Enter"
           ? "ENTER"
@@ -686,7 +697,7 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [key, phase]);
+  }, [key, phase, isCalendarOpen, containerRef]);
 
   const evidence = useMemo(() => {
     const order = { absent: 1, present: 2, correct: 3 };
@@ -859,6 +870,7 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
           : undefined
       }
       controlsHint={t.hint}
+      letterShortcuts={false}
       extraHeaderActions={
         <div className="flex items-center gap-1.5">
           {challengerTries !== undefined && (
@@ -1030,22 +1042,35 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
                   <button
                     key={k}
                     type="button"
+                    data-wordle-key={k}
+                    data-wordle-mark={mark ?? "unused"}
                     onClick={() => key(k)}
                     disabled={phase !== "play" || game.status !== "playing"}
-                    aria-label={k === "⌫" ? "Backspace" : k}
-                    className={`h-11 sm:h-12 min-w-0 rounded-lg border border-border text-xs font-black transition-colors ${
+                    aria-label={mark ? `${k}: ${t[mark]}` : k === "⌫" ? "Backspace" : k}
+                    className={`flex h-11 sm:h-12 min-w-0 flex-col items-center justify-center rounded-lg border border-border text-xs font-black transition-colors ${
                       k.length > 1 ? "flex-[1.5]" : "flex-1"
                     } ${
                       mark
                         ? markClass[mark]
-                        : "bg-muted/70 text-foreground hover:bg-muted active:bg-primary active:text-primary-foreground"
+                        : "bg-wordle-unused text-wordle-unused-ink hover:bg-muted active:bg-primary active:text-primary-foreground"
                     } disabled:opacity-50`}
                   >
                     {k}
+                    {k.length === 1 && k !== "⌫" && (
+                      <span className="h-3 text-xs leading-none" aria-hidden="true">{mark ? markSymbol[mark] : ""}</span>
+                    )}
                   </button>
                 );
               })}
             </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs" aria-label={t.hint}>
+          {(["correct", "present", "absent"] as const).map((mark) => (
+            <span key={mark} className="inline-flex items-center gap-1">
+              <span className={`inline-flex size-5 items-center justify-center rounded border ${markClass[mark]}`} aria-hidden="true">{markSymbol[mark]}</span>
+              <span>{t[mark]}</span>
+            </span>
           ))}
         </div>
       </div>

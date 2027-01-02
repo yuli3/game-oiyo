@@ -37,6 +37,15 @@
 @custom-variant short (@media (max-height: 480px));
 
 @theme inline {
+  /* Wordle state is information, so chart palette changes must not change its meaning. 2026-12-30, W1 PRD. */
+  --color-wordle-correct: #3a7d44;
+  --color-wordle-correct-ink: #ffffff;
+  --color-wordle-present: #e2b544;
+  --color-wordle-present-ink: #1f2937;
+  --color-wordle-absent: #59606b;
+  --color-wordle-absent-ink: #ffffff;
+  --color-wordle-unused: #ffffff;
+  --color-wordle-unused-ink: #1f2937;
   /* Chess board frame (walnut), matches the canvas frame in ChessBoardCanvas.tsx. 2026-12-07 */
   --color-chess-frame: #3b2618;
   --color-gomoku-wood: #dcb468;
