@@ -1,0 +1,33 @@
+{
+  "environment": "Three Ego lite375x812 local gzip runs; cache disabled,150ms RTT,1.6Mbps down/0.54Mbps up,CPU4x. Actual React mode-change reaction only, not first placed block or physical-phone certification.",
+  "trials": [
+    {
+      "hydratedObserved": 2900.900000035763,
+      "response": 2985.5,
+      "expectedNote": true,
+      "image": "http://127.0.0.1:4331/assets/sprites/blocky-blasty/keyart-phone-v3.webp",
+      "imageBytes": 27226,
+      "atlasFetched": false,
+      "navigationDuration": 2748.100000023842
+    },
+    {
+      "hydratedObserved": 2798.300000011921,
+      "response": 2869.900000035763,
+      "expectedNote": true,
+      "image": "http://127.0.0.1:4331/assets/sprites/blocky-blasty/keyart-phone-v3.webp",
+      "imageBytes": 27226,
+      "atlasFetched": false,
+      "navigationDuration": 2701.900000035763
+    },
+    {
+      "hydratedObserved": 2784.2999999523163,
+      "response": 2844.399999976158,
+      "expectedNote": true,
+      "image": "http://127.0.0.1:4331/assets/sprites/blocky-blasty/keyart-phone-v3.webp",
+      "imageBytes": 27226,
+      "atlasFetched": false,
+      "navigationDuration": 2692.399999976158
+    }
+  ],
+  "allUnder3000": true
+}

@@ -24,6 +24,19 @@
       "prompt": "Original overhead ivory handmade ceramic tray, sage rim, pale empty center, upper-left soft light; tiny tired ceramic office robot with coffee and blank receipt printer at upper right, no letters or source-game references.",
       "size": "768x768",
       "processing": "Sharp WebP quality88; resize only."
+    },
+    "robot-reactions-v3.webp": {
+      "source": "exec-ef8b2bc7-5c39-4c97-8d33-a96531428ee6.png",
+      "tool": "built-in image_gen",
+      "prompt": "Production game sprite sheet, exactly 4 columns by 3 rows, 1024x768 intended canvas, transparent background. Use the reference ONLY as character/style reference: the small ivory ceramic office robot at the top-right. Create that SAME ORIGINAL OIYO ceramic robot with rounded rectangular ivory ceramic head, tiny amber antenna, muted sage torso, small oval sleepy eyes, ceramic hands. Do not reproduce the tray, cup, printer, background, text, borders or labels. Each of 12 equal 256x256 cells contains one COMPLETE waist-up robot centered at identical scale and identical anchor, comfortably inset with transparent padding. Each cell is a separate actual pose drawing, NOT a stretched/rotated copy. Warm soft upper-left light, fine ceramic glaze grain, muted ivory/sage/gold, clean readable silhouettes at small size. Row 1 frames left to right: relaxed idle, eyes half-close, eyes fully blink, eyes reopen with slight head nod. Row 2 frames left to right: surprise at cleared desk, arms lift joyfully, both hands celebrate above shoulders with delighted face, arms settle in proud pose. Row 3 frames left to right: startled by blocked move, brows/eyes worried, shoulders slump and palms turn up, gentle determined recovery. Keep anatomy, face, outfit, lighting and proportions consistent across all 12 frames. Transparent means actual alpha; no checkerboard or colored matte. No lettering or numerical frame labels. This is a new animation atlas, not an edit removing anything from the reference.",
+      "frames": 12,
+      "size": "512x384",
+      "processing": "Sharp WebP quality82; resize only; generated alpha retained.128px cells exceed2x the40px gameplay actor."
+    },
+    "keyart-phone-v3.webp": {
+      "source": "keyart.webp (same original image_gen art)",
+      "size": "800x420",
+      "processing": "Sharp resize/WebP quality80 only; responsive srcset retains1200px original on larger/high-DPR displays."
     }
   }
 }

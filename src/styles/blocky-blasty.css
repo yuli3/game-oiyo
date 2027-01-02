@@ -100,7 +100,7 @@
 
 [data-bb-game] h3 { font-family: "Gowun Batang", ui-serif, serif; }
 [data-bb-office-bot] { float: right; width: 96px; height: 96px; overflow: hidden; margin: 0 0 12px 12px; border-radius: 12px; }
-[data-bb-office-bot] img { width: 384px; height: 384px; max-width: none; transform: translateX(-288px); }
+
 /* Results retain a small real board preview so the next action stays within a phone screen. */
 [data-bb-journey][data-bb-game][data-immersive="true"][data-phase="result"] [data-bb-play-area] { max-width: 170px; margin-inline: auto; }
 
@@ -116,3 +116,21 @@
 /* 2027-01-02: installed fonts keep the dedicated phone player usable before webfonts arrive. */
 body[data-bb-player] { --font-sans: "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; --font-pixel: var(--font-sans); font-family: var(--font-sans); }
 body[data-bb-player] [data-bb-game] > header h2, body[data-bb-player] [data-bb-game] h3 { font-family: Georgia, "Apple SD Gothic Neo", "Malgun Gothic", serif; }
+
+/* 2027-01-02: twelve original pose drawings, four per state; no translated single-image puppet. */
+[data-bb-actor] { display: inline-block; flex: none; width: 40px; height: 40px; background: url('/assets/sprites/blocky-blasty/robot-reactions-v3.webp') 0 0 / 400% 300% no-repeat; animation: bb-actor-idle 3.2s steps(1, end) infinite; }
+[data-bb-actor][data-portrait="true"] { width: 96px; height: 96px; }
+[data-bb-actor][data-mood="clear"] { background-position-y: 50%; animation: bb-actor-react 1.2s steps(1, end) both; }
+[data-bb-actor][data-mood="fail"] { background-position-y: 100%; animation: bb-actor-react 1.2s steps(1, end) both; }
+[data-bb-actor][data-paused="true"] { animation-play-state: paused; }
+@keyframes bb-actor-idle { 0%,75% { background-position-x: 0%; } 80% { background-position-x: 33.333333%; } 85% { background-position-x: 66.666667%; } 90%,100% { background-position-x: 100%; } }
+@keyframes bb-actor-react { 0%,24.99% { background-position-x: 0%; } 25%,49.99% { background-position-x: 33.333333%; } 50%,74.99% { background-position-x: 66.666667%; } 75%,100% { background-position-x: 100%; } }
+@media (prefers-reduced-motion: reduce) { [data-bb-actor] { animation: none !important; background-position-x: 0%; } }
+
+/* 2027-01-03 measured320x568: retain the next action above the fold with a height-aware result thumbnail. */
+@media (max-height: 680px) {
+  [data-bb-journey][data-bb-game][data-immersive="true"][data-phase="result"] [data-bb-play-area] { max-width: clamp(40px, calc((100dvh - 445px) * 0.7877), 170px); }
+}
+@media (max-height: 520px) {
+  [data-bb-journey][data-phase="result"] [data-bbj-stats], [data-bb-journey][data-phase="result"] [data-bbj-hint] { display: none; }
+}

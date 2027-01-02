@@ -1,0 +1,64 @@
+{
+  "environment": "Real gzip static build/isolated API, Ego lite375x812/DPR2; no ranking POST",
+  "checks": [
+    {
+      "idle": {
+        "mood": "idle",
+        "reaction": 0,
+        "row": "0px",
+        "frame": "0%",
+        "animation": "bb-actor-idle",
+        "width": 40
+      }
+    },
+    {
+      "failed": {
+        "mood": "fail",
+        "reaction": 1,
+        "row": "100%",
+        "frame": "0%",
+        "animation": "bb-actor-react",
+        "width": 40
+      },
+      "score": 0
+    },
+    {
+      "repeatedWithin1200ms": {
+        "mood": "fail",
+        "reaction": 2,
+        "row": "100%",
+        "frame": "0%",
+        "animation": "bb-actor-react",
+        "width": 40
+      }
+    },
+    {
+      "clear": {
+        "mood": "clear",
+        "reaction": 3,
+        "row": "50%",
+        "frame": "0%",
+        "animation": "bb-actor-react",
+        "width": 40
+      },
+      "score": 630
+    }
+  ],
+  "title": {
+    "actors": 0,
+    "atlasFetched": false
+  },
+  "clearFrames": [
+    "0%",
+    "33.3333%",
+    "66.6667%",
+    "100%"
+  ],
+  "layout": {
+    "width": 375,
+    "overflow": false,
+    "thumbnail": 170,
+    "resultBottom": 799.8125,
+    "height": 812
+  }
+}

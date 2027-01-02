@@ -18,3 +18,6 @@ Sound audit found abrupt cue edges, a quiet tap, and low-frequency failure tones
 ## 2027-01-02 expansion follow-up
 
 [Ten-stage expansion and round2 evidence](upgrade-2027-01-02/README.md). Independent round2 is79.25/100 (lowest40), studio24/30: release remains held. The older findings and original scores above are historical evidence, not overwritten by this follow-up.
+
+
+[2027-01-03 actor frames, small-screen CTA and phone-image delivery](actor-2027-01-03/README.md) records a narrow follow-up. Full independent release verdict remains held; this follow-up does not relabel79.25 as a pass.

@@ -1,0 +1,203 @@
+{
+  "environment": "Updated real build, Ego lite; six locales375x812,320x568,740x375/DPR2, reduced motion. No leaderboard POST.",
+  "locales": [
+    {
+      "locale": "ko",
+      "score": 630,
+      "layouts": [
+        {
+          "width": 375,
+          "height": 812,
+          "overflow": false,
+          "ctaBottom": 623.8125,
+          "ctaTop": 579.8125,
+          "ctaVisible": true,
+          "animation": "none"
+        },
+        {
+          "width": 320,
+          "height": 568,
+          "overflow": false,
+          "ctaBottom": 530.984375,
+          "ctaTop": 486.984375,
+          "ctaVisible": true,
+          "animation": "none"
+        },
+        {
+          "width": 740,
+          "height": 375,
+          "overflow": false,
+          "ctaBottom": 349.78125,
+          "ctaTop": 305.78125,
+          "ctaVisible": true,
+          "animation": "none"
+        }
+      ]
+    },
+    {
+      "locale": "en",
+      "score": 630,
+      "layouts": [
+        {
+          "width": 375,
+          "height": 812,
+          "overflow": false,
+          "ctaBottom": 643.8125,
+          "ctaTop": 599.8125,
+          "ctaVisible": true,
+          "animation": "none"
+        },
+        {
+          "width": 320,
+          "height": 568,
+          "overflow": false,
+          "ctaBottom": 550.984375,
+          "ctaTop": 506.984375,
+          "ctaVisible": true,
+          "animation": "none"
+        },
+        {
+          "width": 740,
+          "height": 375,
+          "overflow": false,
+          "ctaBottom": 349.78125,
+          "ctaTop": 305.78125,
+          "ctaVisible": true,
+          "animation": "none"
+        }
+      ]
+    },
+    {
+      "locale": "ja",
+      "score": 630,
+      "layouts": [
+        {
+          "width": 375,
+          "height": 812,
+          "overflow": false,
+          "ctaBottom": 623.8125,
+          "ctaTop": 579.8125,
+          "ctaVisible": true,
+          "animation": "none"
+        },
+        {
+          "width": 320,
+          "height": 568,
+          "overflow": false,
+          "ctaBottom": 530.984375,
+          "ctaTop": 486.984375,
+          "ctaVisible": true,
+          "animation": "none"
+        },
+        {
+          "width": 740,
+          "height": 375,
+          "overflow": false,
+          "ctaBottom": 349.78125,
+          "ctaTop": 305.78125,
+          "ctaVisible": true,
+          "animation": "none"
+        }
+      ]
+    },
+    {
+      "locale": "zh",
+      "score": 630,
+      "layouts": [
+        {
+          "width": 375,
+          "height": 812,
+          "overflow": false,
+          "ctaBottom": 623.8125,
+          "ctaTop": 579.8125,
+          "ctaVisible": true,
+          "animation": "none"
+        },
+        {
+          "width": 320,
+          "height": 568,
+          "overflow": false,
+          "ctaBottom": 530.984375,
+          "ctaTop": 486.984375,
+          "ctaVisible": true,
+          "animation": "none"
+        },
+        {
+          "width": 740,
+          "height": 375,
+          "overflow": false,
+          "ctaBottom": 349.78125,
+          "ctaTop": 305.78125,
+          "ctaVisible": true,
+          "animation": "none"
+        }
+      ]
+    },
+    {
+      "locale": "es",
+      "score": 630,
+      "layouts": [
+        {
+          "width": 375,
+          "height": 812,
+          "overflow": false,
+          "ctaBottom": 623.8125,
+          "ctaTop": 579.8125,
+          "ctaVisible": true,
+          "animation": "none"
+        },
+        {
+          "width": 320,
+          "height": 568,
+          "overflow": false,
+          "ctaBottom": 550.984375,
+          "ctaTop": 506.984375,
+          "ctaVisible": true,
+          "animation": "none"
+        },
+        {
+          "width": 740,
+          "height": 375,
+          "overflow": false,
+          "ctaBottom": 349.78125,
+          "ctaTop": 305.78125,
+          "ctaVisible": true,
+          "animation": "none"
+        }
+      ]
+    },
+    {
+      "locale": "fr",
+      "score": 630,
+      "layouts": [
+        {
+          "width": 375,
+          "height": 812,
+          "overflow": false,
+          "ctaBottom": 643.8125,
+          "ctaTop": 599.8125,
+          "ctaVisible": true,
+          "animation": "none"
+        },
+        {
+          "width": 320,
+          "height": 568,
+          "overflow": false,
+          "ctaBottom": 550.984375,
+          "ctaTop": 506.984375,
+          "ctaVisible": true,
+          "animation": "none"
+        },
+        {
+          "width": 740,
+          "height": 375,
+          "overflow": false,
+          "ctaBottom": 349.78125,
+          "ctaTop": 305.78125,
+          "ctaVisible": true,
+          "animation": "none"
+        }
+      ]
+    }
+  ]
+}

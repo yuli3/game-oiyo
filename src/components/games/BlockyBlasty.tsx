@@ -1,3 +1,4 @@
+import BlockyBlastyActor from "./BlockyBlastyActor";
 import {
   lazy,
   Suspense,
@@ -125,6 +126,7 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
   const t = BB_COPY[locale],
     portal = useArcadePortal({ locale }),
     { copied, shareText } = useClipboardShare();
+  const [failureCount, setFailureCount] = useState(0);
   const [journeyOpen, setJourneyOpen] = useState(false);
   const startedAt = useRef(0);
   const [invalidMove, setInvalidMove] = useState(false);
@@ -410,6 +412,7 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
     const result = bbPlace(ref.current, move);
     if (!result) {
       setInvalidMove(true);
+      setFailureCount((count) => count + 1);
       audio.current?.play("fail");
       haptics.current?.fire("fail");
       return null;
@@ -613,9 +616,17 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
           : `${t.moves} ${state.moves.length} · ${t.score} ${state.score} · ${t.lines} ${state.lines}`}
       </p>
       <header className="flex items-center justify-between gap-2 border-b border-border pb-3">
-        <div>
-          <p className="text-xs font-bold tracking-widest text-muted-foreground">
-            OIYO · BLOCKY BLASTY
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 text-xs font-bold tracking-widest text-muted-foreground">
+            {phase !== "title" && (
+              <BlockyBlastyActor
+                moves={state.moves.length}
+                lines={state.lines}
+                failures={failureCount}
+                paused={phase === "paused"}
+              />
+            )}
+            <span className="truncate">OIYO · BLOCKY BLASTY</span>
           </p>
           <h2 className="text-2xl font-bold">{t.name}</h2>
         </div>
@@ -754,8 +765,10 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
       <div className="relative" data-bb-play-area>
         {phase === "title" ? (
           <img
-            src="/assets/sprites/blocky-blasty/keyart.webp"
-              fetchPriority="high"
+            src="/assets/sprites/blocky-blasty/keyart-phone-v3.webp"
+            srcSet="/assets/sprites/blocky-blasty/keyart-phone-v3.webp 800w, /assets/sprites/blocky-blasty/keyart.webp 1200w"
+            sizes="(max-width: 600px) 100vw, 576px"
+            fetchPriority="high"
             alt=""
             width="1200"
             height="630"

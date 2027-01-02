@@ -1,0 +1,9 @@
+{
+  "src/components/games/BlockyBlastyActor.tsx": "5d7e6dc23306fe630121cde8ea026684c3fc7620cf50679c7e4f6ef951c6faca",
+  "src/components/games/BlockyBlasty.tsx": "85494f06e079c9223d78cf26624e2f9221376ffd4d9523fa8ab5c75ea657b9f0",
+  "src/components/games/BlockyBlastyJourney.tsx": "21ed3492476300da41103db5f6ddb6d44491d143537eb8a55eaddb3f84cda176",
+  "src/styles/blocky-blasty.css": "5980eca09e8c5c36203791e9f6dcccd360acba584731cabf73fe4237407cf55b",
+  "public/assets/sprites/blocky-blasty/robot-reactions-v3.webp": "3171ccbb2e2ddf1a2860b5f7b43c44923fc1fac6078146fe735e3d6a3f11bed1",
+  "public/assets/sprites/blocky-blasty/keyart-phone-v3.webp": "fb0203c9985375600d37c94481c4ecfb818daecc2c22de7198e585c60c377532",
+  "public/assets/sprites/blocky-blasty/art-source.json": "4f51605d289433d30bf749d79804e5ad5adf2fa2de38a5602f7f7884543dfe62"
+}

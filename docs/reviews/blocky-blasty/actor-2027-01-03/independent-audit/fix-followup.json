@@ -1,0 +1,45 @@
+{
+  "scope": "narrow actor fix followup only; no round3 scoring",
+  "review_method": "Source inspected and root Ego artifacts read; no reviewer browser/test run",
+  "source_sha256": "5d7e6dc23306fe630121cde8ea026684c3fc7620cf50679c7e4f6ef951c6faca",
+  "same_mood_restart": {
+    "status": "fixed in source; corroborated by root execution artifact",
+    "mechanism": "setReaction increment for each non-idle event, span key={reaction}",
+    "root_reactions": [
+      1,
+      2,
+      3
+    ],
+    "root_clear_frames": [
+      "0%",
+      "33.3333%",
+      "66.6667%",
+      "100%"
+    ],
+    "root_score": 630
+  },
+  "layout": {
+    "source": "actor-locales-fixed.json",
+    "conditions": 18,
+    "all_cta_visible": true,
+    "all_cta44": true,
+    "overflow": false,
+    "reduced_animation_none": true
+  },
+  "firstload": {
+    "root_title_atlasFetched": false,
+    "root_mode_response_ms": [
+      2985.5,
+      2869.900000035763,
+      2844.399999976158
+    ],
+    "phone_keyart_bytes": 27226,
+    "limits": "Actual React mode-change only, not first block or physical phone; no broad performance certification"
+  },
+  "remaining": [
+    "96px portrait uses128pxcells; still belowDPR2resolution192px",
+    "No new independent browser run",
+    "New source required lint/CI not automatically inherited",
+    "BGM absent pending original attachment; full79.25/releasehold unchanged"
+  ]
+}

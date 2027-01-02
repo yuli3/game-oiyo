@@ -1,0 +1,9 @@
+{
+  "environment": "One Ego lite375x812 local gzip run; cache disabled,150ms RTT,1.6Mbps down/0.54Mbps up,CPU4x. Mode-change reaction only; not first placed block or physical phone.",
+  "hydratedObserved": 3066.699999988079,
+  "response": 3145.399999976158,
+  "note": "같은 블록 · 60수 · 한국시간 자정 갱신",
+  "expectedNote": true,
+  "atlasFetched": false,
+  "navigationDuration": 2909.199999988079
+}

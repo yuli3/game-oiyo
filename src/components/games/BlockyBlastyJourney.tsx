@@ -1,3 +1,4 @@
+import BlockyBlastyActor from "./BlockyBlastyActor";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -97,6 +98,7 @@ export default function BlockyBlastyJourney({
     extra = BBJ_EXTRAS[locale],
     base = BB_COPY[locale],
     portal = useArcadePortal({ locale });
+  const [failureCount, setFailureCount] = useState(0);
   const [id, setId] = useState(0),
     idRef = useRef(id);
   idRef.current = id;
@@ -253,6 +255,7 @@ export default function BlockyBlastyJourney({
     );
     if (!result) {
       setInvalid(true);
+      setFailureCount((count) => count + 1);
       audio.current?.play("fail");
       haptics.current?.fire("fail");
       return null;
@@ -321,13 +324,19 @@ export default function BlockyBlastyJourney({
       className="relative mx-auto w-full max-w-xl px-3 py-4 text-foreground"
     >
       <header className="flex items-center justify-between gap-2 border-b border-border pb-3">
-        <div>
-          <p className="text-xs font-bold tracking-widest text-muted-foreground">
-            OIYO · BLOCKY BLASTY
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 text-xs font-bold tracking-widest text-muted-foreground">
+            <BlockyBlastyActor
+              moves={state.moves.length}
+              lines={state.lines}
+              failures={failureCount}
+              paused={phase === "paused"}
+            />
+            <span className="truncate">OIYO · BLOCKY BLASTY</span>
           </p>
           <h2 className="text-xl font-bold">{title}</h2>
         </div>
-        <div className="flex gap-1">
+        <div className="flex shrink-0 gap-1">
           {(phase === "play" || phase === "paused") && (
             <Button
               size="icon"
@@ -367,12 +376,7 @@ export default function BlockyBlastyJourney({
         <>
           <div className="py-4" data-bbj-intro>
             <div data-bb-office-bot aria-hidden="true">
-              <img
-                src="/assets/sprites/blocky-blasty/desk-board-v2.webp"
-                alt=""
-                width="768"
-                height="768"
-              />
+              <BlockyBlastyActor portrait />
             </div>
             <p className="text-sm leading-relaxed">{t.lead}</p>
             <p className="mt-2 text-xs font-bold text-primary">
@@ -494,7 +498,10 @@ export default function BlockyBlastyJourney({
         </>
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-2 border-b border-border py-3 text-center">
+          <div
+            data-bbj-stats
+            className="grid grid-cols-3 gap-2 border-b border-border py-3 text-center"
+          >
             <div>
               <p className="text-xs">{base.score}</p>
               <strong className="text-2xl" data-bb-score>
@@ -529,7 +536,7 @@ export default function BlockyBlastyJourney({
                 .join(" · ")}
             </p>
           )}
-          <p className="py-2 text-sm" role="status">
+          <p data-bbj-hint className="py-2 text-sm" role="status">
             {invalid ? base.invalidMove : t.tips[id]}
           </p>
           <div className="relative" data-bb-play-area>
