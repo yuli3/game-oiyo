@@ -1,0 +1,19 @@
+{
+  "target": "http://127.0.0.1:4329/ko/blocky-blasty/",
+  "kind": "parent-session local uncommitted fix, independently rechecked",
+  "source_sha256": "ca067b6a5386a1f698615dd078b2c26ca74acabbe44ea24769110d7aa54ce23c",
+  "P1_result_focus": "fixed",
+  "observed_tab_order": [
+    "New game",
+    "Share challenge",
+    "Modes",
+    "bb-name",
+    "Post daily score",
+    "Ranking summary",
+    "Rules summary"
+  ],
+  "viewport": "320x844 software Chrome",
+  "overflow": false,
+  "scorecard_unchanged": "scorecard.json is original de2f6 HEAD; this fix does not resolve rubric hard/scope/craft gaps",
+  "production_write": false
+}

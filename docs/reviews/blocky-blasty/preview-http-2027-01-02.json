@@ -1,0 +1,69 @@
+{
+  "base": "https://codex-blocky-blasty.game-oiyo.pages.dev",
+  "checks": [
+    {
+      "locale": "ko",
+      "status": 200,
+      "h1": 1,
+      "alternates": 7,
+      "canonical": [
+        "<link rel=\"canonical\" href=\"https://game.oiyo.net/ko/blocky-blasty/\">"
+      ]
+    },
+    {
+      "locale": "en",
+      "status": 200,
+      "h1": 1,
+      "alternates": 7,
+      "canonical": [
+        "<link rel=\"canonical\" href=\"https://game.oiyo.net/en/blocky-blasty/\">"
+      ]
+    },
+    {
+      "locale": "ja",
+      "status": 200,
+      "h1": 1,
+      "alternates": 7,
+      "canonical": [
+        "<link rel=\"canonical\" href=\"https://game.oiyo.net/ja/blocky-blasty/\">"
+      ]
+    },
+    {
+      "locale": "zh",
+      "status": 200,
+      "h1": 1,
+      "alternates": 7,
+      "canonical": [
+        "<link rel=\"canonical\" href=\"https://game.oiyo.net/zh/blocky-blasty/\">"
+      ]
+    },
+    {
+      "locale": "fr",
+      "status": 200,
+      "h1": 1,
+      "alternates": 7,
+      "canonical": [
+        "<link rel=\"canonical\" href=\"https://game.oiyo.net/fr/blocky-blasty/\">"
+      ]
+    },
+    {
+      "locale": "es",
+      "status": 200,
+      "h1": 1,
+      "alternates": 7,
+      "canonical": [
+        "<link rel=\"canonical\" href=\"https://game.oiyo.net/es/blocky-blasty/\">"
+      ]
+    },
+    {
+      "path": "/api/blocky-blasty",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":\"unavailable\"}"
+    },
+    {
+      "path": "/api/blocky-blasty?day=invalid",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":\"unavailable\"}"
+    }
+  ]
+}

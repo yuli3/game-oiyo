@@ -1,23 +1,51 @@
 {
-  "fullRegression": {
-    "files": 846,
-    "passed": 6195,
-    "failed": 2,
-    "note": "Initial full run found the new catalog entry and page-heading contract gaps. Both were fixed; all 69 tests in the affected five suites passed on rerun."
-  },
   "focusedRegression": {
     "files": 5,
     "passed": 69,
     "failed": 0
   },
   "componentLocalization": "6 equal non-empty copy key sets; no Korean text outside ko",
-  "independentQualityReview": "pending",
+  "independentQualityReview": {
+    "score": 64.95,
+    "verdict": "fail",
+    "head": "de2f6efb0f46ee1161e80b23ebf9be9ae27e6c0f",
+    "note": "Keyboard rank access fixed and independently rechecked locally; remaining craft and rubric/spec conflicts prevent release."
+  },
   "physicalDevicePerformance": "unverified",
-  "productionLeaderboard": "not deployed; actual Pages handlers exercised against isolated in-memory KV",
+  "productionLeaderboard": "Not deployed. Existing production SHARE_KV binding observed via Cloudflare project API on 2027-01-02; preview binding absent (honest offline503). No live score submitted.",
   "browser": {
     "passed": 22,
     "failed": 0,
     "primaryTimezone": "America/Los_Angeles",
     "sharedPassLocalDayPreserved": true
+  },
+  "initialLocalRegression": {
+    "files": 846,
+    "passed": 6195,
+    "failed": 2,
+    "note": "Initial full run found the new catalog entry and page-heading contract gaps. Both were fixed; all 69 tests in the affected five suites passed on rerun."
+  },
+  "fullRegression": {
+    "source": "GitHub Actions run 52913011242 artifacts unit-report-{1,2,3,4}",
+    "head": "de2f6efb0f46ee1161e80b23ebf9be9ae27e6c0f",
+    "files": 846,
+    "passed": 6197,
+    "failed": 0,
+    "shards": [
+      1530,
+      1438,
+      1537,
+      1692
+    ]
+  },
+  "latestLocalChecks": {
+    "date": "2027-01-02",
+    "code": "result summary region; pause-only focus trap; current site chrome merged",
+    "lint": 0,
+    "build": 0,
+    "pages": 2288,
+    "globalLocalization": 1,
+    "globalSeo": 1,
+    "note": "Known blog-only localization scope and unchanged Unity HTML SEO failures remain; no weakened checks."
   }
 }

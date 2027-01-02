@@ -244,6 +244,8 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
         overlay?.querySelectorAll<HTMLElement>("button,input,a[href]") ?? [],
       ).filter((e) => !(e as HTMLButtonElement).disabled);
     controls()[0]?.focus({ preventScroll: true });
+    // 2027-01-02 review: nonmodal results keep ranking and manual sharing reachable.
+    if (phase !== "paused") return;
     const trap = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
       const items = controls(),
@@ -719,8 +721,7 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
         {phase === "result" && (
           <div
             data-bb-overlay
-            role="dialog"
-            aria-modal="true"
+            role="region"
             aria-label={t.result}
           >
             <Trophy className="size-9 text-primary" />
