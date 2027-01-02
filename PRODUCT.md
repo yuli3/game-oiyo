@@ -1,5 +1,7 @@
 # Game OIYO
 
+상위 정본: `oiyo-company-brain/standards/PRODUCT.md` · 분야 델타: `oiyo-company-brain/standards/domains/game.md`
+
 <!-- impeccable:product-schema 1 -->
 
 ## Platform
