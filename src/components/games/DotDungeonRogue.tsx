@@ -499,7 +499,7 @@ export default function DotDungeonRogue({ locale = "en" }: { locale?: string }) 
       }`}
     >
       {/* Top Header & HUD */}
-      <div className="flex w-full items-center justify-between border-b border-border/80 pb-3">
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
         <div className="flex items-center gap-2">
           <div className="flex size-9 items-center justify-center rounded-lg bg-secondary font-mono text-base font-bold text-primary ring-1 ring-primary/40">
             @
@@ -520,7 +520,7 @@ export default function DotDungeonRogue({ locale = "en" }: { locale?: string }) 
           <button
             type="button"
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className="flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label="Toggle Sound"
           >
             {soundEnabled ? <Volume2 className="size-4 text-primary" /> : <VolumeX className="size-4 text-muted-foreground" />}
@@ -528,7 +528,7 @@ export default function DotDungeonRogue({ locale = "en" }: { locale?: string }) 
           <button
             type="button"
             onClick={togglePortal}
-            className="flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label="Toggle Fullscreen"
           >
             {isImmersive ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -641,13 +641,60 @@ export default function DotDungeonRogue({ locale = "en" }: { locale?: string }) 
             <button
               type="button"
               onClick={restartGame}
-              className="mt-2 flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-lg transition hover:bg-primary/90 sm:text-sm"
+              className="min-h-11 min-w-11 mt-2 flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-lg transition hover:bg-primary/90 sm:text-sm"
             >
               <RotateCcw className="size-4" />
               {t.playAgain}
             </button>
           </div>
         )}
+      </div>
+
+      {/* Keep movement next to the board so shops and logs cannot push it farther down. */}
+      <div className="mt-4 flex w-full items-center justify-center gap-6 sm:pointer-fine:hidden">
+        <div className="grid grid-cols-3 gap-1.5">
+          <div />
+          <button
+            type="button"
+            onClick={() => handleAction({ type: "move", dir: "up" })}
+            className="flex size-11 items-center justify-center rounded-lg border border-border bg-secondary active:bg-secondary/70 font-bold text-foreground shadow-xs"
+          >
+            ▲
+          </button>
+          <div />
+
+          <button
+            type="button"
+            onClick={() => handleAction({ type: "move", dir: "left" })}
+            className="flex size-11 items-center justify-center rounded-lg border border-border bg-secondary active:bg-secondary/70 font-bold text-foreground shadow-xs"
+          >
+            ◀
+          </button>
+          <button
+            type="button"
+            onClick={() => handleAction({ type: "move", dir: "wait" })}
+            className="flex size-11 items-center justify-center rounded-lg border border-border bg-card active:bg-muted text-xs font-bold text-primary shadow-xs"
+          >
+            {t.wait}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleAction({ type: "move", dir: "right" })}
+            className="flex size-11 items-center justify-center rounded-lg border border-border bg-secondary active:bg-secondary/70 font-bold text-foreground shadow-xs"
+          >
+            ▶
+          </button>
+
+          <div />
+          <button
+            type="button"
+            onClick={() => handleAction({ type: "move", dir: "down" })}
+            className="flex size-11 items-center justify-center rounded-lg border border-border bg-secondary active:bg-secondary/70 font-bold text-foreground shadow-xs"
+          >
+            ▼
+          </button>
+          <div />
+        </div>
       </div>
 
       {/* Recent Event Logs */}
@@ -694,7 +741,7 @@ export default function DotDungeonRogue({ locale = "en" }: { locale?: string }) 
                 key={item.id}
                 type="button"
                 onClick={() => handleAction({ type: "use_item", itemIndex: idx })}
-                className="flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs text-foreground transition hover:border-primary hover:bg-muted"
+                className="min-h-11 min-w-11 flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs text-foreground transition hover:border-primary hover:bg-muted"
               >
                 <span className="font-mono font-bold text-primary">
                   {item.symbol}
@@ -709,52 +756,7 @@ export default function DotDungeonRogue({ locale = "en" }: { locale?: string }) 
         </div>
       </div>
 
-      {/* Mobile Touch D-Pad */}
-      <div className="mt-4 flex w-full items-center justify-center gap-6 sm:hidden">
-        <div className="grid grid-cols-3 gap-1.5">
-          <div />
-          <button
-            type="button"
-            onClick={() => handleAction({ type: "move", dir: "up" })}
-            className="flex size-11 items-center justify-center rounded-lg border border-border bg-secondary active:bg-secondary/70 font-bold text-foreground shadow-xs"
-          >
-            ▲
-          </button>
-          <div />
 
-          <button
-            type="button"
-            onClick={() => handleAction({ type: "move", dir: "left" })}
-            className="flex size-11 items-center justify-center rounded-lg border border-border bg-secondary active:bg-secondary/70 font-bold text-foreground shadow-xs"
-          >
-            ◀
-          </button>
-          <button
-            type="button"
-            onClick={() => handleAction({ type: "move", dir: "wait" })}
-            className="flex size-11 items-center justify-center rounded-lg border border-border bg-card active:bg-muted text-xs font-bold text-primary shadow-xs"
-          >
-            {t.wait}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleAction({ type: "move", dir: "right" })}
-            className="flex size-11 items-center justify-center rounded-lg border border-border bg-secondary active:bg-secondary/70 font-bold text-foreground shadow-xs"
-          >
-            ▶
-          </button>
-
-          <div />
-          <button
-            type="button"
-            onClick={() => handleAction({ type: "move", dir: "down" })}
-            className="flex size-11 items-center justify-center rounded-lg border border-border bg-secondary active:bg-secondary/70 font-bold text-foreground shadow-xs"
-          >
-            ▼
-          </button>
-          <div />
-        </div>
-      </div>
     </div>
   );
 }

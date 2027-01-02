@@ -57,3 +57,7 @@ dist-portal/
 # Rust build output (the built .wasm is committed under public/)
 wasm/*/target/
 wasm/*/Cargo.lock
+
+# 표만 검토에 남기고, 다시 만들 수 있는 상세 결과는 추적하지 않는다.
+/docs/reviews/mobile-fit-audit/before/results.json
+/docs/reviews/mobile-fit-audit/after/results.json
