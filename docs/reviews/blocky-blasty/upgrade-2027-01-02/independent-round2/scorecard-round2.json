@@ -1,0 +1,117 @@
+{
+  "area": "game",
+  "item": "blocky-blasty",
+  "round": 2,
+  "maker": "codex:game-oiyo",
+  "judge": "독립검수세션",
+  "head": "9dc6b44a1f187eb053fde05dbb67164a463d8a3c + uncommitted expansion, reviewed 2027-01-02",
+  "media": "http://127.0.0.1:4329/ko/blocky-blasty-play/",
+  "judged": {
+    "variety": 85,
+    "combo-rhythm": 70,
+    "twist": 80,
+    "versus": 95,
+    "sound-audit": 70,
+    "feel": 85,
+    "identity": 85,
+    "assets": 75,
+    "loop": 90,
+    "hook-spread": 90,
+    "court": 40,
+    "perf": 70
+  },
+  "weights": {
+    "variety": 10,
+    "combo-rhythm": 10,
+    "twist": 5,
+    "versus": 10,
+    "sound-audit": 10,
+    "feel": 15,
+    "identity": 10,
+    "assets": 10,
+    "loop": 5,
+    "hook-spread": 5,
+    "court": 5,
+    "perf": 5
+  },
+  "score": 79.25,
+  "minimum_criterion": 40,
+  "verdict": "fail",
+  "hard": {
+    "HG-secret": true,
+    "HG-fact": true,
+    "HG-rights": true,
+    "HG-broken": true,
+    "H-boots": true,
+    "H-console": true,
+    "H-stages": true,
+    "H-ci": false,
+    "H-art-defect": true
+  },
+  "hard_notes": {
+    "HG-secret": "Reviewedgamecode/screensscopeonly,norepository-widesecretscan",
+    "HG-fact": "Observed/source/authorartifacts/unknownseparated",
+    "HG-rights": "Ownimage_genprovenancepresent;Q1namingconflictseparateunresolved",
+    "HG-broken": "Local10stagecompletionandPNGworks;liveproductionunobserved",
+    "H-boots": "Canonicalrootartifactboots/blank/responds/frozen/375phone5passread;independent10stagebrowserresponds/completealsoobserved",
+    "H-console": "Independent10stagerunJSerrors0;productionPOST0",
+    "H-stages": "Independentall10actualUIcompleted,allmodelscoresexact,29/30medals;botstestssourcepresentandrootreportslocalpass",
+    "H-ci": "Currentexpandedtreeuncommitted;finalheadCIstatusnotavailable.Originalheadgreenisnotcarriedforwardautomatically",
+    "H-art-defect": "Noartdefectincompletedindependentscreens;canonicaltextrowfailsbecauseviewport-boundstestsincludesbelowfoldtext,notautomaticglyphclippingproof.6localefinalpending"
+  },
+  "studio": {
+    "scores": {
+      "A": 2,
+      "E": 2,
+      "L": 3,
+      "R": 3,
+      "F": 3,
+      "X": 3,
+      "T": 2,
+      "M": 2,
+      "I": 2,
+      "P": 2
+    },
+    "total": 24,
+    "gate": "NumericalG2/G3thresholdsmet;finalblocker/CI/Q1clearancenotcertified",
+    "Q1": "RootreportsScratchsameexactnameandPoki similarname.Userderivednameinstructiondoesnotestablishtrademarkclearance.Nooriginalsourcegamecopyobservedbutnamingclauseunresolved."
+  },
+  "limits": [
+    "Original64.95remainsunchanged",
+    "Newbrowserrulearrivedduringextrascript;ownerstoppedandnosubsequentheadlessbrowserrun",
+    "Firstindependent10stagejsoncompleted.Extrascriptaborted:onlycompletedCTAscreensandPNGareevidence;officeend-to-endnotclaimed",
+    "Nosubagent,productionrankingPOST,sourceedits,build,LH,fulltestbyreviewer",
+    "True3Drendering/PBR/AO/normals/raytracingnotimplemented",
+    "6locale/reducedMotion evidence now read from root ego artifact; no new reviewer browser run. I3 share-copy naturalness still unobserved."
+  ],
+  "followup_evidence": {
+    "six_locale": {
+      "source": "root ego lite artifact, reviewer read JSON and viewed fr/es screenshots; not a new independent browser run",
+      "path": "/Volumes/Samsung9100Pro1TB/coding/_work/blocky-blasty-upgrade/evidence/ego-locales.json",
+      "observed_by_root": [
+        "ko",
+        "en",
+        "ja",
+        "zh",
+        "es",
+        "fr"
+      ],
+      "viewport": "375x812",
+      "reducedMotion": true,
+      "controls44": true,
+      "overflow": false,
+      "pauseResume": true
+    },
+    "ranked_terminal_clear": {
+      "source_inspected": true,
+      "phase": "celebrate",
+      "delay_ms": 600,
+      "reduced_motion_delay_ms": 0,
+      "active_during_celebrate": true,
+      "actual_eight_frames_observed": false,
+      "status": "source candidate resolved; runtime frame sequence remains unobserved"
+    },
+    "BGM": "Original generation receipt recovered by root; download failed, not embedded, no listening or scoring credit",
+    "score": "79.25 retained; localization evidence strengthens I2 but does not prove I3 natural shared copy"
+  }
+}

@@ -1,0 +1,19 @@
+---
+import BlockyBlasty from "../../components/games/BlockyBlasty";
+import SEO from "../../components/SEO.astro";
+import { locales,type Locale } from "../../lib/i18n";
+import { BB_COPY } from "../../lib/games/blocky-blasty-copy";
+import "../../styles/global.css";
+export async function getStaticPaths(){return locales.map(lang=>({params:{lang},props:{locale:lang}}));}
+const {locale}=Astro.props as {locale:Locale};const t=BB_COPY[locale];
+// 2027-01-02: a real public game-only view keeps controls on small screens and avoids site-widget loading during play.
+---
+<!doctype html>
+<html lang={locale==="zh"?"zh-CN":locale}>
+  <head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><SEO title={t.name} description={t.help} canonicalURL={`https://game.oiyo.net/${locale}/blocky-blasty/`} noindex={true}/></head>
+  <body data-bb-player class="m-0 bg-background text-foreground">
+    <h1 class="sr-only">{t.name}</h1>
+    <BlockyBlasty client:load locale={locale}/>
+    <p class="mx-auto max-w-xl px-3 pb-4"><a class="inline-flex min-h-11 items-center text-sm underline" href={`/${locale}/blocky-blasty/`}>{t.rules}</a></p>
+  </body>
+</html>

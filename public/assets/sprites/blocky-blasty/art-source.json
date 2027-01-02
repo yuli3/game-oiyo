@@ -9,5 +9,21 @@
     "source": "exec-1dcf6715-1a72-4ac4-aa66-444646bfbba6.png",
     "prompt": "Original text-free 8x8 ceramic block puzzle on ivory tabletop with sage wells and cobalt/honey/coral/teal/lilac pieces, one cross clear with ceramic chips. Central crop-safe square board, three offered polyominoes, soft upper-left light; no source-game references."
   },
-  "processing": "WebP encoding; tile scaled to 256x256; social art resized/cropped to 1200x630."
+  "processing": "WebP encoding; tile scaled to 256x256; social art resized/cropped to 1200x630.",
+  "upgrade_2027_01_02": {
+    "tool": "built-in image_gen",
+    "clear-atlas-v2.webp": {
+      "source": "exec-be6b4225-a624-4861-a0f4-21bd6531e188.png",
+      "prompt": "Original eight-frame ivory ceramic cube-to-sage chips-and-gold-dust animation. Orthographic, transparent,4columns2rows,equal square cells, no text or source-game references.",
+      "frames": 8,
+      "size": "1024x512",
+      "processing": "Sharp WebP quality88; resize only, generated alpha retained."
+    },
+    "desk-board-v2.webp": {
+      "source": "exec-d74478e9-b9dc-495b-9935-9c961d7f0ca5.png",
+      "prompt": "Original overhead ivory handmade ceramic tray, sage rim, pale empty center, upper-left soft light; tiny tired ceramic office robot with coffee and blank receipt printer at upper right, no letters or source-game references.",
+      "size": "768x768",
+      "processing": "Sharp WebP quality88; resize only."
+    }
+  }
 }

@@ -5,7 +5,8 @@ import {
   Graphics,
   Sprite,
   Text,
-  type Texture,
+  Texture,
+  Rectangle,
 } from "pixi.js";
 import { BB, BB_SHAPES } from "./blocky-blasty-config";
 import {
@@ -16,11 +17,16 @@ import {
 } from "./blocky-blasty";
 import { createShake, createHitstop, createPool } from "./juice";
 
-export type BBView = { update: () => void; destroy: () => void };
+export type BBView = {
+  update: () => void;
+  destroy: () => void;
+  press: (key: string) => void;
+};
 type Snapshot = {
   state: BBState;
   active: boolean;
   onMove: (m: BBMove) => BBPlaced | null;
+  onAim?: (slot: number, x: number, y: number) => void;
 };
 const W = 512,
   H = 650,
@@ -51,7 +57,43 @@ export async function mountBB(
   } catch {
     /* A shaded geometry fallback keeps missing art from blocking play. */
   }
-  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const frames: Texture[] = [];
+  let boardArt: Texture | undefined;
+  try {
+    const atlas: Texture = await Assets.load(
+      "/assets/sprites/blocky-blasty/clear-atlas-v2.webp",
+    );
+    for (let i = 0; i < 8; i++)
+      frames.push(
+        new Texture({
+          source: atlas.source,
+          frame: new Rectangle(
+            (i % 4) * 256,
+            Math.floor(i / 4) * 256,
+            256,
+            256,
+          ),
+        }),
+      );
+    boardArt = await Assets.load(
+      "/assets/sprites/blocky-blasty/desk-board-v2.webp",
+    );
+  } catch {
+    /* 2027-01-02: optional effects must not interrupt a playable board. */
+  }
+  // 2027-01-02 graphics diagnosis: independently switch visual features without changing game rules.
+  const params = new URLSearchParams(location.search);
+  const look = {
+    textureMap: params.get("bb-texture") !== "off",
+    contactShadow: params.get("bb-shadows") !== "off",
+    particles: params.get("bb-particles") !== "off",
+    adaptiveQuality: params.get("bb-adaptive") !== "off",
+  };
+  let lowQuality = false,
+    slowFrames = 0;
+  host.dataset.bbQuality = "high";
+  const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+  const reduced = () => motionPreference.matches;
   const shake = createShake({ reducedMotion: reduced }),
     hitstop = createHitstop({ reducedMotion: reduced });
   const root = new Container(),
@@ -62,7 +104,21 @@ export async function mountBB(
     dragLayer = new Container(),
     fx = new Graphics();
   app.stage.addChild(root);
-  root.addChild(base, tiles, preview, tray, dragLayer, fx);
+  if (boardArt && look.textureMap) {
+    // Use the ceramic material region as a texture map; the robot remains a separate title actor.
+    const material = new Texture({
+      source: boardArt.source,
+      frame: new Rectangle(128, 224, 480, 480),
+    });
+    const art = new Sprite(material);
+    art.width = 512;
+    art.height = 512;
+    art.alpha = 0.52;
+    root.addChild(art);
+  }
+  const animations = new Container();
+  root.addChild(base, tiles, preview, tray, dragLayer, fx, animations);
+  const bursts: { sprite: Sprite; age: number }[] = [];
   const pop = new Text({
     text: "",
     style: {
@@ -118,7 +174,17 @@ export async function mountBB(
   ): Container {
     const c = new Container();
     for (const [dx, dy] of BB_SHAPES[piece.shape]) {
-      if (texture) {
+      if (look.contactShadow) {
+        // Layered 2D contact/soft-shadow approximation, not runtime 3D ambient occlusion or PBR.
+        c.addChild(
+          new Graphics()
+            .roundRect(dx * cell + 3, dy * cell + 5, cell - 4, cell - 5, 7)
+            .fill({ color: BB.shadow, alpha: 0.06 * alpha })
+            .roundRect(dx * cell + 4, dy * cell + 5, cell - 7, cell - 7, 6)
+            .fill({ color: BB.shadow, alpha: 0.1 * alpha }),
+        );
+      }
+      if (texture && look.textureMap) {
         const s = new Sprite(texture);
         s.tint = BB.palette[piece.color - 1];
         s.width = cell * 1.07;
@@ -145,6 +211,7 @@ export async function mountBB(
   function render() {
     if (destroyed) return;
     const { state, active } = get();
+    get().onAim?.(selected, cursor.x, cursor.y);
     clear(tiles);
     clear(tray);
     clear(dragLayer);
@@ -242,7 +309,7 @@ export async function mountBB(
     };
   }
   function downEvent(e: PointerEvent) {
-    if (!get().active || pointer !== -1) return;
+    if (!get().active || get().state.over || pointer !== -1) return;
     const p = coords(e);
     pointer = e.pointerId;
     pointerType = e.pointerType;
@@ -274,10 +341,23 @@ export async function mountBB(
     if (result) {
       selected = -1;
       if (result.lines) {
+        if (!reduced() && look.particles && frames.length)
+          for (const i of result.cleared.slice(0, lowQuality ? 8 : 32)) {
+            const sprite = new Sprite(frames[0]);
+            sprite.anchor.set(0.5);
+            sprite.width = 90;
+            sprite.height = 90;
+            sprite.position.set(
+              PAD + ((i % 8) + 0.5) * CELL,
+              TOP + (Math.floor(i / 8) + 0.5) * CELL,
+            );
+            animations.addChild(sprite);
+            bursts.push({ sprite, age: 0 });
+          }
         shake.kick(result.lines > 1 ? 4 : 2, 160);
         hitstop.trigger(45);
-        if (!reduced())
-          for (const i of result.cleared)
+        if (!reduced() && look.particles)
+          for (const i of result.cleared.slice(0, lowQuality ? 16 : 48))
             for (let n = 0; n < 3; n++) {
               const p = particlePool.acquire();
               if (!p) break;
@@ -292,7 +372,7 @@ export async function mountBB(
                   BB.palette[Math.max(0, before.board[i] - 1)] ?? BB.accent,
               });
             }
-        pop.text = `+${result.gained}${result.state.combo > 1 ? ` · ×${result.state.combo}` : ""}`;
+        pop.text = `+${result.gained}${result.state.combo > 1 ? ` · ×${Math.min(result.state.combo, 8)}` : ""}`;
         pop.position.set(256, 245);
         pop.visible = true;
         popLife = 900;
@@ -317,7 +397,7 @@ export async function mountBB(
     render();
   }
   function keys(e: KeyboardEvent) {
-    if (!get().active) return;
+    if (!get().active || get().state.over) return;
     if (["1", "2", "3"].includes(e.key)) {
       selected = Number(e.key) - 1;
       e.preventDefault();
@@ -368,10 +448,26 @@ export async function mountBB(
       return;
     }
     painted = false;
+    if (look.adaptiveQuality && !lowQuality) {
+      slowFrames =
+        t.deltaMS > 26 ? slowFrames + 1 : Math.max(0, slowFrames - 3);
+      if (slowFrames >= 90) {
+        lowQuality = true;
+        host.dataset.bbQuality = "low";
+      }
+    }
     const offset = shake.sample(dt);
     root.position.set(offset.x, offset.y);
     const visualDt = hitstop.consume(dt);
     fx.clear();
+    for (let i = bursts.length - 1; i >= 0; i--) {
+      const b = bursts[i];
+      b.age += visualDt;
+      if (b.age >= 480 || reduced()) {
+        b.sprite.destroy();
+        bursts.splice(i, 1);
+      } else b.sprite.texture = frames[Math.min(7, Math.floor(b.age / 60))];
+    }
     liveParticles.forEach((p) => {
       p.life -= visualDt;
       if (p.life <= 0) {
@@ -410,6 +506,9 @@ export async function mountBB(
     app.render();
   }
   return {
+    press(key) {
+      keys(new KeyboardEvent("keydown", { key }));
+    },
     update() {
       const next = get().state;
       if (
@@ -420,6 +519,8 @@ export async function mountBB(
         // A new run cannot inherit the previous clear's frozen particles or popup.
         liveParticles.forEach((p) => particlePool.release(p));
         liveParticles.clear();
+        for (const b of bursts) b.sprite.destroy();
+        bursts.length = 0;
         fx.clear();
         popLife = 0;
         pop.visible = false;

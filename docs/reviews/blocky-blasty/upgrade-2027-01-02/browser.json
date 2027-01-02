@@ -1,0 +1,132 @@
+{
+  "checks": [
+    {
+      "name": "game-only public view loads",
+      "pass": true
+    },
+    {
+      "name": "Pixi is deferred until actual play",
+      "pass": true
+    },
+    {
+      "name": "ten stages with sequential locks",
+      "pass": true
+    },
+    {
+      "name": "actual UI clears stage 1",
+      "pass": true
+    },
+    {
+      "name": "actual UI clears stage 2",
+      "pass": true
+    },
+    {
+      "name": "actual UI clears stage 3",
+      "pass": true
+    },
+    {
+      "name": "actual UI clears stage 4",
+      "pass": true
+    },
+    {
+      "name": "actual UI clears stage 5",
+      "pass": true
+    },
+    {
+      "name": "actual UI clears stage 6",
+      "pass": true
+    },
+    {
+      "name": "actual UI clears stage 7",
+      "pass": true
+    },
+    {
+      "name": "actual UI clears stage 8",
+      "pass": true
+    },
+    {
+      "name": "stage9 resumes exactly after refresh",
+      "pass": true
+    },
+    {
+      "name": "actual UI clears stage 9",
+      "pass": true
+    },
+    {
+      "name": "actual UI clears stage 10",
+      "pass": true
+    },
+    {
+      "name": "actual score card PNG downloads",
+      "pass": true
+    },
+    {
+      "name": "all10 medals persist and ranked active save untouched",
+      "pass": true
+    },
+    {
+      "name": "44px controls place a block without precise board tapping",
+      "pass": true
+    },
+    {
+      "name": "all expanded alternative controls meet44px",
+      "pass": true
+    },
+    {
+      "name": "no horizontal overflow 320",
+      "pass": true
+    },
+    {
+      "name": "no horizontal overflow 390",
+      "pass": true
+    },
+    {
+      "name": "no horizontal overflow 430",
+      "pass": true
+    },
+    {
+      "name": "real shared draft offers three office perks",
+      "pass": true
+    },
+    {
+      "name": "office profile and bonus score survive resume",
+      "pass": true
+    },
+    {
+      "name": "office score matches full deterministic profile replay",
+      "pass": true
+    },
+    {
+      "name": "three distinct real office events observed",
+      "pass": true
+    },
+    {
+      "name": "runtime exceptions0",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "environment": "Headless installed Chrome, software ANGLE, mobile emulation. No physical device. No production ranking writes.",
+  "medals": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2,
+    3
+  ],
+  "office": {
+    "stage": 10,
+    "perk": "delivery",
+    "score": 3775,
+    "eventKinds": [
+      1,
+      0,
+      2
+    ]
+  }
+}

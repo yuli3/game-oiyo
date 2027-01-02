@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Pause,
   Play,
@@ -13,6 +20,8 @@ import {
   Hand,
 } from "lucide-react";
 import { Button } from "../ui/button";
+import { BBJ_COPY } from "../../lib/games/blocky-blasty-journey-copy";
+import { saveBBScoreCard } from "../../lib/games/blocky-blasty-controls";
 import { BB_COPY } from "../../lib/games/blocky-blasty-copy";
 import { BB } from "../../lib/games/blocky-blasty-config";
 import {
@@ -40,7 +49,10 @@ import {
   type CuePlayer,
   type CoreCue,
 } from "../../lib/games/game-audio";
-import { BB_CUES, createBBTonePlayer } from "../../lib/games/blocky-blasty-audio";
+import {
+  BB_CUES,
+  createBBTonePlayer,
+} from "../../lib/games/blocky-blasty-audio";
 import {
   createHaptics,
   readHapticsEnabled,
@@ -74,6 +86,8 @@ import {
 import type { Locale } from "../../lib/i18n";
 import BlockyBlastyCanvas from "./BlockyBlastyCanvas";
 import "../../styles/blocky-blasty.css";
+
+const Journey = lazy(() => import("./BlockyBlastyJourney"));
 
 const ACTIVE = "oiyo:blocky-blasty:active:v1",
   MUTED = "oiyo:blocky-blasty:muted:v1";
@@ -111,12 +125,14 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
   const t = BB_COPY[locale],
     portal = useArcadePortal({ locale }),
     { copied, shareText } = useClipboardShare();
+  const [journeyOpen, setJourneyOpen] = useState(false);
+  const startedAt = useRef(0);
   const [invalidMove, setInvalidMove] = useState(false);
   const [state, setState] = useState(() => createBB(1)),
     ref = useRef(state);
   ref.current = state;
   const [phase, setPhase] = useState<
-      "title" | "countdown" | "play" | "paused" | "result"
+      "title" | "countdown" | "play" | "paused" | "celebrate" | "result"
     >("title"),
     phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -144,6 +160,7 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
     [incoming, setIncoming] = useState<BBChallenge | null>(null),
     [count, setCount] = useState(3),
     [manualShare, setManualShare] = useState("");
+  const finishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audio = useRef<CuePlayer<CoreCue> | null>(null),
     haptics = useRef<Haptics | null>(null),
     countdown = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -212,9 +229,33 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
       unpause();
       audio.current?.close();
       if (countdown.current) clearInterval(countdown.current);
+      if (finishTimer.current) clearTimeout(finishTimer.current);
     };
   }, [refresh]);
   useEffect(() => {
+    // 2027-01-02 studio integration: expose actual public state, never identity or storage.
+    const scope = window as Window & { render_game_to_text?: () => string };
+    const previous = scope.render_game_to_text;
+    const render = () =>
+      JSON.stringify({
+        game: "blocky-blasty",
+        mode: ref.current.mode,
+        phase: phaseRef.current,
+        seed: ref.current.seed,
+        score: ref.current.score,
+        lines: ref.current.lines,
+        moves: ref.current.moves.length,
+        board: ref.current.board,
+        over: ref.current.over,
+      });
+    scope.render_game_to_text = render;
+    return () => {
+      if (scope.render_game_to_text === render)
+        scope.render_game_to_text = previous;
+    };
+  }, []);
+  useEffect(() => {
+    if (journeyOpen) return;
     function key(e: KeyboardEvent) {
       if ((e.target as HTMLElement).matches("input,textarea,select")) return;
       if (e.key.toLowerCase() === "p")
@@ -343,6 +384,7 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
             assist: "none",
           })?.value ?? 0),
     );
+    startedAt.current = performance.now();
     sendPlayEvent("game_start", { game_id: "blocky-blasty", mode: s.mode });
     recordAchievementEvent("blocky-blasty", "played");
     audio.current?.play("tap");
@@ -383,8 +425,16 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
     );
     haptics.current?.fire(result.lines ? "success" : "place");
     if (s.over) {
-      setPhase("result");
-      phaseRef.current = "result";
+      // 2027-01-02: finish the final particles before the result overlay covers the board.
+      setPhase("celebrate");
+      phaseRef.current = "celebrate";
+      finishTimer.current = setTimeout(
+        () => {
+          setPhase("result");
+          phaseRef.current = "result";
+        },
+        matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600,
+      );
       const conditional = recordBestForConditions(
         "blocky-blasty",
         s.score,
@@ -439,6 +489,14 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
         game_id: "blocky-blasty",
         mode: s.mode,
         score: s.score,
+        result: other
+          ? s.score > other.score
+            ? "win"
+            : s.score === other.score
+              ? "draw"
+              : "loss"
+          : "finished",
+        duration_ms: Math.round(performance.now() - startedAt.current),
         moves: s.moves.length,
       });
       audio.current?.play(other && s.score < other.score ? "lose" : "win");
@@ -524,6 +582,23 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
           return s;
         })()
       : state;
+  if (journeyOpen)
+    return (
+      <Suspense fallback={<p role="status">{t.loading}</p>}>
+        <Journey
+          locale={locale}
+          onExit={() => {
+            setJourneyOpen(false);
+            const mute = readMutedPref(MUTED);
+            setMuted(mute);
+            audio.current?.setMuted(mute);
+            const vibrate = readHapticsEnabled();
+            setVibration(vibrate);
+            haptics.current?.setEnabled(vibrate);
+          }}
+        />
+      </Suspense>
+    );
   return (
     <section
       ref={portal.containerRef}
@@ -583,7 +658,7 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
             {(["free", "daily", "duel"] as const).map((m) => (
               <label
                 key={m}
-                className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 border-b-2 border-border text-center text-sm has-checked:border-primary has-checked:text-primary"
+                className="relative flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 border-b-2 border-border text-center text-sm has-checked:border-primary has-checked:text-primary"
               >
                 <input
                   type="radio"
@@ -591,7 +666,7 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
                   value={m}
                   checked={mode === m}
                   onChange={() => setMode(m)}
-                  className="sr-only"
+                  className="absolute inset-0 size-full cursor-pointer opacity-0"
                 />
                 {m === "duel" ? (
                   <Ghost className="size-4" />
@@ -617,6 +692,19 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
             <Play />
             {t.start}
           </Button>
+          <Button
+            variant="outline"
+            className="mt-2 min-h-12 w-full"
+            onClick={() => setJourneyOpen(true)}
+          >
+            {BBJ_COPY[locale].entry}
+          </Button>
+          <a
+            href={`/${locale}/blocky-blasty-play/`}
+            className="mt-2 flex min-h-11 items-center justify-center text-sm underline"
+          >
+            {t.full}
+          </a>
           {saved && (
             <button
               type="button"
@@ -664,15 +752,28 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
         </div>
       )}
       <div className="relative" data-bb-play-area>
-        <BlockyBlastyCanvas
-          state={preview}
-          active={phase === "play"}
-          onMove={place}
-          label={t.canvas}
-          loading={t.loading}
-          error={t.loadError}
-          retry={t.retry}
-        />
+        {phase === "title" ? (
+          <img
+            src="/assets/sprites/blocky-blasty/keyart.webp"
+              fetchPriority="high"
+            alt=""
+            width="1200"
+            height="630"
+            decoding="async"
+            className="w-full rounded-xl"
+          />
+        ) : (
+          <BlockyBlastyCanvas
+            state={preview}
+            active={phase === "play" || phase === "celebrate"}
+            onMove={place}
+            label={t.canvas}
+            loading={t.loading}
+            error={t.loadError}
+            retry={t.retry}
+            locale={locale}
+          />
+        )}
         {phase === "countdown" && (
           <div data-bb-overlay role="status">
             <strong className="text-6xl">{count}</strong>
@@ -691,6 +792,13 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
               onClick={() => setPhase("play")}
             >
               {t.resume}
+            </Button>
+            <Button
+              variant="outline"
+              className="min-h-11 w-full max-w-xs"
+              onClick={() => start()}
+            >
+              {t.retry}
             </Button>
             <button
               type="button"
@@ -720,11 +828,7 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
           </div>
         )}
         {phase === "result" && (
-          <div
-            data-bb-overlay
-            role="region"
-            aria-label={t.result}
-          >
+          <div data-bb-overlay role="region" aria-label={t.result}>
             <Trophy className="size-9 text-primary" />
             <h2 className="text-2xl font-bold">{resultTitle}</h2>
             <strong className="text-5xl tabular-nums">
@@ -736,6 +840,7 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
             <Button
               className="min-h-12 w-full max-w-xs"
               onClick={() => {
+                startedAt.current = performance.now();
                 setMode("free");
                 setIncoming(null);
                 setBest(getBest("blocky-blasty:free")?.value ?? 0);
@@ -780,6 +885,20 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
             >
               {t.menu}
             </button>
+            <button
+              type="button"
+              className="min-h-11 underline"
+              onClick={() =>
+                void saveBBScoreCard(
+                  locale,
+                  state.score,
+                  state.lines,
+                  String(state.seed),
+                )
+              }
+            >
+              {BBJ_COPY[locale].card}
+            </button>
             <p className="text-xs text-muted-foreground">{t.shareNote}</p>
           </div>
         )}
@@ -789,7 +908,7 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
         aria-live="polite"
       >
         {phase === "play"
-          ? `${t.place}${state.combo > 1 ? ` · ×${state.combo}` : ""}`
+          ? `${t.place}${state.combo > 1 ? ` · ×${Math.min(state.combo, 8)}` : ""}`
           : phase === "title"
             ? t.ready
             : t.save}

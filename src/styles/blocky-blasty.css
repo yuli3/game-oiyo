@@ -57,6 +57,7 @@
 }
 [data-bb-game][data-immersive="true"][data-phase="play"] [data-bb-play-area],
 [data-bb-game][data-immersive="true"][data-phase="paused"] [data-bb-play-area],
+[data-bb-game][data-immersive="true"][data-phase="celebrate"] [data-bb-play-area],
 [data-bb-game][data-immersive="true"][data-phase="result"] [data-bb-play-area] {
   max-width: min(510px, calc((100dvh - 215px) * 0.7877));
 }
@@ -82,3 +83,36 @@
     backdrop-filter: none;
   }
 }
+
+/* 2027-01-02 approved journey: a tiny office receipt adds the modern comic beat. */
+[data-bb-journey] [data-bbj-result] > p:first-child {
+  display: inline-block;
+  max-width: 88%;
+  padding: 10px 16px;
+  border: 3px double var(--primary);
+  transform: rotate(-3deg);
+  animation: bb-receipt 450ms ease-out both;
+}
+[data-bb-journey] [data-bbj-intro] { display: flow-root; }
+[data-bb-controls] button:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+@keyframes bb-receipt { from { opacity: 0; transform: translateY(-12px) scale(1.12) rotate(-7deg); } to { opacity: 1; transform: translateY(0) scale(1) rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { [data-bb-journey] [data-bbj-result] > p:first-child { animation: none; transform: none; } }
+
+[data-bb-game] h3 { font-family: "Gowun Batang", ui-serif, serif; }
+[data-bb-office-bot] { float: right; width: 96px; height: 96px; overflow: hidden; margin: 0 0 12px 12px; border-radius: 12px; }
+[data-bb-office-bot] img { width: 384px; height: 384px; max-width: none; transform: translateX(-288px); }
+/* Results retain a small real board preview so the next action stays within a phone screen. */
+[data-bb-journey][data-bb-game][data-immersive="true"][data-phase="result"] [data-bb-play-area] { max-width: 170px; margin-inline: auto; }
+
+[data-bbj-office] [data-tier="silver"] { border-inline-start-width: 3px; }
+[data-bbj-office] [data-tier="gold"] { border-inline-start: 4px double #a98636; }
+[data-bbj-office] [data-tier="prismatic"] { border-inline-start: 4px double #9584b1; }
+[data-bbj-event] { animation: bb-notice 900ms ease-out both; }
+@keyframes bb-notice { from { opacity: 0; transform: translateY(-5px); } 20%,80% { opacity: 1; } to { opacity: 0; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { [data-bbj-event] { animation: none; } }
+
+[data-bb-game] label:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* 2027-01-02: installed fonts keep the dedicated phone player usable before webfonts arrive. */
+body[data-bb-player] { --font-sans: "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; --font-pixel: var(--font-sans); font-family: var(--font-sans); }
+body[data-bb-player] [data-bb-game] > header h2, body[data-bb-player] [data-bb-game] h3 { font-family: Georgia, "Apple SD Gothic Neo", "Malgun Gothic", serif; }

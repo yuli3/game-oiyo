@@ -65,6 +65,12 @@ function deal(state: BBState): void {
     };
   });
 }
+// 2027-01-02 optional journey forecast uses the real dealer on a copy; competitive state is untouched.
+export function bbPeekNext(state: BBState): BBPiece[] {
+  const copy = { ...state, bag: [...state.bag], hand: [...state.hand] };
+  deal(copy);
+  return copy.hand.filter((piece): piece is BBPiece => piece !== null);
+}
 export function createBB(seed: number, mode: BBMode = "free"): BBState {
   if (!validSeed(seed)) throw new Error("Invalid seed");
   const state: BBState = {

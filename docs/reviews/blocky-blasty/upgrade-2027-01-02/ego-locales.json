@@ -1,0 +1,53 @@
+{
+  "environment": "ego lite fallback; 375x812 mobile emulation, reduced motion. Local dev, no leaderboard submissions.",
+  "locales": [
+    {
+      "locale": "ko",
+      "width": 375,
+      "overflow": false,
+      "motion": true,
+      "controls44": true,
+      "pauseResume": true
+    },
+    {
+      "locale": "en",
+      "width": 375,
+      "overflow": false,
+      "motion": true,
+      "controls44": true,
+      "pauseResume": true
+    },
+    {
+      "locale": "ja",
+      "width": 375,
+      "overflow": false,
+      "motion": true,
+      "controls44": true,
+      "pauseResume": true
+    },
+    {
+      "locale": "zh",
+      "width": 375,
+      "overflow": false,
+      "motion": true,
+      "controls44": true,
+      "pauseResume": true
+    },
+    {
+      "locale": "es",
+      "width": 375,
+      "overflow": false,
+      "motion": true,
+      "controls44": true,
+      "pauseResume": true
+    },
+    {
+      "locale": "fr",
+      "width": 375,
+      "overflow": false,
+      "motion": true,
+      "controls44": true,
+      "pauseResume": true
+    }
+  ]
+}
