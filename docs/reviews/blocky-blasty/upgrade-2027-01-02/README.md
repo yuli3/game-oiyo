@@ -24,3 +24,5 @@
 BGM is absent: the original Sound receipt was recovered, but the original files could not be saved. No substitute was regenerated. Offline seven-cue sound measurements remain in the parent folder; direct listening/physical speakers remain unobserved.
 
 Remaining release blockers: independent score below85 and a criterion below60; final expanded-head CI pending at this snapshot; Q1 naming check unresolved. No production ranking records were submitted and no production promotion is authorized by this evidence.
+
+`ego-look.json`:five graphics-toggle variants use the same stage1/native-button sequence and preserve630points/one line. All result boards measure170px and result regions fit812px. Idle rAF p50≈16.7–17ms/p95≈100.5–100.9ms in this instrumented browser; these are not GPU times or particle-burst performance, and do not prove60fps.
