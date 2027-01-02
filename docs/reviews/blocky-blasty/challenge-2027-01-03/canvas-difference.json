@@ -1,0 +1,11 @@
+{
+  "scope": "Image analysis only, actual canvas rectangle excludes actor/header. Not FPS or GPU render time.",
+  "crop": {
+    "left": 12,
+    "top": 183,
+    "width": 351,
+    "height": 445
+  },
+  "pixels": 156195,
+  "changedRGBPixels": 16347
+}

@@ -1,0 +1,7 @@
+{
+  "sameDocument": true,
+  "challengeSurvivesPlayerNavigation": true,
+  "seed": 4,
+  "mode": "duel",
+  "environment": "Local isolated API; seeded bot replay shared-link fixture, not a real opponent; no leaderboard POST."
+}

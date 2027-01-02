@@ -21,3 +21,6 @@ Sound audit found abrupt cue edges, a quiet tap, and low-frequency failure tones
 
 
 [2027-01-03 actor frames, small-screen CTA and phone-image delivery](actor-2027-01-03/README.md) records a narrow follow-up. Full independent release verdict remains held; this follow-up does not relabel79.25 as a pass.
+
+
+[Shared-link navigation and terminal clear verification](challenge-2027-01-03/README.md) preserves the reproduced defect, same-document/full-player fix and actual60-move replay.

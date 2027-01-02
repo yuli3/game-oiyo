@@ -212,16 +212,8 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
         const s = bbReplay(raw.seed, raw.mode, raw.moves);
         if (s && !s.over && s.moves.length) setSaved(raw);
       }
-      const hash = location.hash.slice(1);
-      if (hash.length > 0 && hash.length < 16000) {
-        const c = bbChallenge(JSON.parse(decodeURIComponent(hash)));
-        if (c) {
-          setIncoming(c);
-          setMode("duel");
-        }
-      }
     } catch {
-      /* A corrupt save or challenge never blocks a new game. */
+      /* A corrupt save never blocks a new game. */
     }
     void refresh();
     const unpause = subscribeAutoPause(document, window, () => {
@@ -234,6 +226,27 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
       if (finishTimer.current) clearTimeout(finishTimer.current);
     };
   }, [refresh]);
+  useEffect(() => {
+    if (phase !== "title") return;
+    // 2027-01-03: same-document challenge links update the title without interrupting an active run.
+    const readChallenge = () => {
+      if (phaseRef.current !== "title") return;
+      try {
+        const hash = location.hash.slice(1);
+        const challenge =
+          hash.length > 0 && hash.length < 16000
+            ? bbChallenge(JSON.parse(decodeURIComponent(hash)))
+            : null;
+        setIncoming(challenge);
+        if (challenge) setMode("duel");
+      } catch {
+        setIncoming(null);
+      }
+    };
+    readChallenge();
+    window.addEventListener("hashchange", readChallenge);
+    return () => window.removeEventListener("hashchange", readChallenge);
+  }, [phase]);
   useEffect(() => {
     // 2027-01-02 studio integration: expose actual public state, never identity or storage.
     const scope = window as Window & { render_game_to_text?: () => string };
@@ -711,7 +724,7 @@ export default function BlockyBlasty({ locale = "ko" }: { locale?: Locale }) {
             {BBJ_COPY[locale].entry}
           </Button>
           <a
-            href={`/${locale}/blocky-blasty-play/`}
+            href={`/${locale}/blocky-blasty-play/${incoming ? `#${encodeURIComponent(JSON.stringify(incoming))}` : ""}`}
             className="mt-2 flex min-h-11 items-center justify-center text-sm underline"
           >
             {t.full}
