@@ -759,8 +759,9 @@ export default function WordleGame({ locale = "en" }: { locale?: string }) {
   }, [game, t.title, stats?.maxStreak, seedCode, elapsed]);
 
   if (loading) {
+    // 2027-01-03: reserve the measured 750–802px board while dictionaries load (LHCI 53318104420).
     return (
-      <div className="flex min-h-64 flex-col items-center justify-center gap-3">
+      <div className="my-0 flex min-h-200 flex-col items-center justify-center gap-3 sm:my-6">
         <Spinner className="size-8 text-primary motion-reduce:animate-none" />
         <p className="text-xs font-bold text-muted-foreground">{t.loading}</p>
       </div>
