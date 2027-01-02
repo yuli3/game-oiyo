@@ -1,4 +1,5 @@
 ---
+import secondLifeArt from "../../assets/second-life.webp";
 import whiteRushArt from "../../assets/white-rush.webp";
 import FlightShowcase from "../../components/games/FlightShowcase.astro";
 import HomeAdSlot from "../../components/ads/HomeAdSlot.astro";
@@ -3367,6 +3368,8 @@ const cardJsonLd = {
         <p class="mt-0.5 text-xs font-medium text-muted-foreground">{studioLabels.subtitle}</p>
       </div>
       <div class="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pt-1 pb-3 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-5">
+        <GameTile variant="shelf" href={locale === "ko" ? "/second-life/" : "/second-life/en/"} slug="second-life" name="Second Life: Daily Wash" emoji="💦" art={secondLifeArt}
+          tag={{ ko: "오늘의 고압 세척", en: "Daily pressure wash", ja: "今日の高圧洗浄", zh: "每日高压清洗", fr: "Nettoyage haute pression du jour", es: "Lavado a presión diario" }[locale]} />
         <GameTile variant="shelf" href={locale === "ko" ? "/white-rush/" : "/white-rush/en/"} slug="white-rush" name="White Rush" emoji="⛷️" art={whiteRushArt}
           tag={{ ko: "공개 테스트 · 오늘의 스키 대결", en: "Open beta · Daily ski race", ja: "公開テスト · 今日のスキーレース", zh: "公开测试 · 每日滑雪赛", fr: "Bêta ouverte · Ski du jour", es: "Beta abierta · Carrera diaria de esquí" }[locale]} />
         {[...studioFlagshipGames.map(({ game: g, tag }) => ({ g, tag: tag[locale] ?? tag.en })), ...featuredGames.map((g) => ({ g, tag: catLabel[g.cat][locale] ?? catLabel[g.cat].en }))].map(({ g, tag }) => (
