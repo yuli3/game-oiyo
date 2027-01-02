@@ -390,7 +390,9 @@ function attempt(rng: () => number, difficulty: Difficulty): LogicPuzzle | null 
 
 export function generatePuzzle(seed: number, difficulty: Difficulty): LogicPuzzle {
   const rng = mulberry32(seed >>> 0);
-  for (let i = 0; i < 24; i++) {
+  // 2027-01-16 normal exhausts the first 24 candidates. Continue the same stream so
+  // already published boards stay identical; every extra candidate still needs a uniqueness proof. 2026-12-30 D0.
+  for (let i = 0; i < 96; i++) {
     const puzzle = attempt(rng, difficulty);
     if (puzzle) return puzzle;
   }
